@@ -60,11 +60,11 @@ const replay=(()=>{
  }
  return {reset,sample,save,draw,model,key}
 })();
-function railSparks(){
- const count=reduceMotion?0:Math.round(8*motionLevel);
+function burst(finish){
+ const count=reduceMotion?0:Math.round((finish?48:8)*motionLevel);
  for(let i=0;i<count;i++){
-  const side=Math.sign(run.offset);
-  const p=at(run.s,side*6.7,.38),j=particle++%sparkCount;
+  const side=finish?(i%2?1:-1):Math.sign(run.offset);
+  const p=at(run.s,side*(finish?4.8:6.7),finish?2:.38),j=particle++%sparkCount;
   const a=heading(run.s),v=-side*(3+i%11)*motionLevel;
   for(let n=j*6;n<j*6+6;n++){
    particleData.position.setXYZ(n,p.x,p.y,p.z);
@@ -74,9 +74,17 @@ function railSparks(){
  }
  if(count)for(const attr of Object.values(particleData))attr.needsUpdate=true
 }
+function celebrate(record){
+ burst(true);
+ if(!audio||muted)return;
+ (record?[60,64,67,72,79]:[60,64,67]).forEach((key,i)=>note(key,.42,.065,audio.currentTime+i*.095,finishBus))
+}
 function change(m){
  const finishing=m==='finish'&&mode!=='finish';
+ const record=finishing&&!practice&&best>0&&Math.round(run.time*100)<Math.round(best*100);
  const improved=finishing&&!practice&&(!best||run.time<best);
+ if(finishing)celebrate(record);
+ $('notice').style.color=record?'#ffda78':'';
  if(m==='finish'&&mode!=='finish'){
   saveResult(run);best=soraBoard.best();
   if(improved&&best===run.time)replay.save()
@@ -106,7 +114,7 @@ function change(m){
 }
 function reset(){
  crashFX.stop();crashing=false;nitroPull=0;traffic.reset(practiceStart);resetSparks();run=createDrive();run.s=practiceStart;soraBoard.reset();
- replay.reset();kick=0;graphics.restore();
+ replay.reset();gear=shiftEnd=kick=0;graphics.restore();
  accumulator=beat=nextBeat=0;hazardActive=false;outro=finishSpeed=0;prev=[];clearInput();dust=0;
 
  lines.geometry.setDrawRange(0,0);skid.fill(0);born.fill(-5);stamps.fill(-5);fogBuffer.attributes.stamp.needsUpdate=true;skidIndex=0;
@@ -118,6 +126,7 @@ function toggle(){
 }
 function clearInput(){keys={};fingers.clear();document.querySelectorAll('[data-key]').forEach(b=>b.classList.remove('pressed'))}
 // A low engine note, wind, tyre wash and an optional original ambient loop.
+let filter,finishBus,gear=0,shiftEnd=0;
 let audio,engine,hiss,osc,sub,wind,musicGain,echo,nextBeat=0,beat=0;
 function sound(){
  if(!window.AudioContext)return;
@@ -125,7 +134,9 @@ function sound(){
   const a=audio=new AudioContext();
   const gain=()=>{let g=a.createGain();g.gain.value=0;g.connect(a.destination);return g};
   engine=gain();hiss=gain();musicGain=gain();
-  osc=a.createOscillator();osc.type='triangle';osc.connect(engine);osc.start();
+  osc=a.createOscillator();osc.type='sawtooth';
+  filter=a.createBiquadFilter();filter.type='lowpass';osc.connect(filter).connect(engine);
+  finishBus=gain();osc.start();
   sub=a.createOscillator();sub.type='sine';sub.connect(engine);sub.start();
   let noise=a.createBuffer(1,a.sampleRate*2,a.sampleRate),arr=noise.getChannelData(0);
   for(let i=0;i<arr.length;i++)arr[i]=Math.random()-.5;
@@ -136,6 +147,18 @@ function sound(){
   echo=gain();engine.connect(delay);hiss.connect(delay);delay.connect(echo);
  }
  audio.resume()
+}
+function note(key,length,amp,t,bus){
+   const a=audio;
+   const tone=a.createOscillator(),gain=a.createGain();
+   tone.frequency.value=440*2**((key-69)/12);
+   gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(amp,t+.09);
+   gain.gain.exponentialRampToValueAtTime(.0001,t+length);
+   tone.connect(gain).connect(bus);tone.start(t);tone.stop(t+length+.03)
+  }
+function enginePitch(speed){
+ const gear=speed>=46?4:speed>=35?3:speed>=24?2:speed>=13?1:0;
+ return {gear,hz:85+speed*6-gear*48}
 }
 function score(){
  const a=audio;
@@ -154,17 +177,11 @@ function score(){
    [3,-1,-1,2,-1,-1,1,-1],[0,-1,2,3,-1,1,-1,-1]];
  while(nextBeat<a.currentTime+.19){
   const t=nextBeat,step=beat%8,bar=floor(beat/8),chord=chords[bar%4];
-  function note(key,length,amp){
-   const tone=a.createOscillator(),gain=a.createGain();
-   tone.frequency.value=440*2**((key-69)/12);
-   gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(amp,t+.09);
-   gain.gain.exponentialRampToValueAtTime(.0001,t+length);
-   tone.connect(gain).connect(musicGain);tone.start(t);tone.stop(t+length+.03)
-  }
-  if(step===0){chord.forEach(k=>note(k,4,.038));note(chord[0]-12,3,.06)}
+  const playNote=(key,length,amp)=>note(key,length,amp,t,musicGain);
+  if(step===0){chord.forEach(k=>playNote(k,4,.038));playNote(chord[0]-12,3,.06)}
   const lead=patterns[(bar+floor(bar/4)+districtIndex)%4][step];
-  if(lead>=0)note(chord[lead]+12,1.45+.12*lead,.024);
-  if(districtIndex%2&&step===4)note(chord[1]-12,1.2,.038);
+  if(lead>=0)playNote(chord[lead]+12,1.45+.12*lead,.024);
+  if(districtIndex%2&&step===4)playNote(chord[1]-12,1.2,.038);
   beat++;nextBeat+=.39
  }
 }
@@ -175,9 +192,13 @@ function volume(){
  fxBus.gain.setTargetAtTime(active?1:0,t,.017);
  skidBus.gain.setTargetAtTime(d.drifting?clamp(abs(d.slip)*.76,0,.49):0,t,.044);
  whistle.frequency.setTargetAtTime(810+abs(d.slip)*760+70*sin(d.time*36),t,.037);
- const rpm=39+nitroPull*24+d.speed*1.14+12*Math.sin(d.speed*.4)+max(0,d.accel)*.58;
- osc.frequency.setTargetAtTime(rpm,t,.09);sub.frequency.setTargetAtTime(rpm*.5,t,.12);
- engine.gain.setTargetAtTime(active?.024+.0007*max(0,d.accel):0,t,.08);
+ const pitch=enginePitch(d.speed),rpm=pitch.hz+nitroPull*20;
+ if(active&&pitch.gear>gear)shiftEnd=t+.07;
+ gear=pitch.gear;
+ filter.frequency.setTargetAtTime(420+(pressed('KeyW')||pressed('ArrowUp')?1300:0)+rpm*2,t,.04);
+ osc.frequency.setTargetAtTime(rpm,t,.025);sub.frequency.setTargetAtTime(rpm*.5,t,.06);
+ engine.gain.setTargetAtTime(active?(t<shiftEnd?.018:.05):0,t,.016);
+ finishBus.gain.setTargetAtTime(mode==='finish'&&!muted?1:0,t,.01);
  wind.frequency.setTargetAtTime(480+d.speed*12+abs(d.slip)*1850,t,.1);
  hiss.gain.setTargetAtTime(active?nitroPull*.084+d.speed*.00073+abs(d.slip)*.24+d.impact*.14:0,t,.09);
  echo.gain.setTargetAtTime(active&&tunnel(d.s)?.38:0,t,.14);
@@ -265,23 +286,34 @@ function tyres(dt,d){
 
  }
 }
+// A low square double beep, unlike the rising sine drift chime.
 function warnDriver(){
  if(!audio||muted)return;
  const t=audio.currentTime;
- for(const [delay,hz] of [[0,740],[.15,555]]){
+ for(const delay of [0,.16]){
   const ping=audio.createOscillator(),gain=audio.createGain();
-  ping.frequency.value=hz;
+  ping.type='square';ping.frequency.value=392;
   gain.gain.setValueAtTime(0,t+delay);
-  gain.gain.linearRampToValueAtTime(.052,t+delay+.018);
-  gain.gain.exponentialRampToValueAtTime(.0001,t+delay+.23);
-  ping.connect(gain).connect(fxBus);ping.start(t+delay);ping.stop(t+delay+.24)
+  gain.gain.linearRampToValueAtTime(.026,t+delay+.01);
+  gain.gain.setValueAtTime(.026,t+delay+.08);
+  gain.gain.exponentialRampToValueAtTime(.0001,t+delay+.12);
+  ping.connect(gain).connect(fxBus);ping.start(t+delay);ping.stop(t+delay+.13)
  }
+}
+// A short low thud for a failed drift, unlike any of the chimes.
+function bonk(length=.2){
+ if(!audio||muted)return;
+ const t=audio.currentTime,tone=audio.createOscillator(),gain=audio.createGain();
+ tone.type='triangle';tone.frequency.setValueAtTime(150,t);tone.frequency.exponentialRampToValueAtTime(62,t+length*.85);
+ gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(.11,t+.012);
+ gain.gain.exponentialRampToValueAtTime(.0001,t+length);
+ tone.connect(gain).connect(fxBus);tone.start(t);tone.stop(t+length+.02)
 }
 function step(dt){
  if(run.time===0&&!pressed('KeyW')&&!pressed('ArrowUp'))return;
  const input=Number(pressed('KeyD')||pressed('ArrowRight'))-Number(pressed('KeyA')||pressed('ArrowLeft'));
  const brake=pressed('KeyS')||pressed('ArrowDown');
- const wasReady=run.ready,boosts=run.boosts,parked=run.time===0,gas=pressed('KeyW')||pressed('ArrowUp');
+ const wasReady=run.ready,boosts=run.boosts,feedback=run.feedbackTime,parked=run.time===0,gas=pressed('KeyW')||pressed('ArrowUp');
  if(parked&&rollingStart&&run.s===practiceStart&&gas&&!brake)run.speed=max(run.speed,rollingStart);
  driveStep(run,dt,input,brake,pressed('Space'),turn(run.s),practiceEnd,gas);
  // The clock starts when the car leaves its start, also for later sectors.
@@ -302,7 +334,8 @@ function step(dt){
  if(!wasReady&&run.ready)effectSound(false);
  kick=max(0,kick-dt*4);
  if(run.boosts>boosts){kick=1;effectSound(true)}
- if(run.impact===1)railSparks();
+ if(run.impact===1){burst(false);bonk(.12)}
+ else if(run.feedbackTime>feedback)bonk();
  replay.sample();
  tyres(dt,run);shower(run,dt);
  soraBoard.progress(run);
@@ -400,6 +433,7 @@ function draw(){
  const fast=mix(.55,clamp(surge),motionLevel),wide=clamp(camera.aspect-.55);
  replay.draw();
  const punch=mode==='drive'&&!reduceMotion?kick*kick*motionLevel:0;
+ hud('speed','scale',1+.18*punch);
  const back=7.49-.6*punch+fast*1.66+1.54*rush+max(0,1-camera.aspect)*4-1.11*endEase;
  camera.position.copy(at(s-back,follow+wide*4.25*endEase,2.38+fast*.49-.19*rush+motionLevel*impact*.035*sin(time*63)-endEase*.89));
  const target=at(s+9+4*fast,offset*.76,.04+fast*.09);
@@ -431,12 +465,14 @@ function draw(){
  const show=mode==='drive'&&(run.drifting||boosting||warn||miss);
  hud('drift','opacity',show?1:0);
  const remaining=max(0,1.45-run.hold);
- hud('coach','text',miss?run.feedback:warn?'STUUR TERUG':boosting?'NITRO  ×'+run.boosts:run.ready?'LAAT LOS · '+remaining.toFixed(1)+' s':run.charge?'DRIFT':'STUUR IN');
+ hud('coach','text',miss?'✕ '+run.feedback:warn?'STUUR TERUG':boosting?'NITRO  ×'+run.boosts:run.ready?'LAAT LOS · '+remaining.toFixed(1)+' s':run.charge?'DRIFT':'STUUR IN');
  const accent=miss||warn?'#ff8b76':boosting?'#77dcff':run.ready?'#71ffda':'#ffb857';
- hud('slip','width',100*(miss?0:boosting?run.boost/(run.boostLength||1.65):run.ready?clamp(remaining/.91):run.charge)+'%');
+ // A miss flashes the full bar in the accent colour, then fades it.
+ hud('slip','width',100*(miss?1:boosting?run.boost/(run.boostLength||1.65):run.ready?clamp(remaining/.91):run.charge)+'%');
+ hud('slip','opacity',miss?clamp(run.feedbackTime/.8):1);
  hud('slip','background',accent);
  hud('slip','boxShadow','0 0 15px '+accent);
- hud('coach','color',run.ready||boosting?accent:'#fff');
+ hud('coach','color',miss?'#ff9d8a':run.ready||boosting?accent:'#fff');
  hud('speed','color',boosting?'#83edff':'');
  hud('shade','boxShadow',boostPower?'inset 0 0 9vw rgba(31,195,255,'+.42*boostPower+')':'');
  heightPixels.value=renderer.domElement.height;volume();rushPass(rush,s)
