@@ -32,6 +32,6 @@ Open de beker rechtsboven om een naam te kiezen en de tien snelste tijden per af
 
 ## Tests
 
-Voer met Node.js op Linux of macOS de 222 controles uit met `cat drive.js drift.test.js | node`. Bij een mislukte controle verschijnt de naam van het scenario.
+Voer met Node.js op Linux of macOS de controles uit met `cat drive.js drift.test.js | node`. Daarna verschijnt het aantal geslaagde controles. Bij een mislukte controle verschijnt de naam van het scenario.
 
 Bouw eerst met `python3 build.py`. Voer daarna `python3 integration.test.py` uit met Edge, Chrome of Chromium geïnstalleerd. De test gebruikt een tijdelijk browserprofiel en controleert beide afstanden, aanraakinvoer, botsingen, opnieuw starten, pauzeren, tijden en oefensectoren.

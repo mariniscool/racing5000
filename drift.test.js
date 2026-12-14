@@ -115,4 +115,4 @@ function testDrift() {
   }
   return passed;
 }
-testDrift();
+console.log(testDrift()+' checks');
