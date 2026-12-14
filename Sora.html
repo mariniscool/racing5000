@@ -1631,7 +1631,7 @@ const crashFX=(()=>{
   }
   root.rotation.y=-heading(d.s);
   const flash=blast?clamp(1-t/.87):0;
-  light.intensity=flash*(motion?145:26);glow.visible=flash>0;glow.material.opacity=flash*(motion?.63:.16);
+  light.intensity=flash*(26+119*motionLevel);glow.visible=flash>0;glow.material.opacity=flash*(.16+.47*motionLevel);
   for(let {o,smoke,x,z,delay,size,lift} of puffs){
    let a=(t-delay)/(smoke?3.32:.81);
    o.visible=blast&&motion&&a>0&&a<1;
@@ -1660,9 +1660,10 @@ const crashFX=(()=>{
    }else o.position.set(1.04*cos(a),2.18+.23*sin(a),.73*sin(a));
    o.rotation.z=t*4+i;o.scale.setScalar(clamp((1.95-t)*3))
   }
-  if(motion){
-   const k=ease(t/.45);
-   const shake=blast?.18*sin(55*t)*clamp(1-t/.43):0;
+  // Shake, tracking and zoom scale with the camera-motion setting.
+  if(motionLevel>0){
+   const k=ease(t/.45)*motionLevel;
+   const shake=blast?.18*motionLevel*sin(55*t)*clamp(1-t/.43):0;
    const follow=blast?0:ease(t/1.53);
    camera.position.lerp(at(d.s-7.9+follow*10,d.offset*.65+shake,3.06+shake-.9*follow),k);
    camera.lookAt(at(d.s+6,d.offset,1).lerp(focus,k*.85));

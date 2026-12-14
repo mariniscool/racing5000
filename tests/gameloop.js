@@ -117,3 +117,20 @@ soraTest('input and HUD writes',({check})=>{
  const writes=watch.takeRecords().filter(r=>!(r.target instanceof HTMLCanvasElement)&&r.target.id!=='hazard');watch.disconnect();
  check(!writes.length,'unchanged frame wrote '+writes.map(r=>(r.target.id||r.target.parentNode?.id)+':'+(r.attributeName||r.type)));
 });
+
+soraTest('crash camera scales with motion setting',({check})=>{
+ const saved=[motionLevel,reduceMotion];
+ const move=level=>{
+  motionLevel=level;reduceMotion=level===0;
+  reset();change('ready');run.s=300;run.speed=40;run.offset=-2;draw();
+  const p=camera.position.clone(),fov=camera.fov;
+  crashFX.begin('car',40);crashing=true;mode='crash';crashFX.advance(.3);draw();
+  const d=camera.position.distanceTo(p)+abs(camera.fov-fov);
+  crashFX.stop();crashing=false;mode='ready';return d
+ };
+ try{
+  const full=move(1),low=move(.05),none=move(0);
+  check(full>.1&&none<1e-6,'full '+full+' none '+none);
+  check(low<full*.15,'5% moved '+(low/full*100).toFixed(0)+'% of full');
+ }finally{[motionLevel,reduceMotion]=saved;reset();change('ready')}
+});
