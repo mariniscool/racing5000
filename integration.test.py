@@ -64,9 +64,9 @@ function testSession(){
  $('mute').dispatchEvent(new KeyboardEvent('keydown',{code:'Space',bubbles:true}));
  check(!pressed('Space'),'focused button started a drift');
  if(practice){
-  const rankedBefore=localStorage.getItem('sora-ranked-v3-'+total);
+  const rankedBefore=localStorage.getItem(soraBoard.key(total));
   run.s=practiceEnd-1;run.speed=36;keys.KeyW=true;sim(.15);
-  check(mode==='finish'&&localStorage.getItem('sora-ranked-v3-'+total)===rankedBefore,'practice ranking');
+  check(mode==='finish'&&localStorage.getItem(soraBoard.key(total))===rankedBefore,'practice ranking');
   reset();check(run.s===practiceStart,'practice reset');
  }else{
   check(!soraBoard.best(),'record carried over');
