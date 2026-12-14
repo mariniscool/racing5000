@@ -40,7 +40,7 @@ When you add a new `.js` file, add a `<script src="...">` tag to `index.html`, a
 Run both before you call a change done:
 
 ```bash
-cat drive.js drift.test.js | node        # 222 driving checks, must stay at 222+
+cat drive.js drift.test.js | node        # prints the check count (384), must not go down
 python3 build.py && python3 integration.test.py   # needs Chrome, Chromium or Edge
 ```
 
