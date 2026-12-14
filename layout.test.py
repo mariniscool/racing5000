@@ -108,9 +108,11 @@ def run(sizes, touch):
         game=Path(work)/'game.html'
         game.write_text(page+check,encoding='utf-8')
         frames=''.join(f'<iframe sandbox="allow-scripts" width="{w}" height="{h}" style="border:0;display:block" '
-                       f'src="{game.as_uri()}?kort"></iframe>' for w,h in sizes)
+                       f'data-src="{game.as_uri()}?kort"></iframe>' for w,h in sizes)
         host=Path(work)/'host.html'
-        host.write_text('<!doctype html><body style="margin:0">'+frames,encoding='utf-8')
+        # Chrome can start a file iframe at 0x0 before the host's first layout.
+        start='<script>for(const f of document.querySelectorAll("iframe")){f.getBoundingClientRect();f.src=f.dataset.src}</script>'
+        host.write_text('<!doctype html><body style="margin:0">'+frames+start,encoding='utf-8')
         args=[browser,'--headless','--disable-background-networking','--no-first-run',
               '--enable-logging=stderr','--user-data-dir='+work+'/profile',
               '--use-angle=swiftshader','--enable-unsafe-swiftshader',

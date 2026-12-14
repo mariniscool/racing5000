@@ -83,3 +83,15 @@ soraTest('first visit lesson',({check})=>{
   keyUp('KeyW');
  }finally{lesson.hidden=wasHidden}
 });
+
+soraTest('HUD text clears adjacent rows',({check})=>{
+ const glyph=id=>{
+  const range=document.createRange();
+  range.selectNodeContents($(id).lastChild);
+  return range.getBoundingClientRect()
+ };
+ check(glyph('brand').bottom<=glyph('route').top,'brand overlaps route');
+ toggle();run.time=1;run.feedback='STUUR DE BOCHT IN';run.feedbackTime=1;draw();
+ const dial=$('dial').getBoundingClientRect(),coach=glyph('coach');
+ check(coach.right<=dial.left||coach.top>=dial.bottom||coach.bottom<=dial.top,'coach overlaps speed');
+});
