@@ -1,0 +1,148 @@
+'use strict';
+// Reuse a single pool of meshes for the entire session.
+const crashFX=(()=>{
+ const root=new T.Group();scene.add(root);root.visible=false;
+ const light=new T.PointLight(0xff9a38,0,17);
+ root.add(light);light.position.set(0,2,0);
+ const glow=flare(root,V(0,1.3,0),12,0xff8828);
+ const ball=new T.IcosahedronGeometry(1,1);
+ const ember=new T.BoxGeometry(.046,.046,1);
+ const puffs=[],bits=[],stars=[];
+ const tau=2*PI;
+ const ease=x=>1-(1-clamp(x))**3;
+ for(let i=0;i<32;i++){
+  const smoke=i>=17;
+  const o=mesh(ball,new T.MeshBasicMaterial({transparent:true,depthWrite:false}),root);
+  const a=i*2.39996;
+  puffs.push({o,smoke,x:sin(a),z:cos(a),delay:smoke?.24+(i%6)*.067:(i%4)*.041,
+   size:.85+(i%7)*.14,lift:.82+((i*3)%11)*.19})
+ }
+ const hot=[0xff6725,0xffb03f,0xffef99].map(basic);
+ for(let i=0;i<68;i++){
+  const o=mesh(ember,hot[i%3],root),a=i*2.39996;
+  const v=3+(i*19%29)*.32;
+  bits.push({o,x:v*cos(a),z:v*sin(a),y:2+(i*13%19)*.44})
+ }
+ const shape=new T.Shape();
+ for(let i=0;i<10;i++){
+   let a=i*PI/5,r=i%2?.105:.26;
+   if(i===0)shape.moveTo(0,r);else shape.lineTo(r*sin(a),r*cos(a))
+ }
+ shape.closePath();
+ const starGeo=new T.ShapeGeometry(shape);
+ for(let i=0;i<6;i++)stars.push(mesh(starGeo,hot[1+i%2],root));
+ const charred=new T.MeshPhongMaterial({color:0x302336,specular:0x705669,side:T.DoubleSide,flatShading:true});
+ const surfaces=[],lights=[];
+ car.traverse(o=>{
+  if(o.isMesh&&!o.material.transparent)surfaces.push([o,o.material]);
+  if(o.isSprite||o.isMesh&&o.material.blending===T.AdditiveBlending)lights.push(o)
+ });
+ const otherBody=traffic.other;
+ function scorch(on){
+  for(const [o,m] of surfaces)o.material=on?charred:m;
+  for(const o of lights)o.visible=!on
+ }
+ let type='',elapsed=0,level=0,bus=null;
+ function stop(){
+  if(bus){bus.disconnect();bus=null}
+  scorch(false);body.position.y=0;root.visible=false;car.visible=true;type='';elapsed=0
+ }
+ function soundHit(){
+  if(!audio||muted)return;
+  const atTime=audio.currentTime;
+  bus=audio.createGain();bus.connect(audio.destination);
+  function sweep(from,to,delay,len,amp,noise){
+   const t=atTime+delay,env=audio.createGain(),src=noise?audio.createBufferSource():audio.createOscillator();
+   let tone=src;
+   if(noise){src.buffer=fxNoise;tone=audio.createBiquadFilter();tone.type='lowpass';src.connect(tone)}
+   tone.frequency.setValueAtTime(from,t);tone.frequency.exponentialRampToValueAtTime(to,t+len);
+   env.gain.setValueAtTime(0,t);env.gain.linearRampToValueAtTime(amp,t+.014);
+   env.gain.exponentialRampToValueAtTime(.0001,t+len);
+   tone.connect(env).connect(bus);src.start(t);src.stop(t+len+.02)
+  }
+  if(type==='car'){
+   sweep(6000,180,0,1.55,1.1,true);sweep(145,32,0,1.13,.32);
+   sweep(2300,160,.12,1.42,.65,true)
+  }else{
+   sweep(165,880,0,.49,.075);sweep(880,245,.49,.81,.047);
+   sweep(375,175,1.28,.21,.062)
+  }
+ }
+ function begin(kind,speed){
+  stop();type=kind;level=clamp(speed/55,.52,1);
+  root.visible=true;soundHit()
+ }
+ function animate(d){
+  const t=elapsed,blast=type==='car',motion=!reduceMotion;
+  const impact=at(d.s+1,d.offset,.11);
+  const walker=traffic.walker;
+  let focus=impact.clone().add(V(0,1,0));
+  if(!blast){
+   const u=motion?clamp(t/1.26):0;
+   const lateral=traffic.crossX();
+   const dest=lateral<0?-5.95:5.95;
+   const bounce=clamp((t-1.26)/.34);
+   const p=at(traffic.crossS()+u*(5+4*level),mix(lateral,dest,u),.04);
+   const alpha=(lateral<0?-1:1)*tau*u;
+   p.y+=4*u*(1-u)*(2.2+1.6*level)+.31*sin(PI*bounce);
+   // Rotate about the waist, then settle upright.
+   walker.rotation.set(0,-heading(d.s)+(traffic.direction()<0?PI:0),alpha,'YXZ');
+   const pivot=V(0,.88,0);
+   walker.position.copy(p).add(pivot).sub(pivot.clone().applyQuaternion(walker.quaternion));
+   walker.userData.walk(3*PI*u);
+   walker.children.forEach(o=>{if(o.isMesh&&o.material.transparent)o.visible=u===0||bounce>=1});
+   focus=p.clone().add(V(0,1,0));
+   root.position.copy(p)
+  }else{
+   root.position.copy(impact);
+   scorch(t>.11);
+   const roll=motion?ease(t/.68):0;
+   car.rotation.y+=roll*.33;
+   car.position.y+=motion?.49*sin(PI*clamp(t/.64)):0;
+   body.rotation.z+=roll*.14;
+   body.position.y=-.095*roll;
+   otherBody.rotation.y-=roll*.46;
+   otherBody.position.add(V(0,0,-1).applyAxisAngle(V(0,1,0),-heading(d.s)).multiplyScalar(roll*2.7))
+  }
+  root.rotation.y=-heading(d.s);
+  const flash=blast?clamp(1-t/.87):0;
+  light.intensity=flash*(motion?145:26);glow.visible=flash>0;glow.material.opacity=flash*.87;
+  for(let {o,smoke,x,z,delay,size,lift} of puffs){
+   let a=(t-delay)/(smoke?3.32:.81);
+   o.visible=blast&&a>0&&a<1;
+   if(!o.visible)continue;
+   const r=ease(a*1.65)*(smoke?1.13:1.72);
+   o.position.set(x*r,.57+lift*ease(a)+(smoke?1.7*a:0),z*r);
+   o.scale.setScalar(size*clamp(a*6)*(smoke?.9+.4*a:1.13-.49*a));
+   o.material.opacity=clamp((1-a)*2.1)*(smoke?.73:.97);
+   o.material.color.set(smoke?0x241e30:0xfff7a9).lerp(new T.Color(smoke?0x776278:0xff2707),clamp(a*(1.15+.62*lift)-.16*size))
+  }
+  for(const {o,x,y,z} of bits){
+   const h=.68+y*t-8.6*t*t;
+   o.visible=motion&&blast&&h>0&&t<1.38;
+   if(!o.visible)continue;
+   o.position.set(x*t,h,z*t);
+   o.lookAt(o.getWorldPosition(V()).add(V(x,y-17*t,z).applyQuaternion(root.quaternion)));
+   o.scale.z=.66*clamp(1.38-t)
+  }
+  for(let i=0;i<stars.length;i++){
+   const o=stars[i],a=t*5+i*tau/6;
+   o.visible=!blast&&motion&&t<1.95;
+   o.position.set(1.04*cos(a),2.18+.23*sin(a),.73*sin(a));
+   o.rotation.z=t*4+i;o.scale.setScalar(clamp((1.95-t)*3))
+  }
+  if(motion){
+   const k=ease(t/.45);
+   const shake=blast?.18*sin(55*t)*clamp(1-t/.43):0;
+   const follow=blast?0:ease(t/1.53);
+   camera.position.lerp(at(d.s-7.9+follow*10,d.offset*.65+shake,3.06+shake-.9*follow),k);
+   camera.lookAt(at(d.s+6,d.offset,1).lerp(focus,k*.85));
+   camera.fov=mix(camera.fov,58+17*clamp(1.3-camera.aspect)-follow*12,k)
+  }
+ }
+ function advance(dt){
+  elapsed=min(2.62,elapsed+dt);
+  return elapsed<2.62
+ }
+ return {begin,stop,animate,advance,get age(){return elapsed},mute(){if(bus)bus.gain.value=0}}
+})();

@@ -1,6 +1,7 @@
 'use strict';
 let mode='ready',run=createDrive(),keys={},last=0,muted=false,music=false;
 const fingers=new Map(),bestKey='sora-v2-'+total;
+let crashing=false;
 let best=0,outro=0,finishSpeed=0;
 try{best=Number(localStorage.getItem(bestKey))||0}catch{}
 const pressed=k=>!!keys[k]||[...fingers.values()].includes(k);
@@ -15,31 +16,32 @@ function change(m){
  }
  if(m==='pause'){run.drifting=run.ready=false;run.charge=run.hold=0}
  mode=m;
+ $('notice').hidden=m==='crash'&&crashing;
  document.body.dataset.state=m;
  $('record').textContent=best?'Beste rit  '+clock(best):'';
  $('record').hidden=!best||mode==='finish';
- $('menu').hidden=m==='drive';
+ $('menu').hidden=m==='drive'||crashing;
  $('touch').hidden=m!=='drive';
- $('switch').hidden=m==='drive'||m==='pause';
- $('notice').innerHTML=m==='pause'?'PAUZE':m==='finish'?'FINISH<small>'+clock(run.time)+'　•　BESTE '+clock(best)+'<br>'+run.boosts+' BOOSTS</small>':'';
- $('start').textContent=m==='finish'?'OPNIEUW　❯❯':m==='pause'?'VERDER　❯❯':'START RIT　❯❯';
+ $('switch').hidden=m==='drive'||m==='pause'||crashing;
+ $('notice').innerHTML=m==='crash'?'BOTSING<small>Rit voorbij · probeer opnieuw</small>':m==='pause'?'PAUZE':m==='finish'?'FINISH<small>'+clock(run.time)+'　•　BESTE '+clock(best)+'<br>'+run.boosts+' BOOSTS</small>':'';
+ $('start').textContent=(m==='crash'||m==='finish')?'OPNIEUW　❯❯':m==='pause'?'VERDER　❯❯':'START RIT　❯❯';
  $('pause').textContent=m==='drive'?'Ⅱ':'▶';
  $('pause').ariaLabel=m==='drive'?'Pauze':'Rijden';
  if(m!=='drive'){$('shade').style.boxShadow='';clearInput();$('drift').style.opacity=0}
  volume();
 }
 function reset(){
- nitroPull=0;traffic.reset();resetSparks();run=createDrive();outro=finishSpeed=0;prev=[];clearInput();dust=0;
+ crashFX.stop();crashing=false;nitroPull=0;traffic.reset();resetSparks();run=createDrive();outro=finishSpeed=0;prev=[];clearInput();dust=0;
 
  lines.geometry.setDrawRange(0,0);skid.fill(0);born.fill(-5);stamps.fill(-5);fogBuffer.attributes.stamp.needsUpdate=true;skidIndex=0;
 }
 function toggle(){
- if(mode==='finish')reset();
+ if(mode==='finish'||mode==='crash')reset();
  if(mode==='drive')change('pause');
  else{change('drive');last=performance.now();if(!muted)sound()}
 }
 $('pause').onclick=$('start').onclick=toggle;
-$('mute').onclick=()=>{muted=!muted;$('mute').classList.toggle('off',muted);if(!muted)sound();volume()};
+$('mute').onclick=()=>{muted=!muted;if(muted)crashFX.mute();$('mute').classList.toggle('off',muted);if(!muted)sound();volume()};
 $('music').onclick=()=>{
  music=!music;
  $('music').setAttribute('aria-pressed',String(music));
@@ -208,10 +210,15 @@ function tyres(dt,d){
 function step(dt){
  const input=Number(pressed('KeyD')||pressed('ArrowRight'))-Number(pressed('KeyA')||pressed('ArrowLeft'));
  const brake=pressed('KeyS')||pressed('ArrowDown');
- const previous=run.s,wasReady=run.ready,boosts=run.boosts;
+ const wasReady=run.ready,boosts=run.boosts;
  driveStep(run,dt,input,brake,pressed('Space'),turn(run.s),total,pressed('KeyW')||pressed('ArrowUp'));
  for(let w of wheels)w.rotation.x=(w.rotation.x-run.speed*dt/.36)%(2*PI);
- traffic.tick(run,dt,previous);
+ const collision=traffic.tick(run,dt);
+ if(collision){
+  crashFX.begin(collision,run.speed);crashing=true;
+  run.boost=run.speed=nitroPull=0;
+  change('crash');return;
+ }
  // Fast initial pull, a short hold and a longer recovery.
  const envelope=run.boost>0?clamp(run.boost/.76):0;
  nitroPull=mix(nitroPull,envelope,1-exp(-dt*(envelope>nitroPull?5.8:8)));
@@ -278,7 +285,7 @@ function draw(){
  const {speed,offset,slip,steer,time,bank,follow,surge,impact,accel}=run;
  const endEase=.5-.5*cos(PI*outro);
  const s=run.s+finishSpeed*.73*(1-(1-outro)**3);
- stream(s);traffic.draw(run);skyTime.value=time+2.19*outro;night.value=clamp((s-3000)/4350);
+ stream(s);traffic.draw(run);skyTime.value=time+2.19*outro+crashFX.age;night.value=clamp((s-3000)/4350);
  const a=heading(s),pitch=Math.atan((at(s+2).y-at(s-2).y)/4);
  car.position.copy(at(s,offset,.027));car.rotation.set(pitch,-a,0,'YXZ');
  body.rotation.set(accel*.00096,-slip,-bank,'YXZ');
@@ -301,6 +308,7 @@ function draw(){
  target.lerp(at(s,offset,1.22),endEase);
  camera.lookAt(target);if(!reduceMotion)camera.rotateZ(-.35*bank-.012*turn(s));
  camera.fov=54+19*clamp((1.3-camera.aspect)*1.6)+fast*6.2+fast**4*3+rush*(camera.aspect<1?10:12.5);
+ if(mode==='crash')crashFX.animate(run);
  camera.updateProjectionMatrix();sky.position.copy(camera.position);
  let inside=0;
  for(let [lo,hi] of tunnelRanges)
@@ -343,6 +351,11 @@ const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let frames=0,budget=0,maxRatio=renderer.getPixelRatio();
 function tick(now){
  const raw=max(0,(now-last)/1000);let dt=min(.15,raw);last=now;
+ if(mode==='crash'&&crashing){
+  crashing=crashFX.advance(dt);
+  if(!crashing)change('crash');
+  draw()
+ }
  if(mode==='finish'&&outro<1){
   outro=reduceMotion?1:min(1,outro+dt/2.19);
   run.speed=finishSpeed*(1-outro)**2;

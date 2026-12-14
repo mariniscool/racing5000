@@ -4,7 +4,7 @@ Start met index.html in een browser met WebGL. Of open Sora.html om het spel als
 
 ## Rijden
 
-Houd W, ↑ of GAS ingedrukt om te versnellen. Laat los om uit te rollen. De klok start als je wegrijdt. De stuurhulp en remhulp blijven aan. Stuur met A en D of de pijltjestoetsen. Druk bij het insturen kort op spatie om te driften en laat los zodra je de uitgang van de bocht ziet. Houd pijl omlaag of S vast om te stoppen. Op een aanraakscherm kun je sturen en driften met twee vingers.
+Houd W, ↑ of GAS ingedrukt om te versnellen. Laat los om uit te rollen. De klok start als je wegrijdt. De gewone stuurhulp blijft aan. Stuur met A en D of de pijltjestoetsen. Druk bij het insturen kort op spatie om te driften en laat los zodra je de uitgang van de bocht ziet. Houd pijl omlaag of S vast om te stoppen. Op een aanraakscherm kun je sturen en driften met twee vingers.
 
 P pauzeert, R herstart, M schakelt het geluid om en N bedient de optionele muziek.
 
@@ -14,7 +14,7 @@ drive.js berekent het rijgedrag. game.js bouwt de wereld en de auto. play.js reg
 
 ## Verkeer
 
-Beide ritten gaan van de bergen via de eerste stad terug de bergen in en eindigen in de tweede stad. Houd rechts bij tegenliggers. Let op de zebrapaden. Als de voetganger oversteekt, rem dan met de pijl omlaag of stuur ruim om haar heen. De remhulp grijpt in als je te dichtbij komt.
+Beide ritten gaan van de bergen via de eerste stad terug de bergen in en eindigen in de tweede stad. Houd rechts bij tegenliggers. Let op de zebrapaden. Als de voetganger oversteekt, rem dan met de pijl omlaag of stuur ruim om haar heen. Je moet zelf remmen of uitwijken. Na een botsing met een tegenligger of voetganger moet je opnieuw starten. De rit telt dan niet voor het klassement.
 
 ## Driften en boost
 
