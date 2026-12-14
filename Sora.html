@@ -1690,6 +1690,60 @@ const graphics=(()=>{
   }
  })();
 
+ // Car shadow. MIDDEL and HOOG swap the two fake planes for an analytic contact
+ // shadow (a soft footprint and four tyre contacts); on MIDDEL it also leans
+ // away from the sun. HOOG adds a 1024² sun shadow map that only the car casts
+ // and only a catcher plane under the car receives, with a tight camera that
+ // follows the car. The sun's direction never changes, so lighting is the same.
+ const shade=(()=>{
+  const dir=sun.position.clone().normalize(),home=sun.position.clone(),span=3.9;
+  const cam=sun.shadow.camera;cam.left=cam.bottom=-span;cam.right=cam.top=span;cam.near=2;cam.far=26;cam.updateProjectionMatrix();
+  sun.shadow.mapSize.set(1024,1024);sun.shadow.bias=-.0004;sun.shadow.radius=3;
+  renderer.shadowMap.type=T.PCFShadowMap;
+  car.traverse(o=>{if(o.isMesh&&!o.material.transparent)o.castShadow=true});
+  const catcher=new T.Mesh(new T.PlaneGeometry(2*span+2,2*span+2),new T.ShadowMaterial({color:0x12061c,opacity:.5,depthWrite:false}));
+  catcher.rotation.x=-PI/2;catcher.position.y=.035;catcher.receiveShadow=true;catcher.visible=false;
+  const uniforms={lean:{value:new T.Vector2()},core:{value:0},drop:{value:0}};
+  const contact=new T.Mesh(new T.PlaneGeometry(7,9),new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,fog:false,
+   vertexShader:`varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+   fragmentShader:`uniform vec2 lean;uniform float core,drop;varying vec2 p;
+    float box(vec2 q,vec2 b,float r){vec2 d=abs(q)-b+r;return length(max(d,0.))+min(max(d.x,d.y),0.)-r;}
+    void main(){
+     // Footprint under the body, then the body swept away from the sun with a
+     // penumbra that widens and thins with height.
+     float a=core*.92*(1.-smoothstep(-.4,.75,box(p,vec2(1.,2.3),.45)));
+     for(int i=1;i<5;i++){float t=float(i)*.25,b=.1+.3*t;
+      a=max(a,drop*(1.-.45*t)*(1.-smoothstep(-b,b,box(p-lean*t,vec2(.92,2.1),.5))));}
+     for(int i=0;i<4;i++){vec2 w=vec2(i<2?-.95:.95,mod(float(i),2.)<.5?1.4:-1.37),q=(p-w)/vec2(.3,.5);
+      a=max(a,core*.95*exp(-dot(q,q)*1.6));}
+     gl_FragColor=vec4(.045,.018,.075,a);
+    }`}));
+  contact.rotation.x=-PI/2;contact.position.y=.05;contact.visible=false;
+  car.add(catcher,contact);
+  const q=new T.Quaternion(),v=new T.Vector3();
+  function use(on,map){
+   shadow.visible=low.visible=!on;contact.visible=on;catcher.visible=map;
+   renderer.shadowMap.enabled=sun.castShadow=map;
+   if(!map){sun.position.copy(home);sun.target.position.set(0,0,0);sun.target.updateMatrixWorld()}
+  }
+  function frame(inside,n){
+   if(!contact.visible)return;
+   const direct=(1-inside)*(1-.72*n);
+   contact.rotation.z=shadow.rotation.z;
+   uniforms.core.value=1-.25*inside;
+   if(catcher.visible){
+    uniforms.drop.value=0;catcher.material.opacity=.6*direct;
+    sun.target.position.copy(car.position);sun.position.copy(car.position).addScaledVector(dir,14);sun.target.updateMatrixWorld();
+    return
+   }
+   // The ground offset of a point 1.3 m up, in the contact plane's own axes.
+   uniforms.drop.value=.8*direct;
+   contact.updateWorldMatrix(true,false);contact.getWorldQuaternion(q).invert();
+   v.set(-dir.x/dir.y*1.3,0,-dir.z/dir.y*1.3).applyQuaternion(q);uniforms.lean.value.set(v.x,v.y)
+  }
+  return {use,frame,catcher,contact}
+ })();
+
  function apply(){
   look=looks[level?1:0];changed=true;
   renderer.toneMapping=level?T.ACESFilmicToneMapping:T.NoToneMapping;
@@ -1699,7 +1753,10 @@ const graphics=(()=>{
   scene.fog.density=look.fog[2];
   dressCar();envKey=-1;
   if(!level&&env){for(const m of twins.values())m.envMap=null;env.dispose();env=null}
-
+  shade.use(level>0,level>1);
+  // Hooks for game.js: roadside detail and night lights follow the level.
+  if(typeof worldDetail==='function')worldDetail(level);
+  if(typeof nightLevel==='function')nightLevel(level);
   if(onLevel)onLevel()
  }
  const fogDay=new T.Color(),fogNight=new T.Color();
@@ -1714,8 +1771,10 @@ const graphics=(()=>{
   for(const m of [teal,light,dark,glass])m.reflectivity=(m===glass?.46:.16)*(1-.83*inside);
   if(level){
    updateEnv();
-   for(const [base,m] of twins)m.envMapIntensity=(base===glass?1.5:1)*(1-.85*inside)*(1-.35*n)
+   for(const [base,m] of twins)m.envMapIntensity=(base===glass?1.5:1)*(1-.85*inside)*(1-.35*n);
+   shade.frame(inside,n)
   }
+  if(typeof nightFrame==='function')nightFrame(s,inside,n)
  }
  function save(){try{localStorage.setItem('sora-quality',String(chosen))}catch{}}
  // The settings choice. Adaptive resolution may sit one level below it.
@@ -1725,7 +1784,7 @@ const graphics=(()=>{
  // False once after a level change or env rebuild, for the frame that paid for it.
  function settled(){const c=changed;changed=false;return !c}
  apply();
- return {set onLevel(f){onLevel=f},looks,tune,choose,lower,restore,lighting,bloom,carMaterial,settled,stats,names,
+ return {set onLevel(f){onLevel=f},looks,tune,choose,lower,restore,lighting,bloom,carMaterial,settled,stats,names,shade,
   get level(){return level},get look(){return look},get chosen(){return chosen},get envMap(){return env&&env.texture}}
 })();
 
@@ -2040,7 +2099,8 @@ const replay=(()=>{
  const key='sora-ghost-v'+(typeof RANKED_VERSION==='undefined'?3:RANKED_VERSION)+'-'+total;
  const model=car.clone(),material=new T.MeshBasicMaterial({color:0x84f8ff,transparent:true,opacity:.2,depthWrite:false});
  model.traverse(o=>{
-  if(o.isMesh&&!o.material.transparent)o.material=material;
+  // The ghost never casts the HOOG car shadow.
+  if(o.isMesh&&!o.material.transparent){o.material=material;o.castShadow=false}
   else if(!o.isGroup)o.visible=false
  });
  model.visible=false;scene.add(model);
