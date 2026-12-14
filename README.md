@@ -4,7 +4,7 @@ Start met index.html in een browser met WebGL. Of open Sora.html om het spel als
 
 ## Rijden
 
-Houd W, ↑ of GAS ingedrukt om te versnellen. Laat los om uit te rollen. De klok start als je wegrijdt. De gewone stuurhulp blijft aan. Stuur met A en D of de pijltjestoetsen. Druk bij het insturen kort op spatie om te driften en laat los zodra je de uitgang van de bocht ziet. Houd pijl omlaag of S vast om te stoppen. Op een aanraakscherm kun je sturen en driften met twee vingers.
+Houd W, ↑ of GAS ingedrukt om te versnellen. Laat los om uit te rollen. De klok start als je wegrijdt. De gewone stuurhulp blijft aan. Stuur met A en D of de pijltjestoetsen. Houd bij het insturen spatie vast tot het groen wordt en laat dan los voor een boost. Houd pijl omlaag of S vast om te stoppen. Op een aanraakscherm kun je sturen en driften met twee vingers.
 
 P pauzeert, R herstart, M schakelt het geluid om en N bedient de optionele muziek.
 
@@ -24,7 +24,7 @@ Beide ritten gaan van de bergen via de eerste stad terug de bergen in en eindige
 
 ## Driften en boost
 
-Stuur een bocht in en houd spatie of DRIFT kort vast. De vonken worden groen en je hoort twee tonen zodra de meter vol is. Laat dan los voor 1,65 seconde nitro. Ook zonder gas versnelt de auto dan. Bij minder beweging in je systeeminstellingen vervallen de extra camerabeweging en de randvervaging. Te lang vasthouden, remmen of de vangrail raken kost je de boost. Met M zet je ook de effecten uit.
+Rijd minstens 69 km/u, stuur een bocht in en houd spatie of DRIFT vast tot het groen wordt. Zodra de meter vol is, worden de vonken en de meter groen en hoor je twee tonen. Laat dan los voor 1,65 seconde nitro. Ook zonder gas versnelt de auto dan. Bij minder beweging in je systeeminstellingen vervallen de extra camerabeweging en de randvervaging. Te vroeg loslaten, te lang vasthouden, de verkeerde kant op sturen, remmen of de vangrail raken kost je de boost. Tijdens nitro kun je geen nieuwe drift opbouwen. Met M zet je ook de effecten uit.
 
 ## Klassement
 
