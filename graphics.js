@@ -1,6 +1,7 @@
 'use strict';
 // Quality levels: LAAG keeps the original look. MIDDEL and HOOG add ACES tone
-// mapping with a retuned palette, sky reflections on the car and bloom.
+// mapping with a retuned palette, sky reflections on the car, a car shadow,
+// bloom and a colour grade.
 // Nothing here reads or writes the simulation, so ranked runs are unchanged.
 const graphics=(()=>{
  const names=['LAAG','MIDDEL','HOOG'];
@@ -56,7 +57,8 @@ const graphics=(()=>{
  }
 
  // Bloom: bright pass from the finished frame into half (HOOG) or quarter
- // (MIDDEL) resolution, separable blur, additive composite on screen.
+ // (MIDDEL) resolution, separable blur, then a graded composite that replaces
+ // the frame.
  const bloom=(()=>{
   const layer=new T.Scene(),lens=new T.OrthographicCamera(-1,1,1,-1,0,1);
   const quad=new T.Mesh(new T.PlaneGeometry(2,2));quad.frustumCulled=false;layer.add(quad);
@@ -93,9 +95,9 @@ const graphics=(()=>{
     c=pow(clamp(c*gain+lift*(1.-c),0.,1.),1./gamma);
     vec2 v=(coord-.5)*vec2(aspect,1.);
     c*=1.-vignette*smoothstep(.4,1.1,length(v)/length(vec2(aspect*.5,.5)));
-    // Interleaved gradient noise on the sky clock, strongest in the darks.
-    vec2 g=gl_FragCoord.xy+vec2(47.,17.)*seed;
-    c+=grain*(fract(52.9829189*fract(dot(g,vec2(.06711056,.00583715))))-.5)*(1.-.6*c);
+    // A structureless hash on the sky clock, strongest in the darks.
+    vec3 h=fract(vec3(gl_FragCoord.xyx+seed*vec3(17.31,41.17,17.31))*.1031);h+=dot(h,h.yzx+33.33);
+    c+=grain*(fract((h.x+h.y)*h.z)-.5)*(1.-.6*c);
     gl_FragColor=vec4(c,1.);
    }`);
   const zero=new T.Vector2(),target=()=>new T.WebGLRenderTarget(1,1,{depthBuffer:false,type:T.UnsignedByteType});
