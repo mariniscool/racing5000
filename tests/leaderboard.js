@@ -1,0 +1,56 @@
+// Leaderboard and storage regression tests. Each one restores the stored
+// boards, the rider name and any Storage stubs it touches.
+const boardKey=()=>'sora-ranked-v3-'+total;
+function keepStorage(keys,fn){
+ const saved=keys.map(k=>[k,localStorage.getItem(k)]),{getItem,setItem}=Storage.prototype;
+ try{fn()}finally{
+  Object.assign(Storage.prototype,{getItem,setItem});
+  saved.forEach(([k,v])=>v===null?localStorage.removeItem(k):localStorage.setItem(k,v));
+  soraBoard.reset();if($('raceBoard').open)$('raceBoard').close()
+ }
+}
+soraTest('leaderboard malformed entries',({check})=>keepStorage([boardKey()],()=>{
+ localStorage.setItem(boardKey(),JSON.stringify([
+  {name:{toString:0},time:50,id:'bad'},null,7,'x',
+  {name:'<b>x</b>',time:51,boosts:2,id:'ok',splits:[10,'y']},
+  {name:'Tekst',time:'52'},{name:'Neg',time:-1},{name:[{toString:0}],time:53,boosts:1.5,splits:{}}]));
+ $('podium').click();
+ const rows=[...$('rankRows').rows].map(r=>[...r.cells].map(c=>c.textContent));
+ check(rows.length===3,'board did not open with a malformed name: '+rows.length+' rows');
+ check(rows[1][1]==='<b>x</b>'&&!$('rankRows').querySelector('b'),'name rendered as html');
+ check(rows[0][1]==='Speler'&&rows[2][3]==='00:53.00'&&rows[2][2]==='–','malformed fields repaired');
+ check(soraBoard.best()===50,'best time');
+}));
+soraTest('leaderboard after failed write',({check})=>keepStorage([boardKey(),'sora-rider'],()=>{
+ const input=$('driverName'),{getItem,setItem}=Storage.prototype;
+ const fail=()=>{throw new DOMException('vol','QuotaExceededError')};
+ const rename=n=>{input.value=n;$('nameForm').onsubmit({preventDefault(){}})};
+ $('podium').click();const rider=input.value;$('raceBoard').close();
+ localStorage.setItem(boardKey(),JSON.stringify([{name:'Opslag',time:61.5,boosts:3,id:'kept'}]));
+ Storage.prototype.setItem=fail;rename('Testrijder');Storage.prototype.setItem=setItem;
+ check(soraBoard.best()===61.5,'stored board hidden after a failed write: '+soraBoard.best());
+ if(!practice){
+  // Without any storage, a result still counts for this session.
+  Object.assign(Storage.prototype,{getItem:fail,setItem:fail});
+  soraBoard.record({time:60,boosts:1});
+  check(soraBoard.best()===60,'session-only result: '+soraBoard.best());
+  $('podium').click();
+  check($('boardScope').textContent==='Alleen deze sessie'&&$('rankRows').rows.length===1,'session-only board');
+  $('raceBoard').close();
+  Object.assign(Storage.prototype,{getItem,setItem});
+  soraBoard.record({time:999,boosts:0}) // a successful write replaces the session copy
+ }
+ rename(rider);
+ check(localStorage.getItem('sora-rider')===rider,'rider name saved again');
+}));
+soraTest('leaderboard tie keeps holder',({check})=>{
+ if(practice)return;
+ keepStorage([boardKey()],()=>{
+  localStorage.setItem(boardKey(),JSON.stringify([{name:'Houder',time:50,boosts:2,id:'holder'}]));
+  soraBoard.reset();soraBoard.record({time:50,boosts:4});
+  const board=JSON.parse(localStorage.getItem(boardKey()));
+  check(board.length===2&&board[0].id==='holder','tied run took the record');
+  const text=soraBoard.summary({time:50,boosts:4});
+  check(text.includes('Record geëvenaard')&&text.includes('Plaats 2')&&!text.includes('NIEUW RECORD'),'tie summary: '+text);
+ });
+});

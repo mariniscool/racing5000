@@ -1032,18 +1032,24 @@ const soraBoard=(()=>{
  const modal=byId('raceBoard'),name=byId('driverName'),rows=byId('rankRows');
  const tabs=[...modal.querySelectorAll('[data-length]')];
  const key=n=>'sora-ranked-v3-'+n;
+ // Only values whose last write failed live here; they win over the stale stored copy.
  const memory=new Map();
  let durable=true,route=total,lastResult=null,archive=false,previous=null;
  let splits=[],nextSector=1;
  function read(k){
-  if(durable)try{return localStorage.getItem(k)}catch{durable=false}
-  return memory.get(k)
+  if(memory.has(k))return memory.get(k);
+  try{const v=localStorage.getItem(k);durable=true;return v}catch{durable=false;return null}
  }
  function write(k,v){
-  memory.set(k,v);
-  if(durable)try{localStorage.setItem(k,v)}catch{durable=false}
+  try{localStorage.setItem(k,v);memory.delete(k)}catch{memory.set(k,v)}
  }
- function clean(s){return String(s||'').trim().replace(/\s+/g,' ').slice(0,14)||'Speler'}
+ function clean(s){return (typeof s==='string'?s:'').trim().replace(/\s+/g,' ').slice(0,14)||'Speler'}
+ // Repair one stored result, or drop it when its time is unusable.
+ function entry(x){
+  if(!x||typeof x!=='object'||!Number.isFinite(x.time)||x.time<=0)return null;
+  return {name:clean(x.name),time:x.time,boosts:Number.isSafeInteger(x.boosts)?x.boosts:null,
+   id:typeof x.id==='string'?x.id:'',splits:Array.isArray(x.splits)&&x.splits.every(Number.isFinite)?x.splits:[]}
+ }
  function load(n,legacy=false){
   let items;
   try{items=JSON.parse(read(legacy?'sora-top10-'+n:key(n))||'null')}catch{}
@@ -1051,8 +1057,8 @@ const soraBoard=(()=>{
    const old=legacy?Number(read('sora-v2-'+n)):0;
    items=Number.isFinite(old)&&old>0?[{name:'Eerder record',time:old,boosts:null,id:'legacy'}]:[];
   }
-  return items.filter(x=>x&&Number.isFinite(x.time)&&x.time>0)
-   .sort((a,b)=>a.time-b.time).slice(0,10)
+  // Stable sort: on a tie the earlier holder stays ahead.
+  return items.map(entry).filter(Boolean).sort((a,b)=>a.time-b.time).slice(0,10)
  }
  const playerKey='sora-rider';
  let player=clean(read(playerKey));
@@ -1078,7 +1084,7 @@ const soraBoard=(()=>{
   const rank=own?scores.findIndex(s=>s.id===lastResult.id):-1;
   byId('boardHint').textContent=archive?(scores.length?'Resultaten met eerdere spelregels.':'Geen oude ritten op deze afstand.'):!scores.length?'Rijd deze route uit om je eerste tijd te plaatsen.':
    own&&rank===-1?'Laatste rit buiten de top 10 · '+clock(lastResult.time):'';
-  byId('boardScope').textContent=durable?'Lokaal in deze browser':'Alleen deze sessie';
+  byId('boardScope').textContent=durable&&!memory.size?'Lokaal in deze browser':'Alleen deze sessie';
   byId('riderLabel').textContent=mode==='finish'&&own?'Naam voor deze en de volgende rit':'Naam voor de volgende rit';
  }
  function show(){
@@ -1112,7 +1118,7 @@ const soraBoard=(()=>{
   lastResult={id:Date.now()+'-'+Math.random().toString(36).slice(2),route:total,
    time:d.time,boosts:d.boosts,name:player,splits:[...splits]};
   const scores=load(total);
-  scores.unshift(lastResult);scores.sort((a,b)=>a.time-b.time);
+  scores.push(lastResult);scores.sort((a,b)=>a.time-b.time);
   write(key(total),JSON.stringify(scores.slice(0,10)))
  }
  function reset(){
