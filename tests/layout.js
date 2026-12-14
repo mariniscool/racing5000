@@ -17,12 +17,14 @@ soraTest('held key after pause',({check})=>{
  keyDown('KeyW');
  check(mode==='drive'&&keys.KeyW,'W did not start the run');
  const hold=n=>{for(let i=0;i<n&&mode==='drive';i++){keyDown('KeyW',true);step(.01)}};
+ hold(200);
+ const expected=run.speed,distance=run.s;
+ keyUp('KeyW');reset();change('ready');keyDown('KeyW');
  hold(100);
- const before=run.speed;
  keyDown('KeyP');check(mode==='pause','P did not pause');
  keyDown('KeyP');check(mode==='drive','P did not resume');
  hold(100);
- check(keys.KeyW&&run.speed>before+1,'held W dropped after pause: '+before.toFixed(2)+' → '+run.speed.toFixed(2));
+ check(keys.KeyW&&run.speed===expected&&run.s===distance,'held W diverged from uninterrupted driving');
  keyUp('KeyW');
  check(!keys.KeyW,'W release');
  keyDown('KeyW',true);toggle();keyDown('KeyW',true);
