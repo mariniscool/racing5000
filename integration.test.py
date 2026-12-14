@@ -75,7 +75,7 @@ function testSession(){
   toggle();toggle();keys.KeyW=true;sim(.1);
   check(!run.boosts&&!run.ready,'pause granted a boost');
   reset();
-  run.s=shortRide?170:338;run.speed=40;run.offset=-3.52;
+  run.s=shortRide?400:338;run.speed=40;run.offset=-3.52;
   traffic.tick(run,.01);run.s+=211;keys.KeyW=true;step(.01);
   check(mode==='crash'&&crashReason==='car'&&!soraBoard.best(),'car collision');
   $('fastRetry').click();
