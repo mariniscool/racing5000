@@ -1,0 +1,487 @@
+'use strict';
+const T=THREE,$=s=>document.getElementById(s),{PI,sin,cos,abs,min,max,sqrt,exp,floor}=Math;
+const V=(...a)=>new T.Vector3(...a),clamp=(n,a=0,b=1)=>max(a,min(b,n)),mix=(a,b,t)=>a+(b-a)*t;
+let seed=7251;
+function rnd(){seed=(1664525*seed+1013904223)>>>0;return seed/4294967296}
+const scene=new T.Scene(),camera=new T.PerspectiveCamera(57,1,.08,1450);
+let renderer;
+try{renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})}
+catch(e){$('loader').remove();$('notice').innerHTML='WebGL ontbreekt<small>Open dit bestand in een browser met hardwareversnelling.</small>';throw e}
+document.body.prepend(renderer.domElement);
+scene.fog=new T.FogExp2(0x935477,.0042);
+function resize(){camera.aspect=innerWidth/innerHeight;renderer.setPixelRatio(min(devicePixelRatio,1.5,1600/innerWidth));renderer.setSize(innerWidth,innerHeight);camera.updateProjectionMatrix()}
+onresize=()=>{resize();draw()};resize();
+const skyTime={value:0},night={value:0};
+const sky=new T.Mesh(new T.SphereGeometry(1100,48,32),new T.ShaderMaterial({
+side:T.BackSide,depthWrite:false,uniforms:{seconds:skyTime,dusk:night},
+vertexShader:`varying vec3 ray;void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+fragmentShader:`varying vec3 ray;uniform float seconds,dusk;
+float hash(vec2 p){return fract(sin(dot(mod(p,1000.),vec2(23.53,54.38)))*43758.54);}
+float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
+float ridge(float x){return noise(vec2(x,2.))+noise(vec2(x*3.1,1.))*.4+noise(vec2(x*11.,4.))*.13+noise(vec2(x*76.,0.))*.035;}
+void main(){
+vec3 d=normalize(ray);float h=d.y;float a=atan(d.x,-d.z);vec2 p=vec2(a,h);
+vec3 col=mix(vec3(1.,.51,.48),vec3(.69,.2,.44),smoothstep(.01,.21,h));
+col=mix(col,vec3(.13,.055,.265),smoothstep(.14,.49,h));
+float q=distance(d,normalize(vec3(.39,.119-dusk*.088,-1.)));
+col+=vec3(.32,.33,.13)*exp(-4.*q)+vec3(.19,.42,.3)*(1.-smoothstep(.054,.055,q));
+p.x+=seconds*.0016;float cloud=noise(p*vec2(6.,55.))+.26*noise(p*vec2(22.,135.));
+col+=vec3(.26,.11,.08)*smoothstep(.77,1.1,cloud)*smoothstep(.04,.2,h)*(1.-smoothstep(.2,.48,h));
+p.x-=seconds*.0016;col=mix(col,col*vec3(.41,.44,.74),dusk);col+=(.65+.3*dusk)*step(.997,hash(floor(p*320.)))*smoothstep(.22-.15*dusk,.44-.15*dusk,h);
+for(int j=0;j<3;j++){float i=float(j);float top=.012+(.126-.021*i)*ridge(4.*a+i*43.)-.023*i;
+if(h<top)col=mix(vec3(.54,.235,.405),vec3(.183,.088,.25),.39*i+.12)+.09*h;}
+gl_FragColor=vec4(col,1.);}`
+}));scene.add(sky);
+const water=new T.Mesh(new T.PlaneGeometry(7000,14000),new T.ShaderMaterial({
+uniforms:{seconds:skyTime,dusk:night},vertexShader:`varying vec3 p;void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+fragmentShader:`varying vec3 p;uniform float seconds,dusk;void main(){vec3 v=normalize(p-cameraPosition);float ripple=sin(p.x*.62+seconds*1.3)+sin(p.z*2.7+seconds*.85)+sin(p.x*.173+p.z*1.8-seconds*1.5);
+float t=.48+.13*ripple;float g=exp(-abs(v.x-.36+.1*(t-.5))*9.);vec3 c=mix(vec3(.24,.12,.32),vec3(.85,.32,.49),.5+t*.18+v.y);c+=vec3(.59,.36,.15)*g*t;gl_FragColor=vec4(c*mix(vec3(1.),vec3(.45,.5,.75),dusk),1.);}`
+}));water.rotation.x=-PI/2;water.position.set(0,-8,-3700);scene.add(water);
+const ambient=new T.HemisphereLight(0xffe6f4,0xc086b5,1.63),sun=new T.DirectionalLight(0xffc19b,2.15);
+sun.position.set(5,6,-3);scene.add(ambient,sun);
+const roadLight=new T.PointLight(0xffc68c,19,12);scene.add(roadLight);
+const shortRide=new URLSearchParams(location.search).has('kort');
+const total=shortRide?2600:7800,centers=[],angles=[];
+const bends=[[48,146,.49],[205,112,-.63],[427,150,.71],[658,165,-.99],[880,144,.89],[1080,171,-1.04],[1300,130,.96],[1480,128,-.94],[1640,202,1.07],[1900,173,-.88],[2080,143,.55],[2380,145,-.31]];
+if(!shortRide)bends.push(
+ [2660,210,-.72],[2920,180,.94],[3160,230,-.55],[3420,144,.74],
+ [3620,205,-.94],[3880,228,.89],[4170,185,-.81],[4410,210,.56],
+ [4720,270,.47],[5030,220,-1.03],[5310,155,.78],[5490,152,-.89],
+ [5690,226,.96],[5950,252,-.85],[6260,210,.76],[6500,205,-.68],
+ [6880,280,.84],[7190,160,-.68],[7410,210,.43]);
+function heading(s){
+let a=0;
+for(const [start,len,turn] of bends)
+a+=turn*(.5-.5*cos(PI*clamp((s-start)/len)));
+return a}
+let x=0,z=45;
+for(let i=-45;i<=total+660;i++){
+let a=heading(i);centers[i]=V(x,(i>2500?8*(1-cos((i-2500)/232)):0)+2.7*sin(i/117)-2.4*sin(i/201)+1.4*cos(i/71),z);angles[i]=a;x+=sin(a);z-=cos(a)}
+function at(s,l=0,h=0){let i=floor(s),a=mix(angles[i],angles[i+1],s-i);return centers[i].clone().lerp(centers[i+1],s-i).add(V(cos(a)*l,h,sin(a)*l))}
+const turn=s=>angles[floor(s+24)]-angles[floor(s-7)];
+
+function texture(w,h,draw){let el=document.createElement('canvas');el.width=w;el.height=h;draw(el.getContext('2d'));let t=new T.CanvasTexture(el);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t}
+const asphalt=texture(512,512,c=>{
+c.fillStyle='#99889a';c.fillRect(0,0,512,512);
+for(let i=0;i<85000;i++){c.fillStyle=rnd()>.5?'#ffffff21':'#0d071e29';c.fillRect(rnd()*512,rnd()*512,1+rnd(),rnd()*2)}
+for(let i=0;i<180;i++){c.fillStyle='#220e2511';c.fillRect(rnd()*512,0,rnd()*4,512)}
+});asphalt.wrapT=T.RepeatWrapping;
+const pavement=new T.MeshBasicMaterial({map:asphalt,vertexColors:true,side:T.DoubleSide});
+// Localised pools of light run down the road, locked to the lamp spacing.
+pavement.onBeforeCompile=shader=>{
+shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>', `
+#include <map_fragment>
+float distAlong=vMapUv.y*14.;
+float lateral=(vMapUv.x-.5)*14.;
+float along=mod(distAlong+16.,32.)-16.;
+float bulb=exp(-along*along*.032);
+float sidefade=exp(-(abs(lateral)-4.5)*(abs(lateral)-4.5)*.19);
+float lamp=bulb*(.24+.76*sidefade);
+float textureLuma=clamp(diffuseColor.r*4.4,0.,1.4);
+float city=smoothstep(6960.,7050.,distAlong);
+float underpass=max(max(step(288.,distAlong)-step(400.,distAlong),
+  step(3328.,distAlong)-step(3568.,distAlong)),step(5824.,distAlong)-step(5984.,distAlong));
+float lane=abs(lateral)-3.;
+float streak=exp(-lane*lane*1.52)*(.46+.49*cos(distAlong*.7854));
+float shop=abs(lateral)-5.25;
+float neon=exp(-shop*shop*.72)*(.65+.29*sin(distAlong*.37));
+float grain=.83+.17*sin(lateral*71.+sin(distAlong*5.));
+vec3 reflected=mix(vec3(.94,.16,.29),vec3(.17,.55,.72),step(0.,sin(distAlong*.19+lateral*.33)));
+diffuseColor.rgb*=1.-city*.49;
+diffuseColor.rgb+=vec3(.23,.075,.038)*lamp;
+diffuseColor.rgb+=textureLuma*grain*(underpass*vec3(.44,.19,.085)*streak+city*neon*reflected*.54);
+diffuseColor.rgb*=1.-smoothstep(5.1,7.,abs(lateral))*.39;
+`);
+};
+const solid=new T.MeshLambertMaterial({vertexColors:true,flatShading:true,side:T.DoubleSide});
+const lit=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
+const spriteTex=texture(128,128,c=>{let g=c.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'#fff');g.addColorStop(.21,'#ffffff6a');g.addColorStop(1,'#ffffff00');c.fillStyle=g;c.fillRect(0,0,128,128)});
+function flare(parent,p,r,col,opacity=1){let f=new T.Sprite(new T.SpriteMaterial({map:spriteTex,color:col,opacity,transparent:true,blending:T.AdditiveBlending,depthWrite:false}));f.position.copy(p);f.scale.setScalar(r);parent.add(f);return f}
+// Build one set of draw buffers for each section of the pass.
+const cube=new T.BoxGeometry().toNonIndexed(),stone=new T.DodecahedronGeometry(1),leaf=new T.IcosahedronGeometry(1,0),trunk=new T.CylinderGeometry(.6,1,1,6).toNonIndexed();
+const parts=[];
+const pine=new T.ConeGeometry(1,1,7).toNonIndexed();
+let group,buffers;
+function emit(mat,p,color,u=0,v=0){
+let b=buffers.get(mat);if(!b){b={p:[],c:[],uv:[]};buffers.set(mat,b)}
+b.p.push(p.x,p.y,p.z);b.c.push(color.r,color.g,color.b);b.uv.push(u,v)}
+// Group static lights by section. The camera-facing vertices are expanded in view space.
+const lamps=new T.ShaderMaterial({
+ transparent:true,blending:T.AdditiveBlending,depthWrite:false,
+ vertexShader:`attribute vec3 tint;attribute float radius;
+ varying vec2 corner;varying vec3 glow;
+ void main(){
+  vec4 p=modelViewMatrix*vec4(position,1.);
+  corner=uv*2.-1.; glow=tint*(1.-smoothstep(80.,290.,-p.z));
+  p.xy+=radius*(uv-.5);
+  gl_Position=projectionMatrix*p;
+ }`,
+ fragmentShader:`varying vec2 corner;varying vec3 glow;
+ void main(){
+ float r=length(corner);float falloff=pow(max(0.,1.-r),2.65);
+ gl_FragColor=vec4(glow,falloff);
+ }`
+});
+function batchLights(section){
+ const pos=[],tint=[],uv=[],radius=[];
+ for(let lamp of section.children.slice())if(lamp.isSprite){
+  const c=lamp.material.color.clone().convertLinearToSRGB().multiplyScalar(lamp.material.opacity);
+  for(let corner of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){
+   uv.push(...corner);pos.push(...lamp.position.toArray());tint.push(c.r,c.g,c.b);radius.push(lamp.scale.x)
+  }
+  section.remove(lamp);lamp.material.dispose()
+ }
+ if(!pos.length)return;
+ const g=new T.BufferGeometry();
+ for(let [name,v,n] of [['position',pos,3],['uv',uv,2],['radius',radius,1],['tint',tint,3]])
+  g.setAttribute(name,new T.Float32BufferAttribute(v,n));
+ section.add(new T.Mesh(g,lamps))
+}
+function flush(){
+batchLights(group);
+for(let [m,b] of buffers){let g=new T.BufferGeometry();for(let [key,arr,n] of [['position',b.p,3],['color',b.c,3],['uv',b.uv,2]])g.setAttribute(key,new T.Float32BufferAttribute(arr,n));if(m===solid)g.computeVertexNormals();group.add(new T.Mesh(g,m))}
+scene.add(group);parts.push(group)}
+function shape(geo,s,l,y,w,h,d,col,mat=solid,rot=0,tilt=0){
+let point=at(s,l,y),a=angles[floor(s)],color=new T.Color(col);
+let m=new T.Matrix4().compose(point,new T.Quaternion().setFromEuler(new T.Euler(0,-a+rot,tilt,'YXZ')),V(w,h,d)),p=geo.attributes.position;
+for(let j=0;j<p.count;j++)emit(mat,V().fromBufferAttribute(p,j).applyMatrix4(m),color)}
+const box=(...args)=>shape(cube,...args);
+function quad(m,a,b,c,d,col,from=0,to=1,endCol=col){
+let t=new T.Color(col),e=new T.Color(endCol);
+emit(m,a,t,0,from);emit(m,b,t,1,from);emit(m,c,e,1,to);emit(m,c,e,1,to);emit(m,d,e,0,to);emit(m,a,t,0,from)}
+function strip(s,e,l,r,y,col,h=y,m=lit){quad(m,at(s,l,y),at(s,r,h),at(e,r,h),at(e,l,y),col)}
+function signTex(label,bg,fg){
+let map=texture(512,128,c=>{c.fillStyle=bg;c.fillRect(0,0,512,128);c.fillStyle=fg;c.font='italic 1000 80px Arial';c.textAlign='center';c.fillText(label,256,92,478)});
+return new T.MeshBasicMaterial({map,side:T.DoubleSide,vertexColors:true})}
+const shop=[signTex('KAZE  86','#1a1734','#ff8298'),signTex('SORA','#b23868','#fff5bd'),signTex('MOTEL','#242047','#8dffea')],finish=signTex('FINISH','#191834','#adffe4');
+
+function tree(s,l,y,r){
+const tall=(s>3000&&s<4500)||rnd()<.17;
+if(tall){
+ shape(trunk,s,l,y+2*r,.24*r,5.3*r,.24*r,0x382037);
+ let w=1.5+rnd()*.9;
+ for(let j=0;j<4;j++){
+  const radius=(w-j*.3)*r;
+  shape(pine,s,l,y+(3.6+j*1.51)*r,radius,4.7*r,radius,[0x23182e,0x32203f,0x4c2854,0x72365b][j],solid,rnd()*2);
+ }
+ return;
+}
+r*=.83+.33*rnd();
+shape(trunk,s,l,y+2.6*r,.22*r,5.6*r,.22*r,0x422039,solid,0,rnd()*.23-.11);
+let colors=[[0x562040,0xa43e53,0xe47569],[0x3c1b42,0x742956,0xbe4a67],[0x914454,0xd97565,0xffac76],[0x292242,0x4c2850,0x7d385d]][floor(rnd()*4)];
+for(let j=0;j<6;j++){
+let k=2.1*r*(.72+rnd()*.36);shape(leaf,s+r*cos(j*2.4),l+r*sin(j*2.4),y+(4.2+j*.45)*r,k,k*.93,k,colors[floor(j/2)],solid,rnd()*4,rnd()*2)}}
+function building(s,d){
+let h=7+floor(3*rnd())*3;
+box(s,d*15,h+.18,10.6,.38,15.4,0x21182e);
+box(s,d*13,h+.94,2,1.58,4,0x4a304c);
+for(let f of [-6,-4,-2,0,2,4,6]){
+ box(s+f,d*9.76,1.46,.11,2.77,.079,0x36213c);
+ box(s+f,d*9.77,2.13,.14,.083,1.88,0x281735);
+ box(s+f,d*9.78,.44,.17,.22,1.86,0x562b40);
+}
+for(let j of [-7,0,7])box(s+j,d*9.58,1.91,.54,3.8,.46,0x41213a);
+box(s,d*8.92,3.33,.16,.09,14.4,0xffb081,lit);
+box(s,d*9.29,3.55,.95,.45,14.8,0x723454);
+for(let j=-5;j<7;j+=4){
+ box(s+j,d*9.42,.51,.5,.5,2.7,0x332139);
+ shape(leaf,s+j,d*9.42,.98,.46,.54,1.42,0x7d4352);
+}
+box(s,d*15,h/2-1,10,h+2,15,0x492c49);
+for(let y=4;y<h;y+=3){
+box(s,d*10,y,1,.21,15.2,0x271c36);
+for(let j=-6;j<=6;j+=2)box(s+j,d*9.95,y+1.4,.15,1.6,1.23,rnd()>.46?0xffab79:0x261835,lit)}
+for(let j=-6;j<7;j+=2)box(s+j,d*9.93,1.45,.2,2.5,1.8,rnd()>.4?0xfa886b:0x68304e,lit);
+box(s,d*9.4,3.8,1.6,.21,14.7,0xa4395b);
+quad(shop[floor(rnd()*3)],at(s+3*d,9*d,3.4),at(s-3*d,9*d,3.4),at(s-3*d,9*d,4.9),at(s+3*d,9*d,4.9),0xffffff);
+box(s+5,d*9,5.7,1.4,4,.32,0xfa4970,lit);
+for(let j=0;j<4;j++)box(s+4.8,d*9,4.5+j*.8,.92,.16,.08,0xffd890,lit)}
+
+
+const tunnel=s=>(s>=288&&s<400)||(s>=3328&&s<3568)||(s>=5824&&s<5984);
+const town=s=>s<114||s>=7010;
+const district=s=>s<125?'Havenwijk':s<408?'Bergtunnel':s<1650?'Zonnekust':s<2150?'Esdoornbos':s<2410?'Soraburg':s<3328?'Hoge pas':s<3568?'Rotstunnel':s<4500?'Dennenvallei':s<5050?'Vuurtorenbaai':s<5824?'Kaap Mira':s<5984?'Noordtunnel':s<6464?'Avondkust':s<7010?'Sterrenbrug':'Lichtstad';
+const facades=Array.from({length:3},(_,n)=>{
+ let map=texture(128,256,c=>{
+ c.fillStyle=['#291c40','#342245','#211b37'][n];c.fillRect(0,0,128,256);
+ for(let y=4;y<256;y+=10)for(let x=3;x<128;x+=10){
+  c.fillStyle=rnd()>.52?['#ffb485','#a194d5','#ff8d97'][n]:'#422957';
+  c.globalAlpha=.35+rnd()*.65;c.fillRect(x,y,6,4)
+ }});
+ return new T.MeshBasicMaterial({map,side:T.DoubleSide,vertexColors:true});
+});
+function tower(s,d){
+ const size=12+rnd()*7,h=19+38*rnd(),l=d*(28+rnd()*21),m=facades[floor(rnd()*3)];
+ const corners=[[s-size/2,l-size/2],[s-size/2,l+size/2],[s+size/2,l+size/2],[s+size/2,l-size/2]];
+ for(let j=0;j<4;j++){
+   let a=corners[j],b=corners[(j+1)%4];
+   quad(m,at(...a,-7),at(...b,-7),at(...b,h),at(...a,h),0xffecf4);
+ }
+ box(s,l,h,size,.33,size,0xeb6392,lit);
+ box(s,l,h+1.6,.33,3.2,.33,0x342040);
+ flare(group,at(s,l,h+3.3),2.6,0xff264f,.93)
+}
+function beacon(s){
+ let p=at(s,32,14);
+ shape(stone,s,32,-8,11,14,12,0x54384f);
+ for(let j=0;j<6;j++)shape(trunk,s,32,3+j*2,2.2-j*.19,2.15,2.2-j*.19,j%2?0xa73148:0xffe6c1);
+ shape(trunk,s,32,14,1.66,1.77,1.66,0xffeaa3,lit);
+ shape(pine,s,32,15.88,2,2.5,2,0xa83156);flare(group,p,14,0xffab68,1)
+}
+const tint=s=>new T.Color(tunnel(s)?0xff9f78:0xab789c).multiplyScalar((tunnel(s)?1.45:.73)+.35*cos(s*PI/16)**6+.12*sin(s*.083));
+
+function makeSection(start){
+seed=(start+71)*21317;
+group=new T.Group();group.userData.s=start;buffers=new Map();
+for(let s=start;s<start+64;s+=2){
+let e=s+2,t=tunnel(s),bridge=(s>=2150&&s<2410)||(s>=6464&&s<7010);
+if(s>=6976&&s%24===0){tower(s,-1);tower(s,1)}
+if(s===4760||s===6176)beacon(s);
+if(s>=6464&&s<6960&&s%8===0){
+ for(let d of [-1,1]){
+  box(s,7.44*d,1.82,.13,1.7,.13,0x201c39);
+  box(s,7.44*d,2.48,.29,.47,.29,0xff6589,lit);
+  flare(group,at(s,7.44*d,2.53),3.7,0xff4468,.78)
+ }
+}
+quad(pavement,at(s,-7),at(s,7),at(e,7),at(e,-7),tint(s),s/14,e/14,tint(e));
+for(let d of [-1,1]){
+strip(s,e,d*.06,d*.15,.012,0xe29b6d);
+strip(s,e,d*6.28,d*6.4,.013,0xffcbad);
+if(s%10===0)strip(s,s+3,d*3.1,d*3.18,.014,0xd18c91);
+strip(s,e,7*d,7.15*d,0,0x775069,.23);strip(s,e,7.15*d,9.5*d,.23,0x59354f);
+if(t){
+strip(s,e,7.8*d,7.8*d,.2,0xa35e59,7);strip(s,e,7.72*d,7.72*d,1,0x652f49,1.3);
+strip(s,e,7.74*d,7.74*d,4.9,0xc77260,5.1);
+if(s%8===0){box(s,7.67*d,3.35,.2,6.7,.16,0x4c2639);box(s,d*3,6.49,.38,.07,5,0xffe6ac,lit);flare(group,at(s,d*3,6.3),4,0xff8a43,.55)}
+continue}
+if(town(s)&&(d<0||s>7010)){
+if(s%16===0)building(s,d);
+if(s%16===8){
+ box(s,d*7.9,1.75,.11,3.5,.11,0x2a1325);
+ box(s,d*7.9,2.86,.8,1.79,.16,0x291937);
+ for(let j=0;j<3;j++)box(s-.1,d*7.9,2.37+.4*j,.49,.11,.08,0xffb564,lit);
+}
+}else{
+for(let y of [.53,.95]){
+strip(s,e,d*7.28,d*7.28,y,0x422a49,y+.18);
+strip(s,e,d*7.17,d*7.35,y+.18,0xcf8691)}
+if(s%4===0){box(s,d*7.37,.67,.2,1.34,.2,0x392340);box(s,d*7.23,1.14,.16,.13,.22,0xffbd66,lit)}
+}
+if(s>7000&&s%16===0){
+ const c=sin(.19*s+d*1.7)>0?0x47d5fd:0xfe4379;
+ box(s,d*8.15,3.8,.08,6.6,.15,c,lit);
+ flare(group,at(s,d*8.03,4.2),5,c,.41)
+}
+if(s%32===0&&(d<0||bridge||town(s))){
+box(s,d*7.45,3.9,.13,7.8,.13,0x2a1b37);
+box(s,d*6.58,7.78,1.9,.12,.12,0x281935);
+box(s,d*5.81,7.68,.7,.14,.53,0xfff0c4,lit);
+flare(group,at(s,d*5.81,7.52),5.5,0xff975e,.9);
+if(town(s))for(let y of [6.8,7.24,7.68])for(let n=0;n<8;n++){
+let A=at(s+n*4,d*7.46,y-.7*sin(n*PI/8)),B=at(s+n*4+4,d*7.46,y-.7*sin((n+1)*PI/8));
+quad(lit,A,B,B.clone().add(V(0,.045,0)),A.clone().add(V(0,.045,0)),0x271e36)}
+}
+if(!bridge){
+let cliff=d<0&&((s>125&&s<1840)||(s>=2470&&s<3570)||(s>5000&&s<6400)),woods=(s>1650&&s<2150)||(s>3568&&s<4500);
+if(cliff||woods||s<274||(s>=2410&&s<3328)||s>=7010){
+strip(s,e,d*8,d*43,.18,0x40243d,cliff?26:5);
+if(!cliff&&s%4===0){
+ shape(leaf,s,13*d,1.08,3.5,1.25,4,0x6a364d,solid,.41,.13);
+ shape(leaf,s,18*d,2,5,1.7,5,0x9b495d,solid,.22,.11)
+}
+if(cliff){
+ strip(s,e,-14,-18,.12,0x563044,10);
+ strip(s,e,-18,-26,10,0x522741,16);
+ strip(s,e,-26,-46,16,0x542a49,22)
+}
+if(cliff&&s%8===0){
+let h=8+rnd()*8;
+shape(stone,s,21*d,h*.38,10,h,12,0x6a4056,solid,rnd()*.3,.1);
+shape(leaf,s,d*15.3,1,5,4+rnd()*4,6,0x744359,solid,rnd(),.19)}
+if(s%6===0&&!(d<0&&s<114)&&(s>115||s%18===0)){
+let r=.74+rnd()*.7;
+tree(s,d*((cliff?18:11)+rnd()*4),cliff?8.3:-.2,r);
+if(woods||s>140)tree(s,d*((cliff?25:18)+rnd()*4),cliff?13.5:1,r*1.6)}
+}else{strip(s,e,9*d,12*d,.2,0x38243e,-13);
+if(s%22===0)tree(s,d*10,-1,.7)}
+if((woods||cliff)&&s%12===0){
+ for(let f=0;f<3;f++){
+  let h=.2+rnd()*.55;
+  shape(pine,s+f*.42,8.48*d,h*.5,.135,h,.12,f===0?0xe68863:0xae5362,solid,.43,d*(.15+rnd()*.25))
+ }
+}
+if(s%4===0&&!(town(s)&&(d<0||s>7010)))shape(leaf,s,9.3*d,.3,.85,.4+rnd(),1.7,rnd()>.5?0x9b495d:0x643052,solid,rnd(),.15)}
+let k=turn(s+5);
+if(k*d<-.104&&s%6===0){
+let p=(n,h)=>at(s+n,d*7.38,h);
+quad(lit,p(-2,1.27),p(2,1.27),p(2,3.55),p(-2,3.55),0x381c38);
+for(let f of [-1,1]){let q=(n,h)=>at(s+n,d*7.31,h);
+quad(lit,q(-1.6,2.4+f*.95),q(-.32,2.4+f*.95),q(1.7,2.4),q(.5,2.4),0xffbd5a)}
+flare(group,at(s,d*7.2,2.4),5,0xff5d19,.48)}
+}
+if(t){strip(s,e,-8,8,6.6,0x623343);
+for(let d of [-1,1]){
+ strip(s,e,7.61*d,7.61*d,1.44,0xffaa62,1.51);
+ strip(s,e,7.6*d,6.35*d,5.51,0x804244,6.58);
+ strip(s,e,7.36*d,7.36*d,.32,0xfb975a,.43);
+ if(s%8===0)box(s,d*7.57,3.03,.22,2.31,.15,0xffd791,lit)
+}
+if(s%8===0)box(s,0,6.49,15.7,.2,.16,0x40203a)}
+if(((s>=2176&&s<=2304)||(s>=6464&&s<=6912))&&s%64===0){
+ for(let d of [-1,1]){
+ box(s,d*7.89,6,.71,12,.87,0x512d4b);
+ box(s,d*7.89,12.19,.76,.32,.82,0xff8167,lit);
+ for(let n=0;n<16;n++){
+ let A=at(s+n*4,d*7.9,11.8-8.5*sin(n*PI/16)),B=at(s+n*4+4,d*7.9,11.8-8.5*sin((n+1)*PI/16));
+ quad(lit,A,B,B.clone().add(V(0,.15,0)),A.clone().add(V(0,.15,0)),0x4e2445);
+ let y=11.8-8.5*sin(n*PI/16);box(s+n*4,d*7.9,y/2,.095,y,.095,0x6e3552);
+ }
+ }}
+if(s===2368||s===6976)for(let d of [-1,1])box(s,d*7.89,6,.71,12,.87,0x512d4b);
+if(tunnel(s)!==tunnel(s-1)){box(s,0,9,38,5,2,0x643850);for(let d of [-1,1])box(s,13*d,3,10,7,2,0x784353);
+box(s-1.05,0,6.74,16,.22,.11,0xffc28a,lit)}
+if(s===6||s===total){
+for(let j=0;j<3;j++)for(let m=-14;m<14;m++)strip(s+j*.5,s+j*.5+.5,m*.5,m*.5+.5,.024,(j+m)%2?0x241a32:0xffe1c9);
+if(s===total){for(let d of [-1,1])box(s,6.9*d,4,.45,8,.45,0x241933);quad(finish,at(s,-7,5),at(s,7,5),at(s,7,8.5),at(s,-7,8.5),0xffffff)}}
+}flush()}
+let lastSection=null;
+function stream(distance){
+ // Keep only nearby geometry and release GPU buffers when a section leaves view.
+ const cell=floor((distance+32)/64);
+ if(lastSection===cell)return;
+ lastSection=cell;
+ for(let i=parts.length-1;i>=0;i--){
+  const chunk=parts[i],start=chunk.userData.s;
+  if(start>=distance-148&&start<=distance+510)continue;
+  scene.remove(chunk);
+  chunk.traverse(o=>{if(o.isMesh)o.geometry.dispose();if(o.isSprite)o.material.dispose()});
+  parts.splice(i,1)
+ }
+ for(let j=max(0,cell-1);j<=cell+7;j++){
+  const start=j*64-32;
+  if(!parts.some(g=>g.userData.s===start))makeSection(start)
+ }
+}
+
+
+
+// The coupé is lofted from transverse sections. Local +Z points toward the rear.
+const car=new T.Group(),body=new T.Group(),wheels=[],tail=[];
+scene.add(car);car.add(body);
+function mesh(geo,mat,parent=body,x=0,y=0,z=0){
+let o=new T.Mesh(geo,mat);o.position.set(x,y,z);parent.add(o);return o}
+const basic=color=>new T.MeshBasicMaterial({color,side:T.DoubleSide}),paint=color=>new T.MeshPhongMaterial({color,side:T.DoubleSide,shininess:45,specular:0x976786,flatShading:true});
+// A lightweight panoramic reflection for the bodywork, with a bright horizon.
+const panorama=texture(512,256,c=>{
+ const tint=c.createLinearGradient(0,0,0,256);
+ for(const [t,col] of [[0,'#4e4369'],[.36,'#ff848c'],[.46,'#ffdfb4'],[.53,'#262442'],[1,'#694455']])tint.addColorStop(t,col);
+ c.fillStyle=tint;c.fillRect(0,0,512,256);
+ for(let i=0;i<512;i+=12){c.fillStyle='#271930';c.fillRect(i,104+sin(i*.1)*15,14,38)}
+ c.fillStyle='#ffdcbd';for(let i=0;i<512;i+=64)c.fillRect(i,69,4,50);
+});
+panorama.mapping=T.EquirectangularReflectionMapping;
+const teal=paint(0x189b9a),light=paint(0x44cfc0),dark=paint(0x105468),rubber=paint(0x100e20),metal=paint(0x563e60),rim=paint(0xff7546),glass=paint(0x181b39),red=basic(0xff114c),pink=basic(0xff9892),white=basic(0xffefc6);
+for(let m of [teal,light,dark,glass,metal,rim]){
+ m.envMap=panorama;m.combine=T.MixOperation;m.reflectivity=m===glass?.46:.16;
+}
+function block(x,y,z,w,h,d,m,parent=body){return mesh(new T.BoxGeometry(w,h,d),m,parent,x,y,z)}
+function panel(m,...p){let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p.flat(),3));g.setIndex([0,1,2,2,3,0]);g.computeVertexNormals();return mesh(g,m)}
+const rings=[[-2.24,.81,.62],[-2.06,.99,.73],[-1.42,1.04,.84],[-.92,.98,.85],[.16,.975,.86],[1.24,1.075,.94],[1.92,1.04,.94],[2.13,.955,.835]];
+function section([z,w,h],d){return [[0,.16,z],[d*w*.91,.16,z],[d*w,.36,z],[d*w,.65,z],[d*w*.94,h-.05,z],[d*w*.73,h,z],[0,h+.026,z]]}
+for(let d of [-1,1]){
+for(let j=1;j<rings.length;j++){
+let a=section(rings[j-1],d),b=section(rings[j],d);
+for(let k=0;k<6;k++)panel([rubber,dark,teal,teal,light,teal][k],a[k],a[k+1],b[k+1],b[k])}
+let r=section(rings.at(-1),d);
+for(let k=1;k<6;k++)panel([rubber,dark,teal,glass,teal,teal][k],r[k-1],r[k],[0,r[k][1],2.13],[0,r[k-1][1],2.13]);
+panel(glass,[d*.88,.843,-1.02],[d*.678,1.346,-.35],[d*.665,1.34,.62],[d*.891,.932,1.48]);
+panel(teal,[d*.89,.92,1.49],[d*.665,1.35,.61],[d*.63,1.35,.41],[d*.695,.949,1.51]);
+block(d*.79,1.1,.29,.04,.47,.074,rubber).rotation.z=d*.43;
+block(d*1.03,.96,-.66,.25,.12,.19,teal);
+block(d*.99,.235,0,.13,.14,2.13,rubber);
+block(d*1.05,.306,0,.025,.025,1.98,light);
+block(d*.64,.963,1.8,.068,.25,.19,rubber);
+block(d*.997,1.108,1.84,.052,.129,.4,dark);
+block(d*.656,.684,2.143,.585,.16,.028,rubber);
+for(let i=0;i<3;i++){
+let a=d*(.458+i*.184);
+block(a,.693,2.163,.165,.086,.026,red).rotation.z=d*.08;
+block(a,.721,2.18,.163,.019,.01,pink)}
+block(d*.917,.698,2.06,.11,.08,.23,red).rotation.y=-d*.41;
+tail.push(flare(body,V(d*.68,.69,2.224),.95,0xff1146,.76));
+block(d*.783,.35,2.143,.21,.03,.024,red);
+block(d*.65,.604,-2.208,.48,.12,.075,white);
+for(let j=0;j<2;j++){
+let xx=d*(.599+j*.185);
+for(let [rr,m,z] of [[.094,metal,2.18],[.075,rubber,2.19]]){
+let pipe=mesh(new T.CylinderGeometry(rr,rr,.15,18),m,body,xx,.23,z);pipe.rotation.x=PI/2}}
+for(let z of [-1.4,1.37]){
+let wheel=new T.Group();wheel.position.set(d*.948,.36,z);car.add(wheel);wheel.userData={x:d*.948,z};wheels.push(wheel);
+for(let [r,w,m] of [[.363,.294,rubber],[.274,.303,rim],[.235,.31,rubber],[.083,.34,metal]]){
+let part=mesh(new T.CylinderGeometry(r,r,w,26),m,wheel);part.rotation.z=PI/2}
+for(let j=0;j<7;j++){
+let a=j*PI*2/7;
+block(d*.164,.147*sin(a),.147*cos(a),.034,.046,.2,rim,wheel).rotation.x=-a+.18}
+let arch=mesh(new T.TorusGeometry(.396,.037,5,24,PI),dark,body,d*1.045,.355,z);arch.rotation.y=PI/2}
+}
+panel(glass,[-.89,.83,-1.03],[.89,.83,-1.03],[.68,1.346,-.35],[-.68,1.346,-.35]);
+panel(glass,[-.67,1.344,.59],[.67,1.344,.59],[.76,.94,1.51],[-.76,.94,1.51]);
+panel(metal,[-.66,1.335,.63],[.66,1.335,.63],[.68,1.265,.79],[-.68,1.265,.79]);
+for(let i=1;i<6;i++)block(0,1.335-i*.059,.63+i*.135,1.32,.006,.009,metal);
+block(0,1.35,.125,1.37,.048,1.004,teal);
+block(0,1.089,1.845,2.035,.069,.327,teal);
+block(0,1.075,2.01,2.03,.033,.02,rubber);
+block(0,.581,2.143,1.79,.038,.018,dark);
+block(0,.337,2.154,1.7,.035,.021,dark);
+block(0,.812,2.125,.34,.018,.036,red);
+for(let d of [-1,1]){
+ block(.31*d,.447,2.142,.038,.114,.032,dark);
+ block(.935*d,.47,2.143,.053,.204,.024,dark);
+ block(.495*d,.226,2.174,.05,.106,.036,teal);
+}
+block(0,.69,2.15,.84,.127,.03,rubber);
+block(0,.705,2.17,.72,.016,.018,red);
+block(0,.188,2.134,1.81,.133,.071,rubber);
+for(let j=-3;j<=3;j++)block(j*.145,.178,2.19,.029,.135,.188,metal);
+for(let d of [-1,1]){
+ block(.985*d,.675,.47,.046,.039,.22,dark);
+ block(.994*d,.696,.47,.026,.008,.18,light);
+ block(.997*d,.50,.699,.026,.43,.018,dark).rotation.x=.17;
+ block(1.015*d,.419,-.71,.045,.155,.195,rubber);
+ for(let j=0;j<3;j++)block(1.039*d,.375+j*.047,-.704,.012,.013,.13,teal);
+}
+const plate=signTex('SORA','#ffe7b5','#26182d');plate.vertexColors=false;
+mesh(new T.PlaneGeometry(.436,.135),plate,body,0,.443,2.148);
+// Soft grounded shadow under the rocker panels and rear bumper.
+const shadow=mesh(new T.PlaneGeometry(3.8,7.2),new T.MeshBasicMaterial({map:spriteTex,color:0x130a25,transparent:true,opacity:.99,depthWrite:false}),car,0,.045,0);
+shadow.rotation.x=-PI/2;
+const tailGlow=[-1,1].map(()=>{let glow=mesh(new T.PlaneGeometry(1.38,2.77),new T.MeshBasicMaterial({map:spriteTex,transparent:true,color:0xff1349,depthWrite:false,blending:T.AdditiveBlending}),car);glow.rotation.x=-PI/2;return glow});
+const footprint=texture(128,256,c=>{
+ c.filter='blur(8px)';c.fillStyle='#fff';c.fillRect(17,19,94,218)
+});
+const low=mesh(new T.PlaneGeometry(2.74,5.08),new T.MeshBasicMaterial({map:footprint,color:0x13091b,transparent:true,opacity:.81,depthWrite:false}),car,0,.055,0);low.rotation.x=-PI/2;
+const lightMap=mesh(new T.PlaneGeometry(12,21),new T.MeshBasicMaterial({map:spriteTex,color:0xffceac,blending:T.AdditiveBlending,transparent:true,opacity:.52,depthWrite:false}),car,0,.092,-7.8);lightMap.rotation.x=-PI/2;
+// Merge rigid surfaces per material, keeping wheel pivots and moving lights separate.
+function batchRigid(parent){
+ const sets=new Map();
+ for(let part of parent.children.slice()){
+   if(!part.isMesh||part.material.map||part.material.transparent)continue;
+   let m=part.material;
+   if(!sets.has(m))sets.set(m,{position:[],normal:[]});
+   let pool=sets.get(m);
+   part.updateMatrix();
+   let g=part.geometry.index?part.geometry.toNonIndexed():part.geometry;
+   g.applyMatrix4(part.matrix);
+   for(let attr of ['position','normal'])pool[attr].push(...g.attributes[attr].array);
+   parent.remove(part);g.dispose();
+   if(g!==part.geometry)part.geometry.dispose()
+ }
+ for(let [m,pool] of sets){
+   let g=new T.BufferGeometry();
+   for(let name in pool)g.setAttribute(name,new T.Float32BufferAttribute(pool[name],3));
+   parent.add(new T.Mesh(g,m))
+ }
+}
+batchRigid(body);wheels.forEach(batchRigid);
+

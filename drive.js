@@ -1,0 +1,54 @@
+// Distances in metres, steering in [-1, 1], angles in radians.
+function createDrive() {
+  return {s:0,speed:0,time:0,offset:0,lateral:0,slip:0,steer:0,
+    hold:0,slide:0,impact:0,release:0,bank:0,follow:0,surge:0,accel:0};
+}
+function driveStep(d,dt,input,brake,hand,k,total) {
+  const follow=(v,target,rate)=>v+(target-v)*(1-Math.exp(-rate*dt));
+  const unit=x=>Math.min(1,Math.max(0,x));
+  const limit=(v,m)=>Math.max(-m,Math.min(m,v));
+  const pace=unit(d.speed/30),bend=unit(Math.abs(k)/.24);
+  d.steer=follow(d.steer,input,9);
+  const alignment=d.steer*Math.sign(k);
+  const grip=unit((d.speed-9)/15);
+  const entry=hand&&!brake&&grip>.2;
+  d.hold=entry?d.hold+dt:0;
+  d.slide=follow(d.slide,entry?grip:0,entry?7:4);
+  const excess=unit((d.hold-1.05)/.85);
+  d.impact=Math.max(0,d.impact-dt*2.7);
+  if(Math.abs(d.offset)<4.8)d.contact=false;
+  d.release=Math.max(0,d.release-dt);
+  const edge=unit((Math.abs(d.offset)-3.85)/1.58);
+  // Side velocity follows the steering. With less rear grip the car carries
+  // its sideways momentum longer. Countersteering helps settle it.
+  const counter=d.lateral*d.steer<0;
+  const damping=3.1-d.slide*1.52+(counter?1.6:0);
+  const assist=(input===0?1.42:.78)+edge*3.4;
+  const drive=d.steer*14.8-k*35*(.38+.62*pace);
+  const push=drive*(1-.18*d.slide)-d.offset*assist;
+  d.lateral+=(push*pace-d.lateral*damping)*dt;
+  d.offset+=d.lateral*pace*dt;
+  if(Math.abs(d.offset)>5.48){
+    d.offset=Math.sign(d.offset)*5.48;
+    d.lateral*=-.36;
+    if(!d.contact){d.speed*=.91;d.impact=1;d.contact=true;}
+  }
+  const corner=unit(alignment*1.5)*bend;
+  const targetYaw=(.18*k+.09*d.steer+.012*d.lateral+
+    d.slide*(d.steer*.38+k*.54))*pace;
+  d.slip=follow(d.slip,limit(targetYaw,.72),entry?5.8:8);
+  const exit=corner*d.slide*unit(1.3-d.hold)*grip;
+  if(!hand&&exit>.23)d.release=.55;
+  const target=brake?0:55-bend*16+corner*10.8+exit*7
+      -unit(-alignment)*bend*12-edge*15-d.slide*(2+excess*12);
+  const a=limit((target-d.speed)*(brake?3.5:1.75),brake?23:15);
+  d.accel=follow(d.accel,a,5);
+  d.speed=Math.max(0,d.speed+a*dt);
+  if(brake&&d.speed<.18)d.speed=0;
+  d.bank=follow(d.bank,limit((d.steer*.028+k*.09)*pace,.054),6);
+  d.follow=follow(d.follow,d.offset*.73-d.slip*1.55,5);
+  d.surge=follow(d.surge,d.speed/56,3.8);
+  d.time+=dt;
+  d.s=Math.min(total,d.s+d.speed*dt);
+}
+
