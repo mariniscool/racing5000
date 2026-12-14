@@ -13,7 +13,7 @@ const traffic=(()=>{
  walker.add(marker);
  const warning=$('hazard');
  let passes,walks,carAt=null,road=null,side=1,across=0;
- let warned=false;
+ let warned=false,passed=false;
  function reset(start=0){
   // Ranked events use road positions, never the player's speed. The
   // pedestrian's direction (+1 is to the right) and timing vary by district.
@@ -40,12 +40,27 @@ const traffic=(()=>{
   return abs(x)<w+c+2.15*a && abs(z)<l+a+2.15*c &&
    abs(x*c-z*q)<1+w*c+l*a && abs(x*q+z*c)<2.15+w*a+l*c;
  }
+ // One left-panned sweep per encounter, independent of render frequency.
+ function whoosh(){
+  if(!audio||muted||!fxNoise||mode!=='drive')return;
+  const t=audio.currentTime,source=audio.createBufferSource(),band=audio.createBiquadFilter(),gain=audio.createGain();
+  source.buffer=fxNoise;band.type='bandpass';band.frequency.setValueAtTime(1800,t);
+  band.frequency.exponentialRampToValueAtTime(300,t+.46);
+  gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(.22,t+.14);
+  gain.gain.exponentialRampToValueAtTime(.0001,t+.48);
+  source.connect(band).connect(gain);
+  if(audio.createStereoPanner){
+   const pan=audio.createStereoPanner();pan.pan.value=-.8;gain.connect(pan).connect(fxBus)
+  }else gain.connect(fxBus);
+  source.start(t);source.stop(t+.5)
+ }
  function tick(d,dt){
-  if(carAt===null&&d.s>=passes[0]){passes.shift();carAt=d.s+215}
+  if(carAt===null&&d.s>=passes[0]){passes.shift();carAt=d.s+215;passed=false}
   if(carAt!==null){
    carAt-=16*dt;
    const gap=carAt-d.s;
    if(overlap(d,lane-d.offset,gap,.96,2.1))return 'car';
+   if(!passed&&gap<9){passed=true;whoosh()}
    if(gap< -16)carAt=null;
   }
   if(road===null&&walks.length&&walks[0].s-d.s<=walks[0].lead){
