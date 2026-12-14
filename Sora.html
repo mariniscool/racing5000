@@ -2053,18 +2053,21 @@ function tick(now){
   draw()
  }
  if(mode==='drive'){
-  frames++;budget+=raw;
-  if(frames>=60||frames>=8&&budget>.64){
-   let ratio=renderer.getPixelRatio(),next=ratio;
-   if(budget/frames>1/28)next=max(min(.56,maxRatio),ratio*(budget/frames>.08?.68:.84));
-   else if(budget/frames<1/51)next=min(maxRatio,ratio*1.07);
-   if(abs(next-ratio)>.01)renderer.setPixelRatio(next);
-   frames=budget=0
-  }
   // A 10 ms simulation keeps identical inputs comparable across frame rates.
-  // Pause for major interruptions rather than losing part of a timed run.
-  if(raw>1.25&&run.time>0){change('pause');$('notice').innerHTML='PAUZE<small>Beeld onderbroken · hervat als je klaar bent</small>'}
-  else{
+  // Never simulate a gap the player could not see: pause during a run, and
+  // just skip it while the car still waits at the start.
+  if(raw>.3){
+   if(run.time>0){change('pause');$('notice').innerHTML='PAUZE<small>Beeld onderbroken · hervat als je klaar bent</small>'}
+   accumulator=0
+  }else{
+   frames++;budget+=raw;
+   if(frames>=60||frames>=8&&budget>.64){
+    let ratio=renderer.getPixelRatio(),next=ratio;
+    if(budget/frames>1/28)next=max(min(.56,maxRatio),ratio*(budget/frames>.08?.68:.84));
+    else if(budget/frames<1/51)next=min(maxRatio,ratio*1.07);
+    if(abs(next-ratio)>.01)renderer.setPixelRatio(next);
+    frames=budget=0
+   }
    accumulator+=raw;
    while(accumulator>=.01&&mode==='drive'){step(.01);accumulator-=.01}
   }
