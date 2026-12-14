@@ -1,11 +1,35 @@
+"""Build the portable game from exactly the scripts the browser loads."""
 from pathlib import Path
-import zipfile
-html=Path("index.html").read_text()
-for script in ["drive.js","game.js","leaderboard.js","effects.js","models.js","traffic.js","crash.js","play.js","three.min.js"]:
- t=Path(script).read_text()
- if script=="three.min.js":
-  t="/*\n"+Path("THREE-LICENSE.txt").read_text()+"\n*/\n"+t
- html=html.replace('<script src="'+script+'"></script>','<script>\n'+t+'\n</script>')
-Path("Sora.html").write_text(html)
-with zipfile.ZipFile("Sora-source.zip","w",zipfile.ZIP_DEFLATED) as z:
- for f in ["index.html","drive.js","game.js","leaderboard.js","effects.js","models.js","traffic.js","crash.js","play.js","three.min.js","THREE-LICENSE.txt","README.md","build.py","drift.test.js"]:z.write(f)
+import re
+from zipfile import ZipFile, ZIP_DEFLATED
+
+ROOT = Path(__file__).resolve().parent
+page = (ROOT / 'index.html').read_text(encoding='utf-8')
+scripts = []
+pattern = re.compile(r"""<script\s+src=["']([\w.-]+\.js)["']\s*>\s*</script>""", re.I)
+
+
+def embed(match):
+    filename = match.group(1)
+    if filename in scripts:
+        raise ValueError(f'Duplicate script {filename}')
+    scripts.append(filename)
+    code = (ROOT / filename).read_text(encoding='utf-8')
+    if filename == 'three.min.js':
+        license_text = (ROOT / 'THREE-LICENSE.txt').read_text(encoding='utf-8')
+        code = f'/*\n{license_text}\n*/\n{code}'
+    if '</script' in code.lower():
+        raise ValueError(f'Unsafe embedded script terminator in {filename}')
+    return f'<script>\n{code}\n</script>'
+
+
+standalone = pattern.sub(embed, page)
+if not scripts or re.search(r'<script\b[^>]*\bsrc\s*=', standalone, re.I):
+    raise ValueError('Unresolved script dependencies in offline build')
+files = ['index.html', *scripts, 'THREE-LICENSE.txt', 'README.md', 'build.py',
+         'drift.test.js', 'integration.test.py']
+with ZipFile(ROOT / 'Sora-source.zip', 'w', ZIP_DEFLATED) as archive:
+    for name in files:
+        archive.write(ROOT / name, name)
+(ROOT / 'Sora.html').write_text(standalone, encoding='utf-8')
+print(f'Bundled {len(scripts)} scripts and {len(files)} source files')

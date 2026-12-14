@@ -5,14 +5,27 @@ const crashFX=(()=>{
  const light=new T.PointLight(0xff9a38,0,17);
  root.add(light);light.position.set(0,2,0);
  const glow=flare(root,V(0,1.3,0),12,0xff8828);
- const ball=new T.IcosahedronGeometry(1,1);
+ // Soft lobes share one texture. Each sprite faces the camera throughout the burst.
+ const cloud=texture(128,128,c=>{
+  for(let i=0;i<8;i++){
+   const x=64+22*sin(i*2.4),y=64+22*cos(i*2.4);
+   const g=c.createRadialGradient(x,y,0,x,y,39);
+   g.addColorStop(0,'rgba(255,255,255,.92)');
+   g.addColorStop(.52,'rgba(255,255,255,.53)');
+   g.addColorStop(1,'rgba(255,255,255,0)');
+   c.fillStyle=g;c.fillRect(0,0,128,128)
+  }
+ });
+ const ash=new T.Color(0x917394),flame=new T.Color(0xff3206);
  const ember=new T.BoxGeometry(.046,.046,1);
  const puffs=[],bits=[],stars=[];
  const tau=2*PI;
  const ease=x=>1-(1-clamp(x))**3;
  for(let i=0;i<32;i++){
   const smoke=i>=17;
-  const o=mesh(ball,new T.MeshBasicMaterial({transparent:true,depthWrite:false}),root);
+  const o=new T.Sprite(new T.SpriteMaterial({map:cloud,depthWrite:false,
+   blending:smoke?T.NormalBlending:T.AdditiveBlending}));
+  root.add(o);
   const a=i*2.39996;
   puffs.push({o,smoke,x:sin(a),z:cos(a),delay:smoke?.24+(i%6)*.067:(i%4)*.041,
    size:.85+(i%7)*.14,lift:.82+((i*3)%11)*.19})
@@ -81,7 +94,7 @@ const crashFX=(()=>{
    const u=motion?clamp(t/1.26):0;
    const lateral=traffic.crossX();
    const dest=lateral<0?-5.95:5.95;
-   const bounce=clamp((t-1.26)/.34);
+   const bounce=motion?clamp((t-1.26)/.34):0;
    const p=at(traffic.crossS()+u*(5+4*level),mix(lateral,dest,u),.04);
    const alpha=(lateral<0?-1:1)*tau*u;
    p.y+=4*u*(1-u)*(2.2+1.6*level)+.31*sin(PI*bounce);
@@ -106,16 +119,17 @@ const crashFX=(()=>{
   }
   root.rotation.y=-heading(d.s);
   const flash=blast?clamp(1-t/.87):0;
-  light.intensity=flash*(motion?145:26);glow.visible=flash>0;glow.material.opacity=flash*.87;
+  light.intensity=flash*(motion?145:26);glow.visible=flash>0;glow.material.opacity=flash*(motion?.63:.16);
   for(let {o,smoke,x,z,delay,size,lift} of puffs){
    let a=(t-delay)/(smoke?3.32:.81);
-   o.visible=blast&&a>0&&a<1;
+   o.visible=blast&&motion&&a>0&&a<1;
    if(!o.visible)continue;
    const r=ease(a*1.65)*(smoke?1.13:1.72);
    o.position.set(x*r,.57+lift*ease(a)+(smoke?1.7*a:0),z*r);
-   o.scale.setScalar(size*clamp(a*6)*(smoke?.9+.4*a:1.13-.49*a));
-   o.material.opacity=clamp((1-a)*2.1)*(smoke?.73:.97);
-   o.material.color.set(smoke?0x241e30:0xfff7a9).lerp(new T.Color(smoke?0x776278:0xff2707),clamp(a*(1.15+.62*lift)-.16*size))
+   o.scale.setScalar(size*clamp(a*6)*(smoke?2.45+1.6*a:3.26-1.75*a));
+   o.material.rotation=x*3+z*a;
+   o.material.opacity=clamp((1-a)*1.58)*(smoke?.44:.42);
+   o.material.color.set(smoke?0x241e30:0xfff7a9).lerp(smoke?ash:flame,clamp(a*(1.15+.62*lift)-.16*size))
   }
   for(const {o,x,y,z} of bits){
    const h=.68+y*t-8.6*t*t;
@@ -127,8 +141,11 @@ const crashFX=(()=>{
   }
   for(let i=0;i<stars.length;i++){
    const o=stars[i],a=t*5+i*tau/6;
-   o.visible=!blast&&motion&&t<1.95;
-   o.position.set(1.04*cos(a),2.18+.23*sin(a),.73*sin(a));
+   o.visible=motion&&t<1.95;
+   if(blast){
+    const r=3.4*ease(t/.51);
+    o.position.set(r*cos(a),2.8+.65*sin(2*a),r*sin(a))
+   }else o.position.set(1.04*cos(a),2.18+.23*sin(a),.73*sin(a));
    o.rotation.z=t*4+i;o.scale.setScalar(clamp((1.95-t)*3))
   }
   if(motion){

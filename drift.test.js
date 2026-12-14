@@ -46,6 +46,36 @@ function testDrift() {
     }
 
     const manual=createDrive();
+    check(manual.offset>1.2 && manual.offset<3.8,'start in right lane');
+    for(const dir of [-1,1]){
+      const grazing={...createDrive(),speed:42,offset:dir*5.45};
+      let maxEdge=0;
+      for(let i=0;i<2*hz;i++){
+        driveStep(grazing,dt,dir,false,true,dir*.14,2600,true);
+        const width=1.13*Math.cos(grazing.slip)+2.25*Math.abs(Math.sin(grazing.slip));
+        maxEdge=Math.max(maxEdge,Math.abs(grazing.offset)+width);
+      }
+      check(maxEdge<=7.100001,'rail respects angled car body');
+    }
+    for(const curve of [0,.16,-.16]){
+      const gas={...createDrive(),speed:66},coast={...gas};
+      for(let i=0;i<Math.round(.6*hz);i++){
+        driveStep(gas,dt,0,false,false,curve,2600,true);
+        driveStep(coast,dt,0,false,false,curve,2600,false);
+      }
+      check(gas.speed>=coast.speed-1e-8,'gas never loses to coasting above target');
+    }
+    const short=advance(fresh(),.34);
+    advance(short,dt,0,false);
+    check(short.feedbackTime>0 && short.feedback==='TE VROEG LOS','early release cue');
+    advance(short,1.3,0,false);
+    check(short.feedbackTime===0,'miss cue clears');
+    const long=advance(fresh(),1.53);
+    check(long.feedback==='TE LANG VAST','long drift cue');
+    const slow=advance(createDrive(),.08);
+    check(slow.feedback==='MINSTENS 69 KM/U','slow drift cue');
+    const contrary=advance(fresh(),.3,-1,true,.18);
+    check(contrary.feedback==='STUUR DE BOCHT IN','steering cue');
     const pedal=(gas,brake=false)=>driveStep(manual,dt,0,brake,false,0,2600,gas);
     for(let i=0;i<hz;i++)pedal(false);
     check(!manual.speed&&!manual.s&&!manual.time,'standing start');

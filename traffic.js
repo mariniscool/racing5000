@@ -13,10 +13,22 @@ const traffic=(()=>{
  walker.add(marker);
  const warning=$('hazard');
  let passes,walks,carAt=null,road=null,side=1,across=0;
- const choose=a=>a[floor(Math.random()*a.length)];
- function reset(){
-  passes=(shortRide?[choose([130,1160])]:[300,3500,5010]).map(n=>n+Math.random()*90);
-  walks=shortRide?[choose(crossings)]:[choose(crossings.slice(0,2)),choose(crossings.slice(2))];
+ let warned=false;
+ function reset(start=0){
+  // Ranked events use road positions, never the player's speed. The
+  // pedestrian's direction (+1 is to the right) and timing vary by district.
+  const random=typeof practice!=='undefined'&&practice;
+  const choose=(a,b)=>random&&Math.random()<.5?b:a;
+  const crossing=(s,side,lead)=>{
+   return {s,side:choose(side,-side),lead:random?155+Math.random()*160:lead}
+  };
+  passes=(shortRide?[choose(170,1200)]:[338,3550,4910])
+    .map(n=>n+(random?Math.random()*70-35:0)).filter(n=>n>=start);
+  walks=(shortRide?[crossing(choose(crossings[0],crossings[1]),-1,168)]:
+    [crossing(choose(crossings[0],crossings[1]),-1,168),
+     crossing(choose(crossings[2],crossings[3]),1,310)])
+    .filter(w=>w.s-start>=145);
+  warned=false;
   carAt=road=null;walker.rotation.set(0,0,0);marker.visible=true;other.visible=walker.visible=false;warning.hidden=true;
  }
  // Project both vehicle footprints on the road and car axes.
@@ -33,9 +45,12 @@ const traffic=(()=>{
    if(overlap(d,lane-d.offset,gap,.96,2.1))return 'car';
    if(gap< -16)carAt=null;
   }
-  if(road===null&&walks.length&&walks[0]-d.s<clamp(d.speed*4.65,150,260)){
-   road=walks.shift();side=Math.random()<.5?1:-1;across=-7.55;
+  if(road===null&&walks.length&&walks[0].s-d.s<=walks[0].lead){
+   const event=walks.shift();
+   road=event.s;side=event.side;across=-7.55;
   }
+  warned=(carAt!==null&&carAt>d.s&&carAt-d.s<200)||
+    (road!==null&&road>d.s&&across<7.7);
   if(road===null)return;
   across+=dt*1.65;
   const gap=road-d.s;
@@ -49,7 +64,7 @@ const traffic=(()=>{
    other.position.copy(at(carAt,lane,.028));
    other.rotation.set(Math.atan((at(carAt+1).y-at(carAt-1).y)/2),-heading(carAt),0,'YXZ');
    distance=carAt-d.s;
-   if(distance>0&&distance<175)label='Tegenligger · houd rechts';
+   if(distance>0&&distance<200)label='Tegenligger · houd rechts';
   }
   if(walker.visible){
    walker.position.copy(at(road,side*across,abs(across)>7.13?.24:.034));
@@ -61,7 +76,7 @@ const traffic=(()=>{
    marker.scale.setScalar(size);
    marker.position.y=2.04+size*.5;
    distance=road-d.s;
-   if(distance>0)label='Zebrapad · wijk uit of rem';
+   if(distance>0)label=side>0?'Loopt naar rechts → · rem':'← Loopt naar links · rem';
   }
   warning.hidden=!label||mode!=='drive';
   if(!warning.hidden){
@@ -70,5 +85,5 @@ const traffic=(()=>{
   }
  }
  reset();
- return {tick,draw,reset,walker,other,crossX:()=>side*across,crossS:()=>road,direction:()=>side}
+ return {tick,draw,reset,hazard:()=>warned,walker,other,crossX:()=>side*across,crossS:()=>road,direction:()=>side}
 })();

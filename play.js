@@ -1,20 +1,21 @@
 'use strict';
 let mode='ready',run=createDrive(),keys={},last=0,muted=false,music=false;
-const fingers=new Map(),bestKey='sora-v2-'+total;
-let crashing=false;
-let best=0,outro=0,finishSpeed=0;
-try{best=Number(localStorage.getItem(bestKey))||0}catch{}
-const pressed=k=>!!keys[k]||[...fingers.values()].includes(k);
+const fingers=new Map();
+let crashing=false,crashReason='',accumulator=0,hazardActive=false;
+let best=soraBoard.best(),outro=0,finishSpeed=0;
+const pressed=k=>!!keys[k]||[...fingers.values()].some(value=>value===k||value==='both'&&(k==='Space'||k==='ArrowUp'));
+const metres=practiceEnd-practiceStart;
 const clock=t=>{let n=Math.round(t*100);return [floor(n/6000),floor(n/100)%60,n%100].map(n=>String(n).padStart(2,'0')).join(':').replace(/:(\d\d)$/,'.$1')};
-$('length').textContent='/ '+(total/1000).toFixed(2).replace('.',',')+' KM';
+$('length').textContent='/ '+(metres/1000).toFixed(2).replace('.',',')+' KM';
 if(shortRide){$('switch').href='?lang';$('switch').textContent='Lange rit · 7,8 km　⇄'}
 function change(m){
- if(m==='finish'&&mode!=='finish')saveResult(run);
- if(m==='finish'&&(!best||run.time<best)){
-   best=run.time;
-   try{localStorage.setItem(bestKey,String(best))}catch{}
+ if(m==='finish'&&mode!=='finish'){
+  saveResult(run);best=soraBoard.best()
  }
- if(m==='pause'){run.drifting=run.ready=false;run.charge=run.hold=0}
+ if(m==='pause'){
+  run.drifting=run.ready=run.handDown=false;run.charge=run.hold=run.slide=0;
+  run.feedbackTime=0;accumulator=0
+ }
  mode=m;
  $('notice').hidden=m==='crash'&&crashing;
  document.body.dataset.state=m;
@@ -23,15 +24,20 @@ function change(m){
  $('menu').hidden=m==='drive'||crashing;
  $('touch').hidden=m!=='drive';
  $('switch').hidden=m==='drive'||m==='pause'||crashing;
- $('notice').innerHTML=m==='crash'?'BOTSING<small>Rit voorbij · probeer opnieuw</small>':m==='pause'?'PAUZE':m==='finish'?'FINISH<small>'+clock(run.time)+'　•　BESTE '+clock(best)+'<br>'+run.boosts+' BOOSTS</small>':'';
+ $('fastRetry').hidden=!(m==='crash'&&crashing);
+ if(m==='crash'){
+  const cause=crashReason==='walker'?'Zebrapad · rem voor de oversteek':'Tegenligger · houd rechts';
+  $('notice').innerHTML='BOTSING<small>'+cause+'<br>'+Math.round(run.s-practiceStart)+' m gereden</small>'
+ }else $('notice').innerHTML=m==='pause'?'PAUZE':m==='finish'?soraBoard.summary(run):'';
  $('start').textContent=(m==='crash'||m==='finish')?'OPNIEUW　❯❯':m==='pause'?'VERDER　❯❯':'START RIT　❯❯';
  $('pause').textContent=m==='drive'?'Ⅱ':'▶';
  $('pause').ariaLabel=m==='drive'?'Pauze':'Rijden';
  if(m!=='drive'){$('shade').style.boxShadow='';clearInput();$('drift').style.opacity=0}
- volume();
+ soraBoard.state(m);volume();
 }
 function reset(){
- crashFX.stop();crashing=false;nitroPull=0;traffic.reset();resetSparks();run=createDrive();outro=finishSpeed=0;prev=[];clearInput();dust=0;
+ crashFX.stop();crashing=false;nitroPull=0;traffic.reset(practiceStart);resetSparks();run=createDrive();run.s=practiceStart;soraBoard.reset();
+ accumulator=beat=nextBeat=0;hazardActive=false;outro=finishSpeed=0;prev=[];clearInput();dust=0;
 
  lines.geometry.setDrawRange(0,0);skid.fill(0);born.fill(-5);stamps.fill(-5);fogBuffer.attributes.stamp.needsUpdate=true;skidIndex=0;
 }
@@ -40,38 +46,7 @@ function toggle(){
  if(mode==='drive')change('pause');
  else{change('drive');last=performance.now();if(!muted)sound()}
 }
-$('pause').onclick=$('start').onclick=toggle;
-$('mute').onclick=()=>{muted=!muted;if(muted)crashFX.mute();$('mute').classList.toggle('off',muted);if(!muted)sound();volume()};
-$('music').onclick=()=>{
- music=!music;
- $('music').setAttribute('aria-pressed',String(music));
- if(music&&muted)$('mute').click();
- if(music)sound();volume()
-};
-onkeydown=e=>{
- if(boardOpen()||(e.target===$('podium')&&['Space','Enter'].includes(e.code)))return;
- if(e.target===$('switch')&&e.code==='Enter')return;
- if(['Space','ArrowLeft','ArrowRight','ArrowDown','ArrowUp','Enter'].includes(e.code))e.preventDefault();
- if(e.repeat)return;
- if(e.code==='KeyM')$('mute').click();
- if(e.code==='KeyN')$('music').click();
- if(['KeyP','Escape','Enter'].includes(e.code)||mode!=='drive'&&['Space','ArrowUp','KeyW'].includes(e.code))toggle();
- if(e.code==='KeyR'){reset();change('ready');draw()}
- keys[e.code]=true
-};
-onkeyup=e=>keys[e.code]=false;
 function clearInput(){keys={};fingers.clear();document.querySelectorAll('[data-key]').forEach(b=>b.classList.remove('pressed'))}
-onblur=()=>{clearInput();if(mode==='drive')change('pause')};
-document.addEventListener('visibilitychange',()=>{if(document.hidden)onblur()});
-for(let b of document.querySelectorAll('[data-key]')){
- b.onpointerdown=e=>{
-  e.preventDefault();b.setPointerCapture(e.pointerId);
-  fingers.set(e.pointerId,b.dataset.key);b.classList.add('pressed')
- };
- b.onlostpointercapture=b.onpointercancel=b.onpointerup=e=>{
-  fingers.delete(e.pointerId);if(!pressed(b.dataset.key))b.classList.remove('pressed')
- }
-}
 // A low engine note, wind, tyre wash and an optional original ambient loop.
 let audio,engine,hiss,osc,sub,wind,musicGain,echo,nextBeat=0,beat=0;
 function sound(){
@@ -96,9 +71,19 @@ function score(){
  const a=audio;
  if(!music||muted||mode!=='drive')return;
  if(nextBeat<a.currentTime)nextBeat=a.currentTime+.04;
- const chords=[[50,57,61,64],[45,52,59,61],[47,54,57,62],[43,50,54,59]];
+ // Four related progressions and alternating lead phrases by district.
+ const sections=[
+  [[50,57,61,64],[45,52,59,61],[47,54,57,62],[43,50,54,59]],
+  [[43,50,59,62],[45,52,61,64],[42,49,57,61],[47,54,62,66]],
+  [[47,54,57,62],[43,50,54,59],[50,57,64,66],[45,52,59,64]],
+  [[43,50,59,62],[50,57,61,66],[45,52,59,61],[50,57,62,66]]
+ ];
+ const districtIndex=sectorStarts.filter(start=>run.s>=start).length-1;
+ const chords=sections[districtIndex];
+ const patterns=[[2,-1,-1,1,-1,3,-1,2],[1,-1,2,-1,3,-1,0,-1],
+   [3,-1,-1,2,-1,-1,1,-1],[0,-1,2,3,-1,1,-1,-1]];
  while(nextBeat<a.currentTime+.19){
-  const t=nextBeat,step=beat%8,chord=chords[floor(beat/8)%4];
+  const t=nextBeat,step=beat%8,bar=floor(beat/8),chord=chords[bar%4];
   function note(key,length,amp){
    const tone=a.createOscillator(),gain=a.createGain();
    tone.frequency.value=440*2**((key-69)/12);
@@ -107,10 +92,13 @@ function score(){
    tone.connect(gain).connect(musicGain);tone.start(t);tone.stop(t+length+.03)
   }
   if(step===0){chord.forEach(k=>note(k,4,.038));note(chord[0]-12,3,.06)}
-  if([0,3,5,7].includes(step))note(chord[[2,1,3,1,0,3,1,2][step]]+12,1.9,.027);
+  const lead=patterns[(bar+floor(bar/4)+districtIndex)%4][step];
+  if(lead>=0)note(chord[lead]+12,1.45+.12*lead,.024);
+  if(districtIndex%2&&step===4)note(chord[1]-12,1.2,.038);
   beat++;nextBeat+=.39
  }
 }
+
 function volume(){
  if(!audio)return;
  const t=audio.currentTime,active=mode==='drive'&&!muted,d=run;
@@ -207,15 +195,31 @@ function tyres(dt,d){
 
  }
 }
+function warnDriver(){
+ if(!audio||muted)return;
+ const t=audio.currentTime;
+ for(const [delay,hz] of [[0,740],[.15,555]]){
+  const ping=audio.createOscillator(),gain=audio.createGain();
+  ping.frequency.value=hz;
+  gain.gain.setValueAtTime(0,t+delay);
+  gain.gain.linearRampToValueAtTime(.052,t+delay+.018);
+  gain.gain.exponentialRampToValueAtTime(.0001,t+delay+.23);
+  ping.connect(gain).connect(fxBus);ping.start(t+delay);ping.stop(t+delay+.24)
+ }
+}
 function step(dt){
+ if(run.time===0&&!pressed('KeyW')&&!pressed('ArrowUp'))return;
  const input=Number(pressed('KeyD')||pressed('ArrowRight'))-Number(pressed('KeyA')||pressed('ArrowLeft'));
  const brake=pressed('KeyS')||pressed('ArrowDown');
  const wasReady=run.ready,boosts=run.boosts;
- driveStep(run,dt,input,brake,pressed('Space'),turn(run.s),total,pressed('KeyW')||pressed('ArrowUp'));
+ driveStep(run,dt,input,brake,pressed('Space'),turn(run.s),practiceEnd,pressed('KeyW')||pressed('ArrowUp'));
  for(let w of wheels)w.rotation.x=(w.rotation.x-run.speed*dt/.36)%(2*PI);
  const collision=traffic.tick(run,dt);
+ const active=traffic.hazard();
+ if(active&&!hazardActive&&!collision)warnDriver();
+ hazardActive=active;
  if(collision){
-  crashFX.begin(collision,run.speed);crashing=true;
+  crashReason=collision;crashFX.begin(collision,run.speed);crashing=true;
   run.boost=run.speed=nitroPull=0;
   change('crash');return;
  }
@@ -225,17 +229,19 @@ function step(dt){
  if(!wasReady&&run.ready)effectSound(false);
  if(run.boosts>boosts)effectSound(true);
  tyres(dt,run);shower(run,dt);
- if(run.s>=total){finishSpeed=run.speed;change('finish')}
+ soraBoard.progress(run);
+ if(run.s>=practiceEnd){finishSpeed=run.speed;change('finish')}
 }
 // Sample the rendered frame only during nitro. The HUD stays in the DOM.
 // The centre of the road and the projected car have separate sharp zones.
 const rushPass=(()=>{
  const layer=new T.Scene(),lens=new T.OrthographicCamera(-1,1,1,-1,0,1);
- const uniforms={frame:{value:null},amount:{value:0},focus:{value:new T.Vector2()},hero:{value:new T.Vector2()},aspect:{value:1}};
+ const uniforms={samples:{value:10},frame:{value:null},amount:{value:0},focus:{value:new T.Vector2()},hero:{value:new T.Vector2()},aspect:{value:1}};
  const mat=new T.ShaderMaterial({depthTest:false,depthWrite:false,uniforms,
   vertexShader:`varying vec2 coord;
    void main(){coord=uv;gl_Position=vec4(position.xy,0.,1.);}`,
   fragmentShader:`uniform sampler2D frame;
+   uniform int samples;
    varying vec2 coord;
    uniform vec2 focus,hero;
    uniform float amount,aspect;
@@ -248,11 +254,12 @@ const rushPass=(()=>{
     if(strength<.005){gl_FragColor=vec4(base,1.);return;}
     vec3 trail=vec3(0.);
     for(int i=0;i<10;i++){
-     float t=float(i)/9.;
+     if(i>=samples)break;
+     float t=float(i)/float(samples-1);
      vec3 col=texture2D(frame,coord-ray*strength*t*.127).rgb;
      trail+=col*(1.+.38*smoothstep(.64,1.,max(col.r,col.b)));
     }
-    vec3 rgb=mix(base,trail*.1,min(.88,strength*1.35));
+    vec3 rgb=mix(base,trail/float(samples),min(.88,strength*1.35));
     gl_FragColor=vec4(rgb+vec3(.006,.021,.033)*strength,1.);
    }`
  });
@@ -275,12 +282,14 @@ const rushPass=(()=>{
   }
   project(at(s+34,0,.4),uniforms.focus.value);
   project(car.position.clone().add(V(0,.72,0)),uniforms.hero.value);
+  uniforms.samples.value=renderer.getPixelRatio()<maxRatio*.84?5:10;
   uniforms.aspect.value=camera.aspect;
   uniforms.amount.value=amount;
   renderer.render(layer,lens)
  }
 })();
 let nitroPull=0;
+
 function draw(){
  const {speed,offset,slip,steer,time,bank,follow,surge,impact,accel}=run;
  const endEase=.5-.5*cos(PI*outro);
@@ -300,13 +309,13 @@ function draw(){
  red.color.set(braking?0xff555a:0xff114c);
  // A damped chase camera keeps looking down the route as the rear swings out.
  const boostPower=boostVisual(run);
- const rush=reduceMotion||mode!=='drive'?0:nitroPull;
- const fast=clamp(surge),wide=clamp(camera.aspect-.55);
+ const rush=mode==='drive'?nitroPull*motionLevel*(hazardActive?.16:1):0;
+ const fast=mix(.55,clamp(surge),motionLevel),wide=clamp(camera.aspect-.55);
  const back=7.49+fast*1.66+1.54*rush+max(0,1-camera.aspect)*4-1.11*endEase;
- camera.position.copy(at(s-back,follow+wide*4.25*endEase,2.38+fast*.49-.19*rush+impact*.035*sin(time*63)-endEase*.89));
+ camera.position.copy(at(s-back,follow+wide*4.25*endEase,2.38+fast*.49-.19*rush+motionLevel*impact*.035*sin(time*63)-endEase*.89));
  const target=at(s+9+4*fast,offset*.76,.04+fast*.09);
  target.lerp(at(s,offset,1.22),endEase);
- camera.lookAt(target);if(!reduceMotion)camera.rotateZ(-.35*bank-.012*turn(s));
+ camera.lookAt(target);if(!reduceMotion)camera.rotateZ(motionLevel*(-.35*bank-.012*turn(s)));
  camera.fov=54+19*clamp((1.3-camera.aspect)*1.6)+fast*6.2+fast**4*3+rush*(camera.aspect<1?10:12.5);
  if(mode==='crash')crashFX.animate(run);
  camera.updateProjectionMatrix();sky.position.copy(camera.position);
@@ -329,17 +338,18 @@ function draw(){
  scene.fog.color.set(0x935477).lerp(new T.Color(0x42295a),night.value);
  for(let m of [teal,light,dark,glass])m.reflectivity=(m===glass?.46:.16)*(1-.83*inside);
  for(let part of parts)part.visible=part.userData.s<s+(renderer.getPixelRatio()<.7?270:395)&&part.userData.s>s-88;
- $('pedalHint').hidden=speed>.05||s>0;
+ $('pedalHint').hidden=run.time>0;
  $('timer').textContent=clock(time);$('speed').textContent=Math.round(speed*3.6);
- $('km').textContent=(run.s/1000).toFixed(2).replace('.',',');$('bar').style.width=run.s/total*100+'%';
+ $('km').textContent=((run.s-practiceStart)/1000).toFixed(2).replace('.',',');$('bar').style.width=(run.s-practiceStart)/metres*100+'%';
  $('needle').setAttribute('stroke-dasharray',(speed*2.45)+' 240');
  $('route').textContent=mode==='ready'?'Sunset Pass':district(s);
- const warn=abs(offset)>4.85,boosting=run.boost>0;
- const show=mode==='drive'&&(run.drifting||boosting||warn);
+ const warn=abs(offset)>4.85,boosting=run.boost>0,miss=run.feedbackTime>0;
+ const show=mode==='drive'&&(run.drifting||boosting||warn||miss);
  $('drift').style.opacity=show?1:0;
- $('coach').textContent=warn?'STUUR TERUG':boosting?'NITRO  ×'+run.boosts:run.spoiled?'PROBEER OPNIEUW':run.ready?'LAAT LOS!':run.charge?'DRIFT':'STUUR IN';
- const accent=warn||run.spoiled&&!boosting?'#ff8b76':boosting?'#77dcff':run.ready?'#71ffda':'#ffb857';
- $('slip').style.width=100*(boosting?run.boost/1.65:run.charge)+'%';
+ const remaining=max(0,1.45-run.hold);
+ $('coach').textContent=miss?run.feedback:warn?'STUUR TERUG':boosting?'NITRO  ×'+run.boosts:run.ready?'LAAT LOS · '+remaining.toFixed(1)+' s':run.charge?'DRIFT':'STUUR IN';
+ const accent=miss||warn?'#ff8b76':boosting?'#77dcff':run.ready?'#71ffda':'#ffb857';
+ $('slip').style.width=100*(miss?0:boosting?run.boost/1.65:run.ready?clamp(remaining/.91):run.charge)+'%';
  $('slip').style.background=accent;
  $('slip').style.boxShadow='0 0 15px '+accent;
  $('coach').style.color=run.ready||boosting?accent:'#fff';
@@ -347,7 +357,7 @@ function draw(){
  $('shade').style.boxShadow=boostPower?'inset 0 0 9vw rgba(31,195,255,'+.42*boostPower+')':'';
  heightPixels.value=renderer.domElement.height;volume();rushPass(rush,s)
 }
-const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 let frames=0,budget=0,maxRatio=renderer.getPixelRatio();
 function tick(now){
  const raw=max(0,(now-last)/1000);let dt=min(.15,raw);last=now;
@@ -372,12 +382,17 @@ function tick(now){
    if(abs(next-ratio)>.01)renderer.setPixelRatio(next);
    frames=budget=0
   }
-  while(dt>0&&mode==='drive'){let h=min(.01,dt);step(h);dt-=h}
+  // A 10 ms simulation keeps identical inputs comparable across frame rates.
+  // Pause for major interruptions rather than losing part of a timed run.
+  if(raw>1.25&&run.time>0){change('pause');$('notice').innerHTML='PAUZE<small>Beeld onderbroken · hervat als je klaar bent</small>'}
+  else{
+   accumulator+=raw;
+   while(accumulator>=.01&&mode==='drive'){step(.01);accumulator-=.01}
+  }
   draw()
  }
  requestAnimationFrame(tick)
 }
 onresize=()=>{resize();maxRatio=renderer.getPixelRatio();draw()};
-change('ready');draw();$('loader').remove();
+reset();change('ready');draw();$('loader').remove();
 requestAnimationFrame(()=>{draw();requestAnimationFrame(tick)});
-

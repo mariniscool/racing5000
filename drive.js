@@ -1,7 +1,8 @@
 // Distances in metres, steering in [-1, 1], angles in radians.
 function createDrive() {
-  return {s:0,speed:0,time:0,offset:0,lateral:0,slip:0,steer:0,
-    hold:0,slide:0,impact:0,charge:0,boost:0,boosts:0,ready:false,spoiled:false,drifting:false,bank:0,follow:0,surge:0,accel:0};
+  return {s:0,speed:0,time:0,offset:2.15,lateral:0,slip:0,steer:0,
+    hold:0,slide:0,impact:0,charge:0,boost:0,boosts:0,ready:false,spoiled:false,drifting:false,bank:0,follow:1.57,surge:0,accel:0,
+    feedback:"",feedbackTime:0,handDown:false,miss:"",carved:false};
 }
 function driveStep(d,dt,input,brake,hand,k,total,gas=false) {
   const follow=(v,target,rate)=>v+(target-v)*(1-Math.exp(-rate*dt));
@@ -11,18 +12,32 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false) {
   d.steer=follow(d.steer,input,9);
   const alignment=d.steer*Math.sign(k);
   const grip=unit((d.speed-9)/15);
+  d.feedbackTime=Math.max(0,d.feedbackTime-dt);
+  const miss=reason=>{
+    d.feedback=reason;
+    d.feedbackTime=1.1;
+  };
+  if(hand&&!d.handDown){
+    d.feedbackTime=0;
+    d.miss='';
+    d.carved=false;
+    if(brake)miss('LAAT DE REM LOS');
+    else if(d.speed<19)miss('MINSTENS 69 KM/U');
+  }
+  d.handDown=hand;
   const entry=hand&&!brake&&grip>.2;
   const released=d.drifting&&!hand;
   if(entry&&!d.drifting){
     d.charge=0;
     d.spoiled=d.boost>0||d.impact>0;
+    if(d.spoiled)d.miss=d.boost>0?'NITRO NOG ACTIEF':'RAIL GERAAKT';
   }
   d.drifting=entry;
   d.hold=entry?d.hold+dt:0;
   d.slide=follow(d.slide,entry?grip:0,entry?7:4);
   const excess=unit((d.hold-1.05)/.85);
   d.impact=Math.max(0,d.impact-dt*2.7);
-  if(Math.abs(d.offset)<4.8)d.contact=false;
+  if(Math.abs(d.offset)<4.56)d.contact=false;
   d.boost=Math.max(0,d.boost-dt);
   const edge=unit((Math.abs(d.offset)-3.85)/1.58);
   // Side velocity follows the steering. With less rear grip the car carries
@@ -31,33 +46,48 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false) {
   const damping=3.1-d.slide*1.52+(counter?1.6:0);
   const assist=(input===0?1.42:.78)+edge*3.4;
   const drive=d.steer*14.8-k*35*(.38+.62*pace);
-  const push=drive*(1-.18*d.slide)-d.offset*assist;
+  // Bias the released steering gently to the right, with less correction
+  // on curves. Active steering can still use the full width of the road.
+  const bias=input===0?2.15-.95*bend:0;
+  const push=drive*(1-.18*d.slide)-(d.offset-bias)*assist;
   d.lateral+=(push*pace-d.lateral*damping)*dt;
   d.offset+=d.lateral*pace*dt;
-  if(Math.abs(d.offset)>5.48){
-    d.offset=Math.sign(d.offset)*5.48;
-    d.lateral*=-.36;
-    if(!d.contact){d.speed*=.91;d.impact=1;d.contact=true;}
-  }
   const corner=unit(alignment*1.5)*bend;
   const targetYaw=(.18*k+.09*d.steer+.012*d.lateral+
     d.slide*(d.steer*.38+k*.54))*pace;
   d.slip=follow(d.slip,limit(targetYaw,.72),entry?5.8:8);
+  // Project the whole body (including overhang and roll allowance)
+  // onto the road's lateral axis before limiting the centre position.
+  const halfWidth=1.13*Math.cos(d.slip)+2.25*Math.abs(Math.sin(d.slip));
+  const railLimit=Math.min(5.48,7.10-halfWidth);
+  if(Math.abs(d.offset)>railLimit){
+    d.offset=Math.sign(d.offset)*railLimit;
+    if(d.lateral*d.offset>0)d.lateral*=-.36;
+    if(!d.contact){d.speed*=.91;d.impact=1;d.contact=true}
+  }
   const exit=corner*d.slide*unit(1.3-d.hold)*grip;
   // Charge only for sustained steering into a real corner. The release
   // is a single event, even when both fingers lift in the same frame.
   if(brake||d.impact>0||Math.abs(d.offset)>5.12||d.speed<19){
+    if((d.drifting||released||hand)&&!d.spoiled){
+      d.miss=brake?'REM INGEDRUKT':d.impact>0?'RAIL GERAAKT':
+        Math.abs(d.offset)>5.12?'TE DICHT BIJ RAIL':'MINSTENS 69 KM/U';
+    }
     d.spoiled=true;
     d.boost=0;
   }
-  if(d.hold>1.45)d.spoiled=true;
+  if(d.hold>1.45&&!d.spoiled){d.spoiled=true;d.miss='TE LANG VAST';}
   if(entry&&!d.spoiled){
     const carving=bend>.24&&alignment>.32&&Math.abs(d.slip)>.24;
+    if(carving)d.carved=true;
     d.charge=unit(d.charge+dt*(carving?2.45:d.charge===1?0:-.6));
-    if(alignment<-.35&&bend>.35)d.spoiled=true;
+    if(alignment<-.35&&bend>.35){d.spoiled=true;d.miss='STUUR DE BOCHT IN';}
   }
   d.ready=!d.spoiled&&d.charge>=1;
+  if(d.spoiled&&d.miss&&(hand||released))miss(d.miss);
+  else if(released&&!d.ready)miss(d.carved?'TE VROEG LOS':bend<=.24?'WACHT OP BOCHT':'STUUR DE BOCHT IN');
   if(released&&d.ready){
+    d.feedbackTime=0;
     d.boost=1.65;
     d.boosts++;
   }
@@ -68,9 +98,11 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false) {
   // No throttle means rolling resistance, even when steering assist
   // straightens the car. Only active nitro can drive it on its own.
   const coast=-(2.4+.00165*d.speed*d.speed+1.6*d.slide);
-  const a=brake||gas||power>0
-    ?limit((target-d.speed)*(brake?3.5:1.75),brake?23:15+power*7)
-    :coast;
+  // Above the target speed, lifting the throttle must never be faster
+  // than staying on it. Only explicit braking exceeds coasting drag.
+  const engine=limit((target-d.speed)*1.75,15+power*7);
+  const a=brake?limit(-d.speed*3.5,23):
+    (gas||power>0?Math.max(coast,engine):coast);
   d.accel=follow(d.accel,a,5);
   d.speed=Math.max(0,d.speed+a*dt);
   if(brake&&d.speed<.18)d.speed=0;
@@ -80,4 +112,3 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false) {
   if(d.s>0||d.speed>0)d.time+=dt;
   d.s=Math.min(total,d.s+d.speed*dt);
 }
-

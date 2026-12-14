@@ -8,9 +8,15 @@ Houd W, ↑ of GAS ingedrukt om te versnellen. Laat los om uit te rollen. De klo
 
 P pauzeert, R herstart, M schakelt het geluid om en N bedient de optionele muziek.
 
+## Oefenen en instellingen
+
+Kies Oefenen en selecteer Zonnepas, Havenstad, Bergroute of Lichtstad. Alleen die sector wordt gereden. Oefenritten hebben wisselend verkeer en tellen niet mee voor het klassement. Bij een volledige rit is het verkeersschema per afstand vast. Na de finish zie je je sectortijden. De tijden van de vorige spelversie staan apart in het archief.
+
+Op een aanraakscherm geef je met DRIFT tegelijk gas. Schuif terug naar GAS om de drift te lossen en door te versnellen. Via de instellingen kun je de camerabeweging aanpassen en de uitleg over driften bekijken.
+
 ## Project
 
-drive.js berekent het rijgedrag. game.js bouwt de wereld en de auto. play.js regelt besturing, camera, geluid en spelverloop. Met Python 3 bouwt `python3 build.py` de offline HTML en de broncode-zip opnieuw. Three.js r160 valt onder de MIT-licentie. Zie THREE-LICENSE.txt.
+drive.js berekent het rijgedrag. game.js bouwt de wereld en de auto. controls.js verwerkt toetsen en aanrakingen. play.js regelt de tijd, camera, geluid en spelverloop. Met Python 3 bouwt `python3 build.py` de offline HTML en de broncode-zip opnieuw. Three.js r160 valt onder de MIT-licentie. Zie THREE-LICENSE.txt.
 
 ## Verkeer
 
@@ -26,4 +32,6 @@ Open de beker rechtsboven om een naam te kiezen en de tien snelste tijden per af
 
 ## Tests
 
-Voer met Node.js op Linux of macOS de 156 controles uit met `cat drive.js drift.test.js | node`. Bij een mislukte controle verschijnt de naam van het scenario.
+Voer met Node.js op Linux of macOS de 222 controles uit met `cat drive.js drift.test.js | node`. Bij een mislukte controle verschijnt de naam van het scenario.
+
+Bouw eerst met `python3 build.py`. Voer daarna `python3 integration.test.py` uit met Edge, Chrome of Chromium geïnstalleerd. De test gebruikt een tijdelijk browserprofiel en controleert beide afstanden, aanraakinvoer, botsingen, opnieuw starten, pauzeren, tijden en oefensectoren.
