@@ -4,6 +4,20 @@
  const modalOpen=()=>boardOpen()||options.open||sectors.open;
  const drivingKeys=['ArrowLeft','ArrowRight','ArrowDown','ArrowUp','KeyA','KeyD','KeyS','KeyW','Space'];
  const startButton=$('start'),pauseButton=$('pause');
+ const share=$('shareTime');
+ share.hidden=practice;
+ share.onclick=async()=>{
+  if(practice||mode!=='finish')return;
+  const text='SORA · '+(shortRide?'2,6':'7,8')+' KM · '+clock(run.time);
+  if(navigator.share){
+   try{await navigator.share({text});return}catch(e){if(e.name==='AbortError')return}
+  }
+  try{
+   await navigator.clipboard.writeText(text);
+   share.textContent='GEKOPIEERD';
+   setTimeout(()=>share.textContent='DEEL TIJD',1600)
+  }catch{window.prompt('KOPIEER TIJD',text)}
+ };
  function pause(){if(mode==='drive')change('pause')}
  function openPanel(dialog){
   pause();dialog.showModal();dialog.scrollTop=0
@@ -99,7 +113,8 @@
     if(mode!=='drive')toggle();
     return;
   }
-  if(mode==='ready'&&['ArrowUp','KeyW'].includes(e.code))toggle();
+  const retry=mode==='finish'&&outro*2.19>=.3||mode==='crash'&&crashFX.age>=.3;
+  if((mode==='ready'||retry)&&['ArrowUp','KeyW'].includes(e.code))toggle();
   if(mode==='drive'&&drivingKeys.includes(e.code))keys[e.code]=true
  });
  window.addEventListener('keyup',e=>{keys[e.code]=false});

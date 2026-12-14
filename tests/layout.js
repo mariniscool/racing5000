@@ -95,3 +95,21 @@ soraTest('HUD text clears adjacent rows',({check})=>{
  const dial=$('dial').getBoundingClientRect(),coach=glyph('coach');
  check(coach.right<=dial.left||coach.top>=dial.bottom||coach.bottom<=dial.top,'coach overlaps speed');
 });
+soraTest('single key retry and ranked share',({check})=>{
+ toggle();run.time=50;change('finish');
+ keyDown('KeyW');check(mode==='finish','skipped outro');
+ check($('shareTime').checkVisibility()===!practice,'share eligibility');
+ if(!practice){
+  let sent;
+  const before=Object.getOwnPropertyDescriptor(navigator,'share');
+  Object.defineProperty(navigator,'share',{configurable:true,value:({text})=>{sent=text}});
+  try{$('shareTime').click();check(sent.includes('00:50.00'),'shared time')}
+  finally{if(before)Object.defineProperty(navigator,'share',before);else delete navigator.share}
+ }
+ outro=.2;keyDown('KeyW');
+ check(mode==='drive'&&keys.KeyW&&run.time===0,'finish retry');keyUp('KeyW');
+ crashing=true;crashFX.begin('car',40);change('crash');
+ keyDown('ArrowUp');check(mode==='crash','skipped crash');
+ crashFX.advance(.31);keyDown('ArrowUp');
+ check(mode==='drive'&&keys.ArrowUp&&!crashing,'crash retry');keyUp('ArrowUp')
+});

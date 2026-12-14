@@ -49,7 +49,7 @@ check = r"""
   add('clock',$('clock'),textRects);
   // The speed ring (r=91 of 100) sits inside the square dial box.
   add('dial',$('dial'),e=>{const r=e.getBoundingClientRect(),i=r.width*.045;return [new DOMRect(r.x+i,r.y+i,r.width-2*i,r.height-2*i)]});
-  add('start',$('start'));add('restart',$('restart'));add('help',$('help'),textRects);
+  add('start',$('start'));add('restart',$('restart'));add('share',$('shareTime'));add('help',$('help'),textRects);
   add('fastRetry',$('fastRetry'));add('notice',$('notice'),textRects);
   add('hazard',$('hazard'));add('pedalHint',$('pedalHint'),textRects);add('firstLesson',$('firstLesson'));
   // The drift meter and its coach text keep 6 px from the pedals.
