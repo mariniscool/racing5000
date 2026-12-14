@@ -3,7 +3,7 @@ function createDrive() {
   return {s:0,speed:0,time:0,offset:0,lateral:0,slip:0,steer:0,
     hold:0,slide:0,impact:0,charge:0,boost:0,boosts:0,ready:false,spoiled:false,drifting:false,bank:0,follow:0,surge:0,accel:0};
 }
-function driveStep(d,dt,input,brake,hand,k,total) {
+function driveStep(d,dt,input,brake,hand,k,total,gas=false) {
   const follow=(v,target,rate)=>v+(target-v)*(1-Math.exp(-rate*dt));
   const unit=x=>Math.min(1,Math.max(0,x));
   const limit=(v,m)=>Math.max(-m,Math.min(m,v));
@@ -63,16 +63,21 @@ function driveStep(d,dt,input,brake,hand,k,total) {
   }
   if(!entry||d.spoiled){d.charge=0;d.ready=false}
   const power=unit(d.boost/.4);
-  const target=brake?0:55+power*12-bend*16+corner*10.8+exit*7
+  const target=brake?0:55+power*18-bend*(16-6*power)+corner*(10.8-6*power)+exit*7
       -unit(-alignment)*bend*12-edge*15-d.slide*(2+excess*12);
-  const a=limit((target-d.speed)*(brake?3.5:1.75),brake?23:15+power*7);
+  // No throttle means rolling resistance, even when steering assist
+  // straightens the car. Only active nitro can drive it on its own.
+  const coast=-(2.4+.00165*d.speed*d.speed+1.6*d.slide);
+  const a=brake||gas||power>0
+    ?limit((target-d.speed)*(brake?3.5:1.75),brake?23:15+power*7)
+    :coast;
   d.accel=follow(d.accel,a,5);
   d.speed=Math.max(0,d.speed+a*dt);
   if(brake&&d.speed<.18)d.speed=0;
   d.bank=follow(d.bank,limit((d.steer*.028+k*.09)*pace,.054),6);
   d.follow=follow(d.follow,d.offset*.73-d.slip*1.55,5);
   d.surge=follow(d.surge,d.speed/56,3.8);
-  d.time+=dt;
+  if(d.s>0||d.speed>0)d.time+=dt;
   d.s=Math.min(total,d.s+d.speed*dt);
 }
 

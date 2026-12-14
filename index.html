@@ -107,6 +107,16 @@ body[data-state=drive] #progress,body[data-state=drive] #clock{transition:opacit
 body:not([data-state=drive]) #hazard{display:none}
 @media(max-width:600px){#hazard{top:23vh;font-size:12px}}
 @media(max-height:480px){#hazard{top:19%;font-size:11px;padding:7px 12px}}
+#touch [data-key=ArrowUp]{background:#86f8dc;color:#17132d;font:bold 14px Arial}
+#touch [data-key=ArrowUp].pressed{background:#fff;box-shadow:0 0 24px #64fadd96}
+#pedalHint{position:absolute;bottom:10%;width:100%;text-align:center;pointer-events:none;text-shadow:0 2px 6px #160d29;letter-spacing:.1em}
+#pedalHint em{display:none}
+body:not([data-state=drive]) #pedalHint{display:none}
+@media(pointer:coarse),(max-width:680px){
+ #pedalHint{bottom:24%}#pedalHint b{display:none}#pedalHint em{display:inline}
+ #touch button{width:clamp(43px,15vw,62px);height:clamp(43px,15vw,62px)}
+}
+@media(max-height:500px){#pedalHint{bottom:9%}}
 </style></head>
 <body>
 <div id="shade"></div>
@@ -120,9 +130,9 @@ body:not([data-state=drive]) #hazard{display:none}
 <circle cx="100" cy="100" r="70" pathLength="240" stroke-width="5" stroke-dasharray="180 60"/>
 <circle id="needle" cx="100" cy="100" r="70" pathLength="240" stroke-width="6" stroke-dasharray="1 240" stroke="#7bffed"/>
 <circle cx="100" cy="100" r="90" pathLength="240" stroke-width="4" stroke-dasharray="0 153 27 60" stroke="#ff6685"/></g></svg><div id="speed">0</div><small>km/h</small></div></footer>
-<div id="hazard" hidden></div><div id="notice"></div><div id="drift"><small id="coach"></small><div id="slip"></div></div>
-<div id="menu"><button id="start">START RIT　❯❯</button><div id="help"><kbd>A</kbd><kbd>D</kbd> Sturen　　 <kbd>Spatie</kbd> Drift · laat los bij groen　　 <kbd>↓</kbd> Remmen</div></div>
-<div id="touch"><div><button data-key="ArrowLeft" aria-label="Links">◀</button><button data-key="ArrowRight" aria-label="Rechts">▶</button></div><div><button data-key="ArrowDown">REM</button><button data-key="Space">DRIFT</button></div></div>
+<div id="pedalHint"><b>Houd W of ↑ ingedrukt om te rijden</b><em>Houd GAS ingedrukt</em></div><div id="hazard" hidden></div><div id="notice"></div><div id="drift"><small id="coach"></small><div id="slip"></div></div>
+<div id="menu"><button id="start">START RIT　❯❯</button><div id="help"><kbd>W</kbd><kbd>↑</kbd> Gas　 <kbd>A</kbd><kbd>D</kbd> Sturen　　 <kbd>Spatie</kbd> Drift · laat los bij groen　　 <kbd>↓</kbd> Remmen</div></div>
+<div id="touch"><div><button data-key="ArrowLeft" aria-label="Links">◀</button><button data-key="ArrowRight" aria-label="Rechts">▶</button></div><div><button data-key="ArrowDown">REM</button><button data-key="Space">DRIFT</button><button data-key="ArrowUp">GAS</button></div></div>
 <dialog id="raceBoard" aria-labelledby="boardTitle">
 <button id="boardClose" aria-label="Sluiten" autofocus>×</button>
 <small id="boardScope"></small><h2 id="boardTitle">Klassement</h2>

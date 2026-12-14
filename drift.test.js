@@ -7,7 +7,7 @@ function testDrift() {
     const fresh = () => ({ ...createDrive(), speed: 46 });
     function advance(d, seconds, steer = 1, drift = true, curve = .18, brake = false) {
       for (let i = 0; i < Math.round(seconds * hz); i++)
-        driveStep(d, dt, steer, brake, drift, curve, 2600);
+        driveStep(d, dt, steer, brake, drift, curve, 2600, true);
       return d;
     }
     function check(ok, name) {
@@ -45,6 +45,23 @@ function testDrift() {
       check(!d.boosts && !d.ready, label);
     }
 
+    const manual=createDrive();
+    const pedal=(gas,brake=false)=>driveStep(manual,dt,0,brake,false,0,2600,gas);
+    for(let i=0;i<hz;i++)pedal(false);
+    check(!manual.speed&&!manual.s&&!manual.time,'standing start');
+    for(let i=0;i<hz*2;i++)pedal(true);
+    check(manual.speed>25,'throttle');
+    const before=manual.speed;
+    for(let i=0;i<hz;i++)pedal(false);
+    check(manual.speed<before&&manual.speed>20,'coasting');
+    const roll=manual.speed;
+    manual.boost=1.65;
+    for(let i=0;i<hz;i++)pedal(false);
+    check(manual.speed>roll+10,'nitro without throttle');
+    pedal(true,true);
+    check(!manual.boost&&manual.speed<roll+22,'brake wins');
+    for(let i=0;i<hz*24;i++)pedal(false);
+    check(!manual.speed,'coast to rest');
     const spam = fresh();
     for (let i = 0; i < 12; i++) {
       advance(spam, .1);

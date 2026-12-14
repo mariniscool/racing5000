@@ -4,7 +4,7 @@ Start met index.html in een browser met WebGL. Of open Sora.html om het spel als
 
 ## Rijden
 
-De auto geeft zelf gas. Stuur met A en D of de pijltjestoetsen. Druk bij het insturen kort op spatie om te driften en laat los zodra je de uitgang van de bocht ziet. Houd pijl omlaag of S vast om te stoppen. Op een aanraakscherm kun je sturen en driften met twee vingers.
+Houd W, ↑ of GAS ingedrukt om te versnellen. Laat los om uit te rollen. De klok start als je wegrijdt. De stuurhulp en remhulp blijven aan. Stuur met A en D of de pijltjestoetsen. Druk bij het insturen kort op spatie om te driften en laat los zodra je de uitgang van de bocht ziet. Houd pijl omlaag of S vast om te stoppen. Op een aanraakscherm kun je sturen en driften met twee vingers.
 
 P pauzeert, R herstart, M schakelt het geluid om en N bedient de optionele muziek.
 
@@ -18,7 +18,7 @@ Beide ritten gaan van de bergen via de eerste stad terug de bergen in en eindige
 
 ## Driften en boost
 
-Stuur een bocht in en houd spatie of DRIFT kort vast. De vonken worden groen en je hoort twee tonen zodra de meter vol is. Laat dan los voor 1,65 seconde boost. Te lang vasthouden, remmen of de vangrail raken kost je de boost. Met M zet je ook de effecten uit.
+Stuur een bocht in en houd spatie of DRIFT kort vast. De vonken worden groen en je hoort twee tonen zodra de meter vol is. Laat dan los voor 1,65 seconde nitro. Ook zonder gas versnelt de auto dan. Bij minder beweging in je systeeminstellingen vervallen de extra camerabeweging en de randvervaging. Te lang vasthouden, remmen of de vangrail raken kost je de boost. Met M zet je ook de effecten uit.
 
 ## Klassement
 
@@ -26,4 +26,4 @@ Open de beker rechtsboven om een naam te kiezen en de tien snelste tijden per af
 
 ## Tests
 
-Voer met Node.js op Linux of macOS de 120 controles uit met `cat drive.js drift.test.js | node`. Bij een mislukte controle verschijnt de naam van het scenario.
+Voer met Node.js op Linux of macOS de 156 controles uit met `cat drive.js drift.test.js | node`. Bij een mislukte controle verschijnt de naam van het scenario.

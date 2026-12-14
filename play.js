@@ -29,7 +29,7 @@ function change(m){
  volume();
 }
 function reset(){
- traffic.reset();resetSparks();run=createDrive();outro=finishSpeed=0;prev=[];clearInput();dust=0;
+ nitroPull=0;traffic.reset();resetSparks();run=createDrive();outro=finishSpeed=0;prev=[];clearInput();dust=0;
 
  lines.geometry.setDrawRange(0,0);skid.fill(0);born.fill(-5);stamps.fill(-5);fogBuffer.attributes.stamp.needsUpdate=true;skidIndex=0;
 }
@@ -115,11 +115,11 @@ function volume(){
  fxBus.gain.setTargetAtTime(active?1:0,t,.017);
  skidBus.gain.setTargetAtTime(d.drifting?clamp(abs(d.slip)*.76,0,.49):0,t,.044);
  whistle.frequency.setTargetAtTime(810+abs(d.slip)*760+70*sin(d.time*36),t,.037);
- const rpm=39+d.speed*1.14+12*Math.sin(d.speed*.4)+max(0,d.accel)*.58;
+ const rpm=39+nitroPull*24+d.speed*1.14+12*Math.sin(d.speed*.4)+max(0,d.accel)*.58;
  osc.frequency.setTargetAtTime(rpm,t,.09);sub.frequency.setTargetAtTime(rpm*.5,t,.12);
  engine.gain.setTargetAtTime(active?.024+.0007*max(0,d.accel):0,t,.08);
  wind.frequency.setTargetAtTime(480+d.speed*12+abs(d.slip)*1850,t,.1);
- hiss.gain.setTargetAtTime(active?d.speed*.00073+abs(d.slip)*.24+d.impact*.14:0,t,.09);
+ hiss.gain.setTargetAtTime(active?nitroPull*.084+d.speed*.00073+abs(d.slip)*.24+d.impact*.14:0,t,.09);
  echo.gain.setTargetAtTime(active&&tunnel(d.s)?.38:0,t,.14);
  musicGain.gain.setTargetAtTime(active&&music?1:0,t,.12);score()
 }
@@ -209,14 +209,71 @@ function step(dt){
  const input=Number(pressed('KeyD')||pressed('ArrowRight'))-Number(pressed('KeyA')||pressed('ArrowLeft'));
  const brake=pressed('KeyS')||pressed('ArrowDown');
  const previous=run.s,wasReady=run.ready,boosts=run.boosts;
- driveStep(run,dt,input,brake,pressed('Space'),turn(run.s),total);
+ driveStep(run,dt,input,brake,pressed('Space'),turn(run.s),total,pressed('KeyW')||pressed('ArrowUp'));
  for(let w of wheels)w.rotation.x=(w.rotation.x-run.speed*dt/.36)%(2*PI);
  traffic.tick(run,dt,previous);
+ // Fast initial pull, a short hold and a longer recovery.
+ const envelope=run.boost>0?clamp(run.boost/.76):0;
+ nitroPull=mix(nitroPull,envelope,1-exp(-dt*(envelope>nitroPull?5.8:8)));
  if(!wasReady&&run.ready)effectSound(false);
  if(run.boosts>boosts)effectSound(true);
  tyres(dt,run);shower(run,dt);
  if(run.s>=total){finishSpeed=run.speed;change('finish')}
 }
+// Sample the rendered frame only during nitro. The HUD stays in the DOM.
+// The centre of the road and the projected car have separate sharp zones.
+const rushPass=(()=>{
+ const layer=new T.Scene(),lens=new T.OrthographicCamera(-1,1,1,-1,0,1);
+ const uniforms={frame:{value:null},amount:{value:0},focus:{value:new T.Vector2()},hero:{value:new T.Vector2()},aspect:{value:1}};
+ const mat=new T.ShaderMaterial({depthTest:false,depthWrite:false,uniforms,
+  vertexShader:`varying vec2 coord;
+   void main(){coord=uv;gl_Position=vec4(position.xy,0.,1.);}`,
+  fragmentShader:`uniform sampler2D frame;
+   varying vec2 coord;
+   uniform vec2 focus,hero;
+   uniform float amount,aspect;
+   void main(){
+    vec2 ray=coord-focus;
+    float rim=smoothstep(.15,.55,length(ray));
+    float clearCar=smoothstep(.125,.22,length((coord-hero)*vec2(aspect,1.35)));
+    float strength=rim*clearCar*amount;
+    vec3 base=texture2D(frame,coord).rgb;
+    if(strength<.005){gl_FragColor=vec4(base,1.);return;}
+    vec3 trail=vec3(0.);
+    for(int i=0;i<10;i++){
+     float t=float(i)/9.;
+     vec3 col=texture2D(frame,coord-ray*strength*t*.127).rgb;
+     trail+=col*(1.+.38*smoothstep(.64,1.,max(col.r,col.b)));
+    }
+    vec3 rgb=mix(base,trail*.1,min(.88,strength*1.35));
+    gl_FragColor=vec4(rgb+vec3(.006,.021,.033)*strength,1.);
+   }`
+ });
+ const plane=new T.Mesh(new T.PlaneGeometry(2,2),mat);plane.frustumCulled=false;layer.add(plane);
+ const zero=new T.Vector2();
+ return function(amount,s){
+  renderer.render(scene,camera);
+  if(amount<.015)return;
+  const w=renderer.domElement.width,h=renderer.domElement.height;
+  let frame=uniforms.frame.value;
+  if(!frame||frame.image.width!==w||frame.image.height!==h){
+   if(frame)frame.dispose();
+   frame=new T.FramebufferTexture(w,h);
+   frame.minFilter=frame.magFilter=T.LinearFilter;
+   uniforms.frame.value=frame
+  }
+  renderer.copyFramebufferToTexture(zero,frame);
+  function project(vec,out){
+   vec.project(camera);out.set(.5+.5*vec.x,.5+.5*vec.y)
+  }
+  project(at(s+34,0,.4),uniforms.focus.value);
+  project(car.position.clone().add(V(0,.72,0)),uniforms.hero.value);
+  uniforms.aspect.value=camera.aspect;
+  uniforms.amount.value=amount;
+  renderer.render(layer,lens)
+ }
+})();
+let nitroPull=0;
 function draw(){
  const {speed,offset,slip,steer,time,bank,follow,surge,impact,accel}=run;
  const endEase=.5-.5*cos(PI*outro);
@@ -236,13 +293,14 @@ function draw(){
  red.color.set(braking?0xff555a:0xff114c);
  // A damped chase camera keeps looking down the route as the rear swings out.
  const boostPower=boostVisual(run);
+ const rush=reduceMotion||mode!=='drive'?0:nitroPull;
  const fast=clamp(surge),wide=clamp(camera.aspect-.55);
- const back=7.49+fast*1.66+max(0,1-camera.aspect)*4-1.11*endEase;
- camera.position.copy(at(s-back,follow+wide*4.25*endEase,2.38+fast*.49+impact*.035*sin(time*63)-endEase*.89));
+ const back=7.49+fast*1.66+1.54*rush+max(0,1-camera.aspect)*4-1.11*endEase;
+ camera.position.copy(at(s-back,follow+wide*4.25*endEase,2.38+fast*.49-.19*rush+impact*.035*sin(time*63)-endEase*.89));
  const target=at(s+9+4*fast,offset*.76,.04+fast*.09);
  target.lerp(at(s,offset,1.22),endEase);
  camera.lookAt(target);if(!reduceMotion)camera.rotateZ(-.35*bank-.012*turn(s));
- camera.fov=54+19*clamp((1.3-camera.aspect)*1.6)+fast*6.2+fast**4*3+(reduceMotion?0:boostPower*4.4);
+ camera.fov=54+19*clamp((1.3-camera.aspect)*1.6)+fast*6.2+fast**4*3+rush*(camera.aspect<1?10:12.5);
  camera.updateProjectionMatrix();sky.position.copy(camera.position);
  let inside=0;
  for(let [lo,hi] of tunnelRanges)
@@ -263,14 +321,15 @@ function draw(){
  scene.fog.color.set(0x935477).lerp(new T.Color(0x42295a),night.value);
  for(let m of [teal,light,dark,glass])m.reflectivity=(m===glass?.46:.16)*(1-.83*inside);
  for(let part of parts)part.visible=part.userData.s<s+(renderer.getPixelRatio()<.7?270:395)&&part.userData.s>s-88;
+ $('pedalHint').hidden=speed>.05||s>0;
  $('timer').textContent=clock(time);$('speed').textContent=Math.round(speed*3.6);
  $('km').textContent=(run.s/1000).toFixed(2).replace('.',',');$('bar').style.width=run.s/total*100+'%';
- $('needle').setAttribute('stroke-dasharray',(speed*2.6)+' 240');
+ $('needle').setAttribute('stroke-dasharray',(speed*2.45)+' 240');
  $('route').textContent=mode==='ready'?'Sunset Pass':district(s);
  const warn=abs(offset)>4.85,boosting=run.boost>0;
  const show=mode==='drive'&&(run.drifting||boosting||warn);
  $('drift').style.opacity=show?1:0;
- $('coach').textContent=warn?'STUUR TERUG':boosting?'BOOST  ×'+run.boosts:run.spoiled?'PROBEER OPNIEUW':run.ready?'LAAT LOS!':run.charge?'DRIFT':'STUUR IN';
+ $('coach').textContent=warn?'STUUR TERUG':boosting?'NITRO  ×'+run.boosts:run.spoiled?'PROBEER OPNIEUW':run.ready?'LAAT LOS!':run.charge?'DRIFT':'STUUR IN';
  const accent=warn||run.spoiled&&!boosting?'#ff8b76':boosting?'#77dcff':run.ready?'#71ffda':'#ffb857';
  $('slip').style.width=100*(boosting?run.boost/1.65:run.charge)+'%';
  $('slip').style.background=accent;
@@ -278,7 +337,7 @@ function draw(){
  $('coach').style.color=run.ready||boosting?accent:'#fff';
  $('speed').style.color=boosting?'#83edff':'';
  $('shade').style.boxShadow=boostPower?'inset 0 0 9vw rgba(31,195,255,'+.42*boostPower+')':'';
- heightPixels.value=renderer.domElement.height;volume();renderer.render(scene,camera)
+ heightPixels.value=renderer.domElement.height;volume();rushPass(rush,s)
 }
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let frames=0,budget=0,maxRatio=renderer.getPixelRatio();
