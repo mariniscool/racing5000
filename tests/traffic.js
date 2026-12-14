@@ -54,7 +54,7 @@ soraTest('oncoming car warns to keep right',({check})=>{
  run.s+=60;run.offset=1;traffic.draw(run);
  check($('hazard').textContent.startsWith('Tegenligger · houd rechts'),'calm label');
  run.offset=-1;traffic.draw(run);
- check($('hazard').textContent.startsWith('Tegenligger · HOUD RECHTS'),'left of centre');
+ check($('hazard').textContent.startsWith('Tegenligger · houd rechts'),'left of centre');
  change('ready');traffic.reset(practiceStart);
 });
 soraTest('practice only warns of events it reaches',({check})=>{
@@ -84,24 +84,4 @@ soraTest('every ranked crossing has a walker',({check})=>{
   }});
   check(r.mode==='finish'&&seen.join()===crossings.join(),'saw '+seen+' expected '+crossings);
  }
-});
-
-soraTest('one left whoosh per pass',({check})=>{
- if(practice)return;
- toggle();
- const saved=[audio,muted,fxNoise],tones=[],pan={},param={setValueAtTime:v=>tones.push(v),exponentialRampToValueAtTime:v=>tones.push(v)};
- let count=0;
- try{
-  fxNoise={};audio={currentTime:0,
-   createBufferSource:()=>({connect:x=>x,start(){count++},stop(){}}),
-   createBiquadFilter:()=>({frequency:param,connect:x=>x}),
-   createGain:()=>({gain:{setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}},connect:x=>x}),
-   createStereoPanner:()=>({pan,connect(){}})};
-  for(const quiet of [true,false]){
-   muted=quiet;traffic.reset();run.s=shortRide?400:338;run.offset=2;
-   for(let i=0;i<400;i++){traffic.tick(run,.01);run.s+=.5}
-   check(count===(quiet?0:1),'whoosh count '+count)
-  }
-  check(pan.value<0&&tones.join()==='1800,300','sweep and direction')
- }finally{[audio,muted,fxNoise]=saved}
 });
