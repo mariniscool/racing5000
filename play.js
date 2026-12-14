@@ -195,16 +195,18 @@ function tyres(dt,d){
 
  }
 }
+// A low square double beep, unlike the rising sine drift chime.
 function warnDriver(){
  if(!audio||muted)return;
  const t=audio.currentTime;
- for(const [delay,hz] of [[0,740],[.15,555]]){
+ for(const delay of [0,.16]){
   const ping=audio.createOscillator(),gain=audio.createGain();
-  ping.frequency.value=hz;
+  ping.type='square';ping.frequency.value=392;
   gain.gain.setValueAtTime(0,t+delay);
-  gain.gain.linearRampToValueAtTime(.052,t+delay+.018);
-  gain.gain.exponentialRampToValueAtTime(.0001,t+delay+.23);
-  ping.connect(gain).connect(fxBus);ping.start(t+delay);ping.stop(t+delay+.24)
+  gain.gain.linearRampToValueAtTime(.026,t+delay+.01);
+  gain.gain.setValueAtTime(.026,t+delay+.08);
+  gain.gain.exponentialRampToValueAtTime(.0001,t+delay+.12);
+  ping.connect(gain).connect(fxBus);ping.start(t+delay);ping.stop(t+delay+.13)
  }
 }
 // A short low thud for a failed drift, unlike any of the chimes.

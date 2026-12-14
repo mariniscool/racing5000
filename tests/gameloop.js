@@ -80,3 +80,10 @@ soraTest('misses look and sound different from prompts',({check})=>{
  tones=gameloopFakeAudio(()=>{muted=true;step(.01)});
  check(run.feedbackTime>0&&!tones.length,'bonk while muted');
 });
+
+soraTest('hazard cue differs from the drift chime',({check})=>{
+ const tones=gameloopFakeAudio(()=>warnDriver());
+ check(tones.length===2&&tones.every(o=>o.type==='square'&&o.frequency.value<500),
+  'hazard cue: '+tones.map(o=>o.type+' '+o.frequency.value));
+ check(!gameloopFakeAudio(()=>{muted=true;warnDriver()}).length,'hazard cue while muted');
+});
