@@ -129,3 +129,25 @@ soraTest('car shadow: none at LAAG, contact on MIDDEL, shadow map on HOOG',({che
   check(practiceEnd<dusk+2000*total/7800||catcher.material.opacity<open*.5,'shadow fades at night');
  }finally{graphics.choose(was);reset()}
 });
+
+// Item 5: grade, vignette and grain inside the bloom composite.
+soraTest('grade and vignette on MIDDEL, grain on HOOG scaled by motion',({check})=>{
+ const was=graphics.chosen,m0=motionLevel,r0=reduceMotion,u=graphics.bloom.uniforms,{tune}=graphics;
+ try{
+  graphics.choose(0);graphicsFrames(2);const frames=graphics.stats.bloomFrames;graphicsFrames(3);
+  check(graphics.stats.bloomFrames===frames,'composite ran at LAAG');
+  graphics.choose(1);motionLevel=1;reduceMotion=false;run.s=practiceStart;graphicsFrames(2);
+  check(u.vignette.value===tune.vignette&&u.vignette.value>0&&u.grain.value===0,'MIDDEL: vignette '+u.vignette.value+', grain '+u.grain.value);
+  check(u.lift.value.distanceTo(tune.lift[0].clone().lerp(tune.lift[1],night.value))<1e-6,'grade follows night');
+  graphics.choose(2);graphicsFrames(2);
+  check(u.grain.value===tune.grain,'HOOG grain '+u.grain.value);
+  motionLevel=.5;graphicsFrames(1);
+  check(abs(u.grain.value-tune.grain*.5)<1e-9,'grain scales with motion: '+u.grain.value);
+  motionLevel=0;reduceMotion=true;graphicsFrames(1);
+  check(u.grain.value===0&&u.vignette.value===tune.vignette,'reduced motion: grain '+u.grain.value);
+  if(!practice&&!shortRide){
+   run.s=practiceEnd-5;graphicsFrames(1);
+   check(night.value===1&&u.gain.value.distanceTo(tune.gain[1])<1e-9,'night grade at the end of the route');
+  }
+ }finally{motionLevel=m0;reduceMotion=r0;graphics.choose(was);reset()}
+});
