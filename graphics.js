@@ -15,8 +15,11 @@ const graphics=(()=>{
  // Set by play.js: adopts the new level's render size cap.
  let onLevel=null;
  const stats={bloomTargets:0,envBuilds:0,bloomFrames:0};
- // Bloom is not motion: its strength is static and ignores the motion slider.
- const tune={threshold:.76,knee:.12,saturated:.8,near:.7,far:.6};
+ // Bloom, grade and vignette are static and ignore the motion slider; grain doesn't.
+ const tune={threshold:.76,knee:.12,saturated:.8,near:.7,far:.6,
+  // Grade per [sunset, night]: lift tints the darks, gamma the mids, gain the lights.
+  lift:[V(.014,0,.024),V(0,.008,.034)],gamma:[V(1.02,1,.975),V(.98,1,1.04)],gain:[V(1.03,1,.955),V(.955,.985,1.05)],
+  vignette:.24,grain:.05};
 
  // Car paint: the original Phong materials, and physical twins with a clearcoat
  // that reflect an environment map rendered from the game's own sky.
@@ -78,10 +81,23 @@ const graphics=(()=>{
     c+=(texture2D(src,coord+dir*3.230769).rgb+texture2D(src,coord-dir*3.230769).rgb)*.070270;
     gl_FragColor=vec4(c,1.);
    }`);
-  const add=pass({near:{value:null},far:{value:null},strength:{value:new T.Vector2()}},`
-   uniform sampler2D near,far;uniform vec2 strength;varying vec2 coord;
-   void main(){gl_FragColor=vec4(texture2D(near,coord).rgb*strength.x+texture2D(far,coord).rgb*strength.y,1.);}`,
-   {blending:T.AdditiveBlending,transparent:true});
+  // Composite, replacing the frame: frame plus bloom, a gentle lift/gamma/gain
+  // grade that cools toward night, a static vignette and (HOOG) a light grain.
+  const add=pass({frame:{value:null},near:{value:null},far:{value:null},strength:{value:new T.Vector2()},
+   lift:{value:new T.Vector3()},gamma:{value:new T.Vector3()},gain:{value:new T.Vector3()},
+   vignette:{value:0},aspect:{value:1},grain:{value:0},seed:{value:0}},`
+   uniform sampler2D frame,near,far;uniform vec2 strength;uniform vec3 lift,gamma,gain;
+   uniform float vignette,aspect,grain,seed;varying vec2 coord;
+   void main(){
+    vec3 c=texture2D(frame,coord).rgb+texture2D(near,coord).rgb*strength.x+texture2D(far,coord).rgb*strength.y;
+    c=pow(clamp(c*gain+lift*(1.-c),0.,1.),1./gamma);
+    vec2 v=(coord-.5)*vec2(aspect,1.);
+    c*=1.-vignette*smoothstep(.4,1.1,length(v)/length(vec2(aspect*.5,.5)));
+    // Interleaved gradient noise on the sky clock, strongest in the darks.
+    vec2 g=gl_FragCoord.xy+vec2(47.,17.)*seed;
+    c+=grain*(fract(52.9829189*fract(dot(g,vec2(.06711056,.00583715))))-.5)*(1.-.6*c);
+    gl_FragColor=vec4(c,1.);
+   }`);
   const zero=new T.Vector2(),target=()=>new T.WebGLRenderTarget(1,1,{depthBuffer:false,type:T.UnsignedByteType});
   // Ping-pong pairs at half and quarter of the drawing buffer.
   const half=[target(),target()],quarter=[target(),target()];
@@ -100,7 +116,7 @@ const graphics=(()=>{
    blur.uniforms.src.value=from.texture;blur.uniforms.dir.value.set(px/w,0);draw(blur,via);
    blur.uniforms.src.value=via.texture;blur.uniforms.dir.value.set(0,px/h);draw(blur,from)
   }
-  return function(){
+  const composite=function(){
    if(!level)return;
    stats.bloomFrames++;
    const w=renderer.domElement.width,h=renderer.domElement.height,clear=renderer.autoClear;
@@ -115,12 +131,19 @@ const graphics=(()=>{
     blur.uniforms.src.value=half[0].texture;blur.uniforms.dir.value.set(0,0);draw(blur,quarter[0]);
     spread(quarter[0],quarter[1],1.6);
    }
-   add.uniforms.near.value=first[0].texture;add.uniforms.far.value=quarter[0].texture;
+   const u=add.uniforms,n=night.value;
+   u.frame.value=frame;u.near.value=first[0].texture;u.far.value=quarter[0].texture;
+   u.lift.value.lerpVectors(tune.lift[0],tune.lift[1],n);u.gamma.value.lerpVectors(tune.gamma[0],tune.gamma[1],n);
+   u.gain.value.lerpVectors(tune.gain[0],tune.gain[1],n);u.vignette.value=tune.vignette;u.aspect.value=w/h;
+   // Grain moves, so it follows the motion slider and is off with reduced motion.
+   u.grain.value=full&&!reduceMotion?tune.grain*motionLevel:0;u.seed.value=floor(skyTime.value*24)%61;
    bright.uniforms.threshold.value=tune.threshold;bright.uniforms.knee.value=tune.knee;bright.uniforms.saturated.value=tune.saturated;
-   add.uniforms.strength.value.set(full?tune.near:tune.near+tune.far,full?tune.far:0);
+   u.strength.value.set(full?tune.near:tune.near+tune.far,full?tune.far:0);
    draw(add,null);
    renderer.autoClear=clear
-  }
+  };
+  composite.uniforms=add.uniforms;
+  return composite
  })();
 
  // Car shadow. MIDDEL and HOOG swap the two fake planes for an analytic contact
