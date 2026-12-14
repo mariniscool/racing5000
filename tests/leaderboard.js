@@ -18,7 +18,7 @@ soraTest('leaderboard malformed entries',({check})=>keepStorage([boardKey()],()=
  const rows=[...$('rankRows').rows].map(r=>[...r.cells].map(c=>c.textContent));
  check(rows.length===3,'board did not open with a malformed name: '+rows.length+' rows');
  check(rows[1][1]==='<b>x</b>'&&!$('rankRows').querySelector('b'),'name rendered as html');
- check(rows[0][1]==='Speler'&&rows[2][3]==='00:53.00'&&rows[2][2]==='–','malformed fields repaired');
+ check(rows[0][1]==='Player'&&rows[2][3]==='00:53.00'&&rows[2][2]==='–','malformed fields repaired');
  check(soraBoard.best()===50,'best time');
 }));
 soraTest('leaderboard after failed write',({check})=>keepStorage([boardKey(),'sora-rider'],()=>{
@@ -35,7 +35,7 @@ soraTest('leaderboard after failed write',({check})=>keepStorage([boardKey(),'so
   soraBoard.record({time:60,boosts:1});
   check(soraBoard.best()===60,'session-only result: '+soraBoard.best());
   $('podium').click();
-  check($('boardScope').textContent==='Alleen deze sessie'&&$('rankRows').rows.length===1,'session-only board');
+  check($('boardScope').textContent==='This session only'&&$('rankRows').rows.length===1,'session-only board');
   $('raceBoard').close();
   Object.assign(Storage.prototype,{getItem,setItem});
   soraBoard.record({time:999,boosts:0}) // a successful write replaces the session copy
@@ -51,7 +51,7 @@ soraTest('leaderboard tie keeps holder',({check})=>{
   const board=JSON.parse(localStorage.getItem(boardKey()));
   check(board.length===2&&board[0].id==='holder','tied run took the record');
   const text=soraBoard.summary({time:50,boosts:4});
-  check(text.includes('Record geëvenaard')&&text.includes('Plaats 2')&&!text.includes('NIEUW RECORD'),'tie summary: '+text);
+  check(text.includes('Record matched')&&text.includes('Place 2')&&!text.includes('NEW RECORD'),'tie summary: '+text);
  });
 });
 soraTest('leaderboard version archive',({check})=>{
@@ -68,8 +68,8 @@ soraTest('leaderboard version archive',({check})=>{
 soraTest('medal boundaries, live splits and daily bests',({check})=>{
  if(practice){check(!soraBoard.goalText(),'practice target');return}
  const t=shortRide?[53.2,49.7,47.1,45.75]:[166.6,145.6,138.1,135.8];
- t.forEach((v,i)=>check(soraBoard.medal(v).startsWith(['BRONS','ZILVER','GOUD','SORA'][i]),'tier '+i));
- check(soraBoard.medal(t[3]+.01).includes('NOG 0,01 S'),'next medal');
+ t.forEach((v,i)=>check(soraBoard.medal(v).startsWith(['BRONZE','SILVER','GOLD','SORA'][i]),'tier '+i));
+ check(soraBoard.medal(t[3]+.01).includes('0.01 S TO GO'),'next medal');
  const k=boardKey();
  keepStorage([k,k+'-sectors',k+'-daily'],()=>{
   localStorage.setItem(k,JSON.stringify([{time:40,splits:[10,10,10,10]}]));
@@ -78,7 +78,7 @@ soraTest('medal boundaries, live splits and daily bests',({check})=>{
   for(let i=1;i<=4;i++){
    soraBoard.progress({s:sectorStarts[i]??total,time:i*9});
    if(i===1){
-    check($('record').textContent==='S1 −1,00'&&!$('record').hidden,'delta');
+    check($('record').textContent==='S1 −1.00'&&!$('record').hidden,'delta');
     soraBoard.progress({s:sectorStarts[1],time:10.5});check($('record').hidden,'toast timeout')
    }
    if(i===3)check(!!$('timer').style.color,'last sector lead')

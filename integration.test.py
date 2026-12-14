@@ -90,7 +90,7 @@ function testSession(){
   check(soraBoard.best()===t&&$('notice').querySelectorAll('.sectors span').length===4,'result and splits');
   toggle();drive();
   check(mode==='finish'&&run.time===t,'ranked replay diverged');
-  check($('notice').textContent.includes('geëvenaard'),'record comparison');
+  check($('notice').textContent.includes('matched'),'record comparison');
  }
  const time=run.time;
  for(const [name,fn] of soraTests){

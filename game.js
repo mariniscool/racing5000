@@ -6,11 +6,11 @@ function rnd(){seed=(1664525*seed+1013904223)>>>0;return seed/4294967296}
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(57,1,.08,1450);
 let renderer;
 try{renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})}
-catch(e){$('loader').remove();$('notice').innerHTML='WebGL ontbreekt<small>Open dit bestand in een browser met hardwareversnelling.</small>';throw e}
+catch(e){$('loader').remove();$('notice').innerHTML='WebGL unavailable<small>Open this file in a browser with hardware acceleration.</small>';throw e}
 document.body.prepend(renderer.domElement);
 scene.fog=new T.FogExp2(0x935477,.0042);
-// Render size cap per graphics level: LAAG keeps the original 1600 px and
-// 1.5x density, MIDDEL allows 1920 px, HOOG native up to 2560 px and 2x.
+// Render size cap per graphics level: LOW keeps the original 1600 px and
+// 1.5x density, MEDIUM allows 1920 px, HIGH native up to 2560 px and 2x.
 function screenRatio(){
  const [density,width]=[[1.5,1600],[1.5,1920],[2,2560]][typeof graphics==='object'?graphics.level:graphicsLevel];
  return min(devicePixelRatio,density,width/innerWidth)
@@ -18,7 +18,7 @@ function screenRatio(){
 function resize(){camera.aspect=innerWidth/innerHeight;renderer.setPixelRatio(screenRatio());renderer.setSize(innerWidth,innerHeight);camera.updateProjectionMatrix()}
 onresize=()=>{resize();draw()};resize();
 const skyTime={value:0},night={value:0};
-// Above LAAG the sky and water get a gentle warm curve on screen, matched to
+// Above LOW the sky and water get a gentle warm curve on screen, matched to
 // the tone-mapped fog. Into a render target (the car's environment map) they
 // give linear light scaled by grade. grade 0 keeps the original output.
 const grade={value:0},graded=`uniform float grade;
@@ -176,11 +176,11 @@ function signTex(label,bg,fg){
 let map=texture(512,128,c=>{c.fillStyle=bg;c.fillRect(0,0,512,128);c.fillStyle=fg;c.font='italic 1000 80px Arial';c.textAlign='center';c.fillText(label,256,92,478)});
 return new T.MeshBasicMaterial({map,side:T.DoubleSide,vertexColors:true})}
 const shop=[
- signTex('PIER 07','#123143','#88f7e9'),signTex('GETIJ','#164752','#ffdea0'),
- signTex('DE KADE','#753345','#fff2c3'),signTex('MARINA','#194460','#a5ffe9'),
+ signTex('PIER 07','#123143','#88f7e9'),signTex('TIDE','#164752','#ffdea0'),
+ signTex('THE QUAY','#753345','#fff2c3'),signTex('MARINA','#194460','#a5ffe9'),
  signTex('SORA','#b23868','#fff5bd'),signTex('MOTEL','#242047','#8dffea'),
  signTex('PULSE','#45105b','#ff91eb'),signTex('KAZE 86','#1a1734','#ff8298'),
- signTex('GALAXY','#192361','#85efff'),signTex('NACHT','#242047','#ff75a1')
+ signTex('GALAXY','#192361','#85efff'),signTex('NIGHT','#242047','#ff75a1')
 ],finish=signTex('FINISH','#191834','#adffe4');
 
 function tree(s,l,y,r){
@@ -261,8 +261,8 @@ const town=s=>(s>=cityIn&&s<cityOut)||s>=finalCity;
 const crossings=shortRide?[900,2220]:[1570,2640,6200,7100];
 const tunnelRanges=shortRide?[[288,400]]:[[288,400],[3328,3568]];
 const tunnel=s=>tunnelRanges.some(([a,b])=>s>=a&&s<b);
-const district=s=>town(s)?(s<finalCity?'Havenstad':'Lichtstad'):tunnel(s)?'Bergtunnel':
- s<cityIn?'Zonnepas':s<4500?'Dennenvallei':s<4750?'Sterrenbrug':'Vuurtorenbaai';
+const district=s=>town(s)?(s<finalCity?'Harbor City':'Light City'):tunnel(s)?'Mountain Tunnel':
+ s<cityIn?'Sun Pass':s<4500?'Pine Valley':s<4750?'Star Bridge':'Lighthouse Bay';
 const pedestrianSign=new T.MeshBasicMaterial({side:T.DoubleSide,map:texture(192,192,c=>{
  c.fillStyle='#ffcb48';c.fillRect(0,0,192,192);
  c.fillStyle='#13234b';c.fillRect(9,9,174,174);

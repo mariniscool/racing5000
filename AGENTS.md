@@ -22,7 +22,7 @@ All scripts share one global scope, so later files use globals defined by earlie
 | `crash.js` | Crash detection and crash camera/effects |
 | `effects.js` | Sparks and boost streaks |
 | `models.js` | Low-poly traffic models |
-| `graphics.js` | Quality levels LAAG/MIDDEL/HOOG: tone mapping, light palette, bloom pass, sky reflections on the car. Never touches the simulation |
+| `graphics.js` | Quality levels LOW/MEDIUM/HIGH: tone mapping, light palette, bloom pass, sky reflections on the car. Never touches the simulation |
 | `leaderboard.js` | Local top-ten per route (localStorage only, nothing leaves the browser) |
 | `three.min.js` | Vendored Three.js r160, MIT (`THREE-LICENSE.txt`). Don't edit |
 
@@ -52,7 +52,7 @@ python3 layout.test.py                            # HUD layout at phone, tablet 
 
 ## Conventions
 
-- **Player-facing text is Dutch** (`README.md`, on-screen messages like `TE VROEG LOS`, `MINSTENS 69 KM/U`). Keep new UI text in Dutch and in the same short, uppercase style. Code comments are in English.
+- **Player-facing text is English** (`README.md`, on-screen messages like `RELEASED TOO EARLY`, `AT LEAST 69 KM/H`). Keep new UI text in the same short, uppercase style, with decimal points (`2.6 km`). The `?kort` and `?lang` URL parameters stay as they are so old links keep working.
 - Keep physics frame-rate independent: everything takes `dt`, and the tests run at 30–240 Hz.
 - Ranked runs must stay deterministic (fixed traffic per distance, replays must match). Practice runs may use random traffic and must never write to the ranking.
 - Respect accessibility settings: reduced motion and the camera-motion slider should scale effects, not just switch them on/off.

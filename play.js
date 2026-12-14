@@ -13,14 +13,14 @@ const metres=practiceEnd-practiceStart;
 // ranked split. Ranked rides and the first sector always start standing.
 const rollingStart=practice&&practiceStart>0?45:0;
 const clock=t=>{let n=Math.round(t*100);return [floor(n/6000),floor(n/100)%60,n%100].map(n=>String(n).padStart(2,'0')).join(':').replace(/:(\d\d)$/,'.$1')};
-$('length').textContent='/ '+(metres/1000).toFixed(2).replace('.',',')+' KM';
-if(shortRide){$('switch').href='?lang';$('switch').textContent='Lange rit · 7,8 km　⇄'}
+$('length').textContent='/ '+(metres/1000).toFixed(2)+' KM';
+if(shortRide){$('switch').href='?lang';$('switch').textContent='Long ride · 7.8 km　⇄'}
 // A replay is purely visual. Keep ten quantized poses per second of ranked time.
 const replay=(()=>{
  const key='sora-ghost-v'+(typeof RANKED_VERSION==='undefined'?3:RANKED_VERSION)+'-'+total;
  const model=car.clone(),material=new T.MeshBasicMaterial({color:0x84f8ff,transparent:true,opacity:.2,depthWrite:false});
  model.traverse(o=>{
-  // The ghost never casts the HOOG car shadow.
+  // The ghost never casts the HIGH car shadow.
   if(o.isMesh&&!o.material.transparent){o.material=material;o.castShadow=false}
   else if(!o.isGroup)o.visible=false
  });
@@ -97,19 +97,19 @@ function change(m){
  mode=m;frames=budget=0;graphics.settled();
  $('notice').hidden=m==='crash'&&crashing;
  document.body.dataset.state=m;
- $('record').textContent=best?'Beste rit  '+clock(best):'';
+ $('record').textContent=best?'Best ride  '+clock(best):'';
  $('record').hidden=!best||mode==='finish';
  $('menu').hidden=m==='drive'||crashing;
  $('touch').hidden=m!=='drive';
  $('switch').hidden=m==='drive'||m==='pause'||crashing;
  $('fastRetry').hidden=!(m==='crash'&&crashing);
  if(m==='crash'){
-  const cause=crashReason==='walker'?'Zebrapad · rem voor de oversteek':'Tegenligger · houd rechts';
-  $('notice').innerHTML='BOTSING<small>'+cause+'<br>'+Math.round(run.s-practiceStart)+' m gereden</small>'
- }else $('notice').innerHTML=m==='pause'?'PAUZE':m==='finish'?soraBoard.summary(run):'';
- $('start').textContent=(m==='crash'||m==='finish')?'OPNIEUW　❯❯':m==='pause'?'VERDER　❯❯':'START RIT　❯❯';
+  const cause=crashReason==='walker'?'Crossing · brake for the pedestrian':'Oncoming car · keep right';
+  $('notice').innerHTML='CRASH<small>'+cause+'<br>'+Math.round(run.s-practiceStart)+' m driven</small>'
+ }else $('notice').innerHTML=m==='pause'?'PAUSED':m==='finish'?soraBoard.summary(run):'';
+ $('start').textContent=(m==='crash'||m==='finish')?'RETRY　❯❯':m==='pause'?'RESUME　❯❯':'START RIDE　❯❯';
  $('pause').textContent=m==='drive'?'Ⅱ':'▶';
- $('pause').ariaLabel=m==='drive'?'Pauze':'Rijden';
+ $('pause').ariaLabel=m==='drive'?'Pause':'Drive';
  if(m!=='drive'){hud('shade','boxShadow','');clearInput();hud('drift','opacity',0)}
  soraBoard.state(m);volume();
 }
@@ -459,14 +459,14 @@ function draw(){
  for(let part of parts)part.visible=part.userData.s<s+(renderer.getPixelRatio()<min(.7,maxRatio*.75)?270:395)&&part.userData.s>s-88;
  hud('pedalHint','hidden',run.time>0);
  hud('timer','text',clock(time));hud('speed','text',Math.round(speed*3.6));
- hud('km','text',((run.s-practiceStart)/1000).toFixed(2).replace('.',','));hud('bar','width',(run.s-practiceStart)/metres*100+'%');
+ hud('km','text',((run.s-practiceStart)/1000).toFixed(2));hud('bar','width',(run.s-practiceStart)/metres*100+'%');
  hud('needle','dash',(speed*2.45)+' 240');
  hud('route','text',mode==='ready'?'Sunset Pass':district(s));
  const warn=abs(offset)>4.85,boosting=run.boost>0,miss=run.feedbackTime>0;
  const show=mode==='drive'&&(run.drifting||boosting||warn||miss);
  hud('drift','opacity',show?1:0);
  const remaining=max(0,1.45-run.hold);
- hud('coach','text',miss?'✕ '+run.feedback:warn?'STUUR TERUG':boosting?'NITRO  ×'+run.boosts:run.ready?'LAAT LOS · '+remaining.toFixed(1)+' s':run.charge?'DRIFT':'STUUR IN');
+ hud('coach','text',miss?'✕ '+run.feedback:warn?'STEER BACK':boosting?'NITRO  ×'+run.boosts:run.ready?'RELEASE · '+remaining.toFixed(1)+' s':run.charge?'DRIFT':'STEER IN');
  const accent=miss||warn?'#ff8b76':boosting?'#77dcff':run.ready?'#71ffda':'#ffb857';
  // A miss flashes the full bar in the accent colour, then fades it.
  hud('slip','width',100*(miss?1:boosting?run.boost/(run.boostLength||1.65):run.ready?clamp(remaining/.91):run.charge)+'%');
@@ -517,7 +517,7 @@ function tick(now){
   // Never simulate a gap the player could not see: pause during a run, and
   // just skip it while the car still waits at the start.
   if(raw>.3){
-   if(run.time>0){change('pause');$('notice').innerHTML='PAUZE<small>Beeld onderbroken · hervat als je klaar bent</small>'}
+   if(run.time>0){change('pause');$('notice').innerHTML='PAUSED<small>Screen hidden · resume when ready</small>'}
    accumulator=0
   }else{
    adapt(raw);
