@@ -81,6 +81,8 @@
   if(e.target.closest?.('input,textarea,select,[contenteditable]'))return;
   if(['Enter','Space'].includes(e.code)&&e.target.closest?.('button,a,summary'))return;
   if(drivingKeys.includes(e.code)||e.code==='Enter')e.preventDefault();
+  // A key still held through a pause or restart only sends repeats.
+  if(mode==='drive'&&drivingKeys.includes(e.code))keys[e.code]=true;
   if(e.repeat)return;
   switch(e.code){
    case 'KeyM':$('mute').click();return;
@@ -116,7 +118,11 @@
    bind(e,button)
   };
   button.onpointermove=e=>{
-   if(!fingers.has(e.pointerId))return;
+   if(!fingers.has(e.pointerId)){
+    // A finger kept down through a pause or restart takes over again.
+    if(mode!=='drive'||modalOpen()||!button.hasPointerCapture(e.pointerId))return;
+    fingers.set(e.pointerId,'')
+   }
    const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-key]');
    if(target&&target.parentElement===button.parentElement)bind(e,target);
    else{
