@@ -16,7 +16,20 @@ if not browser:
     raise SystemExit('Pass the path to a Chromium-based browser.')
 page=(ROOT/'Sora.html').read_text(encoding='utf-8')
 assert '<script src=' not in page
-checks = r"""
+prelude = r"""
+<script>
+// Area regression tests in tests/*.js call soraTest(name, fn). Each runs
+// after the core session from a fresh ready state, in every query below.
+const soraTests=[];
+function soraTest(name,fn){soraTests.push([name,fn])}
+</script>
+"""
+area_tests=''
+for test in sorted((ROOT/'tests').glob('*.js')):
+    code=test.read_text(encoding='utf-8')
+    assert '</script' not in code.lower(), test
+    area_tests+='<script>\n'+code+'\n</script>\n'
+checks = prelude + area_tests + r"""
 <script>
 function testSession(){
  let count=0;
@@ -51,9 +64,9 @@ function testSession(){
  $('mute').dispatchEvent(new KeyboardEvent('keydown',{code:'Space',bubbles:true}));
  check(!pressed('Space'),'focused button started a drift');
  if(practice){
-  const rankedBefore=localStorage.getItem('sora-ranked-v3-'+total);
+  const rankedBefore=localStorage.getItem(soraBoard.key(total));
   run.s=practiceEnd-1;run.speed=36;keys.KeyW=true;sim(.15);
-  check(mode==='finish'&&localStorage.getItem('sora-ranked-v3-'+total)===rankedBefore,'practice ranking');
+  check(mode==='finish'&&localStorage.getItem(soraBoard.key(total))===rankedBefore,'practice ranking');
   reset();check(run.s===practiceStart,'practice reset');
  }else{
   check(!soraBoard.best(),'record carried over');
@@ -62,7 +75,7 @@ function testSession(){
   toggle();toggle();keys.KeyW=true;sim(.1);
   check(!run.boosts&&!run.ready,'pause granted a boost');
   reset();
-  run.s=shortRide?170:338;run.speed=40;run.offset=-3.52;
+  run.s=shortRide?400:338;run.speed=40;run.offset=-3.52;
   traffic.tick(run,.01);run.s+=211;keys.KeyW=true;step(.01);
   check(mode==='crash'&&crashReason==='car'&&!soraBoard.best(),'car collision');
   $('fastRetry').click();
@@ -79,8 +92,13 @@ function testSession(){
   check(mode==='finish'&&run.time===t,'ranked replay diverged');
   check($('notice').textContent.includes('geëvenaard'),'record comparison');
  }
+ const time=run.time;
+ for(const [name,fn] of soraTests){
+  reset();change('ready');clearInput();muted=true;
+  fn({check:(ok,label)=>check(ok,name+': '+label),sim});
+ }
  check(!renderer.getContext().getError(),'WebGL');
- console.log('SORA_TEST_OK',count,total,practiceStart,run.time);
+ console.log('SORA_TEST_OK',count,total,practiceStart,time);
 }
 testSession()
 </script>
