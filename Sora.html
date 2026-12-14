@@ -1031,7 +1031,9 @@ const soraBoard=(()=>{
  const byId=id=>document.getElementById(id);
  const modal=byId('raceBoard'),name=byId('driverName'),rows=byId('rankRows');
  const tabs=[...modal.querySelectorAll('[data-length]')];
- const key=n=>'sora-ranked-v3-'+n;
+ // Ranked results are only compared within one rules version; older versions show in the archive.
+ const version=typeof RANKED_VERSION!=='undefined'?RANKED_VERSION:3;
+ const key=(n,v=version)=>'sora-ranked-v'+v+'-'+n;
  // Only values whose last write failed live here; they win over the stale stored copy.
  const memory=new Map();
  let durable=true,route=total,lastResult=null,archive=false,previous=null;
@@ -1050,13 +1052,16 @@ const soraBoard=(()=>{
   return {name:clean(x.name),time:x.time,boosts:Number.isSafeInteger(x.boosts)?x.boosts:null,
    id:typeof x.id==='string'?x.id:'',splits:Array.isArray(x.splits)&&x.splits.every(Number.isFinite)?x.splits:[]}
  }
- function load(n,legacy=false){
-  let items;
-  try{items=JSON.parse(read(legacy?'sora-top10-'+n:key(n))||'null')}catch{}
-  if(!Array.isArray(items)){
+ function list(k){
+  try{const items=JSON.parse(read(k)||'null');return Array.isArray(items)?items:null}catch{return null}
+ }
+ function load(n,legacy=false,v=version){
+  let items=list(legacy?'sora-top10-'+n:key(n,v));
+  if(!items){
    const old=legacy?Number(read('sora-v2-'+n)):0;
    items=Number.isFinite(old)&&old>0?[{name:'Eerder record',time:old,boosts:null,id:'legacy'}]:[];
   }
+  if(legacy)for(let o=3;o<v;o++)items=items.concat(list(key(n,o))||[]);
   // Stable sort: on a tie the earlier holder stays ahead.
   return items.map(entry).filter(Boolean).sort((a,b)=>a.time-b.time).slice(0,10)
  }
@@ -1166,7 +1171,7 @@ const soraBoard=(()=>{
   }
   if(m==='drive')document.activeElement?.blur()
  }
- return {record,best,reset,progress,summary,state,isOpen:()=>modal.open}
+ return {record,best,reset,progress,summary,state,key,load,isOpen:()=>modal.open}
 })();
 function boardOpen(){return soraBoard.isOpen()}
 function saveResult(d){soraBoard.record(d)}
