@@ -72,3 +72,16 @@ soraTest('practice only warns of events it reaches',({check})=>{
   check(road===null||reached,'walker at '+road+' warned but never reached');
  }
 });
+soraTest('every ranked crossing has a walker',({check})=>{
+ if(practice)return;
+ for(let lap=0;lap<2;lap++){
+  const seen=[];
+  let previous=null;
+  const r=trafficRide({each(){
+   const s=traffic.crossS();
+   if(s!==null&&s!==previous)seen.push(s);
+   previous=s;
+  }});
+  check(r.mode==='finish'&&seen.join()===crossings.join(),'saw '+seen+' expected '+crossings);
+ }
+});
