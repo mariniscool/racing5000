@@ -134,3 +134,10 @@ soraTest('crash camera scales with motion setting',({check})=>{
   check(low<full*.15,'5% moved '+(low/full*100).toFixed(0)+'% of full');
  }finally{[motionLevel,reduceMotion]=saved;reset();change('ready')}
 });
+
+soraTest('night arrives on both routes',({check})=>{
+ run.s=practiceEnd-60;draw();
+ if(practiceEnd===total)check(night.value>.8,'night at the finish '+night.value);
+ if(!shortRide){run.s=3000;draw();check(night.value===0,'long route dusk moved')}
+ run.s=practiceStart;draw();
+});

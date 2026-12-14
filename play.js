@@ -316,11 +316,13 @@ function hud(id,prop,value){
  else if(prop==='dash')e.setAttribute('stroke-dasharray',value);else e.style[prop]=value
 }
 const duskFog=new T.Color(0x42295a);
+// Dusk follows route progress, so the short ride also reaches night.
+const dusk=3000*total/7800;
 function draw(){
  const {speed,offset,slip,steer,time,bank,follow,surge,impact,accel}=run;
  const endEase=.5-.5*cos(PI*outro);
  const s=run.s+finishSpeed*.73*(1-(1-outro)**3);
- stream(s);traffic.draw(run);skyTime.value=time+2.19*outro+crashFX.age;night.value=clamp((s-3000)/4350);
+ stream(s);traffic.draw(run);skyTime.value=time+2.19*outro+crashFX.age;night.value=clamp((s-dusk)/(4350*total/7800));
  const a=heading(s),pitch=Math.atan((at(s+2).y-at(s-2).y)/4);
  car.position.copy(at(s,offset,.027));car.rotation.set(pitch,-a,0,'YXZ');
  body.rotation.set(accel*.00096,-slip,-bank,'YXZ');
