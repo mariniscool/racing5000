@@ -8,7 +8,7 @@ function gameloopFrames(times){
 const gameloopSteady=(from,count,ms)=>Array.from({length:count},(_,i)=>from+(i+1)*ms);
 // A minimal stand-in for the Web Audio graph that records oscillators.
 function gameloopFakeAudio(fn){
- const saved=[audio,muted],tones=[],param=()=>({value:0,setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){},setTargetAtTime(){}});
+ const saved=[audio,muted],tones=[],param=()=>({value:0,setValueAtTime(v){this.value=v},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){},setTargetAtTime(){}});
  audio={currentTime:0,
   createOscillator:()=>{const o={type:'sine',frequency:param(),connect:x=>x,start(){},stop(){}};tones.push(o);return o},
   createGain:()=>({gain:param(),connect:x=>x})};
@@ -59,4 +59,24 @@ soraTest('adaptive resolution',({check})=>{
   gameloopFrames(gameloopSteady(last,60,1000/20));
   check(renderer.getPixelRatio()<m0,'no drop at 20 fps');
  }finally{renderer.setPixelRatio(r0);maxRatio=m0}
+});
+
+soraTest('misses look and sound different from prompts',({check})=>{
+ toggle();
+ run.feedback='TE VROEG LOS';run.feedbackTime=1;draw();
+ check($('coach').textContent==='✕ TE VROEG LOS','miss prefix: '+$('coach').textContent);
+ check($('coach').style.color==='rgb(255, 157, 138)','miss color: '+$('coach').style.color);
+ check(parseFloat($('slip').style.width)>0,'miss bar flash');
+ run.feedbackTime=0;run.drifting=true;draw();
+ check($('coach').textContent==='STUUR IN'&&$('coach').style.color!=='rgb(255, 157, 138)','prompt styled as miss');
+ run.drifting=false;
+ // DRIFT with the brake held is a miss and plays one low bonk.
+ keys.KeyW=keys.KeyS=keys.Space=true;
+ let tones=gameloopFakeAudio(()=>step(.01));
+ check(run.feedbackTime>0&&tones.length===1&&tones[0].frequency.value<200,'bonk: '+tones.map(o=>o.frequency.value));
+ tones=gameloopFakeAudio(()=>step(.01));
+ check(!tones.length,'bonk repeated while held');
+ keys.Space=false;step(.01);keys.Space=true;
+ tones=gameloopFakeAudio(()=>{muted=true;step(.01)});
+ check(run.feedbackTime>0&&!tones.length,'bonk while muted');
 });

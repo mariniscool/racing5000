@@ -1886,11 +1886,20 @@ function warnDriver(){
   ping.connect(gain).connect(fxBus);ping.start(t+delay);ping.stop(t+delay+.24)
  }
 }
+// A short low thud for a failed drift, unlike any of the chimes.
+function bonk(){
+ if(!audio||muted)return;
+ const t=audio.currentTime,tone=audio.createOscillator(),gain=audio.createGain();
+ tone.type='triangle';tone.frequency.setValueAtTime(150,t);tone.frequency.exponentialRampToValueAtTime(62,t+.17);
+ gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(.11,t+.012);
+ gain.gain.exponentialRampToValueAtTime(.0001,t+.2);
+ tone.connect(gain).connect(fxBus);tone.start(t);tone.stop(t+.22)
+}
 function step(dt){
  if(run.time===0&&!pressed('KeyW')&&!pressed('ArrowUp'))return;
  const input=Number(pressed('KeyD')||pressed('ArrowRight'))-Number(pressed('KeyA')||pressed('ArrowLeft'));
  const brake=pressed('KeyS')||pressed('ArrowDown');
- const wasReady=run.ready,boosts=run.boosts;
+ const wasReady=run.ready,boosts=run.boosts,feedback=run.feedbackTime;
  driveStep(run,dt,input,brake,pressed('Space'),turn(run.s),practiceEnd,pressed('KeyW')||pressed('ArrowUp'));
  for(let w of wheels)w.rotation.x=(w.rotation.x-run.speed*dt/.36)%(2*PI);
  const collision=traffic.tick(run,dt);
@@ -1907,6 +1916,7 @@ function step(dt){
  nitroPull=mix(nitroPull,envelope,1-exp(-dt*(envelope>nitroPull?5.8:8)));
  if(!wasReady&&run.ready)effectSound(false);
  if(run.boosts>boosts)effectSound(true);
+ if(run.feedbackTime>feedback)bonk();
  tyres(dt,run);shower(run,dt);
  soraBoard.progress(run);
  if(run.s>=practiceEnd){finishSpeed=run.speed;change('finish')}
@@ -2026,12 +2036,14 @@ function draw(){
  const show=mode==='drive'&&(run.drifting||boosting||warn||miss);
  $('drift').style.opacity=show?1:0;
  const remaining=max(0,1.45-run.hold);
- $('coach').textContent=miss?run.feedback:warn?'STUUR TERUG':boosting?'NITRO  ×'+run.boosts:run.ready?'LAAT LOS · '+remaining.toFixed(1)+' s':run.charge?'DRIFT':'STUUR IN';
+ $('coach').textContent=miss?'✕ '+run.feedback:warn?'STUUR TERUG':boosting?'NITRO  ×'+run.boosts:run.ready?'LAAT LOS · '+remaining.toFixed(1)+' s':run.charge?'DRIFT':'STUUR IN';
  const accent=miss||warn?'#ff8b76':boosting?'#77dcff':run.ready?'#71ffda':'#ffb857';
- $('slip').style.width=100*(miss?0:boosting?run.boost/1.65:run.ready?clamp(remaining/.91):run.charge)+'%';
+ // A miss flashes the full bar in the accent colour, then fades it.
+ $('slip').style.width=100*(miss?1:boosting?run.boost/(run.boostLength||1.65):run.ready?clamp(remaining/.91):run.charge)+'%';
+ $('slip').style.opacity=miss?clamp(run.feedbackTime/.8):1;
  $('slip').style.background=accent;
  $('slip').style.boxShadow='0 0 15px '+accent;
- $('coach').style.color=run.ready||boosting?accent:'#fff';
+ $('coach').style.color=miss?'#ff9d8a':run.ready||boosting?accent:'#fff';
  $('speed').style.color=boosting?'#83edff':'';
  $('shade').style.boxShadow=boostPower?'inset 0 0 9vw rgba(31,195,255,'+.42*boostPower+')':'';
  heightPixels.value=renderer.domElement.height;volume();rushPass(rush,s)
