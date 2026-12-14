@@ -1,8 +1,8 @@
-// Traffic regression checks (audit critical 1 and 2).
+// Traffic regression checks (audit critical 1 and 2, medium practice).
 // Drives with the bend-following bot of the core session: steer when
 // turn(s) passes thr, hold the drift button for `hold` s, and optionally
 // brake for `brake` s from each pedestrian warning.
-function trafficRide({thr=.1,hold=.75,brake=0,until=practiceEnd}={}){
+function trafficRide({thr=.1,hold=.75,brake=0,until=practiceEnd,each=()=>{}}={}){
  // Finishing would store a ranked result: stub it out for these rides.
  const save=saveResult;saveResult=()=>{};
  reset();change('ready');clearInput();muted=true;toggle();
@@ -13,7 +13,7 @@ function trafficRide({thr=.1,hold=.75,brake=0,until=practiceEnd}={}){
   if(!walker)armed=true;
   keys.KeyD=k>thr;keys.KeyA=k<-thr;h=Math.abs(k)>thr?h+.01:0;
   keys.Space=h>0&&h<hold;keys.KeyS=left>0;keys.KeyW=left<=0;left-=.01;
-  step(.01);
+  step(.01);each();
  }
  const out={mode,s:run.s,why:crashReason};
  saveResult=save;reset();change('ready');clearInput();
@@ -56,4 +56,19 @@ soraTest('oncoming car warns to keep right',({check})=>{
  run.offset=-1;traffic.draw(run);
  check($('hazard').textContent.startsWith('Tegenligger · HOUD RECHTS'),'left of centre');
  change('ready');traffic.reset(practiceStart);
+});
+soraTest('practice only warns of events it reaches',({check})=>{
+ if(!practice)return;
+ for(let n=0;n<40;n++){
+  let car=false,met=false,road=null,reached=false;
+  const r=trafficRide({each(){
+   traffic.draw(run);
+   if(traffic.other.visible&&!$('hazard').hidden&&$('hazard').textContent.startsWith('Tegen'))car=true;
+   if(traffic.other.visible&&traffic.other.position.distanceTo(at(run.s))<6)met=true;
+   if(traffic.crossS()!==null){road=traffic.crossS();if(run.s>=road)reached=true}
+  }});
+  check(r.mode==='finish','practice ride ended at '+r.s.toFixed(1)+' '+r.why);
+  check(!car||met,'oncoming car warned but never met');
+  check(road===null||reached,'walker at '+road+' warned but never reached');
+ }
 });

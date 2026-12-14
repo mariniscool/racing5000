@@ -1439,16 +1439,19 @@ const traffic=(()=>{
   // Ranked events use road positions, never the player's speed. The
   // pedestrian's direction (+1 is to the right) and timing vary by district.
   const random=typeof practice!=='undefined'&&practice;
-  const choose=(a,b)=>random&&Math.random()<.5?b:a;
-  const crossing=(s,side,lead)=>{
-   return {s,side:choose(side,-side),lead:random?155+Math.random()*160:lead}
+  const choose=(a,b)=>random&&Math.random()<.5?b:a,end=random?practiceEnd:total;
+  // Ranked takes the first option. Practice picks at random among the
+  // options met before the sector ends (an oncoming car is met within
+  // 180 m of its pass), so no warning leads to an event never reached.
+  const pick=(options,ok)=>{
+   if(!random)return ok(options[0])?[options[0]]:[];
+   const c=options.filter(ok);return c.length?[c[floor(Math.random()*c.length)]]:[]
   };
-  passes=(shortRide?[choose(400,1200)]:[338,3450,4910])
-    .map(n=>n+(random?Math.random()*70-35:0)).filter(n=>n>=start);
-  walks=(shortRide?[crossing(choose(crossings[0],crossings[1]),-1,168)]:
-    [crossing(choose(crossings[0],crossings[1]),-1,168),
-     crossing(choose(crossings[2],crossings[3]),1,310)])
-    .filter(w=>w.s-start>=145);
+  passes=(shortRide?[[400,1200]]:[[338],[3450],[4910]])
+    .flatMap(o=>pick(o.map(n=>n+(random?Math.random()*70-35:0)),n=>n>=start&&n+180<=end));
+  walks=(shortRide?[[0,1,-1,168]]:[[0,1,-1,168],[2,3,1,310]])
+    .flatMap(([i,j,side,lead])=>pick([crossings[i],crossings[j]],s=>s-start>=145&&s<end)
+    .map(s=>({s,side:choose(side,-side),lead:random?155+Math.random()*160:lead})));
   warned=false;
   carAt=road=null;walker.rotation.set(0,0,0);marker.visible=true;other.visible=walker.visible=false;warning.hidden=true;
  }
