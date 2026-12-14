@@ -67,7 +67,7 @@ soraTest('leaderboard version archive',({check})=>{
 
 soraTest('medal boundaries, live splits and daily bests',({check})=>{
  if(practice){check(!soraBoard.goalText(),'practice target');return}
- const t=shortRide?[56,52.5,49.5,47.8]:[175,154,145,142];
+ const t=shortRide?[53.2,49.7,47.1,45.75]:[166.6,145.6,138.1,135.8];
  t.forEach((v,i)=>check(soraBoard.medal(v).startsWith(['BRONS','ZILVER','GOUD','SORA'][i]),'tier '+i));
  check(soraBoard.medal(t[3]+.01).includes('NOG 0,01 S'),'next medal');
  const k=boardKey();

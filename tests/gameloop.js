@@ -54,11 +54,11 @@ soraTest('adaptive resolution',({check})=>{
   renderer.setPixelRatio(m0*.68);
   gameloopFrames(gameloopSteady(last,180,1000/45));
   check(renderer.getPixelRatio()>m0*.69,'no recovery at 45 fps: '+renderer.getPixelRatio());
-  // Really slow frames still lower it.
+  // Really slow frames still lower it, after one graphics level (graphics.js).
   renderer.setPixelRatio(m0);
-  gameloopFrames(gameloopSteady(last,60,1000/20));
+  gameloopFrames(gameloopSteady(last,graphics.level?120:60,1000/20));
   check(renderer.getPixelRatio()<m0,'no drop at 20 fps');
- }finally{renderer.setPixelRatio(r0);maxRatio=m0}
+ }finally{renderer.setPixelRatio(r0);maxRatio=m0;graphics.restore()}
 });
 
 soraTest('misses look and sound different from prompts',({check})=>{

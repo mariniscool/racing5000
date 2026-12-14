@@ -80,7 +80,7 @@ function testDrift() {
     check(Math.abs(line(3,0)-line(-3,0))<1e-9,'line does not matter on a straight');
     const wild={...createDrive(),speed:40,offset:-5.4};
     driveStep(wild,dt,0,false,false,-3,2600,true);
-    check(wild.s>0&&wild.s<=40*dt*1.1+1e-9,'progress clamped');
+    check(wild.s>0&&wild.s<=wild.speed*dt*1.1+1e-9,'progress clamped');
     const end={...createDrive(),speed:60,offset:5,s:2599.9};
     driveStep(end,dt,1,false,false,.3,2600,true);
     check(end.s===2600,'finish line holds');
@@ -120,6 +120,26 @@ function testDrift() {
         driveStep(coast,dt,0,false,false,curve,2600,false);
       }
       check(gas.speed>=coast.speed-1e-8,'gas never loses to coasting above target');
+    }
+    // On the throttle bends never slow the car: with or against the bend,
+    // on the line or near the rail. Only brake, lifting, drift and nitro do.
+    for(const [curve,steer,offset] of [[.3,1,0],[-.3,-1,0],[.3,-1,0],[.24,0,-4.4],[-.5,1,3],[1,0,0]]){
+      const d={...createDrive(),speed:30,offset};
+      let lowest=Infinity,slowed=false;
+      for(let i=0;i<Math.round(4*hz);i++){
+        const before=d.speed;
+        driveStep(d,dt,steer,false,false,curve,1e9,true);
+        if(d.speed<before-1e-9&&!d.impact)slowed=true;
+        lowest=Math.min(lowest,d.speed);
+      }
+      check(!slowed&&d.speed>54.5&&d.speed<=55+1e-9,'gas holds top speed through bend '+curve+' '+steer);
+    }
+    {
+      const d={...createDrive(),speed:55,boost:1.65,boostLength:1.65};
+      for(let i=0;i<Math.round(1.65*hz);i++)driveStep(d,dt,0,false,false,.2,1e9,true);
+      const peak=d.speed;
+      for(let i=0;i<Math.round(6*hz);i++)driveStep(d,dt,0,false,false,.2,1e9,true);
+      check(peak>58&&d.speed<peak&&d.speed>=55-1e-9&&d.speed<55.5,'after nitro the car settles back to top speed');
     }
     const short=advance(fresh(),.34);
     advance(short,dt,0,false);

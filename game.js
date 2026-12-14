@@ -9,13 +9,32 @@ try{renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performan
 catch(e){$('loader').remove();$('notice').innerHTML='WebGL ontbreekt<small>Open dit bestand in een browser met hardwareversnelling.</small>';throw e}
 document.body.prepend(renderer.domElement);
 scene.fog=new T.FogExp2(0x935477,.0042);
-function resize(){camera.aspect=innerWidth/innerHeight;renderer.setPixelRatio(min(devicePixelRatio,1.5,1600/innerWidth));renderer.setSize(innerWidth,innerHeight);camera.updateProjectionMatrix()}
+// Render size cap per graphics level: LAAG keeps the original 1600 px and
+// 1.5x density, MIDDEL allows 1920 px, HOOG native up to 2560 px and 2x.
+function screenRatio(){
+ const [density,width]=[[1.5,1600],[1.5,1920],[2,2560]][typeof graphics==='object'?graphics.level:graphicsLevel];
+ return min(devicePixelRatio,density,width/innerWidth)
+}
+function resize(){camera.aspect=innerWidth/innerHeight;renderer.setPixelRatio(screenRatio());renderer.setSize(innerWidth,innerHeight);camera.updateProjectionMatrix()}
 onresize=()=>{resize();draw()};resize();
 const skyTime={value:0},night={value:0};
+// Above LAAG the sky and water get a gentle warm curve on screen, matched to
+// the tone-mapped fog. Into a render target (the car's environment map) they
+// give linear light scaled by grade. grade 0 keeps the original output.
+const grade={value:0},graded=`uniform float grade;
+vec4 finish(vec3 col){
+ if(grade<=0.)return vec4(col,1.);
+ #ifdef TONE_MAPPING
+ col=clamp(col*vec3(1.05,.99,.92),0.,1.);
+ return vec4(mix(col,col*col*(3.-2.*col),.3),1.);
+ #else
+ return vec4(pow(col,vec3(2.2))*grade,1.);
+ #endif
+}`;
 const sky=new T.Mesh(new T.SphereGeometry(1100,48,32),new T.ShaderMaterial({
-side:T.BackSide,depthWrite:false,uniforms:{seconds:skyTime,dusk:night},
+side:T.BackSide,depthWrite:false,uniforms:{seconds:skyTime,dusk:night,grade},
 vertexShader:`varying vec3 ray;void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-fragmentShader:`varying vec3 ray;uniform float seconds,dusk;
+fragmentShader:`varying vec3 ray;uniform float seconds,dusk;${graded}
 float hash(vec2 p){return fract(sin(dot(mod(p,1000.),vec2(23.53,54.38)))*43758.54);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
 float ridge(float x){return noise(vec2(x,2.))+noise(vec2(x*3.1,1.))*.4+noise(vec2(x*11.,4.))*.13+noise(vec2(x*76.,0.))*.035;}
@@ -30,12 +49,12 @@ col+=vec3(.26,.11,.08)*smoothstep(.77,1.1,cloud)*smoothstep(.04,.2,h)*(1.-smooth
 p.x-=seconds*.0016;col=mix(col,col*vec3(.41,.44,.74),dusk);col+=(.65+.3*dusk)*step(.997,hash(floor(p*320.)))*smoothstep(.22-.15*dusk,.44-.15*dusk,h);
 for(int j=0;j<3;j++){float i=float(j);float top=.012+(.126-.021*i)*ridge(4.*a+i*43.)-.023*i;
 if(h<top)col=mix(vec3(.54,.235,.405),vec3(.183,.088,.25),.39*i+.12)+.09*h;}
-gl_FragColor=vec4(col,1.);}`
+gl_FragColor=finish(col);}`
 }));scene.add(sky);
 const water=new T.Mesh(new T.PlaneGeometry(7000,14000),new T.ShaderMaterial({
-uniforms:{seconds:skyTime,dusk:night},vertexShader:`varying vec3 p;void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
-fragmentShader:`varying vec3 p;uniform float seconds,dusk;void main(){vec3 v=normalize(p-cameraPosition);float ripple=sin(p.x*.62+seconds*1.3)+sin(p.z*2.7+seconds*.85)+sin(p.x*.173+p.z*1.8-seconds*1.5);
-float t=.48+.13*ripple;float g=exp(-abs(v.x-.36+.1*(t-.5))*9.);vec3 c=mix(vec3(.24,.12,.32),vec3(.85,.32,.49),.5+t*.18+v.y);c+=vec3(.59,.36,.15)*g*t;gl_FragColor=vec4(c*mix(vec3(1.),vec3(.45,.5,.75),dusk),1.);}`
+uniforms:{seconds:skyTime,dusk:night,grade},vertexShader:`varying vec3 p;void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+fragmentShader:`varying vec3 p;uniform float seconds,dusk;${graded}void main(){vec3 v=normalize(p-cameraPosition);float ripple=sin(p.x*.62+seconds*1.3)+sin(p.z*2.7+seconds*.85)+sin(p.x*.173+p.z*1.8-seconds*1.5);
+float t=.48+.13*ripple;float g=exp(-abs(v.x-.36+.1*(t-.5))*9.);vec3 c=mix(vec3(.24,.12,.32),vec3(.85,.32,.49),.5+t*.18+v.y);c+=vec3(.59,.36,.15)*g*t;gl_FragColor=finish(c*mix(vec3(1.),vec3(.45,.5,.75),dusk));}`
 }));water.rotation.x=-PI/2;water.position.set(0,-8,-3700);scene.add(water);
 const ambient=new T.HemisphereLight(0xffe6f4,0xc086b5,1.63),sun=new T.DirectionalLight(0xffc19b,2.15);
 sun.position.set(5,6,-3);scene.add(ambient,sun);

@@ -45,6 +45,8 @@ const crashFX=(()=>{
  const starGeo=new T.ShapeGeometry(shape);
  for(let i=0;i<6;i++)stars.push(mesh(starGeo,hot[1+i%2],root));
  const charred=new T.MeshPhongMaterial({color:0x302336,specular:0x705669,side:T.DoubleSide,flatShading:true});
+ // Flames and embers keep their painted colours above LAAG; only bloom adds to them.
+ root.traverse(o=>{if(o.material)o.material.toneMapped=false});
  const surfaces=[],lights=[];
  car.traverse(o=>{
   if(o.isMesh&&!o.material.transparent)surfaces.push([o,o.material]);
@@ -52,7 +54,7 @@ const crashFX=(()=>{
  });
  const otherBody=traffic.other;
  function scorch(on){
-  for(const [o,m] of surfaces)o.material=on?charred:m;
+  for(const [o,m] of surfaces)o.material=on?charred:graphics.carMaterial(m);
   for(const o of lights)o.visible=!on
  }
  let type='',elapsed=0,level=0,bus=null;
@@ -119,7 +121,9 @@ const crashFX=(()=>{
   }
   root.rotation.y=-heading(d.s);
   const flash=blast?clamp(1-t/.87):0;
-  light.intensity=flash*(26+119*motionLevel);glow.visible=flash>0;glow.material.opacity=flash*(.16+.47*motionLevel);
+  // Tone mapping and bloom already brighten the flash above LAAG.
+  const f=flash*graphics.look.flash;
+  light.intensity=f*(26+119*motionLevel);glow.visible=flash>0;glow.material.opacity=f*(.16+.47*motionLevel);
   for(let {o,smoke,x,z,delay,size,lift} of puffs){
    let a=(t-delay)/(smoke?3.32:.81);
    o.visible=blast&&motion&&a>0&&a<1;

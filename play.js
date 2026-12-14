@@ -20,7 +20,8 @@ const replay=(()=>{
  const key='sora-ghost-v'+(typeof RANKED_VERSION==='undefined'?3:RANKED_VERSION)+'-'+total;
  const model=car.clone(),material=new T.MeshBasicMaterial({color:0x84f8ff,transparent:true,opacity:.2,depthWrite:false});
  model.traverse(o=>{
-  if(o.isMesh&&!o.material.transparent)o.material=material;
+  // The ghost never casts the HOOG car shadow.
+  if(o.isMesh&&!o.material.transparent){o.material=material;o.castShadow=false}
   else if(!o.isGroup)o.visible=false
  });
  model.visible=false;scene.add(model);
@@ -93,7 +94,7 @@ function change(m){
   run.drifting=run.ready=run.handDown=false;run.charge=run.hold=run.slide=0;
   run.feedbackTime=0;accumulator=0
  }
- mode=m;frames=budget=0;
+ mode=m;frames=budget=0;graphics.settled();
  $('notice').hidden=m==='crash'&&crashing;
  document.body.dataset.state=m;
  $('record').textContent=best?'Beste rit  '+clock(best):'';
@@ -114,7 +115,7 @@ function change(m){
 }
 function reset(){
  crashFX.stop();crashing=false;nitroPull=0;traffic.reset(practiceStart);resetSparks();run=createDrive();run.s=practiceStart;soraBoard.reset();
- replay.reset();gear=shiftEnd=kick=0;
+ replay.reset();gear=shiftEnd=kick=0;graphics.restore();
  accumulator=beat=nextBeat=0;hazardActive=false;outro=finishSpeed=0;prev=[];clearInput();dust=0;
 
  lines.geometry.setDrawRange(0,0);skid.fill(0);born.fill(-5);stamps.fill(-5);fogBuffer.attributes.stamp.needsUpdate=true;skidIndex=0;
@@ -375,7 +376,7 @@ const rushPass=(()=>{
  const plane=new T.Mesh(new T.PlaneGeometry(2,2),mat);plane.frustumCulled=false;layer.add(plane);
  const zero=new T.Vector2();
  return function(amount,s){
-  renderer.render(scene,camera);
+  renderer.render(scene,camera);graphics.bloom();
   if(amount<.015)return;
   const w=renderer.domElement.width,h=renderer.domElement.height;
   let frame=uniforms.frame.value;
@@ -408,7 +409,6 @@ function hud(id,prop,value){
  if(prop==='text')e.textContent=value;else if(prop==='hidden')e.hidden=value;
  else if(prop==='dash')e.setAttribute('stroke-dasharray',value);else e.style[prop]=value
 }
-const duskFog=new T.Color(0x42295a);
 // Dusk follows route progress, so the short ride also reaches night.
 const dusk=3000*total/7800;
 function draw(){
@@ -448,20 +448,15 @@ function draw(){
    inside+=clamp((s-lo+6)/12)*clamp((hi-s+6)/12);
  const lampStep=inside>.5?8:32,near=Math.round(s/lampStep)*lampStep;
  roadLight.position.copy(at(near,inside>.5?offset*.7:-3.3,inside>.5?5.7:6));
- roadLight.intensity=(1-night.value*.13)*(22+inside*59);
- roadLight.color.set(town(s)?0xff8fbd:0xffc68c);
- const flareStrength=braking?1:.42;
+  const flareStrength=braking?1:.42;
  for(let j=0;j<2;j++){
    let x=(j?1:-1)*.71;
    const glow=tailGlow[j];
    glow.position.set(x*cos(slip)-2.54*sin(slip),.086,2.54*cos(slip)+x*sin(slip));
    glow.rotation.z=-slip;glow.material.opacity=flareStrength*(.46+.32*night.value)
  }
- sun.intensity=2.15-inside*1.7-night.value*.93;
- ambient.intensity=1.63-.48*inside-.25*night.value;
- scene.fog.color.set(0x935477).lerp(duskFog,night.value);
- for(let m of [teal,light,dark,glass])m.reflectivity=(m===glass?.46:.16)*(1-.83*inside);
- for(let part of parts)part.visible=part.userData.s<s+(renderer.getPixelRatio()<.7?270:395)&&part.userData.s>s-88;
+ graphics.lighting(s,inside);
+ for(let part of parts)part.visible=part.userData.s<s+(renderer.getPixelRatio()<min(.7,maxRatio*.75)?270:395)&&part.userData.s>s-88;
  hud('pedalHint','hidden',run.time>0);
  hud('timer','text',clock(time));hud('speed','text',Math.round(speed*3.6));
  hud('km','text',((run.s-practiceStart)/1000).toFixed(2).replace('.',','));hud('bar','width',(run.s-practiceStart)/metres*100+'%');
@@ -485,21 +480,26 @@ function draw(){
 }
 
 let frames=0,budget=0,refresh=1/30,maxRatio=renderer.getPixelRatio();
-// Lower the pixel ratio below 28 fps. Raise it again above 36 fps, or when
-// frames come as fast as the screen's measured refresh rate allows.
+// Below 28 fps, first drop one graphics level, then lower the pixel ratio.
+// Raise the ratio again above 36 fps, or when frames come as fast as the
+// screen's measured refresh rate allows. The level returns on the next ride.
 function adapt(raw){
  refresh=max(1/240,min(refresh,raw||1));
  frames++;budget+=min(raw,.1);
  if(frames>=60||frames>=8&&budget>.64){
   const ratio=renderer.getPixelRatio(),average=budget/frames;let next=ratio;
-  if(average>1/28)next=max(min(.56,maxRatio),ratio*(average>.08?.68:.84));
+  if(average>1/28){if(!graphics.lower())next=max(min(.56,maxRatio),ratio*(average>.08?.68:.84))}
   else if(average<min(.9/28,max(1/36,refresh*1.2)))next=min(maxRatio,ratio*1.07);
   if(abs(next-ratio)>.01)renderer.setPixelRatio(next);
   frames=budget=0
  }
 }
 function tick(now){
- const raw=max(0,(now-last)/1000);let dt=min(.15,raw);last=now;
+ let raw=max(0,(now-last)/1000);
+ // A graphics level change compiles shaders in the frame after it; that
+ // delay is neither a hitch to pause for nor a slow frame.
+ if(!graphics.settled())raw=min(raw,1/30);
+ let dt=min(.15,raw);last=now;
  if(mode==='crash'&&crashing){
   crashing=crashFX.advance(dt);
   if(!crashing)change('crash');
@@ -529,5 +529,11 @@ function tick(now){
  requestAnimationFrame(tick)
 }
 onresize=()=>{resize();maxRatio=renderer.getPixelRatio();draw()};
+// A new graphics level brings its own size cap. Keep any adaptive reduction
+// in proportion, so a slow device doesn't jump back to full size.
+graphics.onLevel=()=>{
+ const scale=renderer.getPixelRatio()/maxRatio;
+ maxRatio=screenRatio();renderer.setPixelRatio(min(maxRatio,maxRatio*scale))
+};
 reset();change('ready');draw();$('loader').remove();
 requestAnimationFrame(()=>{draw();requestAnimationFrame(tick)});
