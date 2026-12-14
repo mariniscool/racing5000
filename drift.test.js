@@ -74,6 +74,20 @@ function testDrift() {
     check(long.feedback==='TE LANG VAST','long drift cue');
     const slow=advance(createDrive(),.08);
     check(slow.feedback==='MINSTENS 69 KM/U','slow drift cue');
+    // Holding DRIFT and gas from a standstill: the speed cue must not go stale.
+    const launch=advance(createDrive(),.5,0,true,0);
+    check(launch.feedbackTime>0&&launch.feedback==='MINSTENS 69 KM/U','slow launch cue');
+    for(const t of [2,7]){
+      const held=advance(createDrive(),t,0,true,0);
+      check(held.speed>=19&&held.feedbackTime>0&&held.feedback==='LAAT LOS · OPNIEUW','held spoiled drift says release '+t+' s');
+    }
+    const relaunch=advance(createDrive(),2,0,true,0);
+    advance(relaunch,dt,0,false,0);
+    check(relaunch.feedbackTime===0&&!relaunch.boosts,'release clears release cue');
+    advance(relaunch,.8,1,true,.18);
+    check(relaunch.ready&&relaunch.feedbackTime===0,'re-press charges normally');
+    advance(relaunch,dt,0,false,0);
+    check(relaunch.boosts===1,'re-press boosts');
     const contrary=advance(fresh(),.3,-1,true,.18);
     check(contrary.feedback==='STUUR DE BOCHT IN','steering cue');
     const pedal=(gas,brake=false)=>driveStep(manual,dt,0,brake,false,0,2600,gas);

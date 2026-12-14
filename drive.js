@@ -84,7 +84,12 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false) {
     if(alignment<-.35&&bend>.35){d.spoiled=true;d.miss='STUUR DE BOCHT IN';}
   }
   d.ready=!d.spoiled&&d.charge>=1;
-  if(d.spoiled&&d.miss&&(hand||released))miss(d.miss);
+  // A drift spoiled for lack of speed stays spoiled; once the car is fast
+  // enough, tell the player to release and press again instead.
+  const again='LAAT LOS · OPNIEUW';
+  if(d.spoiled&&hand&&d.speed>=19&&d.miss==='MINSTENS 69 KM/U')d.miss=again;
+  if(released&&d.spoiled&&d.miss===again)d.feedbackTime=0;
+  else if(d.spoiled&&d.miss&&(hand||released))miss(d.miss);
   else if(released&&!d.ready)miss(d.carved?'TE VROEG LOS':bend<=.24?'WACHT OP BOCHT':'STUUR DE BOCHT IN');
   if(released&&d.ready){
     d.feedbackTime=0;
