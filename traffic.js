@@ -12,7 +12,7 @@ const traffic=(()=>{
  const marker=new T.Sprite(new T.SpriteMaterial({map:icon,transparent:true,depthWrite:false}));
  walker.add(marker);
  const warning=$('hazard');
- let passes,walks,carAt=null,road=null,side=1,across=0
+ let passes,walks,carAt=null,road=null,side=1,across=0;
  let warned=false;
  function reset(start=0){
   // Ranked events use road positions, never the player's speed. The
