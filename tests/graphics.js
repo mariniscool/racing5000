@@ -1,0 +1,83 @@
+// Graphics quality levels, bloom and car reflections (graphics.js).
+const graphicsButton=q=>document.querySelector('#quality [data-quality="'+q+'"]');
+function graphicsFrames(n){for(let i=0;i<n;i++)draw()}
+
+soraTest('quality level saved and restored',({check})=>{
+ // The queries share one browser profile, so the level the previous query
+ // saved must come back on this page load.
+ const probe=localStorage.getItem('sora-graphics-probe');
+ if(probe!==null)check(graphicsLevel===+probe&&graphics.chosen===+probe,'restored '+graphicsLevel+' instead of '+probe);
+ else check(graphicsLevel===(matchMedia('(pointer: coarse)').matches?1:2),'default level '+graphicsLevel);
+ for(const q of [0,1,2]){
+  graphicsButton(q).click();
+  check(graphics.chosen===q&&graphics.level===q,'level '+q);
+  check(localStorage.getItem('sora-quality')===String(q),'saved '+q);
+  check(graphicsButton(q).getAttribute('aria-pressed')==='true'&&
+   [0,1,2].every(o=>o===q||graphicsButton(o).getAttribute('aria-pressed')==='false'),'buttons '+q);
+ }
+ const next=((probe===null?2:+probe)+1)%3;
+ graphics.choose(next);localStorage.setItem('sora-graphics-probe',String(next));
+});
+
+soraTest('LAAG keeps the original look',({check})=>{
+ const was=graphics.chosen;
+ try{
+  graphics.choose(0);graphicsFrames(3);
+  const frames=graphics.stats.bloomFrames,body=car.children[0].children.filter(o=>o.isMesh);
+  graphicsFrames(5);
+  check(renderer.toneMapping===T.NoToneMapping&&renderer.toneMappingExposure===1,'tone mapping at LAAG');
+  check(graphics.stats.bloomFrames===frames,'bloom ran at LAAG');
+  check(grade.value===0&&!graphics.envMap,'sky grade or env map at LAAG');
+  check(body.some(o=>o.material===teal)&&!body.some(o=>o.material.isMeshPhysicalMaterial),'car paint at LAAG');
+  check(sun.intensity===2.15-night.value*.93&&scene.fog.density===.0042,'light values at LAAG');
+  graphics.choose(2);graphicsFrames(2);
+  check(renderer.toneMapping===T.ACESFilmicToneMapping&&graphics.stats.bloomFrames===frames+2,'HOOG pipeline');
+  check(body.some(o=>o.material.isMeshPhysicalMaterial&&o.material.clearcoat>0&&o.material.envMap===graphics.envMap),'clearcoat paint with sky reflections');
+ }finally{graphics.choose(was)}
+});
+
+soraTest('bloom targets and env map are reused',({check})=>{
+ const was=graphics.chosen;
+ try{
+  for(const q of [2,1]){
+   graphics.choose(q);graphicsFrames(3);
+   const targets=graphics.stats.bloomTargets,builds=graphics.stats.envBuilds;
+   graphicsFrames(20);
+   check(graphics.stats.bloomTargets===targets,'bloom targets reallocated at level '+q);
+   check(graphics.stats.envBuilds===builds,'env map rebuilt every frame at level '+q);
+  }
+  // Along the whole route the sky only changes in a few dusk steps.
+  const builds=graphics.stats.envBuilds,targets=graphics.stats.bloomTargets;
+  for(let s=practiceStart;s<practiceEnd;s+=(practiceEnd-practiceStart)/60){run.s=s;draw()}
+  check(graphics.stats.envBuilds-builds<=9,(graphics.stats.envBuilds-builds)+' env builds along the route');
+  check(graphics.stats.bloomTargets===targets,'bloom targets reallocated along the route');
+ }finally{graphics.choose(was);reset()}
+});
+
+soraTest('no WebGL errors at any level',({check})=>{
+ const was=graphics.chosen,gl=renderer.getContext();
+ try{
+  gl.getError();
+  for(const q of [0,1,2]){
+   graphics.choose(q);
+   toggle();run.speed=40;run.boost=.8;nitroPull=1;graphicsFrames(3);change('pause');
+   check(gl.getError()===gl.NO_ERROR,'WebGL error at level '+q);
+  }
+ }finally{graphics.choose(was);reset()}
+});
+
+soraTest('slow frames drop one level before the pixel ratio',({check})=>{
+ const was=graphics.chosen,r0=renderer.getPixelRatio(),m0=maxRatio;
+ try{
+  graphics.choose(2);renderer.setPixelRatio(m0);
+  toggle();keys.KeyW=true;last=1000;
+  // 13 frames of 50 ms are the first decision.
+  gameloopFrames(gameloopSteady(1000,14,1000/20));
+  check(graphics.level===1&&graphics.chosen===2&&renderer.getPixelRatio()===m0,'first step: level '+graphics.level+', ratio '+renderer.getPixelRatio());
+  gameloopFrames(gameloopSteady(last,30,1000/20));
+  check(graphics.level===1&&renderer.getPixelRatio()<m0,'second step: level '+graphics.level+', ratio '+renderer.getPixelRatio());
+  check(localStorage.getItem('sora-quality')==='2','adaptive drop was saved');
+  reset();
+  check(graphics.level===2,'level not restored on the next ride');
+ }finally{renderer.setPixelRatio(r0);maxRatio=m0;graphics.choose(was);reset()}
+});

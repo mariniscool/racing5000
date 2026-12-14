@@ -42,6 +42,14 @@
   displayMotion();
   try{localStorage.setItem('sora-motion',String(motionLevel))}catch{}
  };
+ // Graphics quality, saved per browser.
+ const qualityButtons=[...document.querySelectorAll('#quality button')];
+ function showQuality(){
+  qualityButtons.forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.quality===graphics.chosen)));
+  $('qualityText').textContent=['Klassiek','Gloed','Alles aan'][graphics.chosen]
+ }
+ qualityButtons.forEach(b=>b.onclick=()=>{graphics.choose(+b.dataset.quality);showQuality();draw()});
+ showQuality();
  $('fastRetry').onclick=()=>{if(mode==='crash')toggle()};
  function restart(){reset();change('ready');draw()}
  startButton.onclick=()=>{if(mode!=='drive')toggle()};

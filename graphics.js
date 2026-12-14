@@ -1,0 +1,158 @@
+'use strict';
+// Quality levels: LAAG keeps the original look. MIDDEL and HOOG add ACES tone
+// mapping with a retuned palette, sky reflections on the car and bloom.
+// Nothing here reads or writes the simulation, so ranked runs are unchanged.
+const graphics=(()=>{
+ const names=['LAAG','MIDDEL','HOOG'];
+ // Light values per look. Intensities: base, tunnel drop, night drop.
+ const looks=[
+  {exposure:1,sky:0,fog:[0x935477,0x42295a,.0042],sun:[0xffc19b,2.15,1.7,.93],hemi:[0xffe6f4,0xc086b5,1.63,.48,.25],
+   road:[0xffc68c,0xff8fbd,22,59,.13],flash:1},
+  {exposure:1.05,sky:1.3,fog:[0x8a586a,0x4b365c,.0042],sun:[0xffa874,3.3,2.7,1.3],hemi:[0xffdcc8,0xbb6f92,2.1,.75,.4],
+   road:[0xffb26c,0xff7fb4,24,34,.05],flash:.35}
+ ];
+ let chosen=graphicsLevel,level=chosen,look=looks[level?1:0],changed=false;
+ const stats={bloomTargets:0,envBuilds:0,bloomFrames:0};
+ // Bloom is not motion: its strength is static and ignores the motion slider.
+ const tune={threshold:.66,knee:.16,saturated:.8,near:.7,far:.7};
+
+ // Car paint: the original Phong materials, and physical twins with a clearcoat
+ // that reflect an environment map rendered from the game's own sky.
+ const twins=new Map(),bases=new Map();
+ function twin(base,o){
+  const m=new T.MeshPhysicalMaterial(Object.assign({color:base.color,side:T.DoubleSide,flatShading:true},o));
+  twins.set(base,m);bases.set(m,base);return m
+ }
+ const paintCoat={roughness:.38,metalness:.25,clearcoat:1,clearcoatRoughness:.06,envMapIntensity:1};
+ for(const m of [teal,light,dark])twin(m,paintCoat);
+ twin(glass,{roughness:.06,metalness:.1,clearcoat:1,clearcoatRoughness:.02,envMapIntensity:1.5});
+ twin(metal,{roughness:.45,metalness:.35,clearcoat:.5,envMapIntensity:1});
+ twin(rim,{roughness:.3,metalness:.6,clearcoat:.6,envMapIntensity:.9});
+ // Maps a car material (either flavour) to the one the current level uses.
+ function carMaterial(m){const base=bases.get(m)||m;return level&&twins.get(base)||base}
+ function dressCar(){car.traverse(o=>{if(o.isMesh&&(twins.has(o.material)||bases.has(o.material)))o.material=carMaterial(o.material)})}
+
+ const pmrem=new T.PMREMGenerator(renderer),skyScene=new T.Scene();
+ const skyCopy=new T.Mesh(new T.SphereGeometry(50,48,24),sky.material.clone());
+ skyScene.add(skyCopy);
+ let env=null,envKey=-1;
+ // Rebuild only when the sky has visibly changed: eight dusk steps per route.
+ function updateEnv(){
+  const key=Math.round(night.value*8);
+  if(!level||key===envKey)return;
+  envKey=key;
+  const u=skyCopy.material.uniforms;
+  u.dusk.value=key/8;u.seconds.value=0;u.grade.value=look.sky;
+  const next=pmrem.fromScene(skyScene,0,.1,100);
+  for(const m of twins.values())m.envMap=next.texture;
+  if(env)env.dispose();
+  env=next;stats.envBuilds++
+ }
+
+ // Bloom: bright pass from the finished frame into half (HOOG) or quarter
+ // (MIDDEL) resolution, separable blur, additive composite on screen.
+ const bloom=(()=>{
+  const layer=new T.Scene(),lens=new T.OrthographicCamera(-1,1,1,-1,0,1);
+  const quad=new T.Mesh(new T.PlaneGeometry(2,2));quad.frustumCulled=false;layer.add(quad);
+  const vertexShader=`varying vec2 coord;void main(){coord=uv;gl_Position=vec4(position.xy,0.,1.);}`;
+  const pass=(uniforms,fragmentShader,extra)=>new T.ShaderMaterial(Object.assign({uniforms,vertexShader,fragmentShader,depthTest:false,depthWrite:false},extra));
+  const bright=pass({frame:{value:null},texel:{value:new T.Vector2()},threshold:{value:tune.threshold},knee:{value:tune.knee},saturated:{value:tune.saturated}},`
+   uniform sampler2D frame;uniform vec2 texel;uniform float threshold,knee,saturated;varying vec2 coord;
+   vec3 pick(vec2 o){
+    vec3 c=texture2D(frame,coord+o*texel).rgb;
+    // Saturated lights count by their strongest channel, pale skies by luma.
+    float peak=max(c.r,max(c.g,c.b)),luma=dot(c,vec3(.2126,.7152,.0722));
+    float v=mix(luma,peak,saturated*clamp((peak-luma)*3.,0.,1.));
+    float soft=clamp(v-threshold+knee,0.,2.*knee);soft=soft*soft/(4.*knee+1e-4);
+    return min(c*max(soft,v-threshold)/max(v,1e-4),vec3(.32));
+   }
+   void main(){gl_FragColor=vec4((pick(vec2(-1.,-1.))+pick(vec2(1.,-1.))+pick(vec2(-1.,1.))+pick(vec2(1.,1.)))*.25,1.);}`);
+  const blur=pass({src:{value:null},dir:{value:new T.Vector2()}},`
+   uniform sampler2D src;uniform vec2 dir;varying vec2 coord;
+   void main(){
+    vec3 c=texture2D(src,coord).rgb*.227027;
+    c+=(texture2D(src,coord+dir*1.384615).rgb+texture2D(src,coord-dir*1.384615).rgb)*.316216;
+    c+=(texture2D(src,coord+dir*3.230769).rgb+texture2D(src,coord-dir*3.230769).rgb)*.070270;
+    gl_FragColor=vec4(c,1.);
+   }`);
+  const add=pass({near:{value:null},far:{value:null},strength:{value:new T.Vector2()}},`
+   uniform sampler2D near,far;uniform vec2 strength;varying vec2 coord;
+   void main(){gl_FragColor=vec4(texture2D(near,coord).rgb*strength.x+texture2D(far,coord).rgb*strength.y,1.);}`,
+   {blending:T.AdditiveBlending,transparent:true});
+  const zero=new T.Vector2(),target=()=>new T.WebGLRenderTarget(1,1,{depthBuffer:false,type:T.UnsignedByteType});
+  // Ping-pong pairs at half and quarter of the drawing buffer.
+  const half=[target(),target()],quarter=[target(),target()];
+  let frame=null,size='';
+  function fit(w,h){
+   const key=w+'x'+h;if(key===size)return;size=key;
+   if(frame)frame.dispose();
+   frame=new T.FramebufferTexture(w,h);frame.minFilter=frame.magFilter=T.LinearFilter;
+   for(const t of half)t.setSize(max(1,w>>1),max(1,h>>1));
+   for(const t of quarter)t.setSize(max(1,w>>2),max(1,h>>2));
+   stats.bloomTargets++
+  }
+  function draw(material,to){quad.material=material;renderer.setRenderTarget(to);renderer.render(layer,lens)}
+  function spread(from,via,px){
+   const w=from.width,h=from.height;
+   blur.uniforms.src.value=from.texture;blur.uniforms.dir.value.set(px/w,0);draw(blur,via);
+   blur.uniforms.src.value=via.texture;blur.uniforms.dir.value.set(0,px/h);draw(blur,from)
+  }
+  return function(){
+   if(!level)return;
+   stats.bloomFrames++;
+   const w=renderer.domElement.width,h=renderer.domElement.height,clear=renderer.autoClear;
+   fit(w,h);renderer.copyFramebufferToTexture(zero,frame);
+   renderer.autoClear=false;
+   const full=level>1,first=full?half:quarter;
+   bright.uniforms.frame.value=frame;bright.uniforms.texel.value.set(full?.75/w:1.5/w,full?.75/h:1.5/h);
+   draw(bright,first[0]);
+   spread(first[0],first[1],1);
+   if(full){
+    // A wider, softer second glow from the quarter-resolution copy.
+    blur.uniforms.src.value=half[0].texture;blur.uniforms.dir.value.set(0,0);draw(blur,quarter[0]);
+    spread(quarter[0],quarter[1],1.6);
+   }
+   add.uniforms.near.value=first[0].texture;add.uniforms.far.value=quarter[0].texture;
+   bright.uniforms.threshold.value=tune.threshold;bright.uniforms.knee.value=tune.knee;bright.uniforms.saturated.value=tune.saturated;
+   add.uniforms.strength.value.set(full?tune.near:tune.near+tune.far,full?tune.far:0);
+   draw(add,null);
+   renderer.autoClear=clear
+  }
+ })();
+
+ function apply(){
+  look=looks[level?1:0];changed=true;
+  renderer.toneMapping=level?T.ACESFilmicToneMapping:T.NoToneMapping;
+  renderer.toneMappingExposure=look.exposure;
+  grade.value=look.sky;
+  sun.color.set(look.sun[0]);ambient.color.set(look.hemi[0]);ambient.groundColor.set(look.hemi[1]);
+  scene.fog.density=look.fog[2];
+  dressCar();envKey=-1;
+  if(!level&&env){for(const m of twins.values())m.envMap=null;env.dispose();env=null}
+ }
+ const fogDay=new T.Color(),fogNight=new T.Color();
+ // Per-frame light values, blended toward night along the route.
+ function lighting(s,inside){
+  const n=night.value,[,,road,tunnelRoad,nightRoad]=look.road;
+  roadLight.intensity=(1-n*nightRoad)*(road+inside*tunnelRoad);
+  roadLight.color.set(town(s)?look.road[1]:look.road[0]);
+  sun.intensity=look.sun[1]-inside*look.sun[2]-n*look.sun[3];
+  ambient.intensity=look.hemi[2]-look.hemi[3]*inside-look.hemi[4]*n;
+  scene.fog.color.copy(fogDay.set(look.fog[0])).lerp(fogNight.set(look.fog[1]),n);
+  for(const m of [teal,light,dark,glass])m.reflectivity=(m===glass?.46:.16)*(1-.83*inside);
+  if(level){
+   updateEnv();
+   for(const [base,m] of twins)m.envMapIntensity=(base===glass?1.5:1)*(1-.85*inside)*(1-.35*n)
+  }
+ }
+ function save(){try{localStorage.setItem('sora-quality',String(chosen))}catch{}}
+ // The settings choice. Adaptive resolution may sit one level below it.
+ function choose(q){chosen=level=clamp(Math.round(q),0,2);save();apply()}
+ function lower(){if(!level||level<chosen)return false;level--;apply();return true}
+ function restore(){if(level!==chosen){level=chosen;apply()}}
+ // False once after a level change, for the frame that compiled shaders.
+ function settled(){const c=changed;changed=false;return !c}
+ apply();
+ return {looks,tune,choose,lower,restore,lighting,bloom,carMaterial,settled,stats,names,
+  get level(){return level},get look(){return look},get chosen(){return chosen},get envMap(){return env&&env.texture}}
+})();

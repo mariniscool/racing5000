@@ -6,7 +6,7 @@ Instructions for coding agents (Codex, Claude Code and others) working in this r
 
 SORA — Sunset Pass is a browser racing game built with plain JavaScript and Three.js r160 (WebGL). There's no framework, no bundler and no npm. `index.html` loads the scripts in this order:
 
-`three.min.js` → `drive.js` → `game.js` → `leaderboard.js` → `effects.js` → `models.js` → `traffic.js` → `crash.js` → `play.js` → `controls.js`
+`three.min.js` → `drive.js` → `game.js` → `leaderboard.js` → `effects.js` → `models.js` → `graphics.js` → `traffic.js` → `crash.js` → `play.js` → `controls.js`
 
 All scripts share one global scope, so later files use globals defined by earlier ones. Keep that order in mind when moving code, and don't add `import`/`export` or modules.
 
@@ -22,6 +22,7 @@ All scripts share one global scope, so later files use globals defined by earlie
 | `crash.js` | Crash detection and crash camera/effects |
 | `effects.js` | Sparks and boost streaks |
 | `models.js` | Low-poly traffic models |
+| `graphics.js` | Quality levels LAAG/MIDDEL/HOOG: tone mapping, light palette, bloom pass, sky reflections on the car. Never touches the simulation |
 | `leaderboard.js` | Local top-ten per route (localStorage only, nothing leaves the browser) |
 | `three.min.js` | Vendored Three.js r160, MIT (`THREE-LICENSE.txt`). Don't edit |
 
