@@ -1,0 +1,37 @@
+// Traffic regression checks (audit critical 1).
+// Drives with the bend-following bot of the core session: steer when
+// turn(s) passes thr, hold the drift button for `hold` s, and optionally
+// brake for `brake` s from each pedestrian warning.
+function trafficRide({thr=.1,hold=.75,brake=0,until=practiceEnd}={}){
+ // Finishing would store a ranked result: stub it out for these rides.
+ const save=saveResult;saveResult=()=>{};
+ reset();change('ready');clearInput();muted=true;toggle();
+ let h=0,left=0,armed=true;
+ for(let i=0;i<30000&&mode==='drive'&&run.s<until;i++){
+  const k=turn(run.s),walker=traffic.crossS()!==null;
+  if(walker&&armed&&traffic.hazard()){armed=false;left=brake}
+  if(!walker)armed=true;
+  keys.KeyD=k>thr;keys.KeyA=k<-thr;h=Math.abs(k)>thr?h+.01:0;
+  keys.Space=h>0&&h<hold;keys.KeyS=left>0;keys.KeyW=left<=0;left-=.01;
+  step(.01);
+ }
+ const out={mode,s:run.s,why:crashReason};
+ saveResult=save;reset();change('ready');clearInput();
+ return out;
+}
+soraTest('braking for a walker is safe',({check})=>{
+ for(let b=0;b<=3.001;b+=.1){
+  const r=trafficRide({brake:b});
+  check(!(r.mode==='crash'&&r.why==='walker'),'walker hit after '+b.toFixed(1)+' s brake at '+r.s.toFixed(1));
+ }
+});
+soraTest('walker never walks into a stopped car',({check})=>{
+ for(const c of crossings)for(const g of [.5,1,2,3,5,10,30,59]){
+  traffic.reset(c-200);
+  let hit=false;
+  run.speed=0;run.offset=1.76;
+  for(let i=0;i<2500&&!hit;i++){run.s=c-g;hit=traffic.tick(run,.01)}
+  check(!hit,'stopped '+g+' m before '+c);
+ }
+ traffic.reset(practiceStart);
+});
