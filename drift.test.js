@@ -45,6 +45,45 @@ function testDrift() {
       check(!d.boosts && !d.ready, label);
     }
 
+    // Charge rate grows with speed and bend sharpness.
+    const readyAfter=(speed,curve)=>{
+      const d={...createDrive(),speed};
+      for(let i=1;i<=1.4*hz;i++){driveStep(d,dt,1,false,true,curve,2600,true);if(d.ready)return i;}
+      return Infinity;
+    };
+    check(readyAfter(46,.3)<readyAfter(46,.12),'sharper bend charges sooner');
+    check(readyAfter(46,.18)<readyAfter(30,.18),'faster drift charges sooner');
+    check(readyAfter(30,.1)<1.4*hz,'gentle slow bend still charges');
+    // Boost length follows how well the release lines up with the bend exit.
+    const inBend=advance(fresh(),.8);
+    advance(inBend,dt,0,false,.18);
+    check(inBend.boosts===1&&Math.abs(inBend.boostLength-1.2)<1e-9&&inBend.boost<=1.2,'release mid-bend gives short boost');
+    const opening=advance(fresh(),.8);
+    advance(opening,dt,0,false,.06);
+    check(Math.abs(opening.boostLength-2)<1e-9,'release as bend opens gives long boost');
+    const halfway=advance(fresh(),.8);
+    advance(halfway,dt,0,false,.135);
+    check(halfway.boostLength>1.2&&halfway.boostLength<2,'boost length scales in between');
+    for(const [label,d] of [['mid-bend',inBend],['opening',opening]]){
+      const control={...d,boost:0};
+      advance(d,.65,0,false,0);advance(control,.65,0,false,0);
+      check(d.speed>control.speed+2,'beginner boost still pays '+label);
+    }
+    // Progress along the road: the inside line pays, clamped.
+    const line=(offset,curve)=>{
+      const d={...createDrive(),speed:40,offset,lateral:0};
+      driveStep(d,dt,0,false,false,curve,2600,true);
+      return d.s;
+    };
+    check(line(3,.2)>line(0,.2)&&line(0,.2)>line(-3,.2),'inside of a right bend pays');
+    check(line(-3,-.2)>line(3,-.2),'inside of a left bend pays');
+    check(Math.abs(line(3,0)-line(-3,0))<1e-9,'line does not matter on a straight');
+    const wild={...createDrive(),speed:40,offset:-5.4};
+    driveStep(wild,dt,0,false,false,-3,2600,true);
+    check(wild.s>0&&wild.s<=40*dt*1.1+1e-9,'progress clamped');
+    const end={...createDrive(),speed:60,offset:5,s:2599.9};
+    driveStep(end,dt,1,false,false,.3,2600,true);
+    check(end.s===2600,'finish line holds');
     const manual=createDrive();
     check(manual.offset>1.2 && manual.offset<3.8,'start in right lane');
     for(const dir of [-1,1]){
@@ -57,6 +96,23 @@ function testDrift() {
       }
       check(maxEdge<=7.100001,'rail respects angled car body');
     }
+    for(const drift of [false,true]){
+      const rail={...createDrive(),speed:40,offset:5.3,lateral:12};
+      let steps=0;
+      while(!rail.contact&&steps<hz){driveStep(rail,dt,1,false,drift,0,2600,true);steps++}
+      check(rail.contact&&Math.abs(rail.time-(steps*dt+.5))<1e-9,'rail contact costs half a second');
+      check(rail.feedbackTime>0&&rail.feedback==='RAIL +0,5','rail penalty cue');
+      let hits=1;
+      for(let i=0;i<Math.round(.3*hz);i++){
+        const was=rail.contact;
+        driveStep(rail,dt,1,false,drift,0,2600,true);steps++;
+        if(rail.contact&&!was)hits++;
+      }
+      check(hits===1&&Math.abs(rail.time-(steps*dt+.5))<1e-9,'one contact is one penalty');
+      if(drift)check(rail.feedbackTime>0&&rail.feedback==='RAIL +0,5','rail cue stays while held');
+    }
+    const clean=advance(fresh(),2,0,false,0);
+    check(Math.abs(clean.time-Math.round(2*hz)*dt)<1e-9,'clean driving has no penalty');
     for(const curve of [0,.16,-.16]){
       const gas={...createDrive(),speed:66},coast={...gas};
       for(let i=0;i<Math.round(.6*hz);i++){
@@ -74,6 +130,20 @@ function testDrift() {
     check(long.feedback==='TE LANG VAST','long drift cue');
     const slow=advance(createDrive(),.08);
     check(slow.feedback==='MINSTENS 69 KM/U','slow drift cue');
+    // Holding DRIFT and gas from a standstill: the speed cue must not go stale.
+    const launch=advance(createDrive(),.5,0,true,0);
+    check(launch.feedbackTime>0&&launch.feedback==='MINSTENS 69 KM/U','slow launch cue');
+    for(const t of [2,7]){
+      const held=advance(createDrive(),t,0,true,0);
+      check(held.speed>=19&&held.feedbackTime>0&&held.feedback==='LAAT LOS · OPNIEUW','held spoiled drift says release '+t+' s');
+    }
+    const relaunch=advance(createDrive(),2,0,true,0);
+    advance(relaunch,dt,0,false,0);
+    check(relaunch.feedbackTime===0&&!relaunch.boosts,'release clears release cue');
+    advance(relaunch,.8,1,true,.18);
+    check(relaunch.ready&&relaunch.feedbackTime===0,'re-press charges normally');
+    advance(relaunch,dt,0,false,0);
+    check(relaunch.boosts===1,'re-press boosts');
     const contrary=advance(fresh(),.3,-1,true,.18);
     check(contrary.feedback==='STUUR DE BOCHT IN','steering cue');
     const pedal=(gas,brake=false)=>driveStep(manual,dt,0,brake,false,0,2600,gas);
@@ -101,4 +171,4 @@ function testDrift() {
   }
   return passed;
 }
-testDrift();
+console.log(testDrift()+' checks');
