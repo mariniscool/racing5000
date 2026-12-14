@@ -466,7 +466,13 @@ try{renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performan
 catch(e){$('loader').remove();$('notice').innerHTML='WebGL ontbreekt<small>Open dit bestand in een browser met hardwareversnelling.</small>';throw e}
 document.body.prepend(renderer.domElement);
 scene.fog=new T.FogExp2(0x935477,.0042);
-function resize(){camera.aspect=innerWidth/innerHeight;renderer.setPixelRatio(min(devicePixelRatio,1.5,1600/innerWidth));renderer.setSize(innerWidth,innerHeight);camera.updateProjectionMatrix()}
+// Render size cap per graphics level: LAAG keeps the original 1600 px and
+// 1.5x density, MIDDEL allows 1920 px, HOOG native up to 2560 px and 2x.
+function screenRatio(){
+ const [density,width]=[[1.5,1600],[1.5,1920],[2,2560]][typeof graphics==='object'?graphics.level:graphicsLevel];
+ return min(devicePixelRatio,density,width/innerWidth)
+}
+function resize(){camera.aspect=innerWidth/innerHeight;renderer.setPixelRatio(screenRatio());renderer.setSize(innerWidth,innerHeight);camera.updateProjectionMatrix()}
 onresize=()=>{resize();draw()};resize();
 const skyTime={value:0},night={value:0};
 // Above LAAG the sky and water get a gentle warm curve on screen, matched to
@@ -1572,6 +1578,8 @@ const graphics=(()=>{
    road:[0xffb26c,0xff7fb4,24,34,.05],flash:.35}
  ];
  let chosen=graphicsLevel,level=chosen,look=looks[level?1:0],changed=false;
+ // Set by play.js: adopts the new level's render size cap.
+ let onLevel=null;
  const stats={bloomTargets:0,envBuilds:0,bloomFrames:0};
  // Bloom is not motion: its strength is static and ignores the motion slider.
  const tune={threshold:.76,knee:.12,saturated:.8,near:.7,far:.6};
@@ -1690,6 +1698,8 @@ const graphics=(()=>{
   scene.fog.density=look.fog[2];
   dressCar();envKey=-1;
   if(!level&&env){for(const m of twins.values())m.envMap=null;env.dispose();env=null}
+
+  if(onLevel)onLevel()
  }
  const fogDay=new T.Color(),fogNight=new T.Color();
  // Per-frame light values, blended toward night along the route.
@@ -1714,7 +1724,7 @@ const graphics=(()=>{
  // False once after a level change or env rebuild, for the frame that paid for it.
  function settled(){const c=changed;changed=false;return !c}
  apply();
- return {looks,tune,choose,lower,restore,lighting,bloom,carMaterial,settled,stats,names,
+ return {set onLevel(f){onLevel=f},looks,tune,choose,lower,restore,lighting,bloom,carMaterial,settled,stats,names,
   get level(){return level},get look(){return look},get chosen(){return chosen},get envMap(){return env&&env.texture}}
 })();
 
@@ -2537,6 +2547,12 @@ function tick(now){
  requestAnimationFrame(tick)
 }
 onresize=()=>{resize();maxRatio=renderer.getPixelRatio();draw()};
+// A new graphics level brings its own size cap. Keep any adaptive reduction
+// in proportion, so a slow device doesn't jump back to full size.
+graphics.onLevel=()=>{
+ const scale=renderer.getPixelRatio()/maxRatio;
+ maxRatio=screenRatio();renderer.setPixelRatio(min(maxRatio,maxRatio*scale))
+};
 reset();change('ready');draw();$('loader').remove();
 requestAnimationFrame(()=>{draw();requestAnimationFrame(tick)});
 

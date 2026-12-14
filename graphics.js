@@ -12,6 +12,8 @@ const graphics=(()=>{
    road:[0xffb26c,0xff7fb4,24,34,.05],flash:.35}
  ];
  let chosen=graphicsLevel,level=chosen,look=looks[level?1:0],changed=false;
+ // Set by play.js: adopts the new level's render size cap.
+ let onLevel=null;
  const stats={bloomTargets:0,envBuilds:0,bloomFrames:0};
  // Bloom is not motion: its strength is static and ignores the motion slider.
  const tune={threshold:.76,knee:.12,saturated:.8,near:.7,far:.6};
@@ -130,6 +132,8 @@ const graphics=(()=>{
   scene.fog.density=look.fog[2];
   dressCar();envKey=-1;
   if(!level&&env){for(const m of twins.values())m.envMap=null;env.dispose();env=null}
+
+  if(onLevel)onLevel()
  }
  const fogDay=new T.Color(),fogNight=new T.Color();
  // Per-frame light values, blended toward night along the route.
@@ -154,6 +158,6 @@ const graphics=(()=>{
  // False once after a level change or env rebuild, for the frame that paid for it.
  function settled(){const c=changed;changed=false;return !c}
  apply();
- return {looks,tune,choose,lower,restore,lighting,bloom,carMaterial,settled,stats,names,
+ return {set onLevel(f){onLevel=f},looks,tune,choose,lower,restore,lighting,bloom,carMaterial,settled,stats,names,
   get level(){return level},get look(){return look},get chosen(){return chosen},get envMap(){return env&&env.texture}}
 })();

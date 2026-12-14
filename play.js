@@ -528,5 +528,11 @@ function tick(now){
  requestAnimationFrame(tick)
 }
 onresize=()=>{resize();maxRatio=renderer.getPixelRatio();draw()};
+// A new graphics level brings its own size cap. Keep any adaptive reduction
+// in proportion, so a slow device doesn't jump back to full size.
+graphics.onLevel=()=>{
+ const scale=renderer.getPixelRatio()/maxRatio;
+ maxRatio=screenRatio();renderer.setPixelRatio(min(maxRatio,maxRatio*scale))
+};
 reset();change('ready');draw();$('loader').remove();
 requestAnimationFrame(()=>{draw();requestAnimationFrame(tick)});

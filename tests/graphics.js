@@ -30,6 +30,7 @@ soraTest('LAAG keeps the original look',({check})=>{
   check(grade.value===0&&!graphics.envMap,'sky grade or env map at LAAG');
   check(body.some(o=>o.material===teal)&&!body.some(o=>o.material.isMeshPhysicalMaterial),'car paint at LAAG');
   check(sun.intensity===2.15-night.value*.93&&scene.fog.density===.0042,'light values at LAAG');
+  check(maxRatio===min(devicePixelRatio,1.5,1600/innerWidth)&&renderer.getPixelRatio()<=maxRatio,'render size cap at LAAG');
   graphics.choose(2);graphicsFrames(2);
   check(renderer.toneMapping===T.ACESFilmicToneMapping&&graphics.stats.bloomFrames===frames+2,'HOOG pipeline');
   check(body.some(o=>o.material.isMeshPhysicalMaterial&&o.material.clearcoat>0&&o.material.envMap===graphics.envMap),'clearcoat paint with sky reflections');
@@ -69,13 +70,13 @@ soraTest('no WebGL errors at any level',({check})=>{
 soraTest('slow frames drop one level before the pixel ratio',({check})=>{
  const was=graphics.chosen,r0=renderer.getPixelRatio(),m0=maxRatio;
  try{
-  graphics.choose(2);renderer.setPixelRatio(m0);
+  graphics.choose(2);const top=maxRatio;renderer.setPixelRatio(top);
   toggle();keys.KeyW=true;last=1000;
   // 13 frames of 50 ms are the first decision.
   gameloopFrames(gameloopSteady(1000,14,1000/20));
-  check(graphics.level===1&&graphics.chosen===2&&renderer.getPixelRatio()===m0,'first step: level '+graphics.level+', ratio '+renderer.getPixelRatio());
+  check(graphics.level===1&&graphics.chosen===2&&maxRatio===screenRatio()&&maxRatio<=top&&renderer.getPixelRatio()===maxRatio,'first step: level '+graphics.level+', ratio '+renderer.getPixelRatio());
   gameloopFrames(gameloopSteady(last,30,1000/20));
-  check(graphics.level===1&&renderer.getPixelRatio()<m0,'second step: level '+graphics.level+', ratio '+renderer.getPixelRatio());
+  check(graphics.level===1&&renderer.getPixelRatio()<maxRatio,'second step: level '+graphics.level+', ratio '+renderer.getPixelRatio());
   check(localStorage.getItem('sora-quality')==='2','adaptive drop was saved');
   reset();
   check(graphics.level===2,'level not restored on the next ride');
