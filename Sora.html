@@ -2139,13 +2139,19 @@ requestAnimationFrame(()=>{draw();requestAnimationFrame(tick)});
  $('fastRetry').onclick=()=>{if(mode==='crash')toggle()};
  startButton.onclick=()=>{if(mode!=='drive')toggle()};
  pauseButton.onclick=()=>{if(mode==='drive'||mode==='pause')toggle()};
+ // Sound choices survive the page reload of a route switch.
  function showSound(){
   $('mute').classList.toggle('off',muted);
   $('mute').setAttribute('aria-pressed',String(muted));
   $('music').setAttribute('aria-pressed',String(music));
   $('soundSetting').setAttribute('aria-pressed',String(!muted));
   $('musicSetting').setAttribute('aria-pressed',String(music));
+  try{localStorage.setItem('sora-sound',JSON.stringify({muted,music}))}catch{}
  }
+ try{const saved=JSON.parse(localStorage.getItem('sora-sound'));
+  if(saved){muted=saved.muted===true;music=saved.music===true}
+ }catch{}
+ showSound();
  $('mute').onclick=()=>{
   muted=!muted;
   if(muted)crashFX.mute();else sound();
