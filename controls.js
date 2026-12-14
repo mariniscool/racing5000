@@ -4,6 +4,20 @@
  const modalOpen=()=>boardOpen()||options.open||sectors.open;
  const drivingKeys=['ArrowLeft','ArrowRight','ArrowDown','ArrowUp','KeyA','KeyD','KeyS','KeyW','Space'];
  const startButton=$('start'),pauseButton=$('pause');
+ const share=$('shareTime');
+ share.hidden=practice;
+ share.onclick=async()=>{
+  if(practice||mode!=='finish')return;
+  const text='SORA · '+(shortRide?'2,6':'7,8')+' KM · '+clock(run.time);
+  if(navigator.share){
+   try{await navigator.share({text});return}catch(e){if(e.name==='AbortError')return}
+  }
+  try{
+   await navigator.clipboard.writeText(text);
+   share.textContent='GEKOPIEERD';
+   setTimeout(()=>share.textContent='DEEL TIJD',1600)
+  }catch{window.prompt('KOPIEER TIJD',text)}
+ };
  function pause(){if(mode==='drive')change('pause')}
  function openPanel(dialog){
   pause();dialog.showModal();dialog.scrollTop=0
@@ -35,6 +49,11 @@
   $('motionText').textContent=reduceMotion?'Stabiel':Math.round(motionLevel*100)+'%';
   slider.setAttribute('aria-valuetext',$('motionText').textContent)
  }
+ // The first visit shows the drift lesson on the start screen, once.
+ const lesson=$('firstLesson');
+ for(const part of $('lesson').querySelectorAll('ol,a')){const copy=part.cloneNode(true);copy.removeAttribute('id');lesson.append(copy)}
+ lesson.querySelector('.close').onclick=()=>{lesson.hidden=true};
+ try{if(!localStorage.getItem('sora-lesson')){localStorage.setItem('sora-lesson','1');lesson.hidden=false}}catch{}
  displayMotion();
  slider.oninput=()=>{
   motionLevel=slider.valueAsNumber/100;
@@ -52,6 +71,7 @@
  showQuality();
  $('fastRetry').onclick=()=>{if(mode==='crash')toggle()};
  function restart(){reset();change('ready');draw()}
+ $('restart').onclick=()=>{if(mode==='pause')restart()};
  startButton.onclick=()=>{if(mode!=='drive')toggle()};
  pauseButton.onclick=()=>{if(mode==='drive'||mode==='pause')toggle()};
  // Sound choices survive the page reload of a route switch.

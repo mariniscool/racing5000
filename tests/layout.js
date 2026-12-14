@@ -2,12 +2,15 @@
 const keyDown=(code,repeat=false)=>window.dispatchEvent(new KeyboardEvent('keydown',{code,repeat}));
 const keyUp=code=>window.dispatchEvent(new KeyboardEvent('keyup',{code}));
 
-soraTest('classic menus',({check})=>{
- check(!$('firstLesson')&&!$('shareTime')&&!$('restart'),'unexpected extra controls');
- check($('lesson').closest('dialog')===$('settings'),'lesson belongs in settings');
- toggle();toggle();
- check($('start').textContent.startsWith('VERDER'),'pause button');
- keyDown('KeyR');check(mode==='ready'&&run.s===practiceStart,'keyboard restart')
+soraTest('pause restart',({check,sim})=>{
+ const restart=$('restart'),seen=()=>restart.checkVisibility();
+ check(!seen(),'restart shown before the run');
+ toggle();keys.KeyW=true;sim(1.5);
+ check(!seen(),'restart shown while driving');
+ toggle();
+ check(mode==='pause'&&seen(),'no restart in the pause menu');
+ restart.click();
+ check(mode==='ready'&&run.s===practiceStart&&!run.time&&!run.speed&&!seen(),'restart did not reset to the start');
 });
 
 soraTest('held key after pause',({check})=>{
@@ -68,6 +71,19 @@ soraTest('sound settings saved',({check})=>{
  }
 });
 
+soraTest('first visit lesson',({check})=>{
+ const lesson=$('firstLesson'),wasHidden=lesson.hidden;
+ check(localStorage.getItem('sora-lesson')==='1','first visit not remembered');
+ check(lesson.querySelectorAll('li').length===3&&lesson.querySelector('a').href.includes('practice=1'),'lesson content');
+ lesson.hidden=false;
+ try{
+  check(lesson.checkVisibility()&&!lesson.matches(':modal')&&!lesson.contains(document.activeElement),'lesson blocks the start screen');
+  keyDown('KeyW');
+  check(mode==='drive'&&!lesson.checkVisibility(),'lesson stayed over the run');
+  keyUp('KeyW');
+ }finally{lesson.hidden=wasHidden}
+});
+
 soraTest('HUD text clears adjacent rows',({check})=>{
  const glyph=id=>{
   const range=document.createRange();
@@ -79,9 +95,17 @@ soraTest('HUD text clears adjacent rows',({check})=>{
  const dial=$('dial').getBoundingClientRect(),coach=glyph('coach');
  check(coach.right<=dial.left||coach.top>=dial.bottom||coach.bottom<=dial.top,'coach overlaps speed');
 });
-soraTest('single key retry',({check})=>{
+soraTest('single key retry and ranked share',({check})=>{
  toggle();run.time=50;change('finish');
  keyDown('KeyW');check(mode==='finish','skipped outro');
+ check($('shareTime').checkVisibility()===!practice,'share eligibility');
+ if(!practice){
+  let sent;
+  const before=Object.getOwnPropertyDescriptor(navigator,'share');
+  Object.defineProperty(navigator,'share',{configurable:true,value:({text})=>{sent=text}});
+  try{$('shareTime').click();check(sent.includes('00:50.00'),'shared time')}
+  finally{if(before)Object.defineProperty(navigator,'share',before);else delete navigator.share}
+ }
  outro=.2;keyDown('KeyW');
  check(mode==='drive'&&keys.KeyW&&run.time===0,'finish retry');keyUp('KeyW');
  crashing=true;crashFX.begin('car',40);change('crash');
