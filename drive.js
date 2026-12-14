@@ -1,8 +1,11 @@
+// Ranked times are not comparable across versions; bump on any change that
+// alters ranked finish times.
+const RANKED_VERSION=4;
 // Distances in metres, steering in [-1, 1], angles in radians.
 function createDrive() {
   return {s:0,speed:0,time:0,offset:2.15,lateral:0,slip:0,steer:0,
     hold:0,slide:0,impact:0,charge:0,boost:0,boosts:0,ready:false,spoiled:false,drifting:false,bank:0,follow:1.57,surge:0,accel:0,
-    feedback:"",feedbackTime:0,handDown:false,miss:"",carved:false};
+    feedback:"",feedbackTime:0,handDown:false,miss:"",carved:false,peak:0,boostLength:1.65};
 }
 function driveStep(d,dt,input,brake,hand,k,total,gas=false) {
   const follow=(v,target,rate)=>v+(target-v)*(1-Math.exp(-rate*dt));
@@ -29,10 +32,12 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false) {
   const released=d.drifting&&!hand;
   if(entry&&!d.drifting){
     d.charge=0;
+    d.peak=0;
     d.spoiled=d.boost>0||d.impact>0;
     if(d.spoiled)d.miss=d.boost>0?'NITRO NOG ACTIEF':'RAIL GERAAKT';
   }
   d.drifting=entry;
+  if(entry&&Math.abs(k)>Math.abs(d.peak))d.peak=k;
   d.hold=entry?d.hold+dt:0;
   d.slide=follow(d.slide,entry?grip:0,entry?7:4);
   const excess=unit((d.hold-1.05)/.85);
@@ -59,11 +64,12 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false) {
   // Project the whole body (including overhang and roll allowance)
   // onto the road's lateral axis before limiting the centre position.
   const halfWidth=1.13*Math.cos(d.slip)+2.25*Math.abs(Math.sin(d.slip));
+  let hit=false;
   const railLimit=Math.min(5.48,7.10-halfWidth);
   if(Math.abs(d.offset)>railLimit){
     d.offset=Math.sign(d.offset)*railLimit;
     if(d.lateral*d.offset>0)d.lateral*=-.36;
-    if(!d.contact){d.speed*=.91;d.impact=1;d.contact=true}
+    if(!d.contact){d.speed*=.91;d.impact=1;d.contact=true;d.time+=.5;hit=true}
   }
   const exit=corner*d.slide*unit(1.3-d.hold)*grip;
   // Charge only for sustained steering into a real corner. The release
@@ -80,15 +86,27 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false) {
   if(entry&&!d.spoiled){
     const carving=bend>.24&&alignment>.32&&Math.abs(d.slip)>.24;
     if(carving)d.carved=true;
-    d.charge=unit(d.charge+dt*(carving?2.45:d.charge===1?0:-.6));
+    // Faster and sharper corners charge sooner.
+    const rate=2.45*Math.min(1.6,Math.max(.6,d.speed/40*Math.abs(k)/.22));
+    d.charge=unit(d.charge+dt*(carving?rate:d.charge===1?0:-.6));
     if(alignment<-.35&&bend>.35){d.spoiled=true;d.miss='STUUR DE BOCHT IN';}
   }
   d.ready=!d.spoiled&&d.charge>=1;
-  if(d.spoiled&&d.miss&&(hand||released))miss(d.miss);
+  // A drift spoiled for lack of speed stays spoiled; once the car is fast
+  // enough, tell the player to release and press again instead.
+  const again='LAAT LOS · OPNIEUW';
+  if(d.spoiled&&hand&&d.speed>=19&&d.miss==='MINSTENS 69 KM/U')d.miss=again;
+  if(released&&d.spoiled&&d.miss===again)d.feedbackTime=0;
+  else if(d.spoiled&&d.miss&&(hand||released))miss(d.miss);
   else if(released&&!d.ready)miss(d.carved?'TE VROEG LOS':bend<=.24?'WACHT OP BOCHT':'STUUR DE BOCHT IN');
+  // Each new rail contact costs half a second, so clean driving pays.
+  if(hit){if(hand)d.miss='RAIL +0,5';miss('RAIL +0,5')}
   if(released&&d.ready){
     d.feedbackTime=0;
-    d.boost=1.65;
+    // Releasing as the bend opens up gives a longer boost (1.2 to 2 s).
+    const opening=Math.sign(k)!==Math.sign(d.peak)?1:1-Math.abs(k)/Math.max(.01,Math.abs(d.peak));
+    d.boostLength=1.2+.8*unit(opening/.5);
+    d.boost=d.boostLength;
     d.boosts++;
   }
   if(!entry||d.spoiled){d.charge=0;d.ready=false}
@@ -110,5 +128,7 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false) {
   d.follow=follow(d.follow,d.offset*.73-d.slip*1.55,5);
   d.surge=follow(d.surge,d.speed/56,3.8);
   if(d.s>0||d.speed>0)d.time+=dt;
-  d.s=Math.min(total,d.s+d.speed*dt);
+  // k is the heading change over about 31 m of road (positive turns right,
+  // positive offset is right), so the inside line covers the bend sooner.
+  d.s=Math.min(total,d.s+d.speed*dt*Math.min(1.1,Math.max(.9,1+d.offset*k/31)));
 }
