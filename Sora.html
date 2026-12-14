@@ -1443,7 +1443,7 @@ const traffic=(()=>{
   const crossing=(s,side,lead)=>{
    return {s,side:choose(side,-side),lead:random?155+Math.random()*160:lead}
   };
-  passes=(shortRide?[choose(170,1200)]:[338,3550,4910])
+  passes=(shortRide?[choose(400,1200)]:[338,3450,4910])
     .map(n=>n+(random?Math.random()*70-35:0)).filter(n=>n>=start);
   walks=(shortRide?[crossing(choose(crossings[0],crossings[1]),-1,168)]:
     [crossing(choose(crossings[0],crossings[1]),-1,168),
@@ -1491,7 +1491,8 @@ const traffic=(()=>{
    other.position.copy(at(carAt,lane,.028));
    other.rotation.set(Math.atan((at(carAt+1).y-at(carAt-1).y)/2),-heading(carAt),0,'YXZ');
    distance=carAt-d.s;
-   if(distance>0&&distance<200)label='Tegenligger · houd rechts';
+   // Shout when the player is left of the centre line.
+   if(distance>0&&distance<200)label=d.offset< -.3?'Tegenligger · HOUD RECHTS':'Tegenligger · houd rechts';
   }
   if(walker.visible){
    walker.position.copy(at(road,side*across,abs(across)>7.13?.24:.034));
@@ -1508,7 +1509,7 @@ const traffic=(()=>{
   warning.hidden=!label||mode!=='drive';
   if(!warning.hidden){
    warning.textContent=label+'　'+Math.ceil(distance)+' m';
-   warning.classList.toggle('urgent',walker.visible)
+   warning.classList.toggle('urgent',walker.visible||label.includes('HOUD'))
   }
  }
  reset();

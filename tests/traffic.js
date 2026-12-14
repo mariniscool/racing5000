@@ -1,4 +1,4 @@
-// Traffic regression checks (audit critical 1).
+// Traffic regression checks (audit critical 1 and 2).
 // Drives with the bend-following bot of the core session: steer when
 // turn(s) passes thr, hold the drift button for `hold` s, and optionally
 // brake for `brake` s from each pedestrian warning.
@@ -34,4 +34,26 @@ soraTest('walker never walks into a stopped car',({check})=>{
   check(!hit,'stopped '+g+' m before '+c);
  }
  traffic.reset(practiceStart);
+});
+soraTest('no head-on crash for any steer/drift style',({check})=>{
+ if(practice)return;
+ for(const thr of [.02,.04,.06,.08,.1,.12,.15])for(const hold of [0,.3,.5,.75,1,1.2]){
+  const r=trafficRide({thr,hold});
+  check(r.mode==='finish',thr+'/'+hold+' ended at '+r.s.toFixed(1)+' '+r.why);
+ }
+});
+soraTest('oncoming car warns to keep right',({check})=>{
+ toggle();
+ traffic.reset(practiceStart);
+ run.s=practiceStart+1;run.speed=40;
+ // Spawn an oncoming car regardless of route by stepping to a pass.
+ for(let s=run.s;s<practiceEnd&&traffic.other.visible===false;s+=5){
+  run.s=s;traffic.tick(run,.001);traffic.draw(run);
+ }
+ if(!traffic.other.visible||traffic.walker.visible)return;
+ run.s+=60;run.offset=1;traffic.draw(run);
+ check($('hazard').textContent.startsWith('Tegenligger · houd rechts'),'calm label');
+ run.offset=-1;traffic.draw(run);
+ check($('hazard').textContent.startsWith('Tegenligger · HOUD RECHTS'),'left of centre');
+ change('ready');traffic.reset(practiceStart);
 });
