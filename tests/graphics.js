@@ -99,3 +99,33 @@ soraTest('sky reflection rebuild is not a hitch or a slow frame',({check})=>{
   check(mode==='pause','a real 400 ms gap no longer pauses');
  }finally{graphics.choose(was);reset()}
 });
+
+// Item 4: car shadow.
+function graphicsCalls(){renderer.render(scene,camera);return renderer.info.render.calls}
+soraTest('car shadow: none at LAAG, contact on MIDDEL, shadow map on HOOG',({check})=>{
+ const was=graphics.chosen,{catcher,contact}=graphics.shade;
+ try{
+  graphics.choose(0);graphicsFrames(2);
+  check(!renderer.shadowMap.enabled&&!sun.castShadow&&!catcher.visible&&!contact.visible&&shadow.visible&&low.visible,'shadow pieces at LAAG');
+  check(sun.position.equals(V(5,6,-3))&&sun.target.position.equals(V(0,0,0)),'sun moved at LAAG');
+  // The new pieces must not add a single draw call at LAAG.
+  const calls=graphicsCalls();car.remove(catcher,contact);
+  check(graphicsCalls()===calls,'draw calls at LAAG');car.add(catcher,contact);
+  graphics.choose(1);graphicsFrames(2);
+  check(!renderer.shadowMap.enabled&&contact.visible&&!catcher.visible&&!shadow.visible&&!low.visible,'contact shadow on MIDDEL');
+  check(contact.material.uniforms.lean.value.length()>.3,'contact shadow leans away from the sun');
+  graphics.choose(2);graphicsFrames(2);
+  check(renderer.shadowMap.enabled&&sun.castShadow&&catcher.visible&&sun.shadow.mapSize.x<=1024&&sun.shadow.mapSize.y<=1024,'shadow map on HOOG');
+  check(sun.target.position.distanceTo(car.position)<.01,'shadow camera follows the car');
+  const map=sun.shadow.map;graphicsFrames(20);
+  check(sun.shadow.map===map,'shadow map reallocated');
+  let casters=0;scene.traverse(o=>{if(o.isMesh&&o.castShadow&&o.visible){let c=o;while(c&&c!==car)c=c.parent;if(!c)casters++}});
+  check(!casters,casters+' casters outside the car');
+  const open=catcher.material.opacity;
+  run.s=(tunnelRanges[0][0]+tunnelRanges[0][1])/2;draw();
+  check(catcher.material.opacity<open*.1&&!catcher.visible&&!renderer.shadowMap.autoUpdate,'shadow and its depth pass off in tunnels');
+  // Practice sectors that end before full night skip the night check.
+  run.s=practiceEnd-5;draw();
+  check(practiceEnd<dusk+2000*total/7800||catcher.material.opacity<open*.5,'shadow fades at night');
+ }finally{graphics.choose(was);reset()}
+});
