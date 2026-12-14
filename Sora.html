@@ -193,6 +193,7 @@ body:not([data-state=drive]) #pedalHint{display:none}
  #coach{left:0;width:100%}
 }
 @media(min-width:601px){.window .pair{display:none}}
+.window #quality{display:flex;margin-bottom:14px}#qualityText{color:#94ffe6;font-size:13px}
 </style></head>
 <body>
 <div id="shade"></div>
@@ -233,6 +234,8 @@ body:not([data-state=drive]) #pedalHint{display:none}
 <h2 id="optionsTitle">Rijhulp</h2>
 <div class="rangeLabel"><label for="motion">Camerabeweging</label><output id="motionText" for="motion"></output></div>
 <input type="range" min="0" max="100" step="5" id="motion">
+<div class="rangeLabel"><span id="qualityLabel">Beeldkwaliteit</span><output id="qualityText"></output></div>
+<div class="pair" id="quality" role="group" aria-labelledby="qualityLabel"><button data-quality="0" aria-pressed="false">LAAG</button><button data-quality="1" aria-pressed="false">MIDDEL</button><button data-quality="2" aria-pressed="false">HOOG</button></div>
 <div class="pair" role="group" aria-label="Geluid"><button id="soundSetting" aria-pressed="true">Geluid</button><button id="musicSetting" aria-pressed="false">Muziek</button></div>
 <details id="lesson">
 <summary>Leer driften met nitro</summary>
@@ -428,6 +431,11 @@ try{const savedMotion=localStorage.getItem('sora-motion');
  if(savedMotion!==null&&Number.isFinite(+savedMotion))motionLevel=Math.min(1,Math.max(0,+savedMotion));
 }catch{}
 let reduceMotion=motionLevel===0;
+// Graphics quality: 0 LAAG (the original look), 1 MIDDEL, 2 HOOG.
+let graphicsLevel=matchMedia('(pointer: coarse)').matches?1:2;
+try{const savedQuality=localStorage.getItem('sora-quality');
+ if(['0','1','2'].includes(savedQuality))graphicsLevel=+savedQuality;
+}catch{}
 </script>
 <script>
 'use strict';
@@ -444,10 +452,23 @@ scene.fog=new T.FogExp2(0x935477,.0042);
 function resize(){camera.aspect=innerWidth/innerHeight;renderer.setPixelRatio(min(devicePixelRatio,1.5,1600/innerWidth));renderer.setSize(innerWidth,innerHeight);camera.updateProjectionMatrix()}
 onresize=()=>{resize();draw()};resize();
 const skyTime={value:0},night={value:0};
+// Above LAAG the sky and water get a gentle warm curve on screen, matched to
+// the tone-mapped fog. Into a render target (the car's environment map) they
+// give linear light scaled by grade. grade 0 keeps the original output.
+const grade={value:0},graded=`uniform float grade;
+vec4 finish(vec3 col){
+ if(grade<=0.)return vec4(col,1.);
+ #ifdef TONE_MAPPING
+ col=clamp(col*vec3(1.05,.99,.92),0.,1.);
+ return vec4(mix(col,col*col*(3.-2.*col),.3),1.);
+ #else
+ return vec4(pow(col,vec3(2.2))*grade,1.);
+ #endif
+}`;
 const sky=new T.Mesh(new T.SphereGeometry(1100,48,32),new T.ShaderMaterial({
-side:T.BackSide,depthWrite:false,uniforms:{seconds:skyTime,dusk:night},
+side:T.BackSide,depthWrite:false,uniforms:{seconds:skyTime,dusk:night,grade},
 vertexShader:`varying vec3 ray;void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-fragmentShader:`varying vec3 ray;uniform float seconds,dusk;
+fragmentShader:`varying vec3 ray;uniform float seconds,dusk;${graded}
 float hash(vec2 p){return fract(sin(dot(mod(p,1000.),vec2(23.53,54.38)))*43758.54);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
 float ridge(float x){return noise(vec2(x,2.))+noise(vec2(x*3.1,1.))*.4+noise(vec2(x*11.,4.))*.13+noise(vec2(x*76.,0.))*.035;}
@@ -462,12 +483,12 @@ col+=vec3(.26,.11,.08)*smoothstep(.77,1.1,cloud)*smoothstep(.04,.2,h)*(1.-smooth
 p.x-=seconds*.0016;col=mix(col,col*vec3(.41,.44,.74),dusk);col+=(.65+.3*dusk)*step(.997,hash(floor(p*320.)))*smoothstep(.22-.15*dusk,.44-.15*dusk,h);
 for(int j=0;j<3;j++){float i=float(j);float top=.012+(.126-.021*i)*ridge(4.*a+i*43.)-.023*i;
 if(h<top)col=mix(vec3(.54,.235,.405),vec3(.183,.088,.25),.39*i+.12)+.09*h;}
-gl_FragColor=vec4(col,1.);}`
+gl_FragColor=finish(col);}`
 }));scene.add(sky);
 const water=new T.Mesh(new T.PlaneGeometry(7000,14000),new T.ShaderMaterial({
-uniforms:{seconds:skyTime,dusk:night},vertexShader:`varying vec3 p;void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
-fragmentShader:`varying vec3 p;uniform float seconds,dusk;void main(){vec3 v=normalize(p-cameraPosition);float ripple=sin(p.x*.62+seconds*1.3)+sin(p.z*2.7+seconds*.85)+sin(p.x*.173+p.z*1.8-seconds*1.5);
-float t=.48+.13*ripple;float g=exp(-abs(v.x-.36+.1*(t-.5))*9.);vec3 c=mix(vec3(.24,.12,.32),vec3(.85,.32,.49),.5+t*.18+v.y);c+=vec3(.59,.36,.15)*g*t;gl_FragColor=vec4(c*mix(vec3(1.),vec3(.45,.5,.75),dusk),1.);}`
+uniforms:{seconds:skyTime,dusk:night,grade},vertexShader:`varying vec3 p;void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+fragmentShader:`varying vec3 p;uniform float seconds,dusk;${graded}void main(){vec3 v=normalize(p-cameraPosition);float ripple=sin(p.x*.62+seconds*1.3)+sin(p.z*2.7+seconds*.85)+sin(p.x*.173+p.z*1.8-seconds*1.5);
+float t=.48+.13*ripple;float g=exp(-abs(v.x-.36+.1*(t-.5))*9.);vec3 c=mix(vec3(.24,.12,.32),vec3(.85,.32,.49),.5+t*.18+v.y);c+=vec3(.59,.36,.15)*g*t;gl_FragColor=finish(c*mix(vec3(1.),vec3(.45,.5,.75),dusk));}`
 }));water.rotation.x=-PI/2;water.position.set(0,-8,-3700);scene.add(water);
 const ambient=new T.HemisphereLight(0xffe6f4,0xc086b5,1.63),sun=new T.DirectionalLight(0xffc19b,2.15);
 sun.position.set(5,6,-3);scene.add(ambient,sun);
@@ -1472,6 +1493,166 @@ function makeWalker(){
 
 </script><script>
 'use strict';
+// Quality levels: LAAG keeps the original look. MIDDEL and HOOG add ACES tone
+// mapping with a retuned palette, sky reflections on the car and bloom.
+// Nothing here reads or writes the simulation, so ranked runs are unchanged.
+const graphics=(()=>{
+ const names=['LAAG','MIDDEL','HOOG'];
+ // Light values per look. Intensities: base, tunnel drop, night drop.
+ const looks=[
+  {exposure:1,sky:0,fog:[0x935477,0x42295a,.0042],sun:[0xffc19b,2.15,1.7,.93],hemi:[0xffe6f4,0xc086b5,1.63,.48,.25],
+   road:[0xffc68c,0xff8fbd,22,59,.13],flash:1},
+  {exposure:1.05,sky:1.3,fog:[0x8a586a,0x4b365c,.0042],sun:[0xffa874,3.3,2.7,1.3],hemi:[0xffdcc8,0xbb6f92,2.1,.75,.4],
+   road:[0xffb26c,0xff7fb4,24,34,.05],flash:.35}
+ ];
+ let chosen=graphicsLevel,level=chosen,look=looks[level?1:0],changed=false;
+ const stats={bloomTargets:0,envBuilds:0,bloomFrames:0};
+ // Bloom is not motion: its strength is static and ignores the motion slider.
+ const tune={threshold:.66,knee:.16,saturated:.8,near:.7,far:.7};
+
+ // Car paint: the original Phong materials, and physical twins with a clearcoat
+ // that reflect an environment map rendered from the game's own sky.
+ const twins=new Map(),bases=new Map();
+ function twin(base,o){
+  const m=new T.MeshPhysicalMaterial(Object.assign({color:base.color,side:T.DoubleSide,flatShading:true},o));
+  twins.set(base,m);bases.set(m,base);return m
+ }
+ const paintCoat={roughness:.38,metalness:.25,clearcoat:1,clearcoatRoughness:.06,envMapIntensity:1};
+ for(const m of [teal,light,dark])twin(m,paintCoat);
+ twin(glass,{roughness:.06,metalness:.1,clearcoat:1,clearcoatRoughness:.02,envMapIntensity:1.5});
+ twin(metal,{roughness:.45,metalness:.35,clearcoat:.5,envMapIntensity:1});
+ twin(rim,{roughness:.3,metalness:.6,clearcoat:.6,envMapIntensity:.9});
+ // Maps a car material (either flavour) to the one the current level uses.
+ function carMaterial(m){const base=bases.get(m)||m;return level&&twins.get(base)||base}
+ function dressCar(){car.traverse(o=>{if(o.isMesh&&(twins.has(o.material)||bases.has(o.material)))o.material=carMaterial(o.material)})}
+
+ const pmrem=new T.PMREMGenerator(renderer),skyScene=new T.Scene();
+ const skyCopy=new T.Mesh(new T.SphereGeometry(50,48,24),sky.material.clone());
+ skyScene.add(skyCopy);
+ let env=null,envKey=-1;
+ // Rebuild only when the sky has visibly changed: eight dusk steps per route.
+ function updateEnv(){
+  const key=Math.round(night.value*8);
+  if(!level||key===envKey)return;
+  envKey=key;
+  const u=skyCopy.material.uniforms;
+  u.dusk.value=key/8;u.seconds.value=0;u.grade.value=look.sky;
+  const next=pmrem.fromScene(skyScene,0,.1,100);
+  for(const m of twins.values())m.envMap=next.texture;
+  if(env)env.dispose();
+  env=next;stats.envBuilds++
+ }
+
+ // Bloom: bright pass from the finished frame into half (HOOG) or quarter
+ // (MIDDEL) resolution, separable blur, additive composite on screen.
+ const bloom=(()=>{
+  const layer=new T.Scene(),lens=new T.OrthographicCamera(-1,1,1,-1,0,1);
+  const quad=new T.Mesh(new T.PlaneGeometry(2,2));quad.frustumCulled=false;layer.add(quad);
+  const vertexShader=`varying vec2 coord;void main(){coord=uv;gl_Position=vec4(position.xy,0.,1.);}`;
+  const pass=(uniforms,fragmentShader,extra)=>new T.ShaderMaterial(Object.assign({uniforms,vertexShader,fragmentShader,depthTest:false,depthWrite:false},extra));
+  const bright=pass({frame:{value:null},texel:{value:new T.Vector2()},threshold:{value:tune.threshold},knee:{value:tune.knee},saturated:{value:tune.saturated}},`
+   uniform sampler2D frame;uniform vec2 texel;uniform float threshold,knee,saturated;varying vec2 coord;
+   vec3 pick(vec2 o){
+    vec3 c=texture2D(frame,coord+o*texel).rgb;
+    // Saturated lights count by their strongest channel, pale skies by luma.
+    float peak=max(c.r,max(c.g,c.b)),luma=dot(c,vec3(.2126,.7152,.0722));
+    float v=mix(luma,peak,saturated*clamp((peak-luma)*3.,0.,1.));
+    float soft=clamp(v-threshold+knee,0.,2.*knee);soft=soft*soft/(4.*knee+1e-4);
+    return min(c*max(soft,v-threshold)/max(v,1e-4),vec3(.32));
+   }
+   void main(){gl_FragColor=vec4((pick(vec2(-1.,-1.))+pick(vec2(1.,-1.))+pick(vec2(-1.,1.))+pick(vec2(1.,1.)))*.25,1.);}`);
+  const blur=pass({src:{value:null},dir:{value:new T.Vector2()}},`
+   uniform sampler2D src;uniform vec2 dir;varying vec2 coord;
+   void main(){
+    vec3 c=texture2D(src,coord).rgb*.227027;
+    c+=(texture2D(src,coord+dir*1.384615).rgb+texture2D(src,coord-dir*1.384615).rgb)*.316216;
+    c+=(texture2D(src,coord+dir*3.230769).rgb+texture2D(src,coord-dir*3.230769).rgb)*.070270;
+    gl_FragColor=vec4(c,1.);
+   }`);
+  const add=pass({near:{value:null},far:{value:null},strength:{value:new T.Vector2()}},`
+   uniform sampler2D near,far;uniform vec2 strength;varying vec2 coord;
+   void main(){gl_FragColor=vec4(texture2D(near,coord).rgb*strength.x+texture2D(far,coord).rgb*strength.y,1.);}`,
+   {blending:T.AdditiveBlending,transparent:true});
+  const zero=new T.Vector2(),target=()=>new T.WebGLRenderTarget(1,1,{depthBuffer:false,type:T.UnsignedByteType});
+  // Ping-pong pairs at half and quarter of the drawing buffer.
+  const half=[target(),target()],quarter=[target(),target()];
+  let frame=null,size='';
+  function fit(w,h){
+   const key=w+'x'+h;if(key===size)return;size=key;
+   if(frame)frame.dispose();
+   frame=new T.FramebufferTexture(w,h);frame.minFilter=frame.magFilter=T.LinearFilter;
+   for(const t of half)t.setSize(max(1,w>>1),max(1,h>>1));
+   for(const t of quarter)t.setSize(max(1,w>>2),max(1,h>>2));
+   stats.bloomTargets++
+  }
+  function draw(material,to){quad.material=material;renderer.setRenderTarget(to);renderer.render(layer,lens)}
+  function spread(from,via,px){
+   const w=from.width,h=from.height;
+   blur.uniforms.src.value=from.texture;blur.uniforms.dir.value.set(px/w,0);draw(blur,via);
+   blur.uniforms.src.value=via.texture;blur.uniforms.dir.value.set(0,px/h);draw(blur,from)
+  }
+  return function(){
+   if(!level)return;
+   stats.bloomFrames++;
+   const w=renderer.domElement.width,h=renderer.domElement.height,clear=renderer.autoClear;
+   fit(w,h);renderer.copyFramebufferToTexture(zero,frame);
+   renderer.autoClear=false;
+   const full=level>1,first=full?half:quarter;
+   bright.uniforms.frame.value=frame;bright.uniforms.texel.value.set(full?.75/w:1.5/w,full?.75/h:1.5/h);
+   draw(bright,first[0]);
+   spread(first[0],first[1],1);
+   if(full){
+    // A wider, softer second glow from the quarter-resolution copy.
+    blur.uniforms.src.value=half[0].texture;blur.uniforms.dir.value.set(0,0);draw(blur,quarter[0]);
+    spread(quarter[0],quarter[1],1.6);
+   }
+   add.uniforms.near.value=first[0].texture;add.uniforms.far.value=quarter[0].texture;
+   bright.uniforms.threshold.value=tune.threshold;bright.uniforms.knee.value=tune.knee;bright.uniforms.saturated.value=tune.saturated;
+   add.uniforms.strength.value.set(full?tune.near:tune.near+tune.far,full?tune.far:0);
+   draw(add,null);
+   renderer.autoClear=clear
+  }
+ })();
+
+ function apply(){
+  look=looks[level?1:0];changed=true;
+  renderer.toneMapping=level?T.ACESFilmicToneMapping:T.NoToneMapping;
+  renderer.toneMappingExposure=look.exposure;
+  grade.value=look.sky;
+  sun.color.set(look.sun[0]);ambient.color.set(look.hemi[0]);ambient.groundColor.set(look.hemi[1]);
+  scene.fog.density=look.fog[2];
+  dressCar();envKey=-1;
+  if(!level&&env){for(const m of twins.values())m.envMap=null;env.dispose();env=null}
+ }
+ const fogDay=new T.Color(),fogNight=new T.Color();
+ // Per-frame light values, blended toward night along the route.
+ function lighting(s,inside){
+  const n=night.value,[,,road,tunnelRoad,nightRoad]=look.road;
+  roadLight.intensity=(1-n*nightRoad)*(road+inside*tunnelRoad);
+  roadLight.color.set(town(s)?look.road[1]:look.road[0]);
+  sun.intensity=look.sun[1]-inside*look.sun[2]-n*look.sun[3];
+  ambient.intensity=look.hemi[2]-look.hemi[3]*inside-look.hemi[4]*n;
+  scene.fog.color.copy(fogDay.set(look.fog[0])).lerp(fogNight.set(look.fog[1]),n);
+  for(const m of [teal,light,dark,glass])m.reflectivity=(m===glass?.46:.16)*(1-.83*inside);
+  if(level){
+   updateEnv();
+   for(const [base,m] of twins)m.envMapIntensity=(base===glass?1.5:1)*(1-.85*inside)*(1-.35*n)
+  }
+ }
+ function save(){try{localStorage.setItem('sora-quality',String(chosen))}catch{}}
+ // The settings choice. Adaptive resolution may sit one level below it.
+ function choose(q){chosen=level=clamp(Math.round(q),0,2);save();apply()}
+ function lower(){if(!level||level<chosen)return false;level--;apply();return true}
+ function restore(){if(level!==chosen){level=chosen;apply()}}
+ // False once after a level change, for the frame that compiled shaders.
+ function settled(){const c=changed;changed=false;return !c}
+ apply();
+ return {looks,tune,choose,lower,restore,lighting,bloom,carMaterial,settled,stats,names,
+  get level(){return level},get look(){return look},get chosen(){return chosen},get envMap(){return env&&env.texture}}
+})();
+
+</script><script>
+'use strict';
 // A single encounter at a time. Spawn locations are spaced away from crossings.
 const traffic=(()=>{
  const other=makeOncoming(),walker=makeWalker(),lane=-3.52;
@@ -1618,6 +1799,8 @@ const crashFX=(()=>{
  const starGeo=new T.ShapeGeometry(shape);
  for(let i=0;i<6;i++)stars.push(mesh(starGeo,hot[1+i%2],root));
  const charred=new T.MeshPhongMaterial({color:0x302336,specular:0x705669,side:T.DoubleSide,flatShading:true});
+ // Flames and embers keep their painted colours above LAAG; only bloom adds to them.
+ root.traverse(o=>{if(o.material)o.material.toneMapped=false});
  const surfaces=[],lights=[];
  car.traverse(o=>{
   if(o.isMesh&&!o.material.transparent)surfaces.push([o,o.material]);
@@ -1625,7 +1808,7 @@ const crashFX=(()=>{
  });
  const otherBody=traffic.other;
  function scorch(on){
-  for(const [o,m] of surfaces)o.material=on?charred:m;
+  for(const [o,m] of surfaces)o.material=on?charred:graphics.carMaterial(m);
   for(const o of lights)o.visible=!on
  }
  let type='',elapsed=0,level=0,bus=null;
@@ -1692,7 +1875,9 @@ const crashFX=(()=>{
   }
   root.rotation.y=-heading(d.s);
   const flash=blast?clamp(1-t/.87):0;
-  light.intensity=flash*(26+119*motionLevel);glow.visible=flash>0;glow.material.opacity=flash*(.16+.47*motionLevel);
+  // Tone mapping and bloom already brighten the flash above LAAG.
+  const f=flash*graphics.look.flash;
+  light.intensity=f*(26+119*motionLevel);glow.visible=flash>0;glow.material.opacity=f*(.16+.47*motionLevel);
   for(let {o,smoke,x,z,delay,size,lift} of puffs){
    let a=(t-delay)/(smoke?3.32:.81);
    o.visible=blast&&motion&&a>0&&a<1;
@@ -1826,7 +2011,7 @@ function change(m){
   run.drifting=run.ready=run.handDown=false;run.charge=run.hold=run.slide=0;
   run.feedbackTime=0;accumulator=0
  }
- mode=m;frames=budget=0;
+ mode=m;frames=budget=0;graphics.settled();
  $('notice').hidden=m==='crash'&&crashing;
  document.body.dataset.state=m;
  $('record').textContent=best?'Beste rit  '+clock(best):'';
@@ -1847,7 +2032,7 @@ function change(m){
 }
 function reset(){
  crashFX.stop();crashing=false;nitroPull=0;traffic.reset(practiceStart);resetSparks();run=createDrive();run.s=practiceStart;soraBoard.reset();
- replay.reset();kick=0;
+ replay.reset();kick=0;graphics.restore();
  accumulator=beat=nextBeat=0;hazardActive=false;outro=finishSpeed=0;prev=[];clearInput();dust=0;
 
  lines.geometry.setDrawRange(0,0);skid.fill(0);born.fill(-5);stamps.fill(-5);fogBuffer.attributes.stamp.needsUpdate=true;skidIndex=0;
@@ -2083,7 +2268,7 @@ const rushPass=(()=>{
  const plane=new T.Mesh(new T.PlaneGeometry(2,2),mat);plane.frustumCulled=false;layer.add(plane);
  const zero=new T.Vector2();
  return function(amount,s){
-  renderer.render(scene,camera);
+  renderer.render(scene,camera);graphics.bloom();
   if(amount<.015)return;
   const w=renderer.domElement.width,h=renderer.domElement.height;
   let frame=uniforms.frame.value;
@@ -2116,7 +2301,6 @@ function hud(id,prop,value){
  if(prop==='text')e.textContent=value;else if(prop==='hidden')e.hidden=value;
  else if(prop==='dash')e.setAttribute('stroke-dasharray',value);else e.style[prop]=value
 }
-const duskFog=new T.Color(0x42295a);
 // Dusk follows route progress, so the short ride also reaches night.
 const dusk=3000*total/7800;
 function draw(){
@@ -2155,19 +2339,14 @@ function draw(){
    inside+=clamp((s-lo+6)/12)*clamp((hi-s+6)/12);
  const lampStep=inside>.5?8:32,near=Math.round(s/lampStep)*lampStep;
  roadLight.position.copy(at(near,inside>.5?offset*.7:-3.3,inside>.5?5.7:6));
- roadLight.intensity=(1-night.value*.13)*(22+inside*59);
- roadLight.color.set(town(s)?0xff8fbd:0xffc68c);
- const flareStrength=braking?1:.42;
+  const flareStrength=braking?1:.42;
  for(let j=0;j<2;j++){
    let x=(j?1:-1)*.71;
    const glow=tailGlow[j];
    glow.position.set(x*cos(slip)-2.54*sin(slip),.086,2.54*cos(slip)+x*sin(slip));
    glow.rotation.z=-slip;glow.material.opacity=flareStrength*(.46+.32*night.value)
  }
- sun.intensity=2.15-inside*1.7-night.value*.93;
- ambient.intensity=1.63-.48*inside-.25*night.value;
- scene.fog.color.set(0x935477).lerp(duskFog,night.value);
- for(let m of [teal,light,dark,glass])m.reflectivity=(m===glass?.46:.16)*(1-.83*inside);
+ graphics.lighting(s,inside);
  for(let part of parts)part.visible=part.userData.s<s+(renderer.getPixelRatio()<.7?270:395)&&part.userData.s>s-88;
  hud('pedalHint','hidden',run.time>0);
  hud('timer','text',clock(time));hud('speed','text',Math.round(speed*3.6));
@@ -2190,21 +2369,26 @@ function draw(){
 }
 
 let frames=0,budget=0,refresh=1/30,maxRatio=renderer.getPixelRatio();
-// Lower the pixel ratio below 28 fps. Raise it again above 36 fps, or when
-// frames come as fast as the screen's measured refresh rate allows.
+// Below 28 fps, first drop one graphics level, then lower the pixel ratio.
+// Raise the ratio again above 36 fps, or when frames come as fast as the
+// screen's measured refresh rate allows. The level returns on the next ride.
 function adapt(raw){
  refresh=max(1/240,min(refresh,raw||1));
  frames++;budget+=min(raw,.1);
  if(frames>=60||frames>=8&&budget>.64){
   const ratio=renderer.getPixelRatio(),average=budget/frames;let next=ratio;
-  if(average>1/28)next=max(min(.56,maxRatio),ratio*(average>.08?.68:.84));
+  if(average>1/28){if(!graphics.lower())next=max(min(.56,maxRatio),ratio*(average>.08?.68:.84))}
   else if(average<min(.9/28,max(1/36,refresh*1.2)))next=min(maxRatio,ratio*1.07);
   if(abs(next-ratio)>.01)renderer.setPixelRatio(next);
   frames=budget=0
  }
 }
 function tick(now){
- const raw=max(0,(now-last)/1000);let dt=min(.15,raw);last=now;
+ let raw=max(0,(now-last)/1000);
+ // A graphics level change compiles shaders in the frame after it; that
+ // delay is neither a hitch to pause for nor a slow frame.
+ if(!graphics.settled())raw=min(raw,1/30);
+ let dt=min(.15,raw);last=now;
  if(mode==='crash'&&crashing){
   crashing=crashFX.advance(dt);
   if(!crashing)change('crash');
@@ -2282,6 +2466,14 @@ requestAnimationFrame(()=>{draw();requestAnimationFrame(tick)});
   displayMotion();
   try{localStorage.setItem('sora-motion',String(motionLevel))}catch{}
  };
+ // Graphics quality, saved per browser.
+ const qualityButtons=[...document.querySelectorAll('#quality button')];
+ function showQuality(){
+  qualityButtons.forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.quality===graphics.chosen)));
+  $('qualityText').textContent=['Klassiek','Gloed','Alles aan'][graphics.chosen]
+ }
+ qualityButtons.forEach(b=>b.onclick=()=>{graphics.choose(+b.dataset.quality);showQuality();draw()});
+ showQuality();
  $('fastRetry').onclick=()=>{if(mode==='crash')toggle()};
  function restart(){reset();change('ready');draw()}
  startButton.onclick=()=>{if(mode!=='drive')toggle()};
