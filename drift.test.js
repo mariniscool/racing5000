@@ -57,6 +57,23 @@ function testDrift() {
       }
       check(maxEdge<=7.100001,'rail respects angled car body');
     }
+    for(const drift of [false,true]){
+      const rail={...createDrive(),speed:40,offset:5.3,lateral:12};
+      let steps=0;
+      while(!rail.contact&&steps<hz){driveStep(rail,dt,1,false,drift,0,2600,true);steps++}
+      check(rail.contact&&Math.abs(rail.time-(steps*dt+.5))<1e-9,'rail contact costs half a second');
+      check(rail.feedbackTime>0&&rail.feedback==='RAIL +0,5','rail penalty cue');
+      let hits=1;
+      for(let i=0;i<Math.round(.3*hz);i++){
+        const was=rail.contact;
+        driveStep(rail,dt,1,false,drift,0,2600,true);steps++;
+        if(rail.contact&&!was)hits++;
+      }
+      check(hits===1&&Math.abs(rail.time-(steps*dt+.5))<1e-9,'one contact is one penalty');
+      if(drift)check(rail.feedbackTime>0&&rail.feedback==='RAIL +0,5','rail cue stays while held');
+    }
+    const clean=advance(fresh(),2,0,false,0);
+    check(Math.abs(clean.time-Math.round(2*hz)*dt)<1e-9,'clean driving has no penalty');
     for(const curve of [0,.16,-.16]){
       const gas={...createDrive(),speed:66},coast={...gas};
       for(let i=0;i<Math.round(.6*hz);i++){

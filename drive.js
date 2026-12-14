@@ -1,3 +1,6 @@
+// Ranked times are not comparable across versions; bump on any change that
+// alters ranked finish times.
+const RANKED_VERSION=4;
 // Distances in metres, steering in [-1, 1], angles in radians.
 function createDrive() {
   return {s:0,speed:0,time:0,offset:2.15,lateral:0,slip:0,steer:0,
@@ -59,11 +62,12 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false) {
   // Project the whole body (including overhang and roll allowance)
   // onto the road's lateral axis before limiting the centre position.
   const halfWidth=1.13*Math.cos(d.slip)+2.25*Math.abs(Math.sin(d.slip));
+  let hit=false;
   const railLimit=Math.min(5.48,7.10-halfWidth);
   if(Math.abs(d.offset)>railLimit){
     d.offset=Math.sign(d.offset)*railLimit;
     if(d.lateral*d.offset>0)d.lateral*=-.36;
-    if(!d.contact){d.speed*=.91;d.impact=1;d.contact=true}
+    if(!d.contact){d.speed*=.91;d.impact=1;d.contact=true;d.time+=.5;hit=true}
   }
   const exit=corner*d.slide*unit(1.3-d.hold)*grip;
   // Charge only for sustained steering into a real corner. The release
@@ -91,6 +95,8 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false) {
   if(released&&d.spoiled&&d.miss===again)d.feedbackTime=0;
   else if(d.spoiled&&d.miss&&(hand||released))miss(d.miss);
   else if(released&&!d.ready)miss(d.carved?'TE VROEG LOS':bend<=.24?'WACHT OP BOCHT':'STUUR DE BOCHT IN');
+  // Each new rail contact costs half a second, so clean driving pays.
+  if(hit){if(hand)d.miss='RAIL +0,5';miss('RAIL +0,5')}
   if(released&&d.ready){
     d.feedbackTime=0;
     d.boost=1.65;
