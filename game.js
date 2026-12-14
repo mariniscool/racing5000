@@ -78,9 +78,11 @@ float bulb=exp(-along*along*.032);
 float sidefade=exp(-(abs(lateral)-4.5)*(abs(lateral)-4.5)*.19);
 float lamp=bulb*(.24+.76*sidefade);
 float textureLuma=clamp(diffuseColor.r*4.4,0.,1.4);
-float city=smoothstep(6960.,7050.,distAlong);
-float underpass=max(max(step(288.,distAlong)-step(400.,distAlong),
-  step(3328.,distAlong)-step(3568.,distAlong)),step(5824.,distAlong)-step(5984.,distAlong));
+float city=smoothstep(${cityIn-24}.,${cityIn+20}.,distAlong)
+ - smoothstep(${cityOut-20}.,${cityOut+24}.,distAlong)
+ + smoothstep(${finalCity-24}.,${finalCity+20}.,distAlong);
+float underpass=max(step(288.,distAlong)-step(400.,distAlong),
+  step(3328.,distAlong)-step(3568.,distAlong));
 float lane=abs(lateral)-3.;
 float streak=exp(-lane*lane*1.52)*(.46+.49*cos(distAlong*.7854));
 float shop=abs(lateral)-5.25;
@@ -184,6 +186,7 @@ for(let j of [-7,0,7])box(s+j,d*9.58,1.91,.54,3.8,.46,0x41213a);
 box(s,d*8.92,3.33,.16,.09,14.4,0xffb081,lit);
 box(s,d*9.29,3.55,.95,.45,14.8,0x723454);
 for(let j=-5;j<7;j+=4){
+ if(crossings.some(x=>abs(x-s-j)<4))continue;
  box(s+j,d*9.42,.51,.5,.5,2.7,0x332139);
  shape(leaf,s+j,d*9.42,.98,.46,.54,1.42,0x7d4352);
 }
@@ -198,9 +201,36 @@ box(s+5,d*9,5.7,1.4,4,.32,0xfa4970,lit);
 for(let j=0;j<4;j++)box(s+4.8,d*9,4.5+j*.8,.92,.16,.08,0xffd890,lit)}
 
 
-const tunnel=s=>(s>=288&&s<400)||(s>=3328&&s<3568)||(s>=5824&&s<5984);
-const town=s=>s<114||s>=7010;
-const district=s=>s<125?'Havenwijk':s<408?'Bergtunnel':s<1650?'Zonnekust':s<2150?'Esdoornbos':s<2410?'Soraburg':s<3328?'Hoge pas':s<3568?'Rotstunnel':s<4500?'Dennenvallei':s<5050?'Vuurtorenbaai':s<5824?'Kaap Mira':s<5984?'Noordtunnel':s<6464?'Avondkust':s<7010?'Sterrenbrug':'Lichtstad';
+const [cityIn,cityOut,finalCity]=shortRide?[560,1232,1824]:[1344,3296,5488];
+const town=s=>(s>=cityIn&&s<cityOut)||s>=finalCity;
+const crossings=shortRide?[900,2220]:[1570,2640,6200,7100];
+const tunnelRanges=shortRide?[[288,400]]:[[288,400],[3328,3568]];
+const tunnel=s=>tunnelRanges.some(([a,b])=>s>=a&&s<b);
+const district=s=>town(s)?(s<finalCity?'Havenstad':'Lichtstad'):tunnel(s)?'Bergtunnel':
+ s<cityIn?'Zonnepas':s<4500?'Dennenvallei':s<4750?'Sterrenbrug':'Vuurtorenbaai';
+const pedestrianSign=new T.MeshBasicMaterial({side:T.DoubleSide,map:texture(192,192,c=>{
+ c.fillStyle='#ffcb48';c.fillRect(0,0,192,192);
+ c.fillStyle='#13234b';c.fillRect(9,9,174,174);
+ c.fillStyle='#fff9e9';c.beginPath();c.moveTo(96,18);c.lineTo(174,157);c.lineTo(18,157);c.fill();
+ c.fillStyle=c.strokeStyle='#18192d';c.lineCap='round';c.lineJoin='round';c.lineWidth=10;
+ c.beginPath();c.arc(100,65,10,0,Math.PI*2);c.fill();
+ for(const path of [[98,82,92,109,74,134],[92,109,108,116,114,134],[74,103,98,82,119,102]]){
+ c.beginPath();for(let i=0;i<path.length;i+=2)c.lineTo(path[i],path[i+1]);c.stroke()}
+ for(let i=0;i<6;i++)c.fillRect(49+i*16,144,10,6)
+})});
+function zebra(s){
+ for(let d of [-1,1]){
+  const l=7.65*d;
+  box(s-5,l,2.1,.12,4,.12,0x231832);
+  box(s-5,l,3.54,1.81,1.81,.15,0x272139);
+  const a=(x,y)=>at(s-5.1,l+x,y);
+  quad(pedestrianSign,a(-.87,2.67),a(.87,2.67),a(.87,4.41),a(-.87,4.41),0xffffff);
+  box(s-5,l,4.56,1.42,.16,.17,0xffcb43,lit);
+  flare(group,at(s-5.15,l,4.57),4,0xffac20,.65);
+  for(let n=0;n<6;n++)box(s-11-3*n,d*6.53,.042,.15,.035,.43,0xffb33e,lit)
+ }
+ strip(s-4,s-3.68,-6.25,6.25,.025,0xfff3cf);
+}
 const facades=Array.from({length:3},(_,n)=>{
  let map=texture(128,256,c=>{
  c.fillStyle=['#291c40','#342245','#211b37'][n];c.fillRect(0,0,128,256);
@@ -234,10 +264,14 @@ function makeSection(start){
 seed=(start+71)*21317;
 group=new T.Group();group.userData.s=start;buffers=new Map();
 for(let s=start;s<start+64;s+=2){
-let e=s+2,t=tunnel(s),bridge=(s>=2150&&s<2410)||(s>=6464&&s<7010);
-if(s>=6976&&s%24===0){tower(s,-1);tower(s,1)}
-if(s===4760||s===6176)beacon(s);
-if(s>=6464&&s<6960&&s%8===0){
+let e=s+2,t=tunnel(s),bridge=s>=4544&&s<4736;
+const city=town(s),nearZebra=crossings.some(x=>abs(s-x)<=6);
+const onZebra=crossings.some(x=>abs(s+1-x)<2);
+if(crossings.includes(s))zebra(s);
+if(onZebra)for(let i=-6;i<=6;i++)strip(s,e,i-.325,i+.325,.028,0xffefda);
+if(city&&s%24===0){tower(s,-1);tower(s,1)}
+if(s===4760||s===174)beacon(s);
+if(bridge&&s%8===0){
  for(let d of [-1,1]){
   box(s,7.44*d,1.82,.13,1.7,.13,0x201c39);
   box(s,7.44*d,2.48,.29,.47,.29,0xff6589,lit);
@@ -246,18 +280,21 @@ if(s>=6464&&s<6960&&s%8===0){
 }
 quad(pavement,at(s,-7),at(s,7),at(e,7),at(e,-7),tint(s),s/14,e/14,tint(e));
 for(let d of [-1,1]){
+if(!onZebra){
 strip(s,e,d*.06,d*.15,.012,0xe29b6d);
 strip(s,e,d*6.28,d*6.4,.013,0xffcbad);
-if(s%10===0)strip(s,s+3,d*3.1,d*3.18,.014,0xd18c91);
-strip(s,e,7*d,7.15*d,0,0x775069,.23);strip(s,e,7.15*d,9.5*d,.23,0x59354f);
+if(s%10===0&&!nearZebra)strip(s,s+3,d*3.1,d*3.18,.014,0xd18c91);
+}
+if(onZebra)strip(s,e,7*d,9.5*d,.01,0x8c6877,.23);
+else{strip(s,e,7*d,7.15*d,0,0x775069,.23);strip(s,e,7.15*d,9.5*d,.23,0x59354f)}
 if(t){
 strip(s,e,7.8*d,7.8*d,.2,0xa35e59,7);strip(s,e,7.72*d,7.72*d,1,0x652f49,1.3);
 strip(s,e,7.74*d,7.74*d,4.9,0xc77260,5.1);
 if(s%8===0){box(s,7.67*d,3.35,.2,6.7,.16,0x4c2639);box(s,d*3,6.49,.38,.07,5,0xffe6ac,lit);flare(group,at(s,d*3,6.3),4,0xff8a43,.55)}
 continue}
-if(town(s)&&(d<0||s>7010)){
+if(city){
 if(s%16===0)building(s,d);
-if(s%16===8){
+if(!nearZebra&&s%16===8){
  box(s,d*7.9,1.75,.11,3.5,.11,0x2a1325);
  box(s,d*7.9,2.86,.8,1.79,.16,0x291937);
  for(let j=0;j<3;j++)box(s-.1,d*7.9,2.37+.4*j,.49,.11,.08,0xffb564,lit);
@@ -268,12 +305,12 @@ strip(s,e,d*7.28,d*7.28,y,0x422a49,y+.18);
 strip(s,e,d*7.17,d*7.35,y+.18,0xcf8691)}
 if(s%4===0){box(s,d*7.37,.67,.2,1.34,.2,0x392340);box(s,d*7.23,1.14,.16,.13,.22,0xffbd66,lit)}
 }
-if(s>7000&&s%16===0){
- const c=sin(.19*s+d*1.7)>0?0x47d5fd:0xfe4379;
+if(city&&!nearZebra&&s%16===0){
+ const c=s<finalCity?(d>0?0xffac53:0x84fbe7):(sin(.19*s+d*1.7)>0?0x47d5fd:0xfe4379);
  box(s,d*8.15,3.8,.08,6.6,.15,c,lit);
  flare(group,at(s,d*8.03,4.2),5,c,.41)
 }
-if(s%32===0&&(d<0||bridge||town(s))){
+if(!nearZebra&&s%32===0&&(d<0||bridge||city)){
 box(s,d*7.45,3.9,.13,7.8,.13,0x2a1b37);
 box(s,d*6.58,7.78,1.9,.12,.12,0x281935);
 box(s,d*5.81,7.68,.7,.14,.53,0xfff0c4,lit);
@@ -282,27 +319,27 @@ if(town(s))for(let y of [6.8,7.24,7.68])for(let n=0;n<8;n++){
 let A=at(s+n*4,d*7.46,y-.7*sin(n*PI/8)),B=at(s+n*4+4,d*7.46,y-.7*sin((n+1)*PI/8));
 quad(lit,A,B,B.clone().add(V(0,.045,0)),A.clone().add(V(0,.045,0)),0x271e36)}
 }
-if(!bridge){
-let cliff=d<0&&((s>125&&s<1840)||(s>=2470&&s<3570)||(s>5000&&s<6400)),woods=(s>1650&&s<2150)||(s>3568&&s<4500);
-if(cliff||woods||s<274||(s>=2410&&s<3328)||s>=7010){
-strip(s,e,d*8,d*43,.18,0x40243d,cliff?26:5);
+if(!bridge&&!city){
+let cliff=d<0,woods=(s>=cityOut&&s<(shortRide?1570:4250));
+if(cliff||woods){
+strip(s,e,d*8,d*43,.18,0x40243d,cliff?17:5);
 if(!cliff&&s%4===0){
  shape(leaf,s,13*d,1.08,3.5,1.25,4,0x6a364d,solid,.41,.13);
  shape(leaf,s,18*d,2,5,1.7,5,0x9b495d,solid,.22,.11)
 }
 if(cliff){
- strip(s,e,-14,-18,.12,0x563044,10);
- strip(s,e,-18,-26,10,0x522741,16);
- strip(s,e,-26,-46,16,0x542a49,22)
+ strip(s,e,-14,-18,.12,0x563044,7);
+ strip(s,e,-18,-26,7,0x522741,11);
+ strip(s,e,-26,-46,11,0x542a49,14)
 }
 if(cliff&&s%8===0){
-let h=8+rnd()*8;
+let h=5+rnd()*5;
 shape(stone,s,21*d,h*.38,10,h,12,0x6a4056,solid,rnd()*.3,.1);
 shape(leaf,s,d*15.3,1,5,4+rnd()*4,6,0x744359,solid,rnd(),.19)}
-if(s%6===0&&!(d<0&&s<114)&&(s>115||s%18===0)){
-let r=.74+rnd()*.7;
-tree(s,d*((cliff?18:11)+rnd()*4),cliff?8.3:-.2,r);
-if(woods||s>140)tree(s,d*((cliff?25:18)+rnd()*4),cliff?13.5:1,r*1.6)}
+if(s%6===0&&(s>115||s%18===0)){
+let r=.65+rnd()*.51;
+tree(s,d*((cliff?18:11)+rnd()*4),cliff?5.7:-.2,r);
+if(woods||s>140)tree(s,d*((cliff?25:18)+rnd()*4),cliff?9:1,r*1.3)}
 }else{strip(s,e,9*d,12*d,.2,0x38243e,-13);
 if(s%22===0)tree(s,d*10,-1,.7)}
 if((woods||cliff)&&s%12===0){
@@ -311,9 +348,9 @@ if((woods||cliff)&&s%12===0){
   shape(pine,s+f*.42,8.48*d,h*.5,.135,h,.12,f===0?0xe68863:0xae5362,solid,.43,d*(.15+rnd()*.25))
  }
 }
-if(s%4===0&&!(town(s)&&(d<0||s>7010)))shape(leaf,s,9.3*d,.3,.85,.4+rnd(),1.7,rnd()>.5?0x9b495d:0x643052,solid,rnd(),.15)}
+if(s%4===0)shape(leaf,s,9.3*d,.3,.85,.4+rnd(),1.7,rnd()>.5?0x9b495d:0x643052,solid,rnd(),.15)}
 let k=turn(s+5);
-if(k*d<-.104&&s%6===0){
+if(!nearZebra&&k*d<-.104&&s%6===0){
 let p=(n,h)=>at(s+n,d*7.38,h);
 quad(lit,p(-2,1.27),p(2,1.27),p(2,3.55),p(-2,3.55),0x381c38);
 for(let f of [-1,1]){let q=(n,h)=>at(s+n,d*7.31,h);
@@ -328,7 +365,7 @@ for(let d of [-1,1]){
  if(s%8===0)box(s,d*7.57,3.03,.22,2.31,.15,0xffd791,lit)
 }
 if(s%8===0)box(s,0,6.49,15.7,.2,.16,0x40203a)}
-if(((s>=2176&&s<=2304)||(s>=6464&&s<=6912))&&s%64===0){
+if(bridge&&s%64===0){
  for(let d of [-1,1]){
  box(s,d*7.89,6,.71,12,.87,0x512d4b);
  box(s,d*7.89,12.19,.76,.32,.82,0xff8167,lit);
@@ -338,7 +375,7 @@ if(((s>=2176&&s<=2304)||(s>=6464&&s<=6912))&&s%64===0){
  let y=11.8-8.5*sin(n*PI/16);box(s+n*4,d*7.9,y/2,.095,y,.095,0x6e3552);
  }
  }}
-if(s===2368||s===6976)for(let d of [-1,1])box(s,d*7.89,6,.71,12,.87,0x512d4b);
+if(s===4736)for(let d of [-1,1])box(s,d*7.89,6,.71,12,.87,0x512d4b);
 if(tunnel(s)!==tunnel(s-1)){box(s,0,9,38,5,2,0x643850);for(let d of [-1,1])box(s,13*d,3,10,7,2,0x784353);
 box(s-1.05,0,6.74,16,.22,.11,0xffc28a,lit)}
 if(s===6||s===total){

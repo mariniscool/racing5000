@@ -102,6 +102,11 @@ body[data-state=drive] #progress,body[data-state=drive] #clock{transition:opacit
 @media(max-width:680px){#drift{min-width:120px;bottom:15%}#coach{font-size:9px}}
 @media(max-width:430px){#drift{bottom:11%}#coach{font-size:9px}}
 @media(max-height:500px){#drift{bottom:6%}}
+#hazard{position:absolute;top:max(16vh,90px);left:50%;transform:translateX(-50%);white-space:nowrap;font:bold 14px Arial;letter-spacing:.03em;padding:11px 18px;border-radius:20px;background:#1a102bdd;color:#ffdd9f;border:1px solid #ffc98198;pointer-events:none}
+#hazard.urgent{background:#ffcf80;color:#281932}
+body:not([data-state=drive]) #hazard{display:none}
+@media(max-width:600px){#hazard{top:23vh;font-size:12px}}
+@media(max-height:480px){#hazard{top:19%;font-size:11px;padding:7px 12px}}
 </style></head>
 <body>
 <div id="shade"></div>
@@ -115,7 +120,7 @@ body[data-state=drive] #progress,body[data-state=drive] #clock{transition:opacit
 <circle cx="100" cy="100" r="70" pathLength="240" stroke-width="5" stroke-dasharray="180 60"/>
 <circle id="needle" cx="100" cy="100" r="70" pathLength="240" stroke-width="6" stroke-dasharray="1 240" stroke="#7bffed"/>
 <circle cx="100" cy="100" r="90" pathLength="240" stroke-width="4" stroke-dasharray="0 153 27 60" stroke="#ff6685"/></g></svg><div id="speed">0</div><small>km/h</small></div></footer>
-<div id="notice"></div><div id="drift"><small id="coach"></small><div id="slip"></div></div>
+<div id="hazard" hidden></div><div id="notice"></div><div id="drift"><small id="coach"></small><div id="slip"></div></div>
 <div id="menu"><button id="start">START RIT　❯❯</button><div id="help"><kbd>A</kbd><kbd>D</kbd> Sturen　　 <kbd>Spatie</kbd> Drift · laat los bij groen　　 <kbd>↓</kbd> Remmen</div></div>
 <div id="touch"><div><button data-key="ArrowLeft" aria-label="Links">◀</button><button data-key="ArrowRight" aria-label="Rechts">▶</button></div><div><button data-key="ArrowDown">REM</button><button data-key="Space">DRIFT</button></div></div>
 <dialog id="raceBoard" aria-labelledby="boardTitle">
@@ -128,4 +133,4 @@ body[data-state=drive] #progress,body[data-state=drive] #clock{transition:opacit
 <div class="pair"><input id="driverName" maxlength="14" autocomplete="off" spellcheck="false"><button>Bewaar</button></div></form>
 </dialog>
 <div id="loader">SUNSET PASS　 /　LADEN …</div>
-<script src="three.min.js"></script><script src="drive.js"></script><script src="game.js"></script><script src="leaderboard.js"></script><script src="effects.js"></script><script src="play.js"></script></body></html>
+<script src="three.min.js"></script><script src="drive.js"></script><script src="game.js"></script><script src="leaderboard.js"></script><script src="effects.js"></script><script src="models.js"></script><script src="traffic.js"></script><script src="play.js"></script></body></html>

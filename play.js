@@ -29,7 +29,7 @@ function change(m){
  volume();
 }
 function reset(){
- resetSparks();run=createDrive();outro=finishSpeed=0;prev=[];clearInput();dust=0;
+ traffic.reset();resetSparks();run=createDrive();outro=finishSpeed=0;prev=[];clearInput();dust=0;
 
  lines.geometry.setDrawRange(0,0);skid.fill(0);born.fill(-5);stamps.fill(-5);fogBuffer.attributes.stamp.needsUpdate=true;skidIndex=0;
 }
@@ -208,9 +208,10 @@ function tyres(dt,d){
 function step(dt){
  const input=Number(pressed('KeyD')||pressed('ArrowRight'))-Number(pressed('KeyA')||pressed('ArrowLeft'));
  const brake=pressed('KeyS')||pressed('ArrowDown');
- const wasReady=run.ready,boosts=run.boosts;
+ const previous=run.s,wasReady=run.ready,boosts=run.boosts;
  driveStep(run,dt,input,brake,pressed('Space'),turn(run.s),total);
  for(let w of wheels)w.rotation.x=(w.rotation.x-run.speed*dt/.36)%(2*PI);
+ traffic.tick(run,dt,previous);
  if(!wasReady&&run.ready)effectSound(false);
  if(run.boosts>boosts)effectSound(true);
  tyres(dt,run);shower(run,dt);
@@ -220,7 +221,7 @@ function draw(){
  const {speed,offset,slip,steer,time,bank,follow,surge,impact,accel}=run;
  const endEase=.5-.5*cos(PI*outro);
  const s=run.s+finishSpeed*.73*(1-(1-outro)**3);
- stream(s);skyTime.value=time+2.19*outro;night.value=clamp((s-3000)/4350);
+ stream(s);traffic.draw(run);skyTime.value=time+2.19*outro;night.value=clamp((s-3000)/4350);
  const a=heading(s),pitch=Math.atan((at(s+2).y-at(s-2).y)/4);
  car.position.copy(at(s,offset,.027));car.rotation.set(pitch,-a,0,'YXZ');
  body.rotation.set(accel*.00096,-slip,-bank,'YXZ');
@@ -244,12 +245,12 @@ function draw(){
  camera.fov=54+19*clamp((1.3-camera.aspect)*1.6)+fast*6.2+fast**4*3+(reduceMotion?0:boostPower*4.4);
  camera.updateProjectionMatrix();sky.position.copy(camera.position);
  let inside=0;
- for(let [lo,hi] of [[288,400],[3328,3568],[5824,5984]])
+ for(let [lo,hi] of tunnelRanges)
    inside+=clamp((s-lo+6)/12)*clamp((hi-s+6)/12);
  const lampStep=inside>.5?8:32,near=Math.round(s/lampStep)*lampStep;
  roadLight.position.copy(at(near,inside>.5?offset*.7:-3.3,inside>.5?5.7:6));
  roadLight.intensity=(1-night.value*.13)*(22+inside*59);
- roadLight.color.set(s>7000?0xff8fbd:0xffc68c);
+ roadLight.color.set(town(s)?0xff8fbd:0xffc68c);
  const flareStrength=braking?1:.42;
  for(let j=0;j<2;j++){
    let x=(j?1:-1)*.71;
