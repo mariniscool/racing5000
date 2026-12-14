@@ -87,3 +87,33 @@ soraTest('hazard cue differs from the drift chime',({check})=>{
   'hazard cue: '+tones.map(o=>o.type+' '+o.frequency.value));
  check(!gameloopFakeAudio(()=>{muted=true;warnDriver()}).length,'hazard cue while muted');
 });
+
+soraTest('hazard banner hidden outside driving',({check})=>{
+ if(practice)return;
+ toggle();
+ run.s=crossings[0]-140;run.speed=45;run.time=1;
+ for(let i=0;i<100;i++)traffic.tick(run,.01);
+ draw();
+ const shown=()=>getComputedStyle($('hazard')).display!=='none';
+ check(shown(),'banner not shown while driving');
+ last=1000;gameloopFrames([2500]);
+ check(mode==='pause'&&!shown(),'banner shown after Beeld onderbroken');
+ toggle();last=3000;gameloopFrames([3010]);check(shown(),'banner back after resume');
+ change('pause');check(!shown(),'banner shown during PAUZE');
+});
+
+soraTest('input and HUD writes',({check})=>{
+ toggle();
+ fingers.set(1,'both');fingers.set(2,'ArrowLeft');keys.KeyD=true;
+ check(pressed('Space')&&pressed('ArrowUp')&&pressed('ArrowLeft')&&pressed('KeyD'),'pressed');
+ check(!pressed('KeyW')&&!pressed('ArrowRight')&&!pressed('KeyS'),'pressed extra');
+ fingers.set(1,'');check(!pressed('Space')&&!pressed('ArrowUp'),'slid off');
+ fingers.clear();keys={};
+ draw();
+ const watch=new MutationObserver(()=>{});
+ watch.observe(document.body,{subtree:true,childList:true,attributes:true,characterData:true});
+ draw();
+ // #hazard is written by traffic.draw (traffic.js), not by play.js.
+ const writes=watch.takeRecords().filter(r=>!(r.target instanceof HTMLCanvasElement)&&r.target.id!=='hazard');watch.disconnect();
+ check(!writes.length,'unchanged frame wrote '+writes.map(r=>(r.target.id||r.target.parentNode?.id)+':'+(r.attributeName||r.type)));
+});

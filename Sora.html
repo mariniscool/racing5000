@@ -1682,7 +1682,11 @@ let mode='ready',run=createDrive(),keys={},last=0,muted=false,music=false;
 const fingers=new Map();
 let crashing=false,crashReason='',accumulator=0,hazardActive=false;
 let best=soraBoard.best(),outro=0,finishSpeed=0;
-const pressed=k=>!!keys[k]||[...fingers.values()].some(value=>value===k||value==='both'&&(k==='Space'||k==='ArrowUp'));
+function pressed(k){
+ if(keys[k])return true;
+ for(const value of fingers.values())if(value===k||value==='both'&&(k==='Space'||k==='ArrowUp'))return true;
+ return false
+}
 const metres=practiceEnd-practiceStart;
 const clock=t=>{let n=Math.round(t*100);return [floor(n/6000),floor(n/100)%60,n%100].map(n=>String(n).padStart(2,'0')).join(':').replace(/:(\d\d)$/,'.$1')};
 $('length').textContent='/ '+(metres/1000).toFixed(2).replace('.',',')+' KM';
@@ -1711,7 +1715,7 @@ function change(m){
  $('start').textContent=(m==='crash'||m==='finish')?'OPNIEUW　❯❯':m==='pause'?'VERDER　❯❯':'START RIT　❯❯';
  $('pause').textContent=m==='drive'?'Ⅱ':'▶';
  $('pause').ariaLabel=m==='drive'?'Pauze':'Rijden';
- if(m!=='drive'){$('shade').style.boxShadow='';clearInput();$('drift').style.opacity=0}
+ if(m!=='drive'){hud('shade','boxShadow','');clearInput();hud('drift','opacity',0)}
  soraBoard.state(m);volume();
 }
 function reset(){
@@ -1981,6 +1985,16 @@ const rushPass=(()=>{
 })();
 let nitroPull=0;
 
+// HUD values are only written to the DOM when they change.
+const hudShown={};
+function hud(id,prop,value){
+ const shown=hudShown[id]??=({});
+ if(shown[prop]===value)return;
+ shown[prop]=value;const e=$(id);
+ if(prop==='text')e.textContent=value;else if(prop==='hidden')e.hidden=value;
+ else if(prop==='dash')e.setAttribute('stroke-dasharray',value);else e.style[prop]=value
+}
+const duskFog=new T.Color(0x42295a);
 function draw(){
  const {speed,offset,slip,steer,time,bank,follow,surge,impact,accel}=run;
  const endEase=.5-.5*cos(PI*outro);
@@ -2026,28 +2040,28 @@ function draw(){
  }
  sun.intensity=2.15-inside*1.7-night.value*.93;
  ambient.intensity=1.63-.48*inside-.25*night.value;
- scene.fog.color.set(0x935477).lerp(new T.Color(0x42295a),night.value);
+ scene.fog.color.set(0x935477).lerp(duskFog,night.value);
  for(let m of [teal,light,dark,glass])m.reflectivity=(m===glass?.46:.16)*(1-.83*inside);
  for(let part of parts)part.visible=part.userData.s<s+(renderer.getPixelRatio()<.7?270:395)&&part.userData.s>s-88;
- $('pedalHint').hidden=run.time>0;
- $('timer').textContent=clock(time);$('speed').textContent=Math.round(speed*3.6);
- $('km').textContent=((run.s-practiceStart)/1000).toFixed(2).replace('.',',');$('bar').style.width=(run.s-practiceStart)/metres*100+'%';
- $('needle').setAttribute('stroke-dasharray',(speed*2.45)+' 240');
- $('route').textContent=mode==='ready'?'Sunset Pass':district(s);
+ hud('pedalHint','hidden',run.time>0);
+ hud('timer','text',clock(time));hud('speed','text',Math.round(speed*3.6));
+ hud('km','text',((run.s-practiceStart)/1000).toFixed(2).replace('.',','));hud('bar','width',(run.s-practiceStart)/metres*100+'%');
+ hud('needle','dash',(speed*2.45)+' 240');
+ hud('route','text',mode==='ready'?'Sunset Pass':district(s));
  const warn=abs(offset)>4.85,boosting=run.boost>0,miss=run.feedbackTime>0;
  const show=mode==='drive'&&(run.drifting||boosting||warn||miss);
- $('drift').style.opacity=show?1:0;
+ hud('drift','opacity',show?1:0);
  const remaining=max(0,1.45-run.hold);
- $('coach').textContent=miss?'✕ '+run.feedback:warn?'STUUR TERUG':boosting?'NITRO  ×'+run.boosts:run.ready?'LAAT LOS · '+remaining.toFixed(1)+' s':run.charge?'DRIFT':'STUUR IN';
+ hud('coach','text',miss?'✕ '+run.feedback:warn?'STUUR TERUG':boosting?'NITRO  ×'+run.boosts:run.ready?'LAAT LOS · '+remaining.toFixed(1)+' s':run.charge?'DRIFT':'STUUR IN');
  const accent=miss||warn?'#ff8b76':boosting?'#77dcff':run.ready?'#71ffda':'#ffb857';
  // A miss flashes the full bar in the accent colour, then fades it.
- $('slip').style.width=100*(miss?1:boosting?run.boost/(run.boostLength||1.65):run.ready?clamp(remaining/.91):run.charge)+'%';
- $('slip').style.opacity=miss?clamp(run.feedbackTime/.8):1;
- $('slip').style.background=accent;
- $('slip').style.boxShadow='0 0 15px '+accent;
- $('coach').style.color=miss?'#ff9d8a':run.ready||boosting?accent:'#fff';
- $('speed').style.color=boosting?'#83edff':'';
- $('shade').style.boxShadow=boostPower?'inset 0 0 9vw rgba(31,195,255,'+.42*boostPower+')':'';
+ hud('slip','width',100*(miss?1:boosting?run.boost/(run.boostLength||1.65):run.ready?clamp(remaining/.91):run.charge)+'%');
+ hud('slip','opacity',miss?clamp(run.feedbackTime/.8):1);
+ hud('slip','background',accent);
+ hud('slip','boxShadow','0 0 15px '+accent);
+ hud('coach','color',miss?'#ff9d8a':run.ready||boosting?accent:'#fff');
+ hud('speed','color',boosting?'#83edff':'');
+ hud('shade','boxShadow',boostPower?'inset 0 0 9vw rgba(31,195,255,'+.42*boostPower+')':'');
  heightPixels.value=renderer.domElement.height;volume();rushPass(rush,s)
 }
 
