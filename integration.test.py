@@ -16,7 +16,20 @@ if not browser:
     raise SystemExit('Pass the path to a Chromium-based browser.')
 page=(ROOT/'Sora.html').read_text(encoding='utf-8')
 assert '<script src=' not in page
-checks = r"""
+prelude = r"""
+<script>
+// Area regression tests in tests/*.js call soraTest(name, fn). Each runs
+// after the core session from a fresh ready state, in every query below.
+const soraTests=[];
+function soraTest(name,fn){soraTests.push([name,fn])}
+</script>
+"""
+area_tests=''
+for test in sorted((ROOT/'tests').glob('*.js')):
+    code=test.read_text(encoding='utf-8')
+    assert '</script' not in code.lower(), test
+    area_tests+='<script>\n'+code+'\n</script>\n'
+checks = prelude + area_tests + r"""
 <script>
 function testSession(){
  let count=0;
@@ -79,8 +92,13 @@ function testSession(){
   check(mode==='finish'&&run.time===t,'ranked replay diverged');
   check($('notice').textContent.includes('geëvenaard'),'record comparison');
  }
+ const time=run.time;
+ for(const [name,fn] of soraTests){
+  reset();change('ready');clearInput();muted=true;
+  fn({check:(ok,label)=>check(ok,name+': '+label),sim});
+ }
  check(!renderer.getContext().getError(),'WebGL');
- console.log('SORA_TEST_OK',count,total,practiceStart,run.time);
+ console.log('SORA_TEST_OK',count,total,practiceStart,time);
 }
 testSession()
 </script>
