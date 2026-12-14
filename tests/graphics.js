@@ -151,3 +151,21 @@ soraTest('grade and vignette on MEDIUM, grain on HIGH scaled by motion',({check}
   }
  }finally{motionLevel=m0;reduceMotion=r0;graphics.choose(was);reset()}
 });
+
+// Item 8: light shafts and heat haze, reusing the bloom targets.
+soraTest('shafts and heat haze: haze scaled by motion, HIGH only, none in tunnels',({check})=>{
+ const was=graphics.chosen,m0=motionLevel,r0=reduceMotion,u=graphics.bloom.uniforms,{tune}=graphics;
+ try{
+  // The first bend looks into the low sun on every route.
+  const view=()=>{run.s=95;graphicsFrames(1)};
+  graphics.choose(2);motionLevel=1;reduceMotion=false;view();
+  check(u.shafts.value>0,'HIGH shafts toward the sun: '+u.shafts.value);
+  check(renderer.info.programs.every(p=>!p.diagnostics||p.diagnostics.runnable),'a shader failed to compile');
+  check(u.haze.value.z===tune.haze,'HIGH haze '+u.haze.value.z);
+  motionLevel=.5;view();check(abs(u.haze.value.z-tune.haze*.5)<1e-9,'haze scales with motion: '+u.haze.value.z);
+  motionLevel=0;reduceMotion=true;view();check(u.haze.value.z===0&&u.shafts.value>0,'reduced motion: haze '+u.haze.value.z);
+  motionLevel=1;reduceMotion=false;
+  graphics.choose(1);view();check(u.shafts.value>0&&u.haze.value.z===0,'MEDIUM: shafts only');
+  run.s=(tunnelRanges[0][0]+tunnelRanges[0][1])/2;graphicsFrames(1);check(u.shafts.value===0,'no sun shafts in tunnels');
+ }finally{motionLevel=m0;reduceMotion=r0;graphics.choose(was);reset()}
+});
