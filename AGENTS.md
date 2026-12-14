@@ -37,15 +37,17 @@ When you add a new `.js` file, add a `<script src="...">` tag to `index.html`, a
 
 ## Tests
 
-Run both before you call a change done:
+Run these before you call a change done:
 
 ```bash
 cat drive.js drift.test.js | node        # prints the check count (384), must not go down
 python3 build.py && python3 integration.test.py   # needs Chrome, Chromium or Edge
+python3 layout.test.py                            # HUD layout at phone, tablet and desktop sizes
 ```
 
 - If you change behavior in `drive.js`, add or update a scenario in `drift.test.js`. Don't loosen a check to make it pass.
 - The integration test runs `?kort`, `?lang` and two practice modes headless in a temporary profile. If no browser is available, say so instead of skipping silently.
+- The layout test loads the built game at touch and mouse sizes (320×568 up to 1280×720) and fails on overlapping HUD text or buttons, a drift meter within 6 px of the pedals, or touch targets under 44 px. Run it after any change to `index.html` CSS or markup.
 
 ## Conventions
 

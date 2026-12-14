@@ -35,6 +35,11 @@
   $('motionText').textContent=reduceMotion?'Stabiel':Math.round(motionLevel*100)+'%';
   slider.setAttribute('aria-valuetext',$('motionText').textContent)
  }
+ // The first visit shows the drift lesson on the start screen, once.
+ const lesson=$('firstLesson');
+ for(const part of $('lesson').querySelectorAll('ol,a')){const copy=part.cloneNode(true);copy.removeAttribute('id');lesson.append(copy)}
+ lesson.querySelector('.close').onclick=()=>{lesson.hidden=true};
+ try{if(!localStorage.getItem('sora-lesson')){localStorage.setItem('sora-lesson','1');lesson.hidden=false}}catch{}
  displayMotion();
  slider.oninput=()=>{
   motionLevel=slider.valueAsNumber/100;
@@ -43,21 +48,35 @@
   try{localStorage.setItem('sora-motion',String(motionLevel))}catch{}
  };
  $('fastRetry').onclick=()=>{if(mode==='crash')toggle()};
+ function restart(){reset();change('ready');draw()}
+ $('restart').onclick=()=>{if(mode==='pause')restart()};
  startButton.onclick=()=>{if(mode!=='drive')toggle()};
  pauseButton.onclick=()=>{if(mode==='drive'||mode==='pause')toggle()};
+ // Sound choices survive the page reload of a route switch.
+ function showSound(){
+  $('mute').classList.toggle('off',muted);
+  $('mute').setAttribute('aria-pressed',String(muted));
+  $('music').setAttribute('aria-pressed',String(music));
+  $('soundSetting').setAttribute('aria-pressed',String(!muted));
+  $('musicSetting').setAttribute('aria-pressed',String(music));
+  try{localStorage.setItem('sora-sound',JSON.stringify({muted,music}))}catch{}
+ }
+ try{const saved=JSON.parse(localStorage.getItem('sora-sound'));
+  if(saved){muted=saved.muted===true;music=saved.music===true}
+ }catch{}
+ showSound();
  $('mute').onclick=()=>{
   muted=!muted;
   if(muted)crashFX.mute();else sound();
-  $('mute').classList.toggle('off',muted);
-  $('mute').setAttribute('aria-pressed',String(muted));
-  volume()
+  showSound();volume()
  };
  $('music').onclick=()=>{
   music=!music;
-  $('music').setAttribute('aria-pressed',String(music));
   if(music&&!muted)sound();
-  volume()
+  showSound();volume()
  };
+ $('soundSetting').onclick=()=>$('mute').click();
+ $('musicSetting').onclick=()=>$('music').click();
  // Clicking a HUD icon with the mouse should not steal the next drift input.
  for(const b of document.querySelectorAll('nav button')){
   b.addEventListener('click',e=>{if(e.detail!==0)b.blur()})
@@ -67,13 +86,15 @@
   if(e.target.closest?.('input,textarea,select,[contenteditable]'))return;
   if(['Enter','Space'].includes(e.code)&&e.target.closest?.('button,a,summary'))return;
   if(drivingKeys.includes(e.code)||e.code==='Enter')e.preventDefault();
+  // A key still held through a pause or restart only sends repeats.
+  if(mode==='drive'&&drivingKeys.includes(e.code))keys[e.code]=true;
   if(e.repeat)return;
   switch(e.code){
    case 'KeyM':$('mute').click();return;
    case 'KeyN':$('music').click();return;
    case 'Escape':pause();return;
    case 'KeyP':pauseButton.click();return;
-   case 'KeyR':reset();change('ready');draw();return;
+   case 'KeyR':restart();return;
    case 'Enter':
     if(mode!=='drive')toggle();
     return;
@@ -102,7 +123,11 @@
    bind(e,button)
   };
   button.onpointermove=e=>{
-   if(!fingers.has(e.pointerId))return;
+   if(!fingers.has(e.pointerId)){
+    // A finger kept down through a pause or restart takes over again.
+    if(mode!=='drive'||modalOpen()||!button.hasPointerCapture(e.pointerId))return;
+    fingers.set(e.pointerId,'')
+   }
    const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-key]');
    if(target&&target.parentElement===button.parentElement)bind(e,target);
    else{
