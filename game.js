@@ -9,7 +9,13 @@ try{renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performan
 catch(e){$('loader').remove();$('notice').innerHTML='WebGL ontbreekt<small>Open dit bestand in een browser met hardwareversnelling.</small>';throw e}
 document.body.prepend(renderer.domElement);
 scene.fog=new T.FogExp2(0x935477,.0042);
-function resize(){camera.aspect=innerWidth/innerHeight;renderer.setPixelRatio(min(devicePixelRatio,1.5,1600/innerWidth));renderer.setSize(innerWidth,innerHeight);camera.updateProjectionMatrix()}
+// Render size cap per graphics level: LAAG keeps the original 1600 px and
+// 1.5x density, MIDDEL allows 1920 px, HOOG native up to 2560 px and 2x.
+function screenRatio(){
+ const [density,width]=[[1.5,1600],[1.5,1920],[2,2560]][typeof graphics==='object'?graphics.level:graphicsLevel];
+ return min(devicePixelRatio,density,width/innerWidth)
+}
+function resize(){camera.aspect=innerWidth/innerHeight;renderer.setPixelRatio(screenRatio());renderer.setSize(innerWidth,innerHeight);camera.updateProjectionMatrix()}
 onresize=()=>{resize();draw()};resize();
 const skyTime={value:0},night={value:0};
 // Above LAAG the sky and water get a gentle warm curve on screen, matched to
