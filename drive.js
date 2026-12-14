@@ -1,6 +1,6 @@
 // Ranked times are not comparable across versions; bump on any change that
 // alters ranked finish times.
-const RANKED_VERSION=4;
+const RANKED_VERSION=5;
 // Distances in metres, steering in [-1, 1], angles in radians.
 function createDrive() {
   return {s:0,speed:0,time:0,offset:2.15,lateral:0,slip:0,steer:0,
@@ -57,7 +57,6 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false) {
   const push=drive*(1-.18*d.slide)-(d.offset-bias)*assist;
   d.lateral+=(push*pace-d.lateral*damping)*dt;
   d.offset+=d.lateral*pace*dt;
-  const corner=unit(alignment*1.5)*bend;
   const targetYaw=(.18*k+.09*d.steer+.012*d.lateral+
     d.slide*(d.steer*.38+k*.54))*pace;
   d.slip=follow(d.slip,limit(targetYaw,.72),entry?5.8:8);
@@ -71,7 +70,6 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false) {
     if(d.lateral*d.offset>0)d.lateral*=-.36;
     if(!d.contact){d.speed*=.91;d.impact=1;d.contact=true;d.time+=.5;hit=true}
   }
-  const exit=corner*d.slide*unit(1.3-d.hold)*grip;
   // Charge only for sustained steering into a real corner. The release
   // is a single event, even when both fingers lift in the same frame.
   if(brake||d.impact>0||Math.abs(d.offset)>5.12||d.speed<19){
@@ -111,13 +109,14 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false) {
   }
   if(!entry||d.spoiled){d.charge=0;d.ready=false}
   const power=unit(d.boost/.4);
-  const target=brake?0:55+power*18-bend*(16-6*power)+corner*(10.8-6*power)+exit*7
-      -unit(-alignment)*bend*12-edge*15-d.slide*(2+excess*12);
+  // On the throttle the car holds its top speed through bends: only the
+  // player (brake, lifting, drifting) and nitro change it, plus rail hits.
+  const target=55+power*18-d.slide*(2+excess*12);
   // No throttle means rolling resistance, even when steering assist
   // straightens the car. Only active nitro can drive it on its own.
   const coast=-(2.4+.00165*d.speed*d.speed+1.6*d.slide);
-  // Above the target speed, lifting the throttle must never be faster
-  // than staying on it. Only explicit braking exceeds coasting drag.
+  // Above the target (after nitro or while drifting), lifting the throttle
+  // must never be faster than staying on it. Only braking exceeds coasting.
   const engine=limit((target-d.speed)*1.75,15+power*7);
   const a=brake?limit(-d.speed*3.5,23):
     (gas||power>0?Math.max(coast,engine):coast);
