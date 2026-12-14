@@ -64,27 +64,3 @@ soraTest('leaderboard version archive',({check})=>{
   check(!has(false,4)&&has(true,4),'v3 record moved to archive under version 4');
  });
 });
-
-soraTest('medal boundaries, live splits and daily bests',({check})=>{
- if(practice){check(!soraBoard.goalText(),'practice target');return}
- const t=shortRide?[56,52.5,49.5,47.8]:[175,154,145,142];
- t.forEach((v,i)=>check(soraBoard.medal(v).startsWith(['BRONS','ZILVER','GOUD','SORA'][i]),'tier '+i));
- check(soraBoard.medal(t[3]+.01).includes('NOG 0,01 S'),'next medal');
- const k=boardKey();
- keepStorage([k,k+'-sectors',k+'-daily'],()=>{
-  localStorage.setItem(k,JSON.stringify([{time:40,splits:[10,10,10,10]}]));
-  localStorage.removeItem(k+'-daily');localStorage.removeItem(k+'-sectors');
-  soraBoard.reset();
-  for(let i=1;i<=4;i++){
-   soraBoard.progress({s:sectorStarts[i]??total,time:i*9});
-   if(i===1){
-    check($('record').textContent==='S1 −1,00'&&!$('record').hidden,'delta');
-    soraBoard.progress({s:sectorStarts[1],time:10.5});check($('record').hidden,'toast timeout')
-   }
-   if(i===3)check(!!$('timer').style.color,'last sector lead')
-  }
-  soraBoard.record({time:36,boosts:2});soraBoard.reset();
-  const goal=soraBoard.goalText();
-  check(goal.includes('00:36.00')&&goal.includes('00:09.80 ✓'),'stored target '+goal)
- })
-});

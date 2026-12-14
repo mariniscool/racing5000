@@ -176,7 +176,7 @@ body:not([data-state=drive]) #pedalHint{display:none}
  #drift{bottom:calc(4% + var(--pad)/2 - 3px);left:calc(50% - var(--pad)/2 - 4px);width:min(29vw,94vw - 5*var(--pad) - 56px);min-width:0}
  #pedalHint{bottom:calc(4% + var(--pad) + 10px)}
 }
-@media(max-width:340px){body #firstLesson{top:180px;padding-bottom:0}body #firstLesson ol{line-height:1.28;margin-top:3px}#dial{width:88px}#speed{font-size:30px}}
+@media(max-width:340px){#dial{width:88px}#speed{font-size:30px}}
 /* Touch targets of at least 44 px. */
 @media(pointer:coarse){
  nav{gap:6px}nav button,.window .close,#boardClose{width:44px;height:44px}
@@ -188,27 +188,11 @@ body:not([data-state=drive]) #pedalHint{display:none}
 @media(pointer:coarse) and (max-width:600px){#music,#mute{display:none}}
 .window .pair{display:flex;gap:8px;margin:8px 0 4px}.window .pair button{flex:1;min-height:44px;border-radius:9px;padding:8px}
 .window .pair [aria-pressed=true]{color:#1e1634;background:#8bffe3}
-/* Pause menu: restart next to VERDER. */
-#restart{margin-left:14px;vertical-align:middle;min-height:39px;background:#1a102ac9;padding:11px 18px;border:1px solid #fff4;border-radius:20px;font:bold 12px Arial}
-#restart:hover{background:#463359}body:not([data-state=pause]) #restart{display:none}
-@media(pointer:coarse){#restart{min-height:44px}}
-@media(max-width:420px){#start{padding:.85em 1.7em}}
-/* First visit: the drift lesson on the start screen. */
-#firstLesson{position:absolute;top:max(19%,128px);left:50%;transform:translateX(-50%);width:min(92vw,420px);padding:12px 16px 4px;background:#1a102ae0;border:1px solid #ffc9ee44;border-radius:16px;box-shadow:0 12px 50px #11032188}
-#firstLesson b{display:block;font:italic 1000 18px Arial;margin:3px 0 0}#firstLesson small{color:#94ffe6}
-#firstLesson ol{margin:8px 0 4px;padding-left:20px;font-size:13px;line-height:1.45;font-weight:400;color:#e4ddee}
-#firstLesson a{color:#94ffe6;text-decoration:none;display:inline-block;padding:10px 0;font-size:13px}
-#firstLesson .close{float:right;border-radius:50%;width:36px;height:36px;font-size:22px;margin:-4px -8px 0 8px}
-body:not([data-state=ready]) #firstLesson{display:none}
-@media(max-height:500px){#firstLesson{top:106px;width:min(93vw - 196px,560px);padding:8px 14px 0}#firstLesson ol{font-size:12px;line-height:1.3;margin:4px 0 0}#firstLesson li+li{margin-top:2px}#firstLesson a{padding:6px 0}}
-@media(max-height:340px){#firstLesson a{display:none}}
-@media(max-width:420px){#firstLesson ol{font-size:12px}#firstLesson{padding-top:8px}}
-@media(pointer:coarse) and (orientation:portrait),(max-width:680px) and (orientation:portrait){#firstLesson{top:180px}}
-@media(pointer:coarse){#firstLesson .close{width:44px;height:44px}#firstLesson a{min-height:44px;padding:13px 0;margin:-4px 0}}
-#shareTime{margin-left:14px;min-height:44px;background:#1a102add;border:1px solid #fff5;border-radius:22px;padding:8px 14px;font:bold 12px Arial}
-body:not([data-state=finish]) #shareTime,#shareTime[hidden]{display:none}
-@media(max-height:340px){body[data-state=finish] #notice{top:72px}}
-@media(max-width:420px){#shareTime{padding:8px;font-size:11px}}
+/* Keep the original desktop meter and coach typography. */
+@media(pointer:fine) and (min-width:681px){
+ #coach{left:0;width:100%}
+}
+@media(min-width:601px){.window .pair{display:none}}
 </style></head>
 <body>
 <div id="shade"></div>
@@ -223,7 +207,7 @@ body:not([data-state=finish]) #shareTime,#shareTime[hidden]{display:none}
 <circle id="needle" cx="100" cy="100" r="70" pathLength="240" stroke-width="6" stroke-dasharray="1 240" stroke="#7bffed"/>
 <circle cx="100" cy="100" r="90" pathLength="240" stroke-width="4" stroke-dasharray="0 153 27 60" stroke="#ff6685"/></g></svg><div id="speed">0</div><small>km/h</small></div></footer>
 <div id="pedalHint"><b>Houd W of ↑ ingedrukt om te rijden</b><em>Houd GAS ingedrukt<br>Schuif naar DRIFT en bij groen terug</em></div><div id="hazard" hidden></div><div id="notice"></div><div id="drift"><small id="coach"></small><div id="slip"></div></div>
-<div id="menu"><button id="start">START RIT　❯❯</button><button id="shareTime">DEEL TIJD</button><button id="restart">↻ OPNIEUW</button><div id="help"><kbd>W</kbd><kbd>↑</kbd> Gas　 <kbd>A</kbd><kbd>D</kbd> Sturen　　 <kbd>Spatie</kbd> Drift · laat los bij groen　　 <kbd>↓</kbd> Remmen</div></div>
+<div id="menu"><button id="start">START RIT　❯❯</button><div id="help"><kbd>W</kbd><kbd>↑</kbd> Gas　 <kbd>A</kbd><kbd>D</kbd> Sturen　　 <kbd>Spatie</kbd> Drift · laat los bij groen　　 <kbd>↓</kbd> Remmen</div></div>
 <div id="touch"><div><button data-key="ArrowLeft" aria-label="Links">◀</button><button data-key="ArrowRight" aria-label="Rechts">▶</button></div><div><button data-key="ArrowDown">REM</button><button data-key="Space" aria-label="Drift met gas">DRIFT</button><button data-key="ArrowUp">GAS</button></div></div>
 <dialog id="raceBoard" aria-labelledby="boardTitle">
 <button id="boardClose" aria-label="Sluiten" autofocus>×</button>
@@ -262,7 +246,6 @@ body:not([data-state=finish]) #shareTime,#shareTime[hidden]{display:none}
 <p>Op het scherm stuur je links. Schuif rechts tussen GAS en DRIFT om met twee duimen te rijden. Til je duim op om uit te rollen.</p>
 <p>W of ↑ geeft gas. A en D sturen. S of ↓ remt. Met P pauzeer of hervat je de rit. R zet je terug bij de start.</p>
 </dialog>
-<aside id="firstLesson" hidden aria-labelledby="firstLessonTitle"><button class="close" aria-label="Sluiten">×</button><small>Eerste rit</small><b id="firstLessonTitle">Leer driften met nitro</b></aside>
 <div id="loader">SUNSET PASS　 /　LADEN …</div>
 <script>
 /*
@@ -1147,7 +1130,6 @@ const soraBoard=(()=>{
   const rank=own?scores.findIndex(s=>s.id===lastResult.id):-1;
   byId('boardHint').textContent=archive?(scores.length?'Resultaten met eerdere spelregels.':'Geen oude ritten op deze afstand.'):!scores.length?'Rijd deze route uit om je eerste tijd te plaatsen.':
    own&&rank===-1?'Laatste rit buiten de top 10 · '+clock(lastResult.time):'';
-  if(!archive&&route===total&&goalText())byId('boardHint').textContent+=' '+goalText();
   byId('boardScope').textContent=durable&&!memory.size?'Lokaal in deze browser':'Alleen deze sessie';
   byId('riderLabel').textContent=mode==='finish'&&own?'Naam voor deze en de volgende rit':'Naam voor de volgende rit';
  }
@@ -1178,65 +1160,21 @@ const soraBoard=(()=>{
  };
  function record(d){
   if(practice||!Number.isFinite(d.time)||d.time<=0)return;
-  previous=load(total)[0]||null;saveSplits();
+  previous=load(total)[0]||null;
   lastResult={id:Date.now()+'-'+Math.random().toString(36).slice(2),route:total,
    time:d.time,boosts:d.boosts,name:player,splits:[...splits]};
   const scores=load(total);
   scores.push(lastResult);scores.sort((a,b)=>a.time-b.time);
   write(key(total),JSON.stringify(scores.slice(0,10)))
  }
- // Centiseconds. Steering alone earns silver, the 0.75 s bot earns SORA.
- const targets=shortRide?[5600,5250,4950,4780]:[17500,15400,14500,14200];
- const medals=['BRONS','ZILVER','GOUD','SORA'];
- const seconds=n=>(Math.abs(n)/100).toFixed(2).replace('.',',');
- function medal(time){
-  const t=Math.round(time*100),i=targets.filter(goal=>t<=goal).length;
-  return (i?medals[i-1]:'')+(i===4?'':(i?' · ':'')+medals[i]+' NOG '+seconds(t-targets[i])+' S')
- }
- const splitKey=key(total)+'-sectors',dailyKey=key(total)+'-daily';
- const valid=a=>a?.length===4&&a.every(t=>Number.isFinite(t)&&t>0);
- let reference,ideal,daily,until=0;
- function goals(){
-  const scores=load(total);
-  reference=scores[0]?.splits;
-  ideal=list(splitKey);
-  if(!valid(ideal))ideal=[Infinity,Infinity,Infinity,Infinity];
-  for(const score of scores)if(valid(score.splits))ideal=ideal.map((v,i)=>Math.min(v,score.splits[i]));
-  const now=new Date(),day=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/86400000;
-  const i=day%4,saved=list(dailyKey);
-  daily=saved?.[0]===day&&Number.isFinite(saved[1])&&saved[1]>0?saved:[day,ideal[i]*.98,false];
- }
- function saveSplits(){
-  if(!valid(splits))return;
-  ideal=ideal.map((v,i)=>Math.min(v,splits[i]));
-  write(splitKey,JSON.stringify(ideal));
-  if(!Number.isFinite(daily[1]))daily[1]=ideal[daily[0]%4]*.98;
-  if(splits[daily[0]%4]<=daily[1])daily[2]=true;
-  write(dailyKey,JSON.stringify(daily))
- }
- function goalText(){
-  if(practice||!valid(ideal))return '';
-  return 'IDEALE RIT '+clock(ideal.reduce((a,b)=>a+b))+' · DAGDOEL S'+(daily[0]%4+1)+' '+clock(daily[1])+(daily[2]?' ✓':'')
- }
  function reset(){
   nextSector=practice?practiceIndex+1:1;
-  splits=[];lastResult=null;previous=null;until=0;
-  if(!practice)goals();
-  byId('timer').style.color=''
+  splits=[];lastResult=null;previous=null
  }
  function progress(d){
-  const toast=byId('record');
-  if(until&&d.time>=until){until=0;toast.hidden=true}
   const end=sectorStarts[nextSector]??total;
   if(nextSector>4||d.s<end)return;
   splits.push(d.time-splits.reduce((a,b)=>a+b,0));
-  if(!practice&&nextSector<4){
-   const ref=reference?.[nextSector-1],sec=splits[nextSector-1];
-   const diff=Math.round(sec*100)-Math.round(ref*100);
-   toast.textContent='S'+nextSector+' '+(Number.isFinite(diff)?(diff<0?'−':'+')+seconds(diff):clock(sec));
-   toast.style.color=diff>0?'#ffac80':'#83ffda';toast.hidden=false;until=d.time+1.5;
-   if(nextSector===3&&valid(reference)&&d.time<reference[0]+reference[1]+reference[2])byId('timer').style.color='#ffda78'
-  }
   nextSector++
  }
  reset();
@@ -1256,13 +1194,9 @@ const soraBoard=(()=>{
    const note=diff===null?'':'<em class="'+(diff>0?'lost':'')+'">'+(diff>0?'+':'')+(diff/100).toFixed(2).replace('.',',')+' s</em>';
    return '<span><i>S'+(i+1)+'</i>'+clock(sec)+note+'</span>'
   }).join('');
-  return headline+'<small>'+clock(d.time)+' · '+(rank?'Plaats '+rank:'Buiten top 10')+' · '+d.boosts+' BOOSTS<br>'+progressText+'<br>'+medal(d.time)+'</small><div class="sectors">'+tiles+'</div>'
+  return headline+'<small>'+clock(d.time)+' · '+(rank?'Plaats '+rank:'Buiten top 10')+' · '+d.boosts+' BOOSTS<br>'+progressText+'</small><div class="sectors">'+tiles+'</div>'
  }
  function state(m){
-  if(m!=='drive'){
-   byId('record').style.color='';
-   if(m==='ready'||m==='finish')byId('timer').style.color=''
-  }
   const practiceBtn=byId('practiceBtn'),label=byId('sectorLabel'),pause=byId('pause');
   pause.hidden=m!=='pause'&&m!=='drive';
   pause.title=m==='pause'?'Verder (P)':'Pauze (P)';
@@ -1278,7 +1212,7 @@ const soraBoard=(()=>{
   }
   if(m==='drive')document.activeElement?.blur()
  }
- return {medal,goalText,record,best,reset,progress,summary,state,key,load,isOpen:()=>modal.open}
+ return {record,best,reset,progress,summary,state,key,load,isOpen:()=>modal.open}
 })();
 function boardOpen(){return soraBoard.isOpen()}
 function saveResult(d){soraBoard.record(d)}
@@ -1552,7 +1486,7 @@ const traffic=(()=>{
  walker.add(marker);
  const warning=$('hazard');
  let passes,walks,carAt=null,road=null,side=1,across=0;
- let warned=false,passed=false;
+ let warned=false;
  function reset(start=0){
   // Ranked events use road positions, never the player's speed. The
   // pedestrian's direction (+1 is to the right) and timing vary by district.
@@ -1579,27 +1513,12 @@ const traffic=(()=>{
   return abs(x)<w+c+2.15*a && abs(z)<l+a+2.15*c &&
    abs(x*c-z*q)<1+w*c+l*a && abs(x*q+z*c)<2.15+w*a+l*c;
  }
- // One left-panned sweep per encounter, independent of render frequency.
- function whoosh(){
-  if(!audio||muted||!fxNoise||mode!=='drive')return;
-  const t=audio.currentTime,source=audio.createBufferSource(),band=audio.createBiquadFilter(),gain=audio.createGain();
-  source.buffer=fxNoise;band.type='bandpass';band.frequency.setValueAtTime(1800,t);
-  band.frequency.exponentialRampToValueAtTime(300,t+.46);
-  gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(.22,t+.14);
-  gain.gain.exponentialRampToValueAtTime(.0001,t+.48);
-  source.connect(band).connect(gain);
-  if(audio.createStereoPanner){
-   const pan=audio.createStereoPanner();pan.pan.value=-.8;gain.connect(pan).connect(fxBus)
-  }else gain.connect(fxBus);
-  source.start(t);source.stop(t+.5)
- }
  function tick(d,dt){
-  if(carAt===null&&d.s>=passes[0]){passes.shift();carAt=d.s+215;passed=false}
+  if(carAt===null&&d.s>=passes[0]){passes.shift();carAt=d.s+215}
   if(carAt!==null){
    carAt-=16*dt;
    const gap=carAt-d.s;
    if(overlap(d,lane-d.offset,gap,.96,2.1))return 'car';
-   if(!passed&&gap<9){passed=true;whoosh()}
    if(gap< -16)carAt=null;
   }
   if(road===null&&walks.length&&walks[0].s-d.s<=walks[0].lead){
@@ -1627,8 +1546,7 @@ const traffic=(()=>{
    other.position.copy(at(carAt,lane,.028));
    other.rotation.set(Math.atan((at(carAt+1).y-at(carAt-1).y)/2),-heading(carAt),0,'YXZ');
    distance=carAt-d.s;
-   // Shout when the player is left of the centre line.
-   if(distance>0&&distance<200)label=d.offset< -.3?'Tegenligger · HOUD RECHTS':'Tegenligger · houd rechts';
+   if(distance>0&&distance<200)label='Tegenligger · houd rechts';
   }
   if(walker.visible){
    walker.position.copy(at(road,side*across,abs(across)>7.13?.24:.034));
@@ -1645,7 +1563,7 @@ const traffic=(()=>{
   warning.hidden=!label||mode!=='drive';
   if(!warning.hidden){
    warning.textContent=label+'　'+Math.ceil(distance)+' m';
-   warning.classList.toggle('urgent',walker.visible||label.includes('HOUD'))
+   warning.classList.toggle('urgent',walker.visible)
   }
  }
  reset();
@@ -1883,11 +1801,11 @@ const replay=(()=>{
  }
  return {reset,sample,save,draw,model,key}
 })();
-function burst(finish){
- const count=reduceMotion?0:Math.round((finish?48:8)*motionLevel);
+function railSparks(){
+ const count=reduceMotion?0:Math.round(8*motionLevel);
  for(let i=0;i<count;i++){
-  const side=finish?(i%2?1:-1):Math.sign(run.offset);
-  const p=at(run.s,side*(finish?4.8:6.7),finish?2:.38),j=particle++%sparkCount;
+  const side=Math.sign(run.offset);
+  const p=at(run.s,side*6.7,.38),j=particle++%sparkCount;
   const a=heading(run.s),v=-side*(3+i%11)*motionLevel;
   for(let n=j*6;n<j*6+6;n++){
    particleData.position.setXYZ(n,p.x,p.y,p.z);
@@ -1897,17 +1815,9 @@ function burst(finish){
  }
  if(count)for(const attr of Object.values(particleData))attr.needsUpdate=true
 }
-function celebrate(record){
- burst(true);
- if(!audio||muted)return;
- (record?[60,64,67,72,79]:[60,64,67]).forEach((key,i)=>note(key,.42,.065,audio.currentTime+i*.095,finishBus))
-}
 function change(m){
  const finishing=m==='finish'&&mode!=='finish';
- const record=finishing&&!practice&&best>0&&Math.round(run.time*100)<Math.round(best*100);
  const improved=finishing&&!practice&&(!best||run.time<best);
- if(finishing)celebrate(record);
- $('notice').style.color=record?'#ffda78':'';
  if(m==='finish'&&mode!=='finish'){
   saveResult(run);best=soraBoard.best();
   if(improved&&best===run.time)replay.save()
@@ -1937,7 +1847,7 @@ function change(m){
 }
 function reset(){
  crashFX.stop();crashing=false;nitroPull=0;traffic.reset(practiceStart);resetSparks();run=createDrive();run.s=practiceStart;soraBoard.reset();
- replay.reset();gear=shiftEnd=kick=0;
+ replay.reset();kick=0;
  accumulator=beat=nextBeat=0;hazardActive=false;outro=finishSpeed=0;prev=[];clearInput();dust=0;
 
  lines.geometry.setDrawRange(0,0);skid.fill(0);born.fill(-5);stamps.fill(-5);fogBuffer.attributes.stamp.needsUpdate=true;skidIndex=0;
@@ -1949,7 +1859,6 @@ function toggle(){
 }
 function clearInput(){keys={};fingers.clear();document.querySelectorAll('[data-key]').forEach(b=>b.classList.remove('pressed'))}
 // A low engine note, wind, tyre wash and an optional original ambient loop.
-let filter,finishBus,gear=0,shiftEnd=0;
 let audio,engine,hiss,osc,sub,wind,musicGain,echo,nextBeat=0,beat=0;
 function sound(){
  if(!window.AudioContext)return;
@@ -1957,9 +1866,7 @@ function sound(){
   const a=audio=new AudioContext();
   const gain=()=>{let g=a.createGain();g.gain.value=0;g.connect(a.destination);return g};
   engine=gain();hiss=gain();musicGain=gain();
-  osc=a.createOscillator();osc.type='sawtooth';
-  filter=a.createBiquadFilter();filter.type='lowpass';osc.connect(filter).connect(engine);
-  finishBus=gain();osc.start();
+  osc=a.createOscillator();osc.type='triangle';osc.connect(engine);osc.start();
   sub=a.createOscillator();sub.type='sine';sub.connect(engine);sub.start();
   let noise=a.createBuffer(1,a.sampleRate*2,a.sampleRate),arr=noise.getChannelData(0);
   for(let i=0;i<arr.length;i++)arr[i]=Math.random()-.5;
@@ -1970,18 +1877,6 @@ function sound(){
   echo=gain();engine.connect(delay);hiss.connect(delay);delay.connect(echo);
  }
  audio.resume()
-}
-function note(key,length,amp,t,bus){
-   const a=audio;
-   const tone=a.createOscillator(),gain=a.createGain();
-   tone.frequency.value=440*2**((key-69)/12);
-   gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(amp,t+.09);
-   gain.gain.exponentialRampToValueAtTime(.0001,t+length);
-   tone.connect(gain).connect(bus);tone.start(t);tone.stop(t+length+.03)
-  }
-function enginePitch(speed){
- const gear=speed>=46?4:speed>=35?3:speed>=24?2:speed>=13?1:0;
- return {gear,hz:85+speed*6-gear*48}
 }
 function score(){
  const a=audio;
@@ -2000,11 +1895,17 @@ function score(){
    [3,-1,-1,2,-1,-1,1,-1],[0,-1,2,3,-1,1,-1,-1]];
  while(nextBeat<a.currentTime+.19){
   const t=nextBeat,step=beat%8,bar=floor(beat/8),chord=chords[bar%4];
-  const playNote=(key,length,amp)=>note(key,length,amp,t,musicGain);
-  if(step===0){chord.forEach(k=>playNote(k,4,.038));playNote(chord[0]-12,3,.06)}
+  function note(key,length,amp){
+   const tone=a.createOscillator(),gain=a.createGain();
+   tone.frequency.value=440*2**((key-69)/12);
+   gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(amp,t+.09);
+   gain.gain.exponentialRampToValueAtTime(.0001,t+length);
+   tone.connect(gain).connect(musicGain);tone.start(t);tone.stop(t+length+.03)
+  }
+  if(step===0){chord.forEach(k=>note(k,4,.038));note(chord[0]-12,3,.06)}
   const lead=patterns[(bar+floor(bar/4)+districtIndex)%4][step];
-  if(lead>=0)playNote(chord[lead]+12,1.45+.12*lead,.024);
-  if(districtIndex%2&&step===4)playNote(chord[1]-12,1.2,.038);
+  if(lead>=0)note(chord[lead]+12,1.45+.12*lead,.024);
+  if(districtIndex%2&&step===4)note(chord[1]-12,1.2,.038);
   beat++;nextBeat+=.39
  }
 }
@@ -2015,13 +1916,9 @@ function volume(){
  fxBus.gain.setTargetAtTime(active?1:0,t,.017);
  skidBus.gain.setTargetAtTime(d.drifting?clamp(abs(d.slip)*.76,0,.49):0,t,.044);
  whistle.frequency.setTargetAtTime(810+abs(d.slip)*760+70*sin(d.time*36),t,.037);
- const pitch=enginePitch(d.speed),rpm=pitch.hz+nitroPull*20;
- if(active&&pitch.gear>gear)shiftEnd=t+.07;
- gear=pitch.gear;
- filter.frequency.setTargetAtTime(420+(pressed('KeyW')||pressed('ArrowUp')?1300:0)+rpm*2,t,.04);
- osc.frequency.setTargetAtTime(rpm,t,.025);sub.frequency.setTargetAtTime(rpm*.5,t,.06);
- engine.gain.setTargetAtTime(active?(t<shiftEnd?.018:.05):0,t,.016);
- finishBus.gain.setTargetAtTime(mode==='finish'&&!muted?1:0,t,.01);
+ const rpm=39+nitroPull*24+d.speed*1.14+12*Math.sin(d.speed*.4)+max(0,d.accel)*.58;
+ osc.frequency.setTargetAtTime(rpm,t,.09);sub.frequency.setTargetAtTime(rpm*.5,t,.12);
+ engine.gain.setTargetAtTime(active?.024+.0007*max(0,d.accel):0,t,.08);
  wind.frequency.setTargetAtTime(480+d.speed*12+abs(d.slip)*1850,t,.1);
  hiss.gain.setTargetAtTime(active?nitroPull*.084+d.speed*.00073+abs(d.slip)*.24+d.impact*.14:0,t,.09);
  echo.gain.setTargetAtTime(active&&tunnel(d.s)?.38:0,t,.14);
@@ -2109,34 +2006,23 @@ function tyres(dt,d){
 
  }
 }
-// A low square double beep, unlike the rising sine drift chime.
 function warnDriver(){
  if(!audio||muted)return;
  const t=audio.currentTime;
- for(const delay of [0,.16]){
+ for(const [delay,hz] of [[0,740],[.15,555]]){
   const ping=audio.createOscillator(),gain=audio.createGain();
-  ping.type='square';ping.frequency.value=392;
+  ping.frequency.value=hz;
   gain.gain.setValueAtTime(0,t+delay);
-  gain.gain.linearRampToValueAtTime(.026,t+delay+.01);
-  gain.gain.setValueAtTime(.026,t+delay+.08);
-  gain.gain.exponentialRampToValueAtTime(.0001,t+delay+.12);
-  ping.connect(gain).connect(fxBus);ping.start(t+delay);ping.stop(t+delay+.13)
+  gain.gain.linearRampToValueAtTime(.052,t+delay+.018);
+  gain.gain.exponentialRampToValueAtTime(.0001,t+delay+.23);
+  ping.connect(gain).connect(fxBus);ping.start(t+delay);ping.stop(t+delay+.24)
  }
-}
-// A short low thud for a failed drift, unlike any of the chimes.
-function bonk(length=.2){
- if(!audio||muted)return;
- const t=audio.currentTime,tone=audio.createOscillator(),gain=audio.createGain();
- tone.type='triangle';tone.frequency.setValueAtTime(150,t);tone.frequency.exponentialRampToValueAtTime(62,t+length*.85);
- gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(.11,t+.012);
- gain.gain.exponentialRampToValueAtTime(.0001,t+length);
- tone.connect(gain).connect(fxBus);tone.start(t);tone.stop(t+length+.02)
 }
 function step(dt){
  if(run.time===0&&!pressed('KeyW')&&!pressed('ArrowUp'))return;
  const input=Number(pressed('KeyD')||pressed('ArrowRight'))-Number(pressed('KeyA')||pressed('ArrowLeft'));
  const brake=pressed('KeyS')||pressed('ArrowDown');
- const wasReady=run.ready,boosts=run.boosts,feedback=run.feedbackTime,parked=run.time===0,gas=pressed('KeyW')||pressed('ArrowUp');
+ const wasReady=run.ready,boosts=run.boosts,parked=run.time===0,gas=pressed('KeyW')||pressed('ArrowUp');
  if(parked&&rollingStart&&run.s===practiceStart&&gas&&!brake)run.speed=max(run.speed,rollingStart);
  driveStep(run,dt,input,brake,pressed('Space'),turn(run.s),practiceEnd,gas);
  // The clock starts when the car leaves its start, also for later sectors.
@@ -2157,8 +2043,7 @@ function step(dt){
  if(!wasReady&&run.ready)effectSound(false);
  kick=max(0,kick-dt*4);
  if(run.boosts>boosts){kick=1;effectSound(true)}
- if(run.impact===1){burst(false);bonk(.12)}
- else if(run.feedbackTime>feedback)bonk();
+ if(run.impact===1)railSparks();
  replay.sample();
  tyres(dt,run);shower(run,dt);
  soraBoard.progress(run);
@@ -2257,7 +2142,6 @@ function draw(){
  const fast=mix(.55,clamp(surge),motionLevel),wide=clamp(camera.aspect-.55);
  replay.draw();
  const punch=mode==='drive'&&!reduceMotion?kick*kick*motionLevel:0;
- hud('speed','scale',1+.18*punch);
  const back=7.49-.6*punch+fast*1.66+1.54*rush+max(0,1-camera.aspect)*4-1.11*endEase;
  camera.position.copy(at(s-back,follow+wide*4.25*endEase,2.38+fast*.49-.19*rush+motionLevel*impact*.035*sin(time*63)-endEase*.89));
  const target=at(s+9+4*fast,offset*.76,.04+fast*.09);
@@ -2294,14 +2178,12 @@ function draw(){
  const show=mode==='drive'&&(run.drifting||boosting||warn||miss);
  hud('drift','opacity',show?1:0);
  const remaining=max(0,1.45-run.hold);
- hud('coach','text',miss?'✕ '+run.feedback:warn?'STUUR TERUG':boosting?'NITRO  ×'+run.boosts:run.ready?'LAAT LOS · '+remaining.toFixed(1)+' s':run.charge?'DRIFT':'STUUR IN');
+ hud('coach','text',miss?run.feedback:warn?'STUUR TERUG':boosting?'NITRO  ×'+run.boosts:run.ready?'LAAT LOS · '+remaining.toFixed(1)+' s':run.charge?'DRIFT':'STUUR IN');
  const accent=miss||warn?'#ff8b76':boosting?'#77dcff':run.ready?'#71ffda':'#ffb857';
- // A miss flashes the full bar in the accent colour, then fades it.
- hud('slip','width',100*(miss?1:boosting?run.boost/(run.boostLength||1.65):run.ready?clamp(remaining/.91):run.charge)+'%');
- hud('slip','opacity',miss?clamp(run.feedbackTime/.8):1);
+ hud('slip','width',100*(miss?0:boosting?run.boost/(run.boostLength||1.65):run.ready?clamp(remaining/.91):run.charge)+'%');
  hud('slip','background',accent);
  hud('slip','boxShadow','0 0 15px '+accent);
- hud('coach','color',miss?'#ff9d8a':run.ready||boosting?accent:'#fff');
+ hud('coach','color',run.ready||boosting?accent:'#fff');
  hud('speed','color',boosting?'#83edff':'');
  hud('shade','boxShadow',boostPower?'inset 0 0 9vw rgba(31,195,255,'+.42*boostPower+')':'');
  heightPixels.value=renderer.domElement.height;volume();rushPass(rush,s)
@@ -2362,20 +2244,6 @@ requestAnimationFrame(()=>{draw();requestAnimationFrame(tick)});
  const modalOpen=()=>boardOpen()||options.open||sectors.open;
  const drivingKeys=['ArrowLeft','ArrowRight','ArrowDown','ArrowUp','KeyA','KeyD','KeyS','KeyW','Space'];
  const startButton=$('start'),pauseButton=$('pause');
- const share=$('shareTime');
- share.hidden=practice;
- share.onclick=async()=>{
-  if(practice||mode!=='finish')return;
-  const text='SORA · '+(shortRide?'2,6':'7,8')+' KM · '+clock(run.time);
-  if(navigator.share){
-   try{await navigator.share({text});return}catch(e){if(e.name==='AbortError')return}
-  }
-  try{
-   await navigator.clipboard.writeText(text);
-   share.textContent='GEKOPIEERD';
-   setTimeout(()=>share.textContent='DEEL TIJD',1600)
-  }catch{window.prompt('KOPIEER TIJD',text)}
- };
  function pause(){if(mode==='drive')change('pause')}
  function openPanel(dialog){
   pause();dialog.showModal();dialog.scrollTop=0
@@ -2407,11 +2275,6 @@ requestAnimationFrame(()=>{draw();requestAnimationFrame(tick)});
   $('motionText').textContent=reduceMotion?'Stabiel':Math.round(motionLevel*100)+'%';
   slider.setAttribute('aria-valuetext',$('motionText').textContent)
  }
- // The first visit shows the drift lesson on the start screen, once.
- const lesson=$('firstLesson');
- for(const part of $('lesson').querySelectorAll('ol,a')){const copy=part.cloneNode(true);copy.removeAttribute('id');lesson.append(copy)}
- lesson.querySelector('.close').onclick=()=>{lesson.hidden=true};
- try{if(!localStorage.getItem('sora-lesson')){localStorage.setItem('sora-lesson','1');lesson.hidden=false}}catch{}
  displayMotion();
  slider.oninput=()=>{
   motionLevel=slider.valueAsNumber/100;
@@ -2421,7 +2284,6 @@ requestAnimationFrame(()=>{draw();requestAnimationFrame(tick)});
  };
  $('fastRetry').onclick=()=>{if(mode==='crash')toggle()};
  function restart(){reset();change('ready');draw()}
- $('restart').onclick=()=>{if(mode==='pause')restart()};
  startButton.onclick=()=>{if(mode!=='drive')toggle()};
  pauseButton.onclick=()=>{if(mode==='drive'||mode==='pause')toggle()};
  // Sound choices survive the page reload of a route switch.

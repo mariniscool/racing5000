@@ -61,31 +61,14 @@ soraTest('adaptive resolution',({check})=>{
  }finally{renderer.setPixelRatio(r0);maxRatio=m0}
 });
 
-soraTest('misses look and sound different from prompts',({check})=>{
- toggle();
- run.feedback='TE VROEG LOS';run.feedbackTime=1;draw();
- check($('coach').textContent==='✕ TE VROEG LOS','miss prefix: '+$('coach').textContent);
- check($('coach').style.color==='rgb(255, 157, 138)','miss color: '+$('coach').style.color);
- check(parseFloat($('slip').style.width)>0,'miss bar flash');
- run.feedbackTime=0;run.drifting=true;draw();
- check($('coach').textContent==='STUUR IN'&&$('coach').style.color!=='rgb(255, 157, 138)','prompt styled as miss');
- run.drifting=false;
- // DRIFT with the brake held is a miss and plays one low bonk.
- keys.KeyW=keys.KeyS=keys.Space=true;
- let tones=gameloopFakeAudio(()=>step(.01));
- check(run.feedbackTime>0&&tones.length===1&&tones[0].frequency.value<200,'bonk: '+tones.map(o=>o.frequency.value));
- tones=gameloopFakeAudio(()=>step(.01));
- check(!tones.length,'bonk repeated while held');
- keys.Space=false;step(.01);keys.Space=true;
- tones=gameloopFakeAudio(()=>{muted=true;step(.01)});
- check(run.feedbackTime>0&&!tones.length,'bonk while muted');
-});
-
-soraTest('hazard cue differs from the drift chime',({check})=>{
+soraTest('classic coach and warning tones',({check})=>{
+ toggle();run.feedback='TE VROEG LOS';run.feedbackTime=1;draw();
+ check($('coach').textContent===run.feedback&&!parseFloat($('slip').style.width),'classic feedback');
  const tones=gameloopFakeAudio(()=>warnDriver());
- check(tones.length===2&&tones.every(o=>o.type==='square'&&o.frequency.value<500),
-  'hazard cue: '+tones.map(o=>o.type+' '+o.frequency.value));
- check(!gameloopFakeAudio(()=>{muted=true;warnDriver()}).length,'hazard cue while muted');
+ check(tones.length===2&&tones.every(o=>o.type==='sine')&&tones.map(o=>o.frequency.value).join()==='740,555','descending hazard chime');
+ check(!gameloopFakeAudio(()=>{muted=true;warnDriver()}).length,'muted hazard');
+ keys.KeyW=keys.KeyS=keys.Space=true;
+ check(!gameloopFakeAudio(()=>step(.01)).length,'unexpected drift miss sound')
 });
 
 soraTest('hazard banner hidden outside driving',({check})=>{
@@ -154,27 +137,19 @@ soraTest('rolling start for later practice sectors only',({check})=>{
  if(practice&&practiceStart>0)check(v>=40&&v===launch(),'rolling start '+v);
  else check(v<1,'standing start '+v);
 });
-soraTest('engine gears and longer tyre trails',({check})=>{
- for(const threshold of [13,24,35,46]){
-  const a=enginePitch(threshold-.1),b=enginePitch(threshold);
-  check(b.gear===a.gear+1&&b.hz<a.hz&&enginePitch(threshold+1).hz>b.hz,'shift '+threshold)
- }
+soraTest('longer tyre trails',({check})=>{
  check(segmentCount===400&&tracks.attributes.position.count===2400,'ribbon capacity');
 });
-soraTest('kick, rail hit and finish effects',({check})=>{
+soraTest('kick and rail effects',({check})=>{
  const motion=[motionLevel,reduceMotion];
  try{
   toggle();motionLevel=1;reduceMotion=false;
   kick=0;draw();const f=camera.fov;
-  kick=1;draw();check(camera.fov===f+5&&Number($('speed').style.scale)===1.18,'boost kick');
+  kick=1;draw();check(camera.fov===f+5&&!$('speed').style.scale,'boost kick');
   reduceMotion=true;draw();check(camera.fov===f,'reduced kick');
-  resetSparks();burst(false);check(particle===0,'reduced sparks');
+  resetSparks();railSparks();check(particle===0,'reduced sparks');
   reduceMotion=false;run.offset=5.6;keys.KeyW=true;step(.01);
   check(particle===8&&run.impact===1,'rail burst');
-  check(gameloopFakeAudio(()=>bonk(.12)).length===1,'rail thud');
-  const tones=gameloopFakeAudio(()=>celebrate(true));
-  check(tones.length===5&&particle===56,'record arpeggio and sparks');
-  check(gameloopFakeAudio(()=>celebrate(false)).length===3,'finish arpeggio');
  }finally{[motionLevel,reduceMotion]=motion}
 });
 const ghostBeforeSession=localStorage.getItem(replay.key);
