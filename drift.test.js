@@ -45,6 +45,45 @@ function testDrift() {
       check(!d.boosts && !d.ready, label);
     }
 
+    // Charge rate grows with speed and bend sharpness.
+    const readyAfter=(speed,curve)=>{
+      const d={...createDrive(),speed};
+      for(let i=1;i<=1.4*hz;i++){driveStep(d,dt,1,false,true,curve,2600,true);if(d.ready)return i;}
+      return Infinity;
+    };
+    check(readyAfter(46,.3)<readyAfter(46,.12),'sharper bend charges sooner');
+    check(readyAfter(46,.18)<readyAfter(30,.18),'faster drift charges sooner');
+    check(readyAfter(30,.1)<1.4*hz,'gentle slow bend still charges');
+    // Boost length follows how well the release lines up with the bend exit.
+    const inBend=advance(fresh(),.8);
+    advance(inBend,dt,0,false,.18);
+    check(inBend.boosts===1&&Math.abs(inBend.boostLength-1.2)<1e-9&&inBend.boost<=1.2,'release mid-bend gives short boost');
+    const opening=advance(fresh(),.8);
+    advance(opening,dt,0,false,.06);
+    check(Math.abs(opening.boostLength-2)<1e-9,'release as bend opens gives long boost');
+    const halfway=advance(fresh(),.8);
+    advance(halfway,dt,0,false,.135);
+    check(halfway.boostLength>1.2&&halfway.boostLength<2,'boost length scales in between');
+    for(const [label,d] of [['mid-bend',inBend],['opening',opening]]){
+      const control={...d,boost:0};
+      advance(d,.65,0,false,0);advance(control,.65,0,false,0);
+      check(d.speed>control.speed+2,'beginner boost still pays '+label);
+    }
+    // Progress along the road: the inside line pays, clamped.
+    const line=(offset,curve)=>{
+      const d={...createDrive(),speed:40,offset,lateral:0};
+      driveStep(d,dt,0,false,false,curve,2600,true);
+      return d.s;
+    };
+    check(line(3,.2)>line(0,.2)&&line(0,.2)>line(-3,.2),'inside of a right bend pays');
+    check(line(-3,-.2)>line(3,-.2),'inside of a left bend pays');
+    check(Math.abs(line(3,0)-line(-3,0))<1e-9,'line does not matter on a straight');
+    const wild={...createDrive(),speed:40,offset:-5.4};
+    driveStep(wild,dt,0,false,false,-3,2600,true);
+    check(wild.s>0&&wild.s<=40*dt*1.1+1e-9,'progress clamped');
+    const end={...createDrive(),speed:60,offset:5,s:2599.9};
+    driveStep(end,dt,1,false,false,.3,2600,true);
+    check(end.s===2600,'finish line holds');
     const manual=createDrive();
     check(manual.offset>1.2 && manual.offset<3.8,'start in right lane');
     for(const dir of [-1,1]){

@@ -24,7 +24,7 @@ Beide ritten gaan van de bergen via de eerste stad terug de bergen in en eindige
 
 ## Driften en boost
 
-Rijd minstens 69 km/u, stuur een bocht in en houd spatie of DRIFT vast tot het groen wordt. Zodra de meter vol is, worden de vonken en de meter groen en hoor je twee tonen. Laat dan los voor 1,65 seconde nitro. Ook zonder gas versnelt de auto dan. Bij minder beweging in je systeeminstellingen vervallen de extra camerabeweging en de randvervaging. Te vroeg loslaten, te lang vasthouden, de verkeerde kant op sturen, remmen of de vangrail raken kost je de boost. Tijdens nitro kun je geen nieuwe drift opbouwen. Met M zet je ook de effecten uit.
+Rijd minstens 69 km/u, stuur een bocht in en houd spatie of DRIFT vast tot het groen wordt. Zodra de meter vol is, worden de vonken en de meter groen en hoor je twee tonen. Laat dan los voor nitro. Ook zonder gas versnelt de auto dan. Hoe scherper de bocht en hoe hoger je snelheid, hoe sneller de meter vol is. Laat je los als de bocht opengaat, dan duurt de nitro tot 2 seconden; midden in de bocht 1,2 seconde. De binnenbocht is korter dan de buitenbocht. Elke tik tegen de vangrail kost 0,5 seconde. Bij minder beweging in je systeeminstellingen vervallen de extra camerabeweging en de randvervaging. Te vroeg loslaten, te lang vasthouden, de verkeerde kant op sturen, remmen of de vangrail raken kost je de boost. Tijdens nitro kun je geen nieuwe drift opbouwen. Met M zet je ook de effecten uit.
 
 ## Klassement
 
