@@ -16,7 +16,7 @@ function change(m){
   run.drifting=run.ready=run.handDown=false;run.charge=run.hold=run.slide=0;
   run.feedbackTime=0;accumulator=0
  }
- mode=m;
+ mode=m;frames=budget=0;
  $('notice').hidden=m==='crash'&&crashing;
  document.body.dataset.state=m;
  $('record').textContent=best?'Beste rit  '+clock(best):'';
@@ -358,7 +358,20 @@ function draw(){
  heightPixels.value=renderer.domElement.height;volume();rushPass(rush,s)
 }
 
-let frames=0,budget=0,maxRatio=renderer.getPixelRatio();
+let frames=0,budget=0,refresh=1/30,maxRatio=renderer.getPixelRatio();
+// Lower the pixel ratio below 28 fps. Raise it again above 36 fps, or when
+// frames come as fast as the screen's measured refresh rate allows.
+function adapt(raw){
+ refresh=max(1/240,min(refresh,raw||1));
+ frames++;budget+=min(raw,.1);
+ if(frames>=60||frames>=8&&budget>.64){
+  const ratio=renderer.getPixelRatio(),average=budget/frames;let next=ratio;
+  if(average>1/28)next=max(min(.56,maxRatio),ratio*(average>.08?.68:.84));
+  else if(average<min(.9/28,max(1/36,refresh*1.2)))next=min(maxRatio,ratio*1.07);
+  if(abs(next-ratio)>.01)renderer.setPixelRatio(next);
+  frames=budget=0
+ }
+}
 function tick(now){
  const raw=max(0,(now-last)/1000);let dt=min(.15,raw);last=now;
  if(mode==='crash'&&crashing){
@@ -381,14 +394,7 @@ function tick(now){
    if(run.time>0){change('pause');$('notice').innerHTML='PAUZE<small>Beeld onderbroken · hervat als je klaar bent</small>'}
    accumulator=0
   }else{
-   frames++;budget+=raw;
-   if(frames>=60||frames>=8&&budget>.64){
-    let ratio=renderer.getPixelRatio(),next=ratio;
-    if(budget/frames>1/28)next=max(min(.56,maxRatio),ratio*(budget/frames>.08?.68:.84));
-    else if(budget/frames<1/51)next=min(maxRatio,ratio*1.07);
-    if(abs(next-ratio)>.01)renderer.setPixelRatio(next);
-    frames=budget=0
-   }
+   adapt(raw);
    accumulator+=raw;
    while(accumulator>=.01&&mode==='drive'){step(.01);accumulator-=.01}
   }

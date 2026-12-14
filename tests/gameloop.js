@@ -37,3 +37,26 @@ soraTest('frame gap pauses without simulating it',({check})=>{
  gameloopFrames(gameloopSteady(3500,10,1000/60));
  check(run.s>practiceStart,'drives after the stall');
 });
+
+soraTest('adaptive resolution',({check})=>{
+ const r0=renderer.getPixelRatio(),m0=maxRatio;
+ try{
+  // Pausing for a hitch must not count the hitch as a slow frame.
+  toggle();keys.KeyW=true;last=1000;gameloopFrames(gameloopSteady(1000,10,1000/60));
+  gameloopFrames([last+1200]);
+  check(mode==='pause'&&renderer.getPixelRatio()>=r0,'pause hitch dropped the ratio to '+renderer.getPixelRatio());
+  // A few short stutters (below the pause threshold) are clamped.
+  if(mode!=='drive')toggle();
+  last=1000;gameloopFrames([...gameloopSteady(1000,3,280),...gameloopSteady(1840,57,1000/60)]);
+  check(renderer.getPixelRatio()>=r0,'stutters dropped the ratio to '+renderer.getPixelRatio());
+  // A lowered ratio recovers at a steady 45 fps on a 60 Hz screen.
+  check(mode==='drive','still driving');
+  renderer.setPixelRatio(m0*.68);
+  gameloopFrames(gameloopSteady(last,180,1000/45));
+  check(renderer.getPixelRatio()>m0*.69,'no recovery at 45 fps: '+renderer.getPixelRatio());
+  // Really slow frames still lower it.
+  renderer.setPixelRatio(m0);
+  gameloopFrames(gameloopSteady(last,60,1000/20));
+  check(renderer.getPixelRatio()<m0,'no drop at 20 fps');
+ }finally{renderer.setPixelRatio(r0);maxRatio=m0}
+});
