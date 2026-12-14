@@ -10,7 +10,7 @@ header,footer{position:absolute;left:3.3vw;right:3.3vw;display:flex;align-items:
 header{top:4.5vh}footer{bottom:4vh;align-items:flex-end;pointer-events:none}
 #brand{font:italic 1000 clamp(23px,2.55vw,44px)/1 Arial;letter-spacing:-.055em;display:flex;align-items:center;gap:.28em}
 #brand i{display:inline-block;width:.21em;height:.69em;background:#7effef;transform:skew(-25deg);box-shadow:-.31em 0 #83d2d7,-.62em 0 #ae92d3;margin-left:.72em}
-small{display:block;font:800 10px/1.5 Arial;letter-spacing:.23em;text-transform:uppercase}#route{margin-top:5px;color:#ffe1ce}
+small{display:block;font:800 10px/1.5 Arial;letter-spacing:.23em;text-transform:uppercase}#route{margin-top:8px;color:#ffe1ce}
 #progress{position:absolute;left:50%;transform:translateX(-50%);width:29vw;text-align:center;font:italic 700 14px Arial;letter-spacing:1px}#progress span{opacity:.68;font-size:11px}
 #track{height:4px;background:#fff4;margin:11px auto;transform:skew(-22deg)}#bar{height:100%;background:#79ffef;width:0;position:relative}#bar:after{content:'';position:absolute;right:-3px;top:-3px;background:white;width:6px;height:10px;box-shadow:0 0 12px #9ff}
 button{color:white;background:#21143280;border:1px solid #ffffff50;cursor:pointer;font:inherit;pointer-events:auto}
@@ -151,7 +151,7 @@ body:not([data-state=drive]) #pedalHint{display:none}
  #notice,#notice small{line-height:1.1}
  #notice .sectors{margin-top:5px}
  .sectors span{padding:4px 8px}
- body[data-state=finish] #notice{top:106px}
+ body[data-state=finish] #notice{top:114px}
  #help{display:none}
 }
 @media(max-width:730px) and (max-height:500px){
@@ -167,6 +167,7 @@ body:not([data-state=drive]) #pedalHint{display:none}
  #touch button{width:var(--pad);height:var(--pad)}
 }
 @media(pointer:coarse) and (orientation:portrait),(max-width:680px) and (orientation:portrait){
+ body[data-state=drive]:has(#pedalHint[hidden]) footer{bottom:calc(4% + var(--pad) + 74px)}
  #drift{bottom:calc(4% + var(--pad) + 24px);width:36vw;min-width:0;max-width:170px}
  #pedalHint{bottom:calc(4vh + 180px)}
  #notice{top:max(27%,180px)}
@@ -175,7 +176,7 @@ body:not([data-state=drive]) #pedalHint{display:none}
  #drift{bottom:calc(4% + var(--pad)/2 - 3px);left:calc(50% - var(--pad)/2 - 4px);width:min(29vw,94vw - 5*var(--pad) - 56px);min-width:0}
  #pedalHint{bottom:calc(4% + var(--pad) + 10px)}
 }
-@media(max-width:340px){#dial{width:88px}#speed{font-size:30px}}
+@media(max-width:340px){body #firstLesson{top:180px;padding-bottom:0}body #firstLesson ol{line-height:1.28;margin-top:3px}#dial{width:88px}#speed{font-size:30px}}
 /* Touch targets of at least 44 px. */
 @media(pointer:coarse){
  nav{gap:6px}nav button,.window .close,#boardClose{width:44px;height:44px}
