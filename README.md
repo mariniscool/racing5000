@@ -11,3 +11,15 @@ P pauzeert, R herstart, M schakelt het geluid om en N bedient de optionele muzie
 ## Project
 
 drive.js berekent het rijgedrag. game.js bouwt de wereld en de auto. play.js regelt besturing, camera, geluid en spelverloop. Met Python 3 bouwt `python3 build.py` de offline HTML en de broncode-zip opnieuw. Three.js r160 valt onder de MIT-licentie. Zie THREE-LICENSE.txt.
+
+## Driften en boost
+
+Stuur een bocht in en houd spatie of DRIFT kort vast. De vonken worden groen en je hoort twee tonen zodra de meter vol is. Laat dan los voor 1,65 seconde boost. Te lang vasthouden, remmen of de vangrail raken kost je de boost. Met M zet je ook de effecten uit.
+
+## Klassement
+
+Open de beker rechtsboven om een naam te kiezen en de tien snelste tijden per afstand te bekijken. Na de finish kun je de naam van die rit aanpassen. Het klassement blijft in deze browser. Als lokale opslag niet beschikbaar is, blijven de tijden alleen tijdens deze sessie bewaard.
+
+## Tests
+
+Voer met Node.js op Linux of macOS de 120 controles uit met `cat drive.js drift.test.js | node`. Bij een mislukte controle verschijnt de naam van het scenario.

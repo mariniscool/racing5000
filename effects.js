@@ -1,0 +1,126 @@
+// Wheel sparks and boost streaks share one dynamic mesh. Each spark has
+// a start time, world-space velocity and gravity, independent of frame rate.
+const sparkCount=168,particleGeo=new T.BufferGeometry();
+const particleData={};
+for(const [name,n] of Object.entries({position:3,velocity0:3,startTime:1,tintMode:1,corner:2})){
+ const attr=new T.BufferAttribute(new Float32Array(sparkCount*6*n),n);
+ particleData[name]=attr;particleGeo.setAttribute(name,attr.setUsage(T.DynamicDrawUsage))
+}
+for(let j=0;j<sparkCount;j++){
+ const corners=[[-1,0],[1,0],[1,1],[-1,0],[1,1],[-1,1]];
+ corners.forEach(([w,t],v)=>particleData.corner.setXY(j*6+v,w,t))
+}
+const sparks=new T.Mesh(particleGeo,new T.ShaderMaterial({
+ uniforms:{seconds:skyTime},blending:T.AdditiveBlending,side:T.DoubleSide,
+ depthWrite:false,transparent:true,forceSinglePass:true,
+ vertexShader:`
+ uniform float seconds;
+ attribute vec3 velocity0;
+ attribute float startTime,tintMode;
+ attribute vec2 corner;
+ varying float fade,side,kind;
+ void main(){
+   float a=seconds-startTime;
+   float t=max(0.,a-corner.y*.024);
+   vec3 p=position+t*velocity0;
+   p.y-=8.*t*t;
+   vec4 q=modelViewMatrix*vec4(p,1.);
+   vec3 v=mat3(modelViewMatrix)*velocity0;
+   vec2 axis=v.xy*q.z-q.xy*v.z;
+   vec2 perp=normalize(vec2(-axis.y,axis.x)+vec2(.0001));
+   q.xy+=perp*corner.x*(.021-.012*corner.y);
+   side=corner.x;kind=tintMode;
+   fade=(1.-smoothstep(.035,.19,a))*(1.-.7*corner.y);
+   gl_Position=projectionMatrix*q;
+ }`,
+ fragmentShader:`
+ varying float fade,side,kind;
+ void main(){
+   float core=1.-abs(side);
+   vec3 c=kind>1.5?vec3(.11,.76,1.):kind>.5?vec3(.07,1.,.75):vec3(1.,.43,.055);
+   gl_FragColor=vec4(c+core*core*vec3(.63,.44,.28),fade*core);
+ }`
+}));
+sparks.frustumCulled=false;sparks.renderOrder=3;scene.add(sparks);
+let particle=0,emitTimer=0;
+function resetSparks(){
+ particle=emitTimer=0;particleData.startTime.array.fill(-3);particleData.startTime.needsUpdate=true
+}
+resetSparks();
+function shower(d,dt){
+ const turbo=d.boost>0;
+ if(!turbo&&(!d.drifting||abs(d.slip)<.2||d.speed<15))return;
+ emitTimer+=dt;
+ if(emitTimer<.012)return;
+ emitTimer=0;
+ const a=heading(d.s)+d.slip;
+ const count=reduceMotion?1:turbo?4:d.ready?9:6;
+ for(let sign of [-1,1]){
+  const rear=turbo?2.24:1.45,track=turbo?.68:1;
+  const p=at(d.s-rear*cos(d.slip)-sign*track*sin(d.slip),
+    d.offset+sign*track*cos(d.slip)-rear*sin(d.slip),turbo?.27:.14);
+  for(let n=0;n<count;n++){
+   const j=particle++%sparkCount;
+   const lateral=sign*(turbo?rnd()*1.7:.6+rnd()*7);
+   const forward=turbo?6+rnd()*14:7+rnd()*22;
+   const vx=cos(a)*lateral+sin(a)*forward,vz=sin(a)*lateral-cos(a)*forward;
+   const vy=turbo?rnd()*1.6:.4+rnd()*5.4;
+   for(let v=j*6;v<j*6+6;v++){
+    particleData.position.setXYZ(v,p.x,p.y,p.z);
+    particleData.velocity0.setXYZ(v,vx,vy,vz);
+    particleData.startTime.setX(v,d.time-rndSeed(j));
+    particleData.tintMode.setX(v,turbo?2:d.ready?1:0)
+   }
+  }
+ }
+ for(const attr of Object.values(particleData))attr.needsUpdate=true
+}
+function rndSeed(i){return (i*37%61)*.00025}
+const jets=[-1,1].map(side=>{
+ const glow=flare(body,V(side*.695,.242,2.38),1.55,0x44dbff,.95);
+ const jet=mesh(new T.ConeGeometry(.104,1,9),basic(0x82faff),body,side*.69,.23,2.2);
+ jet.rotation.x=PI/2;
+ return {jet,glow}
+});
+function boostVisual(d){
+ const power=mode==='drive'?clamp(d.boost/.35):0;
+ for(const {jet,glow} of jets){
+  glow.visible=jet.visible=power>0;
+  jet.scale.y=power*(.81+.12*sin(d.time*39));
+  jet.position.z=2.2+.5*jet.scale.y;
+  glow.material.opacity=power*.95
+ }
+ return power
+}
+// Independent effects bus lets mute and pause cut off pending sounds.
+let fxBus,skidBus,whistle,fxNoise;
+function initFX(a,noise){
+ fxBus=a.createGain();fxBus.gain.value=0;fxBus.connect(a.destination);
+ fxNoise=noise;
+ skidBus=a.createGain();skidBus.gain.value=0;skidBus.connect(fxBus);
+ const source=a.createBufferSource();source.buffer=noise;source.loop=true;
+ whistle=a.createBiquadFilter();whistle.type='bandpass';whistle.Q.value=5;
+ source.connect(whistle).connect(skidBus);source.start()
+}
+function effectSound(boost){
+ if(!audio||muted||mode!=='drive')return;
+ const t=audio.currentTime;
+ function chirp(f0,f1,at,duration,level){
+  const tone=audio.createOscillator(),gain=audio.createGain();
+  tone.type=boost?'triangle':'sine';
+  tone.frequency.setValueAtTime(f0,at);tone.frequency.exponentialRampToValueAtTime(f1,at+duration);
+  gain.gain.setValueAtTime(0,at);gain.gain.linearRampToValueAtTime(level,at+.02);
+  gain.gain.exponentialRampToValueAtTime(.0001,at+duration);
+  tone.connect(gain).connect(fxBus);tone.start(at);tone.stop(at+duration+.01)
+ }
+ if(!boost){chirp(660,740,t,.16,.042);chirp(988,1108,t+.066,.23,.034);return}
+ chirp(76,412,t,.63,.1);
+ const rush=audio.createBufferSource(),bp=audio.createBiquadFilter(),gain=audio.createGain();
+ rush.buffer=fxNoise;bp.type='bandpass';bp.Q.value=.85;
+ bp.frequency.setValueAtTime(280,t);bp.frequency.exponentialRampToValueAtTime(2400,t+.21);
+ bp.frequency.exponentialRampToValueAtTime(310,t+1.15);
+ gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(.49,t+.07);
+ gain.gain.exponentialRampToValueAtTime(.0001,t+1.2);
+ rush.connect(bp).connect(gain).connect(fxBus);rush.start(t);rush.stop(t+1.21)
+}
+

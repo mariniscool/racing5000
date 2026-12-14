@@ -70,12 +70,44 @@ body[data-state=drive] #progress,body[data-state=drive] #clock{transition:opacit
 @media(max-width:680px){#record{font-size:10px}}
 @media(max-height:500px){body[data-state=finish] #notice{top:29%}#switch{font-size:10px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+#podium{color:#ffdc94}body[data-state=finish] #podium{background:#ffdc94;color:#291744}
+#raceBoard{color:#fff;background:linear-gradient(145deg,#32204b,#16132c 70%);width:min(94vw,480px);max-width:96vw;max-height:90dvh;padding:clamp(16px,4vw,27px);border:1px solid #ffc9ee44;border-radius:20px;box-shadow:0 22px 100px #110321aa;overflow:auto;overscroll-behavior:contain}
+#raceBoard::backdrop{background:#100520a8;backdrop-filter:blur(7px)}
+#raceBoard,#raceBoard *{touch-action:pan-y}
+#raceBoard h2{margin:4px 0 16px;font:italic 1000 clamp(22px,6vw,32px) Arial;letter-spacing:-.04em;text-transform:uppercase}
+#raceBoard small{font-size:10px;letter-spacing:.17em;color:#8effeb}
+#boardClose{float:right;border-radius:50%;font-size:22px;width:36px;height:36px}
+#raceBoard form{margin:18px 0 0;padding-top:14px;border-top:1px solid #fff2}
+#riderLabel{display:block;color:#dccce9;margin-bottom:8px;font-size:12px}
+#raceBoard .pair{display:flex;gap:8px}
+#raceBoard .pair>*{border-radius:9px;padding:10px}
+#raceBoard [data-length]{flex:1}
+#raceBoard [aria-pressed=true]{color:#1e1634;background:#8bffe3}
+#raceBoard input{user-select:text;touch-action:manipulation;min-width:0;flex:1;background:#0a092d80;border:1px solid #fff4;color:white;font:700 16px Arial}
+#raceBoard table{width:100%;margin-top:13px;border-collapse:collapse;table-layout:fixed;text-align:right;font-size:clamp(12px,3vw,15px);font-variant-numeric:tabular-nums}
+#raceBoard :is(td,th){padding:8px 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#raceBoard th{font-size:10px;color:#d0bad7;text-transform:uppercase;letter-spacing:.06em}
+#raceBoard :is(td,th):first-child{width:29px;text-align:center}
+#raceBoard :is(td,th):nth-child(2){text-align:left}
+#raceBoard :is(td,th):nth-child(3){width:66px}
+#raceBoard :is(td,th):last-child{width:79px}
+#rankRows tr{border-top:1px solid #fff1}
+#rankRows tr:first-child td:first-child{color:#ffda8f}
+#rankRows tr.myLap{background:#84ffee16;color:#8effeb}
+#rankRows span{display:block;font-size:10px;font-weight:400}
+#boardHint{font-size:13px;line-height:1.55;color:#ffe1b2}
+#boardHint:empty{display:none}
+#drift{min-width:170px}#coach{letter-spacing:.11em}
+#raceBoard{margin:auto}
+@media(max-width:680px){#drift{min-width:120px;bottom:15%}#coach{font-size:9px}}
+@media(max-width:430px){#drift{bottom:11%}#coach{font-size:9px}}
+@media(max-height:500px){#drift{bottom:6%}}
 </style></head>
 <body>
 <div id="shade"></div>
 <header><div><div id="brand"><i></i>SORA</div><small id="route">Sunset Pass</small></div>
 <div id="progress"><b id="km">0,00</b> <span id="length">/ 7,80 KM</span><div id="track"><div id="bar"></div></div><a id="switch" href="?kort">Korte rit · 2,6 km　⇄</a></div>
-<nav><button id="music" aria-label="Muziek aan of uit" title="Muziek aan/uit (N)" aria-pressed="false">♫</button><button id="mute" title="Geluid aan/uit (M)" aria-label="Geluid"><svg viewBox="0 0 24 24"><path d="M2 9h5l6-5v16l-6-5H2z"/><g stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round"><path id="waves" d="M16 8Q20 12 16 16M19 5Q26 12 19 19"/><path id="cross" d="M16 9l6 6m0-6l-6 6"/></g></svg></button><button id="pause" aria-label="Pauze" title="Pauze (P)">Ⅱ</button></nav></header>
+<nav><button id="podium" aria-label="Klassement" aria-haspopup="dialog" title="Klassement"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v1h4v3q0 6-6 7a7 7 0 0 1-4 2v3h5v2H6v-2h5v-3a7 7 0 0 1-4-2Q1 13 1 7V4h4zM5 6H3v1q0 3 2.8 4.4A13 13 0 0 1 5 6zm14 0a13 13 0 0 1-.8 5.4Q21 10 21 7V6z"/></svg></button><button id="music" aria-label="Muziek aan of uit" title="Muziek aan/uit (N)" aria-pressed="false">♫</button><button id="mute" title="Geluid aan/uit (M)" aria-label="Geluid"><svg viewBox="0 0 24 24"><path d="M2 9h5l6-5v16l-6-5H2z"/><g stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round"><path id="waves" d="M16 8Q20 12 16 16M19 5Q26 12 19 19"/><path id="cross" d="M16 9l6 6m0-6l-6 6"/></g></svg></button><button id="pause" aria-label="Pauze" title="Pauze (P)">Ⅱ</button></nav></header>
 <footer><div id="clock"><div id="record" hidden></div><small>Rittijd</small><div id="timer">00:00.00</div></div>
 <div id="dial"><svg viewBox="0 0 200 200" fill="none"><g fill="none" transform="rotate(135 100 100)" stroke="#fff5">
 <circle cx="100" cy="100" r="90" pathLength="240" stroke-width="2" stroke-dasharray="180 60"/>
@@ -84,7 +116,16 @@ body[data-state=drive] #progress,body[data-state=drive] #clock{transition:opacit
 <circle id="needle" cx="100" cy="100" r="70" pathLength="240" stroke-width="6" stroke-dasharray="1 240" stroke="#7bffed"/>
 <circle cx="100" cy="100" r="90" pathLength="240" stroke-width="4" stroke-dasharray="0 153 27 60" stroke="#ff6685"/></g></svg><div id="speed">0</div><small>km/h</small></div></footer>
 <div id="notice"></div><div id="drift"><small id="coach"></small><div id="slip"></div></div>
-<div id="menu"><button id="start">START RIT　❯❯</button><div id="help"><kbd>A</kbd><kbd>D</kbd> Sturen　　 <kbd>Spatie</kbd> Driften　　 <kbd>↓</kbd> Remmen</div></div>
+<div id="menu"><button id="start">START RIT　❯❯</button><div id="help"><kbd>A</kbd><kbd>D</kbd> Sturen　　 <kbd>Spatie</kbd> Drift · laat los bij groen　　 <kbd>↓</kbd> Remmen</div></div>
 <div id="touch"><div><button data-key="ArrowLeft" aria-label="Links">◀</button><button data-key="ArrowRight" aria-label="Rechts">▶</button></div><div><button data-key="ArrowDown">REM</button><button data-key="Space">DRIFT</button></div></div>
+<dialog id="raceBoard" aria-labelledby="boardTitle">
+<button id="boardClose" aria-label="Sluiten" autofocus>×</button>
+<small id="boardScope"></small><h2 id="boardTitle">Klassement</h2>
+<div class="pair" role="group" aria-label="Afstand"><button data-length="2600">2,6 km</button><button data-length="7800">7,8 km</button></div>
+<table aria-label="Tien snelste ritten"><thead><tr><th>#</th><th>Rijder</th><th>Boosts</th><th>Tijd</th></tr></thead><tbody id="rankRows"></tbody></table>
+<p id="boardHint"></p>
+<form id="nameForm"><label for="driverName" id="riderLabel"></label>
+<div class="pair"><input id="driverName" maxlength="14" autocomplete="off" spellcheck="false"><button>Bewaar</button></div></form>
+</dialog>
 <div id="loader">SUNSET PASS　 /　LADEN …</div>
-<script src="three.min.js"></script><script src="drive.js"></script><script src="game.js"></script><script src="play.js"></script></body></html>
+<script src="three.min.js"></script><script src="drive.js"></script><script src="game.js"></script><script src="leaderboard.js"></script><script src="effects.js"></script><script src="play.js"></script></body></html>

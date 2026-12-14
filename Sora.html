@@ -70,12 +70,44 @@ body[data-state=drive] #progress,body[data-state=drive] #clock{transition:opacit
 @media(max-width:680px){#record{font-size:10px}}
 @media(max-height:500px){body[data-state=finish] #notice{top:29%}#switch{font-size:10px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+#podium{color:#ffdc94}body[data-state=finish] #podium{background:#ffdc94;color:#291744}
+#raceBoard{color:#fff;background:linear-gradient(145deg,#32204b,#16132c 70%);width:min(94vw,480px);max-width:96vw;max-height:90dvh;padding:clamp(16px,4vw,27px);border:1px solid #ffc9ee44;border-radius:20px;box-shadow:0 22px 100px #110321aa;overflow:auto;overscroll-behavior:contain}
+#raceBoard::backdrop{background:#100520a8;backdrop-filter:blur(7px)}
+#raceBoard,#raceBoard *{touch-action:pan-y}
+#raceBoard h2{margin:4px 0 16px;font:italic 1000 clamp(22px,6vw,32px) Arial;letter-spacing:-.04em;text-transform:uppercase}
+#raceBoard small{font-size:10px;letter-spacing:.17em;color:#8effeb}
+#boardClose{float:right;border-radius:50%;font-size:22px;width:36px;height:36px}
+#raceBoard form{margin:18px 0 0;padding-top:14px;border-top:1px solid #fff2}
+#riderLabel{display:block;color:#dccce9;margin-bottom:8px;font-size:12px}
+#raceBoard .pair{display:flex;gap:8px}
+#raceBoard .pair>*{border-radius:9px;padding:10px}
+#raceBoard [data-length]{flex:1}
+#raceBoard [aria-pressed=true]{color:#1e1634;background:#8bffe3}
+#raceBoard input{user-select:text;touch-action:manipulation;min-width:0;flex:1;background:#0a092d80;border:1px solid #fff4;color:white;font:700 16px Arial}
+#raceBoard table{width:100%;margin-top:13px;border-collapse:collapse;table-layout:fixed;text-align:right;font-size:clamp(12px,3vw,15px);font-variant-numeric:tabular-nums}
+#raceBoard :is(td,th){padding:8px 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#raceBoard th{font-size:10px;color:#d0bad7;text-transform:uppercase;letter-spacing:.06em}
+#raceBoard :is(td,th):first-child{width:29px;text-align:center}
+#raceBoard :is(td,th):nth-child(2){text-align:left}
+#raceBoard :is(td,th):nth-child(3){width:66px}
+#raceBoard :is(td,th):last-child{width:79px}
+#rankRows tr{border-top:1px solid #fff1}
+#rankRows tr:first-child td:first-child{color:#ffda8f}
+#rankRows tr.myLap{background:#84ffee16;color:#8effeb}
+#rankRows span{display:block;font-size:10px;font-weight:400}
+#boardHint{font-size:13px;line-height:1.55;color:#ffe1b2}
+#boardHint:empty{display:none}
+#drift{min-width:170px}#coach{letter-spacing:.11em}
+#raceBoard{margin:auto}
+@media(max-width:680px){#drift{min-width:120px;bottom:15%}#coach{font-size:9px}}
+@media(max-width:430px){#drift{bottom:11%}#coach{font-size:9px}}
+@media(max-height:500px){#drift{bottom:6%}}
 </style></head>
 <body>
 <div id="shade"></div>
 <header><div><div id="brand"><i></i>SORA</div><small id="route">Sunset Pass</small></div>
 <div id="progress"><b id="km">0,00</b> <span id="length">/ 7,80 KM</span><div id="track"><div id="bar"></div></div><a id="switch" href="?kort">Korte rit · 2,6 km　⇄</a></div>
-<nav><button id="music" aria-label="Muziek aan of uit" title="Muziek aan/uit (N)" aria-pressed="false">♫</button><button id="mute" title="Geluid aan/uit (M)" aria-label="Geluid"><svg viewBox="0 0 24 24"><path d="M2 9h5l6-5v16l-6-5H2z"/><g stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round"><path id="waves" d="M16 8Q20 12 16 16M19 5Q26 12 19 19"/><path id="cross" d="M16 9l6 6m0-6l-6 6"/></g></svg></button><button id="pause" aria-label="Pauze" title="Pauze (P)">Ⅱ</button></nav></header>
+<nav><button id="podium" aria-label="Klassement" aria-haspopup="dialog" title="Klassement"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v1h4v3q0 6-6 7a7 7 0 0 1-4 2v3h5v2H6v-2h5v-3a7 7 0 0 1-4-2Q1 13 1 7V4h4zM5 6H3v1q0 3 2.8 4.4A13 13 0 0 1 5 6zm14 0a13 13 0 0 1-.8 5.4Q21 10 21 7V6z"/></svg></button><button id="music" aria-label="Muziek aan of uit" title="Muziek aan/uit (N)" aria-pressed="false">♫</button><button id="mute" title="Geluid aan/uit (M)" aria-label="Geluid"><svg viewBox="0 0 24 24"><path d="M2 9h5l6-5v16l-6-5H2z"/><g stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round"><path id="waves" d="M16 8Q20 12 16 16M19 5Q26 12 19 19"/><path id="cross" d="M16 9l6 6m0-6l-6 6"/></g></svg></button><button id="pause" aria-label="Pauze" title="Pauze (P)">Ⅱ</button></nav></header>
 <footer><div id="clock"><div id="record" hidden></div><small>Rittijd</small><div id="timer">00:00.00</div></div>
 <div id="dial"><svg viewBox="0 0 200 200" fill="none"><g fill="none" transform="rotate(135 100 100)" stroke="#fff5">
 <circle cx="100" cy="100" r="90" pathLength="240" stroke-width="2" stroke-dasharray="180 60"/>
@@ -84,8 +116,17 @@ body[data-state=drive] #progress,body[data-state=drive] #clock{transition:opacit
 <circle id="needle" cx="100" cy="100" r="70" pathLength="240" stroke-width="6" stroke-dasharray="1 240" stroke="#7bffed"/>
 <circle cx="100" cy="100" r="90" pathLength="240" stroke-width="4" stroke-dasharray="0 153 27 60" stroke="#ff6685"/></g></svg><div id="speed">0</div><small>km/h</small></div></footer>
 <div id="notice"></div><div id="drift"><small id="coach"></small><div id="slip"></div></div>
-<div id="menu"><button id="start">START RIT　❯❯</button><div id="help"><kbd>A</kbd><kbd>D</kbd> Sturen　　 <kbd>Spatie</kbd> Driften　　 <kbd>↓</kbd> Remmen</div></div>
+<div id="menu"><button id="start">START RIT　❯❯</button><div id="help"><kbd>A</kbd><kbd>D</kbd> Sturen　　 <kbd>Spatie</kbd> Drift · laat los bij groen　　 <kbd>↓</kbd> Remmen</div></div>
 <div id="touch"><div><button data-key="ArrowLeft" aria-label="Links">◀</button><button data-key="ArrowRight" aria-label="Rechts">▶</button></div><div><button data-key="ArrowDown">REM</button><button data-key="Space">DRIFT</button></div></div>
+<dialog id="raceBoard" aria-labelledby="boardTitle">
+<button id="boardClose" aria-label="Sluiten" autofocus>×</button>
+<small id="boardScope"></small><h2 id="boardTitle">Klassement</h2>
+<div class="pair" role="group" aria-label="Afstand"><button data-length="2600">2,6 km</button><button data-length="7800">7,8 km</button></div>
+<table aria-label="Tien snelste ritten"><thead><tr><th>#</th><th>Rijder</th><th>Boosts</th><th>Tijd</th></tr></thead><tbody id="rankRows"></tbody></table>
+<p id="boardHint"></p>
+<form id="nameForm"><label for="driverName" id="riderLabel"></label>
+<div class="pair"><input id="driverName" maxlength="14" autocomplete="off" spellcheck="false"><button>Bewaar</button></div></form>
+</dialog>
 <div id="loader">SUNSET PASS　 /　LADEN …</div>
 <script>
 /*
@@ -124,7 +165,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 // Distances in metres, steering in [-1, 1], angles in radians.
 function createDrive() {
   return {s:0,speed:0,time:0,offset:0,lateral:0,slip:0,steer:0,
-    hold:0,slide:0,impact:0,release:0,bank:0,follow:0,surge:0,accel:0};
+    hold:0,slide:0,impact:0,charge:0,boost:0,boosts:0,ready:false,spoiled:false,drifting:false,bank:0,follow:0,surge:0,accel:0};
 }
 function driveStep(d,dt,input,brake,hand,k,total) {
   const follow=(v,target,rate)=>v+(target-v)*(1-Math.exp(-rate*dt));
@@ -135,12 +176,18 @@ function driveStep(d,dt,input,brake,hand,k,total) {
   const alignment=d.steer*Math.sign(k);
   const grip=unit((d.speed-9)/15);
   const entry=hand&&!brake&&grip>.2;
+  const released=d.drifting&&!hand;
+  if(entry&&!d.drifting){
+    d.charge=0;
+    d.spoiled=d.boost>0||d.impact>0;
+  }
+  d.drifting=entry;
   d.hold=entry?d.hold+dt:0;
   d.slide=follow(d.slide,entry?grip:0,entry?7:4);
   const excess=unit((d.hold-1.05)/.85);
   d.impact=Math.max(0,d.impact-dt*2.7);
   if(Math.abs(d.offset)<4.8)d.contact=false;
-  d.release=Math.max(0,d.release-dt);
+  d.boost=Math.max(0,d.boost-dt);
   const edge=unit((Math.abs(d.offset)-3.85)/1.58);
   // Side velocity follows the steering. With less rear grip the car carries
   // its sideways momentum longer. Countersteering helps settle it.
@@ -161,10 +208,28 @@ function driveStep(d,dt,input,brake,hand,k,total) {
     d.slide*(d.steer*.38+k*.54))*pace;
   d.slip=follow(d.slip,limit(targetYaw,.72),entry?5.8:8);
   const exit=corner*d.slide*unit(1.3-d.hold)*grip;
-  if(!hand&&exit>.23)d.release=.55;
-  const target=brake?0:55-bend*16+corner*10.8+exit*7
+  // Charge only for sustained steering into a real corner. The release
+  // is a single event, even when both fingers lift in the same frame.
+  if(brake||d.impact>0||Math.abs(d.offset)>5.12||d.speed<19){
+    d.spoiled=true;
+    d.boost=0;
+  }
+  if(d.hold>1.45)d.spoiled=true;
+  if(entry&&!d.spoiled){
+    const carving=bend>.24&&alignment>.32&&Math.abs(d.slip)>.24;
+    d.charge=unit(d.charge+dt*(carving?2.45:d.charge===1?0:-.6));
+    if(alignment<-.35&&bend>.35)d.spoiled=true;
+  }
+  d.ready=!d.spoiled&&d.charge>=1;
+  if(released&&d.ready){
+    d.boost=1.65;
+    d.boosts++;
+  }
+  if(!entry||d.spoiled){d.charge=0;d.ready=false}
+  const power=unit(d.boost/.4);
+  const target=brake?0:55+power*12-bend*16+corner*10.8+exit*7
       -unit(-alignment)*bend*12-edge*15-d.slide*(2+excess*12);
-  const a=limit((target-d.speed)*(brake?3.5:1.75),brake?23:15);
+  const a=limit((target-d.speed)*(brake?3.5:1.75),brake?23:15+power*7);
   d.accel=follow(d.accel,a,5);
   d.speed=Math.max(0,d.speed+a*dt);
   if(brake&&d.speed<.18)d.speed=0;
@@ -667,6 +732,227 @@ batchRigid(body);wheels.forEach(batchRigid);
 
 </script><script>
 'use strict';
+// A separate local top ten for each route. No names or scores leave the browser.
+const soraBoard=(()=>{
+ const byId=id=>document.getElementById(id);
+ const modal=byId('raceBoard'),name=byId('driverName'),rows=byId('rankRows');
+ const tabs=[...modal.querySelectorAll('[data-length]')];
+ const key=n=>'sora-top10-'+n;
+ const memory=new Map();
+ let durable=true,route=total,lastResult=null;
+ function read(k){
+  if(durable)try{return localStorage.getItem(k)}catch{durable=false}
+  return memory.get(k)
+ }
+ function write(k,v){
+  memory.set(k,v);
+  if(durable)try{localStorage.setItem(k,v)}catch{durable=false}
+ }
+ function clean(s){return String(s||'').trim().replace(/\s+/g,' ').slice(0,14)||'Speler'}
+ function load(n){
+  let items;
+  try{items=JSON.parse(read(key(n))||'null')}catch{}
+  if(!Array.isArray(items)){
+   const old=Number(read('sora-v2-'+n));
+   items=Number.isFinite(old)&&old>0?[{name:'Eerder record',time:old,boosts:null,id:'legacy'}]:[];
+  }
+  return items.filter(x=>x&&Number.isFinite(x.time)&&x.time>0)
+   .sort((a,b)=>a.time-b.time).slice(0,10)
+ }
+ const playerKey='sora-rider';
+ // Capture both legacy times before the first finish can replace either value.
+ for(const n of [2600,7800])write(key(n),JSON.stringify(load(n)));
+ let player=clean(read(playerKey));
+ function paint(){
+  const scores=load(route);
+  tabs.forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.length===route)));
+  rows.replaceChildren();
+  scores.forEach((score,i)=>{
+   const row=rows.insertRow();
+   const recent=score.id===lastResult?.id;
+   if(recent)row.className='myLap';
+   [i+1,clean(score.name),Number.isSafeInteger(score.boosts)?score.boosts:'–',clock(score.time)]
+    .forEach(value=>{row.insertCell().textContent=value});
+   if(recent){
+    const tag=document.createElement('span');
+    tag.textContent='Laatste rit';row.cells[1].append(tag);
+   }
+  });
+  const own=lastResult?.route===route;
+  const rank=own?scores.findIndex(s=>s.id===lastResult.id):-1;
+  byId('boardHint').textContent=!scores.length?'Rijd deze route uit om je eerste tijd te plaatsen.':
+   own&&rank===-1?'Laatste rit buiten de top 10 · '+clock(lastResult.time):'';
+  byId('boardScope').textContent=durable?'Lokaal in deze browser':'Alleen deze sessie';
+  byId('riderLabel').textContent=mode==='finish'&&own?'Naam voor deze en de volgende rit':'Naam voor de volgende rit';
+ }
+ function show(){
+  if(mode==='drive')change('pause');
+  route=total;name.value=player;paint();modal.showModal();modal.scrollTop=0
+ }
+ function rename(){
+  player=clean(name.value);name.value=player;write(playerKey,player);
+  if(mode==='finish'&&lastResult?.route===route){
+   const scores=load(route),entry=scores.find(s=>s.id===lastResult.id);
+   if(entry){entry.name=player;write(key(route),JSON.stringify(scores))}
+  }
+  paint()
+ }
+ byId('podium').onclick=show;
+ byId('boardClose').onclick=()=>modal.close();
+ byId('nameForm').onsubmit=e=>{e.preventDefault();rename();name.blur()};
+ name.onfocus=()=>name.select();
+ name.onchange=rename;
+ tabs.forEach(b=>b.onclick=()=>{route=+b.dataset.length;paint()});
+ modal.onclose=()=>byId('podium').blur();
+ modal.onclick=e=>{
+  if(e.target!==modal)return;
+  const r=modal.getBoundingClientRect();
+  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close()
+ };
+ function record(d){
+  if(!Number.isFinite(d.time)||d.time<=0)return;
+  lastResult={id:Date.now()+'-'+Math.random().toString(36).slice(2),route:total,
+   time:d.time,boosts:d.boosts,name:player};
+  const scores=load(total);
+  scores.unshift(lastResult);scores.sort((a,b)=>a.time-b.time);
+  write(key(total),JSON.stringify(scores.slice(0,10)))
+ }
+ return {record,isOpen:()=>modal.open}
+})();
+function boardOpen(){return soraBoard.isOpen()}
+function saveResult(d){soraBoard.record(d)}
+
+
+</script><script>
+// Wheel sparks and boost streaks share one dynamic mesh. Each spark has
+// a start time, world-space velocity and gravity, independent of frame rate.
+const sparkCount=168,particleGeo=new T.BufferGeometry();
+const particleData={};
+for(const [name,n] of Object.entries({position:3,velocity0:3,startTime:1,tintMode:1,corner:2})){
+ const attr=new T.BufferAttribute(new Float32Array(sparkCount*6*n),n);
+ particleData[name]=attr;particleGeo.setAttribute(name,attr.setUsage(T.DynamicDrawUsage))
+}
+for(let j=0;j<sparkCount;j++){
+ const corners=[[-1,0],[1,0],[1,1],[-1,0],[1,1],[-1,1]];
+ corners.forEach(([w,t],v)=>particleData.corner.setXY(j*6+v,w,t))
+}
+const sparks=new T.Mesh(particleGeo,new T.ShaderMaterial({
+ uniforms:{seconds:skyTime},blending:T.AdditiveBlending,side:T.DoubleSide,
+ depthWrite:false,transparent:true,forceSinglePass:true,
+ vertexShader:`
+ uniform float seconds;
+ attribute vec3 velocity0;
+ attribute float startTime,tintMode;
+ attribute vec2 corner;
+ varying float fade,side,kind;
+ void main(){
+   float a=seconds-startTime;
+   float t=max(0.,a-corner.y*.024);
+   vec3 p=position+t*velocity0;
+   p.y-=8.*t*t;
+   vec4 q=modelViewMatrix*vec4(p,1.);
+   vec3 v=mat3(modelViewMatrix)*velocity0;
+   vec2 axis=v.xy*q.z-q.xy*v.z;
+   vec2 perp=normalize(vec2(-axis.y,axis.x)+vec2(.0001));
+   q.xy+=perp*corner.x*(.021-.012*corner.y);
+   side=corner.x;kind=tintMode;
+   fade=(1.-smoothstep(.035,.19,a))*(1.-.7*corner.y);
+   gl_Position=projectionMatrix*q;
+ }`,
+ fragmentShader:`
+ varying float fade,side,kind;
+ void main(){
+   float core=1.-abs(side);
+   vec3 c=kind>1.5?vec3(.11,.76,1.):kind>.5?vec3(.07,1.,.75):vec3(1.,.43,.055);
+   gl_FragColor=vec4(c+core*core*vec3(.63,.44,.28),fade*core);
+ }`
+}));
+sparks.frustumCulled=false;sparks.renderOrder=3;scene.add(sparks);
+let particle=0,emitTimer=0;
+function resetSparks(){
+ particle=emitTimer=0;particleData.startTime.array.fill(-3);particleData.startTime.needsUpdate=true
+}
+resetSparks();
+function shower(d,dt){
+ const turbo=d.boost>0;
+ if(!turbo&&(!d.drifting||abs(d.slip)<.2||d.speed<15))return;
+ emitTimer+=dt;
+ if(emitTimer<.012)return;
+ emitTimer=0;
+ const a=heading(d.s)+d.slip;
+ const count=reduceMotion?1:turbo?4:d.ready?9:6;
+ for(let sign of [-1,1]){
+  const rear=turbo?2.24:1.45,track=turbo?.68:1;
+  const p=at(d.s-rear*cos(d.slip)-sign*track*sin(d.slip),
+    d.offset+sign*track*cos(d.slip)-rear*sin(d.slip),turbo?.27:.14);
+  for(let n=0;n<count;n++){
+   const j=particle++%sparkCount;
+   const lateral=sign*(turbo?rnd()*1.7:.6+rnd()*7);
+   const forward=turbo?6+rnd()*14:7+rnd()*22;
+   const vx=cos(a)*lateral+sin(a)*forward,vz=sin(a)*lateral-cos(a)*forward;
+   const vy=turbo?rnd()*1.6:.4+rnd()*5.4;
+   for(let v=j*6;v<j*6+6;v++){
+    particleData.position.setXYZ(v,p.x,p.y,p.z);
+    particleData.velocity0.setXYZ(v,vx,vy,vz);
+    particleData.startTime.setX(v,d.time-rndSeed(j));
+    particleData.tintMode.setX(v,turbo?2:d.ready?1:0)
+   }
+  }
+ }
+ for(const attr of Object.values(particleData))attr.needsUpdate=true
+}
+function rndSeed(i){return (i*37%61)*.00025}
+const jets=[-1,1].map(side=>{
+ const glow=flare(body,V(side*.695,.242,2.38),1.55,0x44dbff,.95);
+ const jet=mesh(new T.ConeGeometry(.104,1,9),basic(0x82faff),body,side*.69,.23,2.2);
+ jet.rotation.x=PI/2;
+ return {jet,glow}
+});
+function boostVisual(d){
+ const power=mode==='drive'?clamp(d.boost/.35):0;
+ for(const {jet,glow} of jets){
+  glow.visible=jet.visible=power>0;
+  jet.scale.y=power*(.81+.12*sin(d.time*39));
+  jet.position.z=2.2+.5*jet.scale.y;
+  glow.material.opacity=power*.95
+ }
+ return power
+}
+// Independent effects bus lets mute and pause cut off pending sounds.
+let fxBus,skidBus,whistle,fxNoise;
+function initFX(a,noise){
+ fxBus=a.createGain();fxBus.gain.value=0;fxBus.connect(a.destination);
+ fxNoise=noise;
+ skidBus=a.createGain();skidBus.gain.value=0;skidBus.connect(fxBus);
+ const source=a.createBufferSource();source.buffer=noise;source.loop=true;
+ whistle=a.createBiquadFilter();whistle.type='bandpass';whistle.Q.value=5;
+ source.connect(whistle).connect(skidBus);source.start()
+}
+function effectSound(boost){
+ if(!audio||muted||mode!=='drive')return;
+ const t=audio.currentTime;
+ function chirp(f0,f1,at,duration,level){
+  const tone=audio.createOscillator(),gain=audio.createGain();
+  tone.type=boost?'triangle':'sine';
+  tone.frequency.setValueAtTime(f0,at);tone.frequency.exponentialRampToValueAtTime(f1,at+duration);
+  gain.gain.setValueAtTime(0,at);gain.gain.linearRampToValueAtTime(level,at+.02);
+  gain.gain.exponentialRampToValueAtTime(.0001,at+duration);
+  tone.connect(gain).connect(fxBus);tone.start(at);tone.stop(at+duration+.01)
+ }
+ if(!boost){chirp(660,740,t,.16,.042);chirp(988,1108,t+.066,.23,.034);return}
+ chirp(76,412,t,.63,.1);
+ const rush=audio.createBufferSource(),bp=audio.createBiquadFilter(),gain=audio.createGain();
+ rush.buffer=fxNoise;bp.type='bandpass';bp.Q.value=.85;
+ bp.frequency.setValueAtTime(280,t);bp.frequency.exponentialRampToValueAtTime(2400,t+.21);
+ bp.frequency.exponentialRampToValueAtTime(310,t+1.15);
+ gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(.49,t+.07);
+ gain.gain.exponentialRampToValueAtTime(.0001,t+1.2);
+ rush.connect(bp).connect(gain).connect(fxBus);rush.start(t);rush.stop(t+1.21)
+}
+
+
+</script><script>
+'use strict';
 let mode='ready',run=createDrive(),keys={},last=0,muted=false,music=false;
 const fingers=new Map(),bestKey='sora-v2-'+total;
 let best=0,outro=0,finishSpeed=0;
@@ -676,10 +962,12 @@ const clock=t=>{let n=Math.round(t*100);return [floor(n/6000),floor(n/100)%60,n%
 $('length').textContent='/ '+(total/1000).toFixed(2).replace('.',',')+' KM';
 if(shortRide){$('switch').href='?lang';$('switch').textContent='Lange rit · 7,8 km　⇄'}
 function change(m){
+ if(m==='finish'&&mode!=='finish')saveResult(run);
  if(m==='finish'&&(!best||run.time<best)){
    best=run.time;
    try{localStorage.setItem(bestKey,String(best))}catch{}
  }
+ if(m==='pause'){run.drifting=run.ready=false;run.charge=run.hold=0}
  mode=m;
  document.body.dataset.state=m;
  $('record').textContent=best?'Beste rit  '+clock(best):'';
@@ -687,15 +975,15 @@ function change(m){
  $('menu').hidden=m==='drive';
  $('touch').hidden=m!=='drive';
  $('switch').hidden=m==='drive'||m==='pause';
- $('notice').innerHTML=m==='pause'?'PAUZE':m==='finish'?'FINISH<small>'+clock(run.time)+'　•　BESTE '+clock(best)+'</small>':'';
+ $('notice').innerHTML=m==='pause'?'PAUZE':m==='finish'?'FINISH<small>'+clock(run.time)+'　•　BESTE '+clock(best)+'<br>'+run.boosts+' BOOSTS</small>':'';
  $('start').textContent=m==='finish'?'OPNIEUW　❯❯':m==='pause'?'VERDER　❯❯':'START RIT　❯❯';
  $('pause').textContent=m==='drive'?'Ⅱ':'▶';
  $('pause').ariaLabel=m==='drive'?'Pauze':'Rijden';
- if(m!=='drive'){clearInput();$('drift').style.opacity=0}
+ if(m!=='drive'){$('shade').style.boxShadow='';clearInput();$('drift').style.opacity=0}
  volume();
 }
 function reset(){
- run=createDrive();outro=finishSpeed=0;prev=[];clearInput();dust=0;
+ resetSparks();run=createDrive();outro=finishSpeed=0;prev=[];clearInput();dust=0;
 
  lines.geometry.setDrawRange(0,0);skid.fill(0);born.fill(-5);stamps.fill(-5);fogBuffer.attributes.stamp.needsUpdate=true;skidIndex=0;
 }
@@ -713,6 +1001,7 @@ $('music').onclick=()=>{
  if(music)sound();volume()
 };
 onkeydown=e=>{
+ if(boardOpen()||(e.target===$('podium')&&['Space','Enter'].includes(e.code)))return;
  if(e.target===$('switch')&&e.code==='Enter')return;
  if(['Space','ArrowLeft','ArrowRight','ArrowDown','ArrowUp','Enter'].includes(e.code))e.preventDefault();
  if(e.repeat)return;
@@ -748,6 +1037,7 @@ function sound(){
   let noise=a.createBuffer(1,a.sampleRate*2,a.sampleRate),arr=noise.getChannelData(0);
   for(let i=0;i<arr.length;i++)arr[i]=Math.random()-.5;
   let n=a.createBufferSource();wind=a.createBiquadFilter();wind.type='lowpass';
+  initFX(a,noise);
   n.buffer=noise;n.loop=true;n.connect(wind).connect(hiss);n.start();
   const delay=a.createDelay();delay.delayTime.value=.135;
   echo=gain();engine.connect(delay);hiss.connect(delay);delay.connect(echo);
@@ -776,6 +1066,9 @@ function score(){
 function volume(){
  if(!audio)return;
  const t=audio.currentTime,active=mode==='drive'&&!muted,d=run;
+ fxBus.gain.setTargetAtTime(active?1:0,t,.017);
+ skidBus.gain.setTargetAtTime(d.drifting?clamp(abs(d.slip)*.76,0,.49):0,t,.044);
+ whistle.frequency.setTargetAtTime(810+abs(d.slip)*760+70*sin(d.time*36),t,.037);
  const rpm=39+d.speed*1.14+12*Math.sin(d.speed*.4)+max(0,d.accel)*.58;
  osc.frequency.setTargetAtTime(rpm,t,.09);sub.frequency.setTargetAtTime(rpm*.5,t,.12);
  engine.gain.setTargetAtTime(active?.024+.0007*max(0,d.accel):0,t,.08);
@@ -869,9 +1162,12 @@ function tyres(dt,d){
 function step(dt){
  const input=Number(pressed('KeyD')||pressed('ArrowRight'))-Number(pressed('KeyA')||pressed('ArrowLeft'));
  const brake=pressed('KeyS')||pressed('ArrowDown');
+ const wasReady=run.ready,boosts=run.boosts;
  driveStep(run,dt,input,brake,pressed('Space'),turn(run.s),total);
  for(let w of wheels)w.rotation.x=(w.rotation.x-run.speed*dt/.36)%(2*PI);
- tyres(dt,run);
+ if(!wasReady&&run.ready)effectSound(false);
+ if(run.boosts>boosts)effectSound(true);
+ tyres(dt,run);shower(run,dt);
  if(run.s>=total){finishSpeed=run.speed;change('finish')}
 }
 function draw(){
@@ -892,13 +1188,14 @@ function draw(){
  for(let f of tail)f.material.opacity=braking?1:.76;
  red.color.set(braking?0xff555a:0xff114c);
  // A damped chase camera keeps looking down the route as the rear swings out.
+ const boostPower=boostVisual(run);
  const fast=clamp(surge),wide=clamp(camera.aspect-.55);
  const back=7.49+fast*1.66+max(0,1-camera.aspect)*4-1.11*endEase;
  camera.position.copy(at(s-back,follow+wide*4.25*endEase,2.38+fast*.49+impact*.035*sin(time*63)-endEase*.89));
  const target=at(s+9+4*fast,offset*.76,.04+fast*.09);
  target.lerp(at(s,offset,1.22),endEase);
  camera.lookAt(target);if(!reduceMotion)camera.rotateZ(-.35*bank-.012*turn(s));
- camera.fov=54+19*clamp((1.3-camera.aspect)*1.6)+fast*6.2+fast**4*3;
+ camera.fov=54+19*clamp((1.3-camera.aspect)*1.6)+fast*6.2+fast**4*3+(reduceMotion?0:boostPower*4.4);
  camera.updateProjectionMatrix();sky.position.copy(camera.position);
  let inside=0;
  for(let [lo,hi] of [[288,400],[3328,3568],[5824,5984]])
@@ -921,13 +1218,19 @@ function draw(){
  for(let part of parts)part.visible=part.userData.s<s+(renderer.getPixelRatio()<.7?270:395)&&part.userData.s>s-88;
  $('timer').textContent=clock(time);$('speed').textContent=Math.round(speed*3.6);
  $('km').textContent=(run.s/1000).toFixed(2).replace('.',',');$('bar').style.width=run.s/total*100+'%';
- $('needle').setAttribute('stroke-dasharray',(speed*2.94)+' 240');
+ $('needle').setAttribute('stroke-dasharray',(speed*2.6)+' 240');
  $('route').textContent=mode==='ready'?'Sunset Pass':district(s);
- const warn=run.hold>1.04||abs(offset)>4.85;
- $('drift').style.opacity=mode==='drive'&&(abs(slip)>.19||run.release>0||warn)?1:0;
- $('coach').textContent=abs(offset)>4.85?'STUUR TERUG':run.hold>1.04?'LAAT LOS':run.release>0?'GOED GETIMED':'DRIFT';
- $('slip').style.width=abs(slip)/.72*100+'%';
- $('slip').style.background=warn?'#ff8b76':'#80ffe1';
+ const warn=abs(offset)>4.85,boosting=run.boost>0;
+ const show=mode==='drive'&&(run.drifting||boosting||warn);
+ $('drift').style.opacity=show?1:0;
+ $('coach').textContent=warn?'STUUR TERUG':boosting?'BOOST  ×'+run.boosts:run.spoiled?'PROBEER OPNIEUW':run.ready?'LAAT LOS!':run.charge?'DRIFT':'STUUR IN';
+ const accent=warn||run.spoiled&&!boosting?'#ff8b76':boosting?'#77dcff':run.ready?'#71ffda':'#ffb857';
+ $('slip').style.width=100*(boosting?run.boost/1.65:run.charge)+'%';
+ $('slip').style.background=accent;
+ $('slip').style.boxShadow='0 0 15px '+accent;
+ $('coach').style.color=run.ready||boosting?accent:'#fff';
+ $('speed').style.color=boosting?'#83edff':'';
+ $('shade').style.boxShadow=boostPower?'inset 0 0 9vw rgba(31,195,255,'+.42*boostPower+')':'';
  heightPixels.value=renderer.domElement.height;volume();renderer.render(scene,camera)
 }
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;

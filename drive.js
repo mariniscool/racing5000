@@ -1,7 +1,7 @@
 // Distances in metres, steering in [-1, 1], angles in radians.
 function createDrive() {
   return {s:0,speed:0,time:0,offset:0,lateral:0,slip:0,steer:0,
-    hold:0,slide:0,impact:0,release:0,bank:0,follow:0,surge:0,accel:0};
+    hold:0,slide:0,impact:0,charge:0,boost:0,boosts:0,ready:false,spoiled:false,drifting:false,bank:0,follow:0,surge:0,accel:0};
 }
 function driveStep(d,dt,input,brake,hand,k,total) {
   const follow=(v,target,rate)=>v+(target-v)*(1-Math.exp(-rate*dt));
@@ -12,12 +12,18 @@ function driveStep(d,dt,input,brake,hand,k,total) {
   const alignment=d.steer*Math.sign(k);
   const grip=unit((d.speed-9)/15);
   const entry=hand&&!brake&&grip>.2;
+  const released=d.drifting&&!hand;
+  if(entry&&!d.drifting){
+    d.charge=0;
+    d.spoiled=d.boost>0||d.impact>0;
+  }
+  d.drifting=entry;
   d.hold=entry?d.hold+dt:0;
   d.slide=follow(d.slide,entry?grip:0,entry?7:4);
   const excess=unit((d.hold-1.05)/.85);
   d.impact=Math.max(0,d.impact-dt*2.7);
   if(Math.abs(d.offset)<4.8)d.contact=false;
-  d.release=Math.max(0,d.release-dt);
+  d.boost=Math.max(0,d.boost-dt);
   const edge=unit((Math.abs(d.offset)-3.85)/1.58);
   // Side velocity follows the steering. With less rear grip the car carries
   // its sideways momentum longer. Countersteering helps settle it.
@@ -38,10 +44,28 @@ function driveStep(d,dt,input,brake,hand,k,total) {
     d.slide*(d.steer*.38+k*.54))*pace;
   d.slip=follow(d.slip,limit(targetYaw,.72),entry?5.8:8);
   const exit=corner*d.slide*unit(1.3-d.hold)*grip;
-  if(!hand&&exit>.23)d.release=.55;
-  const target=brake?0:55-bend*16+corner*10.8+exit*7
+  // Charge only for sustained steering into a real corner. The release
+  // is a single event, even when both fingers lift in the same frame.
+  if(brake||d.impact>0||Math.abs(d.offset)>5.12||d.speed<19){
+    d.spoiled=true;
+    d.boost=0;
+  }
+  if(d.hold>1.45)d.spoiled=true;
+  if(entry&&!d.spoiled){
+    const carving=bend>.24&&alignment>.32&&Math.abs(d.slip)>.24;
+    d.charge=unit(d.charge+dt*(carving?2.45:d.charge===1?0:-.6));
+    if(alignment<-.35&&bend>.35)d.spoiled=true;
+  }
+  d.ready=!d.spoiled&&d.charge>=1;
+  if(released&&d.ready){
+    d.boost=1.65;
+    d.boosts++;
+  }
+  if(!entry||d.spoiled){d.charge=0;d.ready=false}
+  const power=unit(d.boost/.4);
+  const target=brake?0:55+power*12-bend*16+corner*10.8+exit*7
       -unit(-alignment)*bend*12-edge*15-d.slide*(2+excess*12);
-  const a=limit((target-d.speed)*(brake?3.5:1.75),brake?23:15);
+  const a=limit((target-d.speed)*(brake?3.5:1.75),brake?23:15+power*7);
   d.accel=follow(d.accel,a,5);
   d.speed=Math.max(0,d.speed+a*dt);
   if(brake&&d.speed<.18)d.speed=0;
