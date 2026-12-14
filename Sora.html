@@ -1672,7 +1672,7 @@ const crashFX=(()=>{
   }
   root.rotation.y=-heading(d.s);
   const flash=blast?clamp(1-t/.87):0;
-  light.intensity=flash*(motion?145:26);glow.visible=flash>0;glow.material.opacity=flash*(motion?.63:.16);
+  light.intensity=flash*(26+119*motionLevel);glow.visible=flash>0;glow.material.opacity=flash*(.16+.47*motionLevel);
   for(let {o,smoke,x,z,delay,size,lift} of puffs){
    let a=(t-delay)/(smoke?3.32:.81);
    o.visible=blast&&motion&&a>0&&a<1;
@@ -1701,9 +1701,10 @@ const crashFX=(()=>{
    }else o.position.set(1.04*cos(a),2.18+.23*sin(a),.73*sin(a));
    o.rotation.z=t*4+i;o.scale.setScalar(clamp((1.95-t)*3))
   }
-  if(motion){
-   const k=ease(t/.45);
-   const shake=blast?.18*sin(55*t)*clamp(1-t/.43):0;
+  // Shake, tracking and zoom scale with the camera-motion setting.
+  if(motionLevel>0){
+   const k=ease(t/.45)*motionLevel;
+   const shake=blast?.18*motionLevel*sin(55*t)*clamp(1-t/.43):0;
    const follow=blast?0:ease(t/1.53);
    camera.position.lerp(at(d.s-7.9+follow*10,d.offset*.65+shake,3.06+shake-.9*follow),k);
    camera.lookAt(at(d.s+6,d.offset,1).lerp(focus,k*.85));
@@ -1723,8 +1724,15 @@ let mode='ready',run=createDrive(),keys={},last=0,muted=false,music=false;
 const fingers=new Map();
 let crashing=false,crashReason='',accumulator=0,hazardActive=false;
 let best=soraBoard.best(),outro=0,finishSpeed=0;
-const pressed=k=>!!keys[k]||[...fingers.values()].some(value=>value===k||value==='both'&&(k==='Space'||k==='ArrowUp'));
+function pressed(k){
+ if(keys[k])return true;
+ for(const value of fingers.values())if(value===k||value==='both'&&(k==='Space'||k==='ArrowUp'))return true;
+ return false
+}
 const metres=practiceEnd-practiceStart;
+// Later practice sectors start rolling at a fixed 162 km/h, closer to a
+// ranked split. Ranked rides and the first sector always start standing.
+const rollingStart=practice&&practiceStart>0?45:0;
 const clock=t=>{let n=Math.round(t*100);return [floor(n/6000),floor(n/100)%60,n%100].map(n=>String(n).padStart(2,'0')).join(':').replace(/:(\d\d)$/,'.$1')};
 $('length').textContent='/ '+(metres/1000).toFixed(2).replace('.',',')+' KM';
 if(shortRide){$('switch').href='?lang';$('switch').textContent='Lange rit · 7,8 km　⇄'}
@@ -1736,7 +1744,7 @@ function change(m){
   run.drifting=run.ready=run.handDown=false;run.charge=run.hold=run.slide=0;
   run.feedbackTime=0;accumulator=0
  }
- mode=m;
+ mode=m;frames=budget=0;
  $('notice').hidden=m==='crash'&&crashing;
  document.body.dataset.state=m;
  $('record').textContent=best?'Beste rit  '+clock(best):'';
@@ -1752,7 +1760,7 @@ function change(m){
  $('start').textContent=(m==='crash'||m==='finish')?'OPNIEUW　❯❯':m==='pause'?'VERDER　❯❯':'START RIT　❯❯';
  $('pause').textContent=m==='drive'?'Ⅱ':'▶';
  $('pause').ariaLabel=m==='drive'?'Pauze':'Rijden';
- if(m!=='drive'){$('shade').style.boxShadow='';clearInput();$('drift').style.opacity=0}
+ if(m!=='drive'){hud('shade','boxShadow','');clearInput();hud('drift','opacity',0)}
  soraBoard.state(m);volume();
 }
 function reset(){
@@ -1915,24 +1923,38 @@ function tyres(dt,d){
 
  }
 }
+// A low square double beep, unlike the rising sine drift chime.
 function warnDriver(){
  if(!audio||muted)return;
  const t=audio.currentTime;
- for(const [delay,hz] of [[0,740],[.15,555]]){
+ for(const delay of [0,.16]){
   const ping=audio.createOscillator(),gain=audio.createGain();
-  ping.frequency.value=hz;
+  ping.type='square';ping.frequency.value=392;
   gain.gain.setValueAtTime(0,t+delay);
-  gain.gain.linearRampToValueAtTime(.052,t+delay+.018);
-  gain.gain.exponentialRampToValueAtTime(.0001,t+delay+.23);
-  ping.connect(gain).connect(fxBus);ping.start(t+delay);ping.stop(t+delay+.24)
+  gain.gain.linearRampToValueAtTime(.026,t+delay+.01);
+  gain.gain.setValueAtTime(.026,t+delay+.08);
+  gain.gain.exponentialRampToValueAtTime(.0001,t+delay+.12);
+  ping.connect(gain).connect(fxBus);ping.start(t+delay);ping.stop(t+delay+.13)
  }
+}
+// A short low thud for a failed drift, unlike any of the chimes.
+function bonk(){
+ if(!audio||muted)return;
+ const t=audio.currentTime,tone=audio.createOscillator(),gain=audio.createGain();
+ tone.type='triangle';tone.frequency.setValueAtTime(150,t);tone.frequency.exponentialRampToValueAtTime(62,t+.17);
+ gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(.11,t+.012);
+ gain.gain.exponentialRampToValueAtTime(.0001,t+.2);
+ tone.connect(gain).connect(fxBus);tone.start(t);tone.stop(t+.22)
 }
 function step(dt){
  if(run.time===0&&!pressed('KeyW')&&!pressed('ArrowUp'))return;
  const input=Number(pressed('KeyD')||pressed('ArrowRight'))-Number(pressed('KeyA')||pressed('ArrowLeft'));
  const brake=pressed('KeyS')||pressed('ArrowDown');
- const wasReady=run.ready,boosts=run.boosts;
- driveStep(run,dt,input,brake,pressed('Space'),turn(run.s),practiceEnd,pressed('KeyW')||pressed('ArrowUp'));
+ const wasReady=run.ready,boosts=run.boosts,feedback=run.feedbackTime,parked=run.time===0,gas=pressed('KeyW')||pressed('ArrowUp');
+ if(parked&&rollingStart&&run.s===practiceStart&&gas&&!brake)run.speed=max(run.speed,rollingStart);
+ driveStep(run,dt,input,brake,pressed('Space'),turn(run.s),practiceEnd,gas);
+ // The clock starts when the car leaves its start, also for later sectors.
+ if(parked&&run.s===practiceStart&&!run.speed)run.time=0;
  for(let w of wheels)w.rotation.x=(w.rotation.x-run.speed*dt/.36)%(2*PI);
  const collision=traffic.tick(run,dt);
  const active=traffic.hazard();
@@ -1948,6 +1970,7 @@ function step(dt){
  nitroPull=mix(nitroPull,envelope,1-exp(-dt*(envelope>nitroPull?5.8:8)));
  if(!wasReady&&run.ready)effectSound(false);
  if(run.boosts>boosts)effectSound(true);
+ if(run.feedbackTime>feedback)bonk();
  tyres(dt,run);shower(run,dt);
  soraBoard.progress(run);
  if(run.s>=practiceEnd){finishSpeed=run.speed;change('finish')}
@@ -2010,11 +2033,23 @@ const rushPass=(()=>{
 })();
 let nitroPull=0;
 
+// HUD values are only written to the DOM when they change.
+const hudShown={};
+function hud(id,prop,value){
+ const shown=hudShown[id]??=({});
+ if(shown[prop]===value)return;
+ shown[prop]=value;const e=$(id);
+ if(prop==='text')e.textContent=value;else if(prop==='hidden')e.hidden=value;
+ else if(prop==='dash')e.setAttribute('stroke-dasharray',value);else e.style[prop]=value
+}
+const duskFog=new T.Color(0x42295a);
+// Dusk follows route progress, so the short ride also reaches night.
+const dusk=3000*total/7800;
 function draw(){
  const {speed,offset,slip,steer,time,bank,follow,surge,impact,accel}=run;
  const endEase=.5-.5*cos(PI*outro);
  const s=run.s+finishSpeed*.73*(1-(1-outro)**3);
- stream(s);traffic.draw(run);skyTime.value=time+2.19*outro+crashFX.age;night.value=clamp((s-3000)/4350);
+ stream(s);traffic.draw(run);skyTime.value=time+2.19*outro+crashFX.age;night.value=clamp((s-dusk)/(4350*total/7800));
  const a=heading(s),pitch=Math.atan((at(s+2).y-at(s-2).y)/4);
  car.position.copy(at(s,offset,.027));car.rotation.set(pitch,-a,0,'YXZ');
  body.rotation.set(accel*.00096,-slip,-bank,'YXZ');
@@ -2055,30 +2090,45 @@ function draw(){
  }
  sun.intensity=2.15-inside*1.7-night.value*.93;
  ambient.intensity=1.63-.48*inside-.25*night.value;
- scene.fog.color.set(0x935477).lerp(new T.Color(0x42295a),night.value);
+ scene.fog.color.set(0x935477).lerp(duskFog,night.value);
  for(let m of [teal,light,dark,glass])m.reflectivity=(m===glass?.46:.16)*(1-.83*inside);
  for(let part of parts)part.visible=part.userData.s<s+(renderer.getPixelRatio()<.7?270:395)&&part.userData.s>s-88;
- $('pedalHint').hidden=run.time>0;
- $('timer').textContent=clock(time);$('speed').textContent=Math.round(speed*3.6);
- $('km').textContent=((run.s-practiceStart)/1000).toFixed(2).replace('.',',');$('bar').style.width=(run.s-practiceStart)/metres*100+'%';
- $('needle').setAttribute('stroke-dasharray',(speed*2.45)+' 240');
- $('route').textContent=mode==='ready'?'Sunset Pass':district(s);
+ hud('pedalHint','hidden',run.time>0);
+ hud('timer','text',clock(time));hud('speed','text',Math.round(speed*3.6));
+ hud('km','text',((run.s-practiceStart)/1000).toFixed(2).replace('.',','));hud('bar','width',(run.s-practiceStart)/metres*100+'%');
+ hud('needle','dash',(speed*2.45)+' 240');
+ hud('route','text',mode==='ready'?'Sunset Pass':district(s));
  const warn=abs(offset)>4.85,boosting=run.boost>0,miss=run.feedbackTime>0;
  const show=mode==='drive'&&(run.drifting||boosting||warn||miss);
- $('drift').style.opacity=show?1:0;
+ hud('drift','opacity',show?1:0);
  const remaining=max(0,1.45-run.hold);
- $('coach').textContent=miss?run.feedback:warn?'STUUR TERUG':boosting?'NITRO  ×'+run.boosts:run.ready?'LAAT LOS · '+remaining.toFixed(1)+' s':run.charge?'DRIFT':'STUUR IN';
+ hud('coach','text',miss?'✕ '+run.feedback:warn?'STUUR TERUG':boosting?'NITRO  ×'+run.boosts:run.ready?'LAAT LOS · '+remaining.toFixed(1)+' s':run.charge?'DRIFT':'STUUR IN');
  const accent=miss||warn?'#ff8b76':boosting?'#77dcff':run.ready?'#71ffda':'#ffb857';
- $('slip').style.width=100*(miss?0:boosting?run.boost/1.65:run.ready?clamp(remaining/.91):run.charge)+'%';
- $('slip').style.background=accent;
- $('slip').style.boxShadow='0 0 15px '+accent;
- $('coach').style.color=run.ready||boosting?accent:'#fff';
- $('speed').style.color=boosting?'#83edff':'';
- $('shade').style.boxShadow=boostPower?'inset 0 0 9vw rgba(31,195,255,'+.42*boostPower+')':'';
+ // A miss flashes the full bar in the accent colour, then fades it.
+ hud('slip','width',100*(miss?1:boosting?run.boost/(run.boostLength||1.65):run.ready?clamp(remaining/.91):run.charge)+'%');
+ hud('slip','opacity',miss?clamp(run.feedbackTime/.8):1);
+ hud('slip','background',accent);
+ hud('slip','boxShadow','0 0 15px '+accent);
+ hud('coach','color',miss?'#ff9d8a':run.ready||boosting?accent:'#fff');
+ hud('speed','color',boosting?'#83edff':'');
+ hud('shade','boxShadow',boostPower?'inset 0 0 9vw rgba(31,195,255,'+.42*boostPower+')':'');
  heightPixels.value=renderer.domElement.height;volume();rushPass(rush,s)
 }
 
-let frames=0,budget=0,maxRatio=renderer.getPixelRatio();
+let frames=0,budget=0,refresh=1/30,maxRatio=renderer.getPixelRatio();
+// Lower the pixel ratio below 28 fps. Raise it again above 36 fps, or when
+// frames come as fast as the screen's measured refresh rate allows.
+function adapt(raw){
+ refresh=max(1/240,min(refresh,raw||1));
+ frames++;budget+=min(raw,.1);
+ if(frames>=60||frames>=8&&budget>.64){
+  const ratio=renderer.getPixelRatio(),average=budget/frames;let next=ratio;
+  if(average>1/28)next=max(min(.56,maxRatio),ratio*(average>.08?.68:.84));
+  else if(average<min(.9/28,max(1/36,refresh*1.2)))next=min(maxRatio,ratio*1.07);
+  if(abs(next-ratio)>.01)renderer.setPixelRatio(next);
+  frames=budget=0
+ }
+}
 function tick(now){
  const raw=max(0,(now-last)/1000);let dt=min(.15,raw);last=now;
  if(mode==='crash'&&crashing){
@@ -2094,18 +2144,14 @@ function tick(now){
   draw()
  }
  if(mode==='drive'){
-  frames++;budget+=raw;
-  if(frames>=60||frames>=8&&budget>.64){
-   let ratio=renderer.getPixelRatio(),next=ratio;
-   if(budget/frames>1/28)next=max(min(.56,maxRatio),ratio*(budget/frames>.08?.68:.84));
-   else if(budget/frames<1/51)next=min(maxRatio,ratio*1.07);
-   if(abs(next-ratio)>.01)renderer.setPixelRatio(next);
-   frames=budget=0
-  }
   // A 10 ms simulation keeps identical inputs comparable across frame rates.
-  // Pause for major interruptions rather than losing part of a timed run.
-  if(raw>1.25&&run.time>0){change('pause');$('notice').innerHTML='PAUZE<small>Beeld onderbroken · hervat als je klaar bent</small>'}
-  else{
+  // Never simulate a gap the player could not see: pause during a run, and
+  // just skip it while the car still waits at the start.
+  if(raw>.3){
+   if(run.time>0){change('pause');$('notice').innerHTML='PAUZE<small>Beeld onderbroken · hervat als je klaar bent</small>'}
+   accumulator=0
+  }else{
+   adapt(raw);
    accumulator+=raw;
    while(accumulator>=.01&&mode==='drive'){step(.01);accumulator-=.01}
   }
