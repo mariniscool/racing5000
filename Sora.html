@@ -192,6 +192,18 @@ body:not([data-state=drive]) #pedalHint{display:none}
 #restart:hover{background:#463359}body:not([data-state=pause]) #restart{display:none}
 @media(pointer:coarse){#restart{min-height:44px}}
 @media(max-width:420px){#start{padding:.85em 1.7em}}
+/* First visit: the drift lesson on the start screen. */
+#firstLesson{position:absolute;top:max(19%,128px);left:50%;transform:translateX(-50%);width:min(92vw,420px);padding:12px 16px 4px;background:#1a102ae0;border:1px solid #ffc9ee44;border-radius:16px;box-shadow:0 12px 50px #11032188}
+#firstLesson b{display:block;font:italic 1000 18px Arial;margin:3px 0 0}#firstLesson small{color:#94ffe6}
+#firstLesson ol{margin:8px 0 4px;padding-left:20px;font-size:13px;line-height:1.45;font-weight:400;color:#e4ddee}
+#firstLesson a{color:#94ffe6;text-decoration:none;display:inline-block;padding:10px 0;font-size:13px}
+#firstLesson .close{float:right;border-radius:50%;width:36px;height:36px;font-size:22px;margin:-4px -8px 0 8px}
+body:not([data-state=ready]) #firstLesson{display:none}
+@media(max-height:500px){#firstLesson{top:106px;width:min(93vw - 196px,560px);padding:8px 14px 0}#firstLesson ol{font-size:12px;line-height:1.3;margin:4px 0 0}#firstLesson li+li{margin-top:2px}#firstLesson a{padding:6px 0}}
+@media(max-height:340px){#firstLesson a{display:none}}
+@media(max-width:420px){#firstLesson ol{font-size:12px}#firstLesson{padding-top:8px}}
+@media(pointer:coarse) and (orientation:portrait),(max-width:680px) and (orientation:portrait){#firstLesson{top:180px}}
+@media(pointer:coarse){#firstLesson .close{width:44px;height:44px}#firstLesson a{min-height:44px;padding:13px 0;margin:-4px 0}}
 </style></head>
 <body>
 <div id="shade"></div>
@@ -245,6 +257,7 @@ body:not([data-state=drive]) #pedalHint{display:none}
 <p>Op het scherm stuur je links. Schuif rechts tussen GAS en DRIFT om met twee duimen te rijden. Til je duim op om uit te rollen.</p>
 <p>W of ↑ geeft gas. A en D sturen. S of ↓ remt. Met P pauzeer of hervat je de rit. R zet je terug bij de start.</p>
 </dialog>
+<aside id="firstLesson" hidden aria-labelledby="firstLessonTitle"><button class="close" aria-label="Sluiten">×</button><small>Eerste rit</small><b id="firstLessonTitle">Leer driften met nitro</b></aside>
 <div id="loader">SUNSET PASS　 /　LADEN …</div>
 <script>
 /*
@@ -2134,6 +2147,11 @@ requestAnimationFrame(()=>{draw();requestAnimationFrame(tick)});
   $('motionText').textContent=reduceMotion?'Stabiel':Math.round(motionLevel*100)+'%';
   slider.setAttribute('aria-valuetext',$('motionText').textContent)
  }
+ // The first visit shows the drift lesson on the start screen, once.
+ const lesson=$('firstLesson');
+ for(const part of $('lesson').querySelectorAll('ol,a')){const copy=part.cloneNode(true);copy.removeAttribute('id');lesson.append(copy)}
+ lesson.querySelector('.close').onclick=()=>{lesson.hidden=true};
+ try{if(!localStorage.getItem('sora-lesson')){localStorage.setItem('sora-lesson','1');lesson.hidden=false}}catch{}
  displayMotion();
  slider.oninput=()=>{
   motionLevel=slider.valueAsNumber/100;

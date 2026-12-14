@@ -35,6 +35,11 @@
   $('motionText').textContent=reduceMotion?'Stabiel':Math.round(motionLevel*100)+'%';
   slider.setAttribute('aria-valuetext',$('motionText').textContent)
  }
+ // The first visit shows the drift lesson on the start screen, once.
+ const lesson=$('firstLesson');
+ for(const part of $('lesson').querySelectorAll('ol,a')){const copy=part.cloneNode(true);copy.removeAttribute('id');lesson.append(copy)}
+ lesson.querySelector('.close').onclick=()=>{lesson.hidden=true};
+ try{if(!localStorage.getItem('sora-lesson')){localStorage.setItem('sora-lesson','1');lesson.hidden=false}}catch{}
  displayMotion();
  slider.oninput=()=>{
   motionLevel=slider.valueAsNumber/100;

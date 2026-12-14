@@ -68,3 +68,16 @@ soraTest('sound settings saved',({check})=>{
   if(before===null)localStorage.removeItem('sora-sound');else localStorage.setItem('sora-sound',before)
  }
 });
+
+soraTest('first visit lesson',({check})=>{
+ const lesson=$('firstLesson'),wasHidden=lesson.hidden;
+ check(localStorage.getItem('sora-lesson')==='1','first visit not remembered');
+ check(lesson.querySelectorAll('li').length===3&&lesson.querySelector('a').href.includes('practice=1'),'lesson content');
+ lesson.hidden=false;
+ try{
+  check(lesson.checkVisibility()&&!lesson.matches(':modal')&&!lesson.contains(document.activeElement),'lesson blocks the start screen');
+  keyDown('KeyW');
+  check(mode==='drive'&&!lesson.checkVisibility(),'lesson stayed over the run');
+  keyUp('KeyW');
+ }finally{lesson.hidden=wasHidden}
+});
