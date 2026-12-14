@@ -154,3 +154,40 @@ soraTest('rolling start for later practice sectors only',({check})=>{
  if(practice&&practiceStart>0)check(v>=40&&v===launch(),'rolling start '+v);
  else check(v<1,'standing start '+v);
 });
+soraTest('engine gears and longer tyre trails',({check})=>{
+ for(const threshold of [13,24,35,46]){
+  const a=enginePitch(threshold-.1),b=enginePitch(threshold);
+  check(b.gear===a.gear+1&&b.hz<a.hz&&enginePitch(threshold+1).hz>b.hz,'shift '+threshold)
+ }
+ check(segmentCount===400&&tracks.attributes.position.count===2400,'ribbon capacity');
+});
+soraTest('kick, rail hit and finish effects',({check})=>{
+ const motion=[motionLevel,reduceMotion];
+ try{
+  toggle();motionLevel=1;reduceMotion=false;
+  kick=0;draw();const f=camera.fov;
+  kick=1;draw();check(camera.fov===f+5&&Number($('speed').style.scale)===1.18,'boost kick');
+  reduceMotion=true;draw();check(camera.fov===f,'reduced kick');
+  resetSparks();burst(false);check(particle===0,'reduced sparks');
+  reduceMotion=false;run.offset=5.6;keys.KeyW=true;step(.01);
+  check(particle===8&&run.impact===1,'rail burst');
+  check(gameloopFakeAudio(()=>bonk(.12)).length===1,'rail thud');
+  const tones=gameloopFakeAudio(()=>celebrate(true));
+  check(tones.length===5&&particle===56,'record arpeggio and sparks');
+  check(gameloopFakeAudio(()=>celebrate(false)).length===3,'finish arpeggio');
+ }finally{[motionLevel,reduceMotion]=motion}
+});
+const ghostBeforeSession=localStorage.getItem(replay.key);
+soraTest('ranked ghost playback is visual only',({check})=>{
+ if(practice){check(localStorage.getItem(replay.key)===ghostBeforeSession&&!replay.model.visible,'practice changed or displayed a ghost');return}
+ const data=localStorage.getItem(replay.key),motion=[motionLevel,reduceMotion];
+ check(JSON.parse(data).time===soraBoard.best(),'best ghost');
+ try{
+  toggle();motionLevel=1;reduceMotion=false;run.time=2;
+  const before=JSON.stringify(run);replay.draw();
+  check(replay.model.visible&&JSON.stringify(run)===before,'ghost affects physics or invisible');
+  reduceMotion=true;replay.draw();check(!replay.model.visible,'motion off');
+  run.time=500;change('finish');check(localStorage.getItem(replay.key)===data,'slower replaced ghost');
+  localStorage.setItem(replay.key,'{');replay.reset();replay.draw();check(!replay.model.visible,'bad storage')
+ }finally{[motionLevel,reduceMotion]=motion;localStorage.setItem(replay.key,data)}
+});
