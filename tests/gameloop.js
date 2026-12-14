@@ -147,3 +147,10 @@ soraTest('practice clock starts on departure',({check,sim})=>{
  check(run.time===0&&run.s===practiceStart,'gas and brake at rest counted '+run.time.toFixed(2)+' s');
  keys.KeyS=false;sim(.5);check(run.time>0,'clock after departure');
 });
+
+soraTest('rolling start for later practice sectors only',({check})=>{
+ const launch=()=>{reset();change('ready');toggle();keys.KeyW=true;step(.01);return run.speed};
+ const v=launch();
+ if(practice&&practiceStart>0)check(v>=40&&v===launch(),'rolling start '+v);
+ else check(v<1,'standing start '+v);
+});

@@ -1689,6 +1689,9 @@ function pressed(k){
  return false
 }
 const metres=practiceEnd-practiceStart;
+// Later practice sectors start rolling at a fixed 162 km/h, closer to a
+// ranked split. Ranked rides and the first sector always start standing.
+const rollingStart=practice&&practiceStart>0?45:0;
 const clock=t=>{let n=Math.round(t*100);return [floor(n/6000),floor(n/100)%60,n%100].map(n=>String(n).padStart(2,'0')).join(':').replace(/:(\d\d)$/,'.$1')};
 $('length').textContent='/ '+(metres/1000).toFixed(2).replace('.',',')+' KM';
 if(shortRide){$('switch').href='?lang';$('switch').textContent='Lange rit · 7,8 km　⇄'}
@@ -1906,8 +1909,9 @@ function step(dt){
  if(run.time===0&&!pressed('KeyW')&&!pressed('ArrowUp'))return;
  const input=Number(pressed('KeyD')||pressed('ArrowRight'))-Number(pressed('KeyA')||pressed('ArrowLeft'));
  const brake=pressed('KeyS')||pressed('ArrowDown');
- const wasReady=run.ready,boosts=run.boosts,feedback=run.feedbackTime,parked=run.time===0;
- driveStep(run,dt,input,brake,pressed('Space'),turn(run.s),practiceEnd,pressed('KeyW')||pressed('ArrowUp'));
+ const wasReady=run.ready,boosts=run.boosts,feedback=run.feedbackTime,parked=run.time===0,gas=pressed('KeyW')||pressed('ArrowUp');
+ if(parked&&rollingStart&&run.s===practiceStart&&gas&&!brake)run.speed=max(run.speed,rollingStart);
+ driveStep(run,dt,input,brake,pressed('Space'),turn(run.s),practiceEnd,gas);
  // The clock starts when the car leaves its start, also for later sectors.
  if(parked&&run.s===practiceStart&&!run.speed)run.time=0;
  for(let w of wheels)w.rotation.x=(w.rotation.x-run.speed*dt/.36)%(2*PI);
