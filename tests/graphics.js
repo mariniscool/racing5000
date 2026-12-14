@@ -81,3 +81,20 @@ soraTest('slow frames drop one level before the pixel ratio',({check})=>{
   check(graphics.level===2,'level not restored on the next ride');
  }finally{renderer.setPixelRatio(r0);maxRatio=m0;graphics.choose(was);reset()}
 });
+
+soraTest('sky reflection rebuild is not a hitch or a slow frame',({check})=>{
+ if(practice)return;
+ const was=graphics.chosen;
+ try{
+  graphics.choose(2);toggle();keys.KeyW=true;last=1000;
+  gameloopFrames(gameloopSteady(1000,5,1000/60));
+  const builds=graphics.stats.envBuilds;
+  // Jump to dusk so the next frame rebuilds the env map, then a 400 ms gap.
+  run.s=dusk+700*total/7800;gameloopFrames([last+16]);
+  check(graphics.stats.envBuilds===builds+1,'no env rebuild at dusk');
+  gameloopFrames([last+400]);
+  check(mode==='drive','env rebuild paused the ride');
+  gameloopFrames([last+400]);
+  check(mode==='pause','a real 400 ms gap no longer pauses');
+ }finally{graphics.choose(was);reset()}
+});

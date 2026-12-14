@@ -455,7 +455,7 @@ function draw(){
    glow.rotation.z=-slip;glow.material.opacity=flareStrength*(.46+.32*night.value)
  }
  graphics.lighting(s,inside);
- for(let part of parts)part.visible=part.userData.s<s+(renderer.getPixelRatio()<.7?270:395)&&part.userData.s>s-88;
+ for(let part of parts)part.visible=part.userData.s<s+(renderer.getPixelRatio()<min(.7,maxRatio*.75)?270:395)&&part.userData.s>s-88;
  hud('pedalHint','hidden',run.time>0);
  hud('timer','text',clock(time));hud('speed','text',Math.round(speed*3.6));
  hud('km','text',((run.s-practiceStart)/1000).toFixed(2).replace('.',','));hud('bar','width',(run.s-practiceStart)/metres*100+'%');

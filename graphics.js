@@ -14,7 +14,7 @@ const graphics=(()=>{
  let chosen=graphicsLevel,level=chosen,look=looks[level?1:0],changed=false;
  const stats={bloomTargets:0,envBuilds:0,bloomFrames:0};
  // Bloom is not motion: its strength is static and ignores the motion slider.
- const tune={threshold:.66,knee:.16,saturated:.8,near:.7,far:.7};
+ const tune={threshold:.76,knee:.12,saturated:.8,near:.7,far:.6};
 
  // Car paint: the original Phong materials, and physical twins with a clearcoat
  // that reflect an environment map rendered from the game's own sky.
@@ -46,7 +46,8 @@ const graphics=(()=>{
   const next=pmrem.fromScene(skyScene,0,.1,100);
   for(const m of twins.values())m.envMap=next.texture;
   if(env)env.dispose();
-  env=next;stats.envBuilds++
+  // The rebuild is a one-off hitch; the frame loop must not read it as slowness.
+  env=next;stats.envBuilds++;changed=true
  }
 
  // Bloom: bright pass from the finished frame into half (HOOG) or quarter
@@ -150,7 +151,7 @@ const graphics=(()=>{
  function choose(q){chosen=level=clamp(Math.round(q),0,2);save();apply()}
  function lower(){if(!level||level<chosen)return false;level--;apply();return true}
  function restore(){if(level!==chosen){level=chosen;apply()}}
- // False once after a level change, for the frame that compiled shaders.
+ // False once after a level change or env rebuild, for the frame that paid for it.
  function settled(){const c=changed;changed=false;return !c}
  apply();
  return {looks,tune,choose,lower,restore,lighting,bloom,carMaterial,settled,stats,names,
