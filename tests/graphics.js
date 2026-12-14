@@ -123,7 +123,8 @@ soraTest('car shadow: none at LAAG, contact on MIDDEL, shadow map on HOOG',({che
   check(!casters,casters+' casters outside the car');
   const open=catcher.material.opacity;
   run.s=(tunnelRanges[0][0]+tunnelRanges[0][1])/2;draw();
-  check(catcher.material.opacity<open*.1,'shadow fades in tunnels');
+  check(catcher.material.opacity<open*.1&&!catcher.visible&&!renderer.shadowMap.autoUpdate,'shadow and its depth pass off in tunnels');
+  // Practice sectors that end before full night skip the night check.
   run.s=practiceEnd-5;draw();
   check(practiceEnd<dusk+2000*total/7800||catcher.material.opacity<open*.5,'shadow fades at night');
  }finally{graphics.choose(was);reset()}

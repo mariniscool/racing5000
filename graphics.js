@@ -154,9 +154,10 @@ const graphics=(()=>{
   contact.rotation.x=-PI/2;contact.position.y=.05;contact.visible=false;
   car.add(catcher,contact);
   const q=new T.Quaternion(),v=new T.Vector3();
+  let mapped=false;
   function use(on,map){
-   shadow.visible=low.visible=!on;contact.visible=on;catcher.visible=map;
-   renderer.shadowMap.enabled=sun.castShadow=map;
+   shadow.visible=low.visible=!on;contact.visible=on;catcher.visible=mapped=map;
+   renderer.shadowMap.enabled=sun.castShadow=renderer.shadowMap.autoUpdate=map;
    if(!map){sun.position.copy(home);sun.target.position.set(0,0,0);sun.target.updateMatrixWorld()}
   }
   function frame(inside,n){
@@ -164,7 +165,10 @@ const graphics=(()=>{
    const direct=(1-inside)*(1-.72*n);
    contact.rotation.z=shadow.rotation.z;
    uniforms.core.value=1-.25*inside;
-   if(catcher.visible){
+   if(mapped){
+    // Where the shadow has faded out (tunnels) the depth pass stops too;
+    // castShadow stays on, so this never recompiles a shader.
+    renderer.shadowMap.autoUpdate=catcher.visible=direct>.01;
     uniforms.drop.value=0;catcher.material.opacity=.6*direct;
     sun.target.position.copy(car.position);sun.position.copy(car.position).addScaledVector(dir,14);sun.target.updateMatrixWorld();
     return
@@ -187,7 +191,8 @@ const graphics=(()=>{
   dressCar();envKey=-1;
   if(!level&&env){for(const m of twins.values())m.envMap=null;env.dispose();env=null}
   shade.use(level>0,level>1);
-  // Hooks for game.js: roadside detail and night lights follow the level.
+  // Hooks for game.js: roadside detail and night lights follow the level. They
+  // must be defined in game.js (or earlier) to see this first apply() at load.
   if(typeof worldDetail==='function')worldDetail(level);
   if(typeof nightLevel==='function')nightLevel(level);
   if(onLevel)onLevel()
