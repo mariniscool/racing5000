@@ -45,19 +45,25 @@
  $('fastRetry').onclick=()=>{if(mode==='crash')toggle()};
  startButton.onclick=()=>{if(mode!=='drive')toggle()};
  pauseButton.onclick=()=>{if(mode==='drive'||mode==='pause')toggle()};
+ function showSound(){
+  $('mute').classList.toggle('off',muted);
+  $('mute').setAttribute('aria-pressed',String(muted));
+  $('music').setAttribute('aria-pressed',String(music));
+  $('soundSetting').setAttribute('aria-pressed',String(!muted));
+  $('musicSetting').setAttribute('aria-pressed',String(music));
+ }
  $('mute').onclick=()=>{
   muted=!muted;
   if(muted)crashFX.mute();else sound();
-  $('mute').classList.toggle('off',muted);
-  $('mute').setAttribute('aria-pressed',String(muted));
-  volume()
+  showSound();volume()
  };
  $('music').onclick=()=>{
   music=!music;
-  $('music').setAttribute('aria-pressed',String(music));
   if(music&&!muted)sound();
-  volume()
+  showSound();volume()
  };
+ $('soundSetting').onclick=()=>$('mute').click();
+ $('musicSetting').onclick=()=>$('music').click();
  // Clicking a HUD icon with the mouse should not steal the next drift input.
  for(const b of document.querySelectorAll('nav button')){
   b.addEventListener('click',e=>{if(e.detail!==0)b.blur()})
