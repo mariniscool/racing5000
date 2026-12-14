@@ -141,3 +141,9 @@ soraTest('night arrives on both routes',({check})=>{
  if(!shortRide){run.s=3000;draw();check(night.value===0,'long route dusk moved')}
  run.s=practiceStart;draw();
 });
+
+soraTest('practice clock starts on departure',({check,sim})=>{
+ toggle();keys.KeyW=keys.KeyS=true;sim(1);
+ check(run.time===0&&run.s===practiceStart,'gas and brake at rest counted '+run.time.toFixed(2)+' s');
+ keys.KeyS=false;sim(.5);check(run.time>0,'clock after departure');
+});

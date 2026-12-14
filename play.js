@@ -226,8 +226,10 @@ function step(dt){
  if(run.time===0&&!pressed('KeyW')&&!pressed('ArrowUp'))return;
  const input=Number(pressed('KeyD')||pressed('ArrowRight'))-Number(pressed('KeyA')||pressed('ArrowLeft'));
  const brake=pressed('KeyS')||pressed('ArrowDown');
- const wasReady=run.ready,boosts=run.boosts,feedback=run.feedbackTime;
+ const wasReady=run.ready,boosts=run.boosts,feedback=run.feedbackTime,parked=run.time===0;
  driveStep(run,dt,input,brake,pressed('Space'),turn(run.s),practiceEnd,pressed('KeyW')||pressed('ArrowUp'));
+ // The clock starts when the car leaves its start, also for later sectors.
+ if(parked&&run.s===practiceStart&&!run.speed)run.time=0;
  for(let w of wheels)w.rotation.x=(w.rotation.x-run.speed*dt/.36)%(2*PI);
  const collision=traffic.tick(run,dt);
  const active=traffic.hazard();
