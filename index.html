@@ -267,7 +267,7 @@ body:not([data-state=finish]) #shareTime,#shareTime[hidden]{display:none}
 </dialog>
 <aside id="firstLesson" hidden aria-labelledby="firstLessonTitle"><button class="close" aria-label="Sluiten">×</button><small>Eerste rit</small><b id="firstLessonTitle">Leer driften met nitro</b></aside>
 <div id="loader">SUNSET PASS　 /　LADEN …</div>
-<script src="three.min.js"></script><script src="drive.js"></script><script>
+<script src="three.min.js"></script><script src="drive.js"></script><script src="props.js"></script><script>
 const routeParams=new URLSearchParams(location.search);
 const sectorStarts=routeParams.has('kort')?[0,560,1232,1824]:[0,1344,3296,5488];
 const practiceIndex=Number(routeParams.get('practice'))-1;
