@@ -20,7 +20,8 @@ const replay=(()=>{
  const key='sora-ghost-v'+(typeof RANKED_VERSION==='undefined'?3:RANKED_VERSION)+'-'+total;
  const model=car.clone(),material=new T.MeshBasicMaterial({color:0x84f8ff,transparent:true,opacity:.2,depthWrite:false});
  model.traverse(o=>{
-  if(o.isMesh&&!o.material.transparent)o.material=material;
+  // The ghost never casts the HOOG car shadow.
+  if(o.isMesh&&!o.material.transparent){o.material=material;o.castShadow=false}
   else if(!o.isGroup)o.visible=false
  });
  model.visible=false;scene.add(model);
