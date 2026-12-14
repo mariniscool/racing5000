@@ -187,6 +187,11 @@ body:not([data-state=drive]) #pedalHint{display:none}
 @media(pointer:coarse) and (max-width:600px){#music,#mute{display:none}}
 .window .pair{display:flex;gap:8px;margin:8px 0 4px}.window .pair button{flex:1;min-height:44px;border-radius:9px;padding:8px}
 .window .pair [aria-pressed=true]{color:#1e1634;background:#8bffe3}
+/* Pause menu: restart next to VERDER. */
+#restart{margin-left:14px;vertical-align:middle;min-height:39px;background:#1a102ac9;padding:11px 18px;border:1px solid #fff4;border-radius:20px;font:bold 12px Arial}
+#restart:hover{background:#463359}body:not([data-state=pause]) #restart{display:none}
+@media(pointer:coarse){#restart{min-height:44px}}
+@media(max-width:420px){#start{padding:.85em 1.7em}}
 </style></head>
 <body>
 <div id="shade"></div>
@@ -201,7 +206,7 @@ body:not([data-state=drive]) #pedalHint{display:none}
 <circle id="needle" cx="100" cy="100" r="70" pathLength="240" stroke-width="6" stroke-dasharray="1 240" stroke="#7bffed"/>
 <circle cx="100" cy="100" r="90" pathLength="240" stroke-width="4" stroke-dasharray="0 153 27 60" stroke="#ff6685"/></g></svg><div id="speed">0</div><small>km/h</small></div></footer>
 <div id="pedalHint"><b>Houd W of ↑ ingedrukt om te rijden</b><em>Houd GAS ingedrukt<br>Schuif naar DRIFT en bij groen terug</em></div><div id="hazard" hidden></div><div id="notice"></div><div id="drift"><small id="coach"></small><div id="slip"></div></div>
-<div id="menu"><button id="start">START RIT　❯❯</button><div id="help"><kbd>W</kbd><kbd>↑</kbd> Gas　 <kbd>A</kbd><kbd>D</kbd> Sturen　　 <kbd>Spatie</kbd> Drift · laat los bij groen　　 <kbd>↓</kbd> Remmen</div></div>
+<div id="menu"><button id="start">START RIT　❯❯</button><button id="restart">↻ OPNIEUW</button><div id="help"><kbd>W</kbd><kbd>↑</kbd> Gas　 <kbd>A</kbd><kbd>D</kbd> Sturen　　 <kbd>Spatie</kbd> Drift · laat los bij groen　　 <kbd>↓</kbd> Remmen</div></div>
 <div id="touch"><div><button data-key="ArrowLeft" aria-label="Links">◀</button><button data-key="ArrowRight" aria-label="Rechts">▶</button></div><div><button data-key="ArrowDown">REM</button><button data-key="Space" aria-label="Drift met gas">DRIFT</button><button data-key="ArrowUp">GAS</button></div></div>
 <dialog id="raceBoard" aria-labelledby="boardTitle">
 <button id="boardClose" aria-label="Sluiten" autofocus>×</button>
@@ -2137,6 +2142,8 @@ requestAnimationFrame(()=>{draw();requestAnimationFrame(tick)});
   try{localStorage.setItem('sora-motion',String(motionLevel))}catch{}
  };
  $('fastRetry').onclick=()=>{if(mode==='crash')toggle()};
+ function restart(){reset();change('ready');draw()}
+ $('restart').onclick=()=>{if(mode==='pause')restart()};
  startButton.onclick=()=>{if(mode!=='drive')toggle()};
  pauseButton.onclick=()=>{if(mode==='drive'||mode==='pause')toggle()};
  // Sound choices survive the page reload of a route switch.
@@ -2179,7 +2186,7 @@ requestAnimationFrame(()=>{draw();requestAnimationFrame(tick)});
    case 'KeyN':$('music').click();return;
    case 'Escape':pause();return;
    case 'KeyP':pauseButton.click();return;
-   case 'KeyR':reset();change('ready');draw();return;
+   case 'KeyR':restart();return;
    case 'Enter':
     if(mode!=='drive')toggle();
     return;

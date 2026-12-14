@@ -43,6 +43,8 @@
   try{localStorage.setItem('sora-motion',String(motionLevel))}catch{}
  };
  $('fastRetry').onclick=()=>{if(mode==='crash')toggle()};
+ function restart(){reset();change('ready');draw()}
+ $('restart').onclick=()=>{if(mode==='pause')restart()};
  startButton.onclick=()=>{if(mode!=='drive')toggle()};
  pauseButton.onclick=()=>{if(mode==='drive'||mode==='pause')toggle()};
  // Sound choices survive the page reload of a route switch.
@@ -85,7 +87,7 @@
    case 'KeyN':$('music').click();return;
    case 'Escape':pause();return;
    case 'KeyP':pauseButton.click();return;
-   case 'KeyR':reset();change('ready');draw();return;
+   case 'KeyR':restart();return;
    case 'Enter':
     if(mode!=='drive')toggle();
     return;
