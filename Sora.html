@@ -519,7 +519,9 @@ diffuseColor.rgb+=vec3(.23,.075,.038)*lamp;
 diffuseColor.rgb+=textureLuma*grain*(underpass*vec3(.44,.19,.085)*streak+city*neon*reflected*.54);
 diffuseColor.rgb*=1.-smoothstep(5.1,7.,abs(lateral))*.39;
 `);
-if(nightQuality)nightRoad(shader)
+// The night uniforms are attached at every level: three keeps the uniforms of a
+// material's latest build when it switches back to a cached program.
+Object.assign(shader.uniforms,nightLights);if(nightQuality)nightRoad(shader)
 };
 const solid=new T.MeshLambertMaterial({vertexColors:true,flatShading:true,side:T.DoubleSide});
 const lit=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
@@ -712,7 +714,6 @@ const nightLights={nightBeam:{value:0},nightWet:{value:0},nightGlow:{value:0},ni
 // image lies on the line from its foot toward the camera (vertical on screen
 // on a straight road).
 function nightRoad(shader){
- Object.assign(shader.uniforms,nightLights);
  shader.fragmentShader=`uniform float nightBeam,nightWet;uniform vec3 nightCam;uniform vec4 nightCar;
 // The two lights every 32 m (none at the crossings) nearest to view angle az:
 // y metres to the side, h0..h1 up, w wide in view angle. Neon alternates colour.
@@ -731,15 +732,15 @@ vec3 mirror(vec2 q,float az,float y,float h0,float h1,float w,bool neon){
 // A straight beam drifts off a curving road by turn*f*f/2.
 vec2 hq=vec2(distAlong,lateral)-nightCar.xy;hq.y+=.5*nightCar.w*hq.x*hq.x;
 float f=hq.x*cos(nightCar.z)+hq.y*sin(nightCar.z),hw=hq.y*cos(nightCar.z)-hq.x*sin(nightCar.z),cw=.9+.2*max(f,0.);
-// It ramps in past the car's own light pool (lightMap) so the two never stack.
+// It ramps in past the brightest part of the car's own light pool (lightMap).
 float beam=smoothstep(3.,16.,f)*(1.-smoothstep(25.,60.,f))*exp(-1.6*hw*hw/(cw*cw))/(1.+.02*max(f,0.));
 vec3 light=nightBeam*beam*vec3(1.,.9,.74)*sampledDiffuseColor.rgb*2.;
 float wet=nightWet*smoothstep(${finalCity-24}.,${finalCity+20}.,distAlong);
 if(wet>0.){
  vec2 q=vec2(distAlong,lateral)-nightCam.xy;
- float side=sign(q.y),az=q.y/max(q.x,.5);
+ float side=q.y<0.?-1.:1.,az=side*max(abs(q.y),1e-3)/max(q.x,.5);
  vec3 glow=${nightQuality>1?'mirror(q,az,side*5.81,6.9,8.3,.02,false)+':''}mirror(q,az,side*8.15,.5,7.1,.012,true);
- // Faded out by 12 m ahead of the car (keeps the car and HUD clear) and into the distance.
+ // Fades in 10-22 m ahead of the car (keeps the car and HUD clear) and out into the distance.
  diffuseColor.rgb*=1.-.3*wet;
  light+=wet*smoothstep(10.,22.,hq.x)*(1.-smoothstep(90.,260.,q.x))*glow*(.3+1.5*sampledDiffuseColor.g);
 }
@@ -749,14 +750,14 @@ diffuseColor.rgb+=light*min(1.,.5/max(max(light.r,light.g),max(light.b,1e-4)));`
 // Lit windows glow up with night: the two window colours of building() and
 // the bright texels of the tower facades.
 lit.onBeforeCompile=shader=>{
- if(!nightQuality)return;
  Object.assign(shader.uniforms,nightLights);
+ if(!nightQuality)return;
  shader.fragmentShader='uniform float nightGlow;uniform vec3 windowA,windowB;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
  diffuseColor.rgb*=1.+nightGlow*vec3(.9,.4,.15)*step(min(distance(vColor,windowA),distance(vColor,windowB)),.002);`)
 };
 for(const m of facades)m.onBeforeCompile=shader=>{
- if(!nightQuality)return;
  shader.uniforms.nightGlow=nightLights.nightGlow;
+ if(!nightQuality)return;
  shader.fragmentShader='uniform float nightGlow;\n'+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
  diffuseColor.rgb*=1.+nightGlow*vec3(.9,.4,.15)*smoothstep(.08,.35,max(sampledDiffuseColor.r,sampledDiffuseColor.b));`)
 };

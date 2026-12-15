@@ -62,3 +62,16 @@ soraTest('night lights are static and allocate nothing per frame',({check})=>{
   }
  }finally{motionLevel=m0;reduceMotion=r0;graphics.choose(was);reset()}
 });
+
+soraTest('night lights survive a trip through LOW',({check})=>{
+ const was=graphics.chosen;
+ try{
+  // Fresh builds at HIGH, then LOW, then back to the cached HIGH program:
+  // three keeps the uniforms of the latest build (adaptive resolution does this).
+  run.s=practiceEnd-5;graphics.choose(2);
+  for(const m of [pavement,lit])m.dispose();
+  nightFrames(1);graphics.choose(0);nightFrames(1);graphics.choose(2);nightFrames(1);
+  check(renderer.properties.get(pavement).uniforms.nightBeam===nightLights.nightBeam
+   &&renderer.properties.get(lit).uniforms.nightGlow===nightLights.nightGlow,'night uniforms lost after a trip through LOW');
+ }finally{graphics.choose(was);reset()}
+});
