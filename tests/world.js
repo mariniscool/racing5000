@@ -4,17 +4,17 @@ function worldLevel(q){graphics.choose(q);worldDetail(q)}
 function worldMeshes(){const out=[];scene.traverse(o=>{if(o.isInstancedMesh)out.push(o)});return out}
 function worldFrames(n){for(let i=0;i<n;i++)draw()}
 
-soraTest('LAAG builds no instanced detail',({check})=>{
+soraTest('LOW builds no instanced detail',({check})=>{
  const was=graphics.chosen;
  try{
   worldLevel(2);worldFrames(2);
-  check(worldMeshes().length>0,'no detail at HOOG');
+  check(worldMeshes().length>0,'no detail at HIGH');
   worldLevel(0);worldFrames(2);
-  check(worldMeshes().length===0,'instanced meshes left at LAAG');
-  check(parts.every(p=>!p.userData.detail),'detail list kept at LAAG');
-  // Sections streamed in at LAAG stay plain too.
+  check(worldMeshes().length===0,'instanced meshes left at LOW');
+  check(parts.every(p=>!p.userData.detail),'detail list kept at LOW');
+  // Sections streamed in at LOW stay plain too.
   run.s=practiceStart+700;worldFrames(2);
-  check(worldMeshes().length===0,'new sections got detail at LAAG');
+  check(worldMeshes().length===0,'new sections got detail at LOW');
  }finally{graphics.choose(was);worldDetail(graphics.level);reset()}
 });
 
@@ -31,7 +31,7 @@ soraTest('detail placement is deterministic',({check})=>{
   check(build(part.userData.s)===first,'second build differs');
   check(seed===before,'detail moved the world seed');
   worldDetail(0);worldDetail(2);
-  check(snap(part)===first,'rebuild after LAAG differs');
+  check(snap(part)===first,'rebuild after LOW differs');
   // A fixed section of this route must match the previous page load.
   const fixed=build(1248);let h=0;
   check(fixed.length>0,'no detail at s 1248');
@@ -56,19 +56,19 @@ soraTest('detail is not reallocated per frame',({check})=>{
  }finally{graphics.choose(was);worldDetail(graphics.level);reset()}
 });
 
-soraTest('MIDDEL is a prefix of HOOG',({check})=>{
+soraTest('MEDIUM is a prefix of HIGH',({check})=>{
  const was=graphics.chosen;
  try{
   worldLevel(2);worldFrames(2);
   const meshes=worldMeshes(),full=meshes.map(o=>o.count);
-  check(full.some(n=>n>0),'no instances at HOOG');
+  check(full.some(n=>n>0),'no instances at HIGH');
   worldLevel(1);
   const now=worldMeshes();
   check(now.length===meshes.length&&now.every((o,i)=>o===meshes[i]),'level drop rebuilt the detail');
-  check(now.every((o,i)=>o.count===o.userData.counts[1]&&o.count<=full[i]),'counts at MIDDEL');
-  check(now.reduce((a,o)=>a+o.count,0)<full.reduce((a,n)=>a+n,0),'MIDDEL not lighter');
+  check(now.every((o,i)=>o.count===o.userData.counts[1]&&o.count<=full[i]),'counts at MEDIUM');
+  check(now.reduce((a,o)=>a+o.count,0)<full.reduce((a,n)=>a+n,0),'MEDIUM not lighter');
   worldLevel(2);
-  check(worldMeshes().every((o,i)=>o===meshes[i]&&o.count===full[i]),'back to HOOG');
+  check(worldMeshes().every((o,i)=>o===meshes[i]&&o.count===full[i]),'back to HIGH');
  }finally{graphics.choose(was);worldDetail(graphics.level);reset()}
 });
 

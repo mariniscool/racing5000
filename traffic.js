@@ -89,7 +89,7 @@ const traffic=(()=>{
    other.rotation.set(Math.atan((at(carAt+1).y-at(carAt-1).y)/2),-heading(carAt),0,'YXZ');
    distance=carAt-d.s;
    // Shout when the player is left of the centre line.
-   if(distance>0&&distance<200)label=d.offset< -.3?'Tegenligger · HOUD RECHTS':'Tegenligger · houd rechts';
+   if(distance>0&&distance<200)label=d.offset< -.3?'Oncoming car · KEEP RIGHT':'Oncoming car · keep right';
   }
   if(walker.visible){
    walker.position.copy(at(road,side*across,abs(across)>7.13?.24:.034));
@@ -101,7 +101,7 @@ const traffic=(()=>{
    marker.scale.setScalar(size);
    marker.position.y=2.04+size*.5;
    distance=road-d.s;
-   if(distance>0)label=side>0?'Loopt naar rechts → · rem':'← Loopt naar links · rem';
+   if(distance>0)label=side>0?'Crossing right → · brake':'← Crossing left · brake';
   }
   warning.hidden=!label||mode!=='drive';
   if(!warning.hidden){

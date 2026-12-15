@@ -1,10 +1,10 @@
 'use strict';
-// Quality levels: LAAG keeps the original look. MIDDEL and HOOG add ACES tone
+// Quality levels: LOW keeps the original look. MEDIUM and HIGH add ACES tone
 // mapping with a retuned palette, sky reflections on the car, a car shadow,
 // bloom and a colour grade.
 // Nothing here reads or writes the simulation, so ranked runs are unchanged.
 const graphics=(()=>{
- const names=['LAAG','MIDDEL','HOOG'];
+ const names=['LOW','MEDIUM','HIGH'];
  // Light values per look. Intensities: base, tunnel drop, night drop.
  const looks=[
   {exposure:1,sky:0,fog:[0x935477,0x42295a,.0042],sun:[0xffc19b,2.15,1.7,.93],hemi:[0xffe6f4,0xc086b5,1.63,.48,.25],
@@ -56,8 +56,8 @@ const graphics=(()=>{
   env=next;stats.envBuilds++;changed=true
  }
 
- // Bloom: bright pass from the finished frame into half (HOOG) or quarter
- // (MIDDEL) resolution, separable blur, then a graded composite that replaces
+ // Bloom: bright pass from the finished frame into half (HIGH) or quarter
+ // (MEDIUM) resolution, separable blur, then a graded composite that replaces
  // the frame.
  const bloom=(()=>{
   const layer=new T.Scene(),lens=new T.OrthographicCamera(-1,1,1,-1,0,1);
@@ -84,7 +84,7 @@ const graphics=(()=>{
     gl_FragColor=vec4(c,1.);
    }`);
   // Composite, replacing the frame: frame plus bloom, a gentle lift/gamma/gain
-  // grade that cools toward night, a static vignette and (HOOG) a light grain.
+  // grade that cools toward night, a static vignette and (HIGH) a light grain.
   const add=pass({frame:{value:null},near:{value:null},far:{value:null},strength:{value:new T.Vector2()},
    lift:{value:new T.Vector3()},gamma:{value:new T.Vector3()},gain:{value:new T.Vector3()},
    vignette:{value:0},aspect:{value:1},grain:{value:0},seed:{value:0}},`
@@ -148,9 +148,9 @@ const graphics=(()=>{
   return composite
  })();
 
- // Car shadow. MIDDEL and HOOG swap the two fake planes for an analytic contact
- // shadow (a soft footprint and four tyre contacts); on MIDDEL it also leans
- // away from the sun. HOOG adds a 1024² sun shadow map that only the car casts
+ // Car shadow. MEDIUM and HIGH swap the two fake planes for an analytic contact
+ // shadow (a soft footprint and four tyre contacts); on MEDIUM it also leans
+ // away from the sun. HIGH adds a 1024² sun shadow map that only the car casts
  // and only a catcher plane under the car receives, with a tight camera that
  // follows the car. The sun's direction never changes, so lighting is the same.
  const shade=(()=>{

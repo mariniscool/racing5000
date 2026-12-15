@@ -52,9 +52,9 @@ soraTest('oncoming car warns to keep right',({check})=>{
  }
  if(!traffic.other.visible||traffic.walker.visible)return;
  run.s+=60;run.offset=1;traffic.draw(run);
- check($('hazard').textContent.startsWith('Tegenligger · houd rechts'),'calm label');
+ check($('hazard').textContent.startsWith('Oncoming car · keep right'),'calm label');
  run.offset=-1;traffic.draw(run);
- check($('hazard').textContent.startsWith('Tegenligger · HOUD RECHTS'),'left of centre');
+ check($('hazard').textContent.startsWith('Oncoming car · KEEP RIGHT'),'left of centre');
  change('ready');traffic.reset(practiceStart);
 });
 soraTest('practice only warns of events it reaches',({check})=>{

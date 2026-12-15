@@ -101,7 +101,7 @@ function testDrift() {
       let steps=0;
       while(!rail.contact&&steps<hz){driveStep(rail,dt,1,false,drift,0,2600,true);steps++}
       check(rail.contact&&Math.abs(rail.time-(steps*dt+.5))<1e-9,'rail contact costs half a second');
-      check(rail.feedbackTime>0&&rail.feedback==='RAIL +0,5','rail penalty cue');
+      check(rail.feedbackTime>0&&rail.feedback==='RAIL +0.5','rail penalty cue');
       let hits=1;
       for(let i=0;i<Math.round(.3*hz);i++){
         const was=rail.contact;
@@ -109,7 +109,7 @@ function testDrift() {
         if(rail.contact&&!was)hits++;
       }
       check(hits===1&&Math.abs(rail.time-(steps*dt+.5))<1e-9,'one contact is one penalty');
-      if(drift)check(rail.feedbackTime>0&&rail.feedback==='RAIL +0,5','rail cue stays while held');
+      if(drift)check(rail.feedbackTime>0&&rail.feedback==='RAIL +0.5','rail cue stays while held');
     }
     const clean=advance(fresh(),2,0,false,0);
     check(Math.abs(clean.time-Math.round(2*hz)*dt)<1e-9,'clean driving has no penalty');
@@ -143,19 +143,19 @@ function testDrift() {
     }
     const short=advance(fresh(),.34);
     advance(short,dt,0,false);
-    check(short.feedbackTime>0 && short.feedback==='TE VROEG LOS','early release cue');
+    check(short.feedbackTime>0 && short.feedback==='RELEASED TOO EARLY','early release cue');
     advance(short,1.3,0,false);
     check(short.feedbackTime===0,'miss cue clears');
     const long=advance(fresh(),1.53);
-    check(long.feedback==='TE LANG VAST','long drift cue');
+    check(long.feedback==='HELD TOO LONG','long drift cue');
     const slow=advance(createDrive(),.08);
-    check(slow.feedback==='MINSTENS 69 KM/U','slow drift cue');
+    check(slow.feedback==='AT LEAST 69 KM/H','slow drift cue');
     // Holding DRIFT and gas from a standstill: the speed cue must not go stale.
     const launch=advance(createDrive(),.5,0,true,0);
-    check(launch.feedbackTime>0&&launch.feedback==='MINSTENS 69 KM/U','slow launch cue');
+    check(launch.feedbackTime>0&&launch.feedback==='AT LEAST 69 KM/H','slow launch cue');
     for(const t of [2,7]){
       const held=advance(createDrive(),t,0,true,0);
-      check(held.speed>=19&&held.feedbackTime>0&&held.feedback==='LAAT LOS · OPNIEUW','held spoiled drift says release '+t+' s');
+      check(held.speed>=19&&held.feedbackTime>0&&held.feedback==='RELEASE · TRY AGAIN','held spoiled drift says release '+t+' s');
     }
     const relaunch=advance(createDrive(),2,0,true,0);
     advance(relaunch,dt,0,false,0);
@@ -165,7 +165,7 @@ function testDrift() {
     advance(relaunch,dt,0,false,0);
     check(relaunch.boosts===1,'re-press boosts');
     const contrary=advance(fresh(),.3,-1,true,.18);
-    check(contrary.feedback==='STUUR DE BOCHT IN','steering cue');
+    check(contrary.feedback==='STEER INTO THE BEND','steering cue');
     const pedal=(gas,brake=false)=>driveStep(manual,dt,0,brake,false,0,2600,gas);
     for(let i=0;i<hz;i++)pedal(false);
     check(!manual.speed&&!manual.s&&!manual.time,'standing start');

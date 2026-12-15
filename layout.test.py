@@ -75,9 +75,9 @@ check = r"""
  reset();change('ready');draw();settle();items('ready');
  if(lesson)lesson.hidden=true;
  toggle();draw();items('start');
- run.time=1;run.feedback='STUUR DE BOCHT IN';run.feedbackTime=1;draw();
+ run.time=1;run.feedback='STEER INTO THE BEND';run.feedbackTime=1;draw();
  $('drift').style.transition='none';
- $('hazard').hidden=false;$('hazard').textContent='← Loopt naar links · rem　120 m';
+ $('hazard').hidden=false;$('hazard').textContent='← Crossing left · brake　120 m';
  items('drift');
  if(coarse&&!shown(document.querySelector('#touch button')))problems.push('touch pedals not shown');
  $('hazard').hidden=true;
