@@ -161,6 +161,7 @@ function batchLights(section){
 function flush(){
 batchLights(group);
 for(let [m,b] of buffers){let g=new T.BufferGeometry();for(let [key,arr,n] of [['position',b.p,3],['color',b.c,3],['uv',b.uv,2]])g.setAttribute(key,new T.Float32BufferAttribute(arr,n));if(m===solid)g.computeVertexNormals();group.add(new T.Mesh(g,m))}
+const lv=typeof graphics==='object'?graphics.level:graphicsLevel;if(lv)addDetail(group,lv);
 scene.add(group);parts.push(group);buffers=null}
 function shape(geo,s,l,y,w,h,d,col,mat=solid,rot=0,tilt=0){
 let point=at(s,l,y),a=angles[floor(s)],color=new T.Color(col);
@@ -367,6 +368,99 @@ for(const [start,len] of bends){
 }
 const tint=s=>new T.Color(tunnel(s)?0xff9f78:0xab789c).multiplyScalar((tunnel(s)?1.45:.73)+.35*cos(s*PI/16)**6+.12*sin(s*.083));
 
+// Roadside detail above LOW (graphics item 7): the Blender props in props.js
+// become one InstancedMesh per kind and section, lit like `solid`. Geometry is
+// shared and built once; LOW builds none of this and the world is unchanged.
+// Its own copy of `solid`: sharing one material with plain meshes would
+// switch shader programs back and forth every frame.
+const detailGeo={},detailTint={},detailMat=solid.clone();
+for(const k in props){
+ const g=new T.BufferGeometry();
+ g.setAttribute('position',new T.Float32BufferAttribute(props[k].position,3));
+ g.setAttribute('color',new T.Float32BufferAttribute(props[k].color,3));
+ g.computeVertexNormals();g.computeBoundingSphere();detailGeo[k]=g
+}
+// Instance colours multiply the baked colours: ratios that shift a prop's
+// base colour toward the other palette entries of the existing world.
+for(const [k,base,...to] of [['round',0xa43e53,0x742956,0xd97565,0x4c2850,0xbe4a67],['pine',0x4c2854,0x32203f,0x72365b],
+ ['cypress',0x742956,0x4c2854,0x9b495d],['rock',0x6a4056,0x563044,0x54384f,0x744359],
+ ['lamp',0xffffff],['bollard',0xffffff]]){
+ const b=new T.Color(base);
+ detailTint[k]=[base,...to].map(h=>{const c=new T.Color(h);return c.setRGB(c.r/b.r,c.g/b.g,c.b/b.b)})
+}
+// Ground heights of the cliff (left) and the woods' right slope, from the strips in makeSection.
+const cliffGround=a=>max(.18+(a-8)*.4806,a<14?-9:a<18?.12+(a-14)*1.72:a<26?7+(a-18)*.5:11+(a-26)*.15);
+const woodsGround=a=>.18+(a-8)*.1377;
+// A private LCG so the world's own rnd() sequence never moves.
+let detailSeed=0;
+const dr=()=>(detailSeed=(1664525*detailSeed+1013904223)>>>0)/4294967296;
+function detailItems(start){
+ detailSeed=(start+977)*40503>>>0;
+ const items={};
+ // lv 1 items are the MEDIUM set, lv 2 only show at HIGH.
+ const put=(k,lv,s,l,y,w,h=w,d=w,rot=0,tilt=0)=>
+  (items[k]??=[]).push([lv,s,l,y,w,h,d,rot,tilt,floor(dr()*detailTint[k].length),.86+.24*dr()]);
+ for(let s=start;s<start+64;s+=2){
+  if(tunnel(s)||tunnel(s-8)||tunnel(s+8)||(s>=4530&&s<4750))continue;
+  const city=town(s),quay=city&&s<finalCity,quiet=crossings.some(x=>abs(s-x)<26);
+  const woods=s>=cityOut&&s<(shortRide?1570:4250),pines=s>3000&&s<4500;
+  const sign=[-4,-2,0,2,4].some(j=>arrows.has(s+j));
+  if(city){
+   if(quiet)continue;
+   for(const d of [-1,1]){
+    // Kerb bollards between the existing posts (the quay railing has its own),
+    // promenade lamps between the street lights.
+    if(s%8===2&&!sign&&!(quay&&d>0))put('bollard',s%16===10?1:2,s,d*7.5,.2,1,1,1,dr()*PI);
+    if(s%32===16&&!sign)put('lamp',1,s,d*7.95,.2,1)
+   }
+   continue
+  }
+  // The cliff side: a second tree line on the ridge, boulders at its foot.
+  if(s%6===0)for(let row=0;row<2;row++){
+   const a=30+row*7+dr()*5,y=cliffGround(a),pick=dr(),k=1+dr()*.6;
+   const kind=pines||(woods&&pick<.3)?'pine':pick<.25?'cypress':'round';
+   put(kind,row?2:1,s+dr()*4-2,-a,y-.3*k,k,k*(.9+dr()*.25),k,dr()*6,dr()*.08-.04)
+  }
+  if(s%8===4&&dr()<.6){const k=.5+dr()*.7,a=8.8+dr()*1.6;put('rock',dr()<.5?1:2,s,-a,cliffGround(a)-.25*k,k,k,k,dr()*6,dr()*.3)}
+  if(!woods)continue;
+  // Deeper woods on the right slope, rocks behind the guard rail.
+  if(s%4===0)for(let row=0;row<3;row++){
+   if(row===2&&s%8)continue;
+   const a=24+row*7+dr()*(row===2?3:5),pick=dr(),k=1+dr()*.6;
+   put(pines||pick<.35?'pine':pick<.5?'cypress':'round',row?2:1,s+dr()*3-1.5,a,woodsGround(a)-.3*k,k,k*(.9+dr()*.25),k,dr()*6,dr()*.08-.04)
+  }
+  if(s%8===0&&dr()<.4){const k=.4+dr()*.5,a=8.7+dr()*1.2;put('rock',2,s,a,woodsGround(a)-.25*k,k,k,k,dr()*6,dr()*.3)}
+ }
+ return items
+}
+const detailM=new T.Matrix4(),detailQ=new T.Quaternion(),detailE=new T.Euler(),detailS=V(),detailC=new T.Color();
+// Adds a section's instances; mesh.count picks the MEDIUM prefix or the full HIGH set.
+function addDetail(part,lv){
+ const list=part.userData.detail=[],items=detailItems(part.userData.s);
+ for(const k in items){
+  const set=items[k].sort((a,b)=>a[0]-b[0]),mesh=new T.InstancedMesh(detailGeo[k],detailMat,set.length);
+  set.forEach(([,s,l,y,w,h,d,rot,tilt,c,shade],i)=>{
+   detailQ.setFromEuler(detailE.set(0,-angles[floor(s)]+rot,tilt,'YXZ'));
+   mesh.setMatrixAt(i,detailM.compose(at(s,l,y),detailQ,detailS.set(w,h,d)));
+   mesh.setColorAt(i,detailC.copy(detailTint[k][c]).multiplyScalar(shade))
+  });
+  mesh.computeBoundingSphere();
+  mesh.userData.counts=[0,set.filter(x=>x[0]===1).length,set.length];
+  mesh.count=mesh.userData.counts[lv];mesh.visible=mesh.count>0;
+  part.add(mesh);list.push(mesh)
+ }
+}
+// Adapts built sections to a new graphics level (called from graphics.js).
+// Down or up between MEDIUM and HIGH only changes counts; LOW drops the meshes.
+function worldDetail(lv){
+ for(const part of parts){
+  const list=part.userData.detail;
+  if(!lv){if(list)for(const o of list){part.remove(o);o.dispose()}part.userData.detail=null}
+  else if(!list)addDetail(part,lv);
+  else for(const o of list){o.count=o.userData.counts[lv];o.visible=o.count>0}
+ }
+}
+
 function makeSection(start){
 seed=(start+71)*21317;
 group=new T.Group();group.userData.s=start;buffers=new Map();
@@ -512,7 +606,8 @@ function stream(distance){
   const chunk=parts[i],start=chunk.userData.s;
   if(start>=distance-148&&start<=distance+510)continue;
   scene.remove(chunk);
-  chunk.traverse(o=>{if(o.isMesh)o.geometry.dispose();if(o.isSprite)o.material.dispose()});
+  // Instanced detail shares its geometry: free only the instance buffers.
+  chunk.traverse(o=>{if(o.isInstancedMesh)o.dispose();else if(o.isMesh)o.geometry.dispose();if(o.isSprite)o.material.dispose()});
   parts.splice(i,1)
  }
  for(let j=max(0,cell-1);j<=cell+6;j++){
