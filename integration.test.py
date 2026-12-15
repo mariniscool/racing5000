@@ -40,6 +40,8 @@ function testSession(){
   for(let i=0;i<26000&&mode==='drive';i++){
    const k=turn(run.s);
    keys.KeyD=k>.1;keys.KeyA=k<-.1;keys.KeyW=true;
+   // Brake for a walker until below 90 km/h, as the warning asks.
+   if(traffic.crossS()!==null&&!traffic.calm()){keys.KeyS=true;keys.KeyW=false}else keys.KeyS=false;
    h=Math.abs(k)>.1?h+.01:0;
    keys.Space=h>0&&h<.75;
    step(.01)

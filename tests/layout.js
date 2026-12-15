@@ -23,12 +23,14 @@ soraTest('held key after pause',({check})=>{
  hold(100);
  keyDown('KeyP');check(mode==='pause','P did not pause');
  keyDown('KeyP');check(mode==='drive','P did not resume');
- hold(100);
+ // A real keyboard stops repeating W once P is pressed.
+ for(let i=0;i<100&&mode==='drive';i++)step(.01);
  check(keys.KeyW&&run.speed===expected&&run.s===distance,'held W diverged from uninterrupted driving');
  keyUp('KeyW');
  check(!keys.KeyW,'W release');
  keyDown('KeyW',true);toggle();keyDown('KeyW',true);
  check(mode==='pause'&&!keys.KeyW,'repeat drove while paused');
+ keyUp('KeyW');
 });
 
 soraTest('sound settings saved',({check})=>{

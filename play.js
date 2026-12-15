@@ -1,5 +1,5 @@
 'use strict';
-let mode='ready',run=createDrive(),keys={},last=0,muted=false,music=false;
+let mode='ready',run=createDrive(),keys={},held={},last=0,muted=false,music=false;
 let crashing=false,crashReason='',accumulator=0,hazardActive=false;
 let best=soraBoard.best(),outro=0,finishSpeed=0;
 function pressed(k){return !!keys[k]}
@@ -89,6 +89,8 @@ function change(m){
   run.drifting=run.ready=run.handDown=false;run.charge=run.hold=run.slide=0;
   run.feedbackTime=0;accumulator=0
  }
+ // Keys still held through a pause drive on; a drift needs a fresh press.
+ if(m==='drive'&&mode==='pause')for(const k in held)if(held[k]&&k!=='Space')keys[k]=true;
  mode=m;frames=budget=0;graphics.settled();
  $('notice').hidden=m==='crash'&&crashing;
  document.body.dataset.state=m;
@@ -98,7 +100,7 @@ function change(m){
  $('switch').hidden=m==='drive'||m==='pause'||crashing;
  $('fastRetry').hidden=!(m==='crash'&&crashing);
  if(m==='crash'){
-  const cause=crashReason==='walker'?'Crossing · brake for the pedestrian':'Oncoming car · keep right';
+  const cause=crashReason==='walker'?'Crossing · brake below 90 km/h':'Oncoming car · keep right';
   $('notice').innerHTML='CRASH<small>'+cause+'<br>'+Math.round(run.s-practiceStart)+' m driven</small>'
  }else $('notice').innerHTML=m==='pause'?'PAUSED':m==='finish'?soraBoard.summary(run):'';
  $('start').textContent=(m==='crash'||m==='finish')?'RETRY　❯❯':m==='pause'?'RESUME　❯❯':'START RIDE　❯❯';

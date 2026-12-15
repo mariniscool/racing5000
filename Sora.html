@@ -234,7 +234,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 </script><script>
 // Ranked times are not comparable across versions; bump on any change that
 // alters ranked finish times.
-const RANKED_VERSION=5;
+const RANKED_VERSION=7;
 // Distances in metres, steering in [-1, 1], angles in radians.
 function createDrive() {
   return {s:0,speed:0,time:0,offset:2.15,lateral:0,slip:0,steer:0,
@@ -344,8 +344,10 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false) {
   if(!entry||d.spoiled){d.charge=0;d.ready=false}
   const power=unit(d.boost/.4);
   // On the throttle the car holds its top speed through bends: only the
-  // player (brake, lifting, drifting) and nitro change it, plus rail hits.
-  const target=55+power*18-d.slide*(2+excess*12);
+  // player (brake, lifting, drifting), nitro, rail hits and running wide
+  // (over 3.5 m to the outside of a bend), so steering into bends pays.
+  const wide=unit(-Math.sign(k)*d.offset-3.5);
+  const target=55+power*18-d.slide*(2+excess*12)-wide*12;
   // No throttle means rolling resistance, even when steering assist
   // straightens the car. Only active nitro can drive it on its own.
   const coast=-(2.4+.00165*d.speed*d.speed+1.6*d.slide);
@@ -1245,15 +1247,15 @@ const soraBoard=(()=>{
  // Ranked results are only compared within one rules version; older versions show in the archive.
  const version=typeof RANKED_VERSION!=='undefined'?RANKED_VERSION:3;
  const key=(n,v=version)=>'sora-ranked-v'+v+'-'+n;
- // Only values whose last write failed live here; they win over the stale stored copy.
+ // Pending boards must be merged with storage before the next write.
  const memory=new Map();
  let durable=true,route=total,lastResult=null,archive=false,previous=null;
  let splits=[],nextSector=1;
  function read(k){
-  if(memory.has(k))return memory.get(k);
-  try{const v=localStorage.getItem(k);durable=true;return v}catch{durable=false;return null}
+  try{const v=localStorage.getItem(k);durable=true;return v}catch{durable=false;return memory.get(k)??null}
  }
- function write(k,v){
+ function write(k,v,canSave=true){
+  if(!canSave)return memory.set(k,v);
   try{localStorage.setItem(k,v);memory.delete(k)}catch{memory.set(k,v)}
  }
  function clean(s){return (typeof s==='string'?s:'').trim().replace(/\s+/g,' ').slice(0,14)||'Player'}
@@ -1263,18 +1265,27 @@ const soraBoard=(()=>{
   return {name:clean(x.name),time:x.time,boosts:Number.isSafeInteger(x.boosts)?x.boosts:null,
    id:typeof x.id==='string'?x.id:'',splits:Array.isArray(x.splits)&&x.splits.every(Number.isFinite)?x.splits:[]}
  }
- function list(k){
-  try{const items=JSON.parse(read(k)||'null');return Array.isArray(items)?items:null}catch{return null}
+ function list(k,board=false){
+  const raw=board?read(k):memory.get(k)??read(k);
+  try{const items=JSON.parse(raw);return Array.isArray(items)?items:null}catch{return null}
  }
  function load(n,legacy=false,v=version){
-  let items=list(legacy?'sora-top10-'+n:key(n,v));
+  const k=legacy?'sora-top10-'+n:key(n,v);
+  let items=list(k,!legacy);
   if(!items){
    const old=legacy?Number(read('sora-v2-'+n)):0;
    items=Number.isFinite(old)&&old>0?[{name:'Earlier record',time:old,boosts:null,id:'legacy'}]:[];
   }
   if(legacy)for(let o=3;o<v;o++)items=items.concat(list(key(n,o))||[]);
+  items=items.map(entry).filter(Boolean);
+  if(!legacy&&durable&&memory.has(k)){
+   // Updating an existing id keeps its place in the tie order, including on rename.
+   const merged=new Map(items.map(s=>[s.id||s,s]));
+   for(const s of list(k).map(entry))if(s?.id)merged.set(s.id,s);
+   items=[...merged.values()];
+  }
   // Stable sort: on a tie the earlier holder stays ahead.
-  return items.map(entry).filter(Boolean).sort((a,b)=>a.time-b.time).slice(0,10)
+  return items.sort((a,b)=>a.time-b.time).slice(0,10)
  }
  const playerKey='sora-rider';
  let player=clean(read(playerKey));
@@ -1312,7 +1323,7 @@ const soraBoard=(()=>{
   player=clean(name.value);name.value=player;write(playerKey,player);
   if(mode==='finish'&&lastResult?.route===route){
    const scores=load(route),entry=scores.find(s=>s.id===lastResult.id);
-   if(entry){entry.name=player;write(key(route),JSON.stringify(scores))}
+   if(entry){entry.name=player;write(key(route),JSON.stringify(scores),durable)}
   }
   paint()
  }
@@ -1336,12 +1347,14 @@ const soraBoard=(()=>{
    time:d.time,boosts:d.boosts,name:player,splits:[...splits]};
   const scores=load(total);
   scores.push(lastResult);scores.sort((a,b)=>a.time-b.time);
-  write(key(total),JSON.stringify(scores.slice(0,10)))
+  write(key(total),JSON.stringify(scores.slice(0,10)),durable)
  }
  // Centiseconds. Steering alone earns silver, the 0.75 s bot earns SORA.
- // Calibrated for RANKED_VERSION 5 (bots: steering 49.17 / 143.58 s,
- // drifting 45.55 / 135.44 s), with the same margins as before.
- const targets=shortRide?[5320,4970,4710,4575]:[16660,14560,13810,13580];
+ // Calibrated for RANKED_VERSION 7, bots braking below 90 km/h for walkers
+ // (steering 51.13 / 147.47 s, drifting 48.16 / 140.14 s), with the same
+ // margins as before except short silver (.40 s, was .53) so gas only
+ // (51.62 / 150.27 s) still earns bronze.
+ const targets=shortRide?[5516,5153,4971,4836]:[16949,14849,14280,14050];
  const medals=['BRONZE','SILVER','GOLD','SORA'];
  const seconds=n=>(Math.abs(n)/100).toFixed(2);
  function medal(time){
@@ -1956,7 +1969,9 @@ const graphics=(()=>{
   return {use,frame,catcher,contact}
  })();
 
+ let warmCrash;
  function apply(){
+  warmCrash=true;
   look=looks[level?1:0];changed=true;
   renderer.toneMapping=level?T.ACESFilmicToneMapping:T.NoToneMapping;
   renderer.toneMappingExposure=look.exposure;
@@ -1989,6 +2004,12 @@ const graphics=(()=>{
    shade.frame(inside,n)
   }
   if(typeof nightFrame==='function')nightFrame(s,inside,n)
+  // Compile hidden effects and car sprites once the level's environment is ready.
+  if(warmCrash){
+   renderer.compile(crashFX.root,camera,scene);
+   renderer.compile(car,camera,scene);
+   warmCrash=false
+  }
  }
  function save(){try{localStorage.setItem('sora-quality',String(chosen))}catch{}}
  // The settings choice. Adaptive resolution may sit one level below it.
@@ -2005,6 +2026,8 @@ const graphics=(()=>{
 </script><script>
 'use strict';
 // A single encounter at a time. Spawn locations are spaced away from crossings.
+// Below this speed (m/s, 90 km/h) a car has heeded a crossing warning.
+const HEED=25;
 const traffic=(()=>{
  const other=makeOncoming(),walker=makeWalker(),lane=-3.52;
  scene.add(other,walker);
@@ -2018,7 +2041,7 @@ const traffic=(()=>{
  walker.add(marker);
  const warning=$('hazard');
  let passes,walks,carAt=null,road=null,side=1,across=0;
- let warned=false,passed=false;
+ let warned=false,passed=false,calm=false,last=0;
  function reset(start=0){
   // Ranked events use road positions, never the player's speed. The
   // pedestrian's direction (+1 is to the right) and timing vary by district.
@@ -2070,31 +2093,36 @@ const traffic=(()=>{
   }
   if(road===null&&walks.length&&walks[0].s-d.s<=walks[0].lead){
    const event=walks.shift();
-   road=event.s;side=event.side;across=-7.55;
+   road=event.s;side=event.side;across=-7.55;calm=false;last=d.offset;
   }
   warned=(carAt!==null&&carAt>d.s&&carAt-d.s<200)||
     (road!==null&&road>d.s&&across<7.7);
   if(road===null)return;
   const gap=road-d.s;
-  // While the car is slow and near or would arrive before they are across,
-  // the walker stays clear of its path: before its centre line they wait
-  // beside it (stepping back if it drifts closer), past it they hurry on.
-  // Depends only on the car's state, so ranked runs stay deterministic.
-  const edge=2.5+2.15*abs(sin(d.slip)),ahead=across-side*d.offset;
-  const yieldTo=gap>-3&&(gap<60&&d.speed<12||gap-3<d.speed*(2*edge/1.65+1)),pace=dt*(yieldTo?3:1.65);
-  across=yieldTo&&ahead<0?clamp(side*d.offset-edge,max(-7.55,across-pace),across+pace):across+pace;
+  // Until the car has slowed below 90 km/h the walker steps into its lane and
+  // stays there. After that they yield to it for good and run clear of
+  // its path: before its centre line back to their own kerb, past it on to
+  // the far one, faster than the assist swings the car after them. A car
+  // standing still 6 m or more back lets them cross. Depends only on the
+  // car's state, so ranked runs stay deterministic.
+  if(gap>-3&&d.speed<HEED)calm=true;
+  // Judge the car's line half a second ahead, so a swerving car isn't chased.
+  const ahead=across-side*(d.offset+(d.offset-last)/max(dt,.001)*.5);last=d.offset;
+  const yieldTo=gap>-3&&calm&&(d.speed>0||gap<6);
+  across=yieldTo?(ahead<0?max(-7.55,across-6*dt):across+6*dt):
+   calm||gap<=-3?across+1.65*dt:clamp(side*d.offset,across-2.5*dt,across+2.5*dt);
   if(overlap(d,side*across-d.offset,gap,.29,.29))return 'walker';
   if(gap< -14||across>7.7)road=null;
  }
  function draw(d){
-  let label='',distance=0;
+  let label='',distance=0,shout=false;
   other.visible=carAt!==null;walker.visible=road!==null;
   if(other.visible){
    other.position.copy(at(carAt,lane,.028));
    other.rotation.set(Math.atan((at(carAt+1).y-at(carAt-1).y)/2),-heading(carAt),0,'YXZ');
    distance=carAt-d.s;
    // Shout when the player is left of the centre line.
-   if(distance>0&&distance<200)label=d.offset< -.3?'Oncoming car · KEEP RIGHT':'Oncoming car · keep right';
+   if(distance>0&&distance<200){shout=d.offset< -.3;label=shout?'Oncoming car · KEEP RIGHT':'Oncoming car · keep right'}
   }
   if(walker.visible){
    walker.position.copy(at(road,side*across,abs(across)>7.13?.24:.034));
@@ -2106,16 +2134,16 @@ const traffic=(()=>{
    marker.scale.setScalar(size);
    marker.position.y=2.04+size*.5;
    distance=road-d.s;
-   if(distance>0)label=side>0?'Crossing right → · brake':'← Crossing left · brake';
+   if(distance>0)label=(side>0?'Crossing right →':'← Crossing left')+(calm?' · they wait':' · brake below 90');
   }
   warning.hidden=!label||mode!=='drive';
   if(!warning.hidden){
    warning.textContent=label+'　'+Math.ceil(distance)+' m';
-   warning.classList.toggle('urgent',walker.visible||label.includes('HOUD'))
+   warning.classList.toggle('urgent',walker.visible||shout)
   }
  }
  reset();
- return {tick,draw,reset,hazard:()=>warned,walker,other,crossX:()=>side*across,crossS:()=>road,direction:()=>side}
+ return {tick,draw,reset,hazard:()=>warned,calm:()=>calm,walker,other,crossX:()=>side*across,crossS:()=>road,direction:()=>side}
 })();
 
 </script><script>
@@ -2124,7 +2152,8 @@ const traffic=(()=>{
 const crashFX=(()=>{
  const root=new T.Group();scene.add(root);root.visible=false;
  const light=new T.PointLight(0xff9a38,0,17);
- root.add(light);light.position.set(0,2,0);
+ // Keep the light count constant so a crash doesn't recompile lit materials.
+ scene.add(light);
  const glow=flare(root,V(0,1.3,0),12,0xff8828);
  // Soft lobes share one texture. Each sprite faces the camera throughout the burst.
  const cloud=texture(128,128,c=>{
@@ -2181,6 +2210,7 @@ const crashFX=(()=>{
  let type='',elapsed=0,level=0,bus=null;
  function stop(){
   if(bus){bus.disconnect();bus=null}
+  light.intensity=0;
   scorch(false);body.position.y=0;root.visible=false;car.visible=true;type='';elapsed=0
  }
  function soundHit(){
@@ -2241,6 +2271,7 @@ const crashFX=(()=>{
    otherBody.position.add(V(0,0,-1).applyAxisAngle(V(0,1,0),-heading(d.s)).multiplyScalar(roll*2.7))
   }
   root.rotation.y=-heading(d.s);
+  light.position.copy(root.position);light.position.y+=2;
   const flash=blast?clamp(1-t/.87):0;
   // Tone mapping and bloom already brighten the flash above LOW.
   const f=flash*graphics.look.flash;
@@ -2287,12 +2318,12 @@ const crashFX=(()=>{
   elapsed=min(2.62,elapsed+dt);
   return elapsed<2.62
  }
- return {begin,stop,animate,advance,get age(){return elapsed},mute(){if(bus)bus.gain.value=0}}
+ return {root,begin,stop,animate,advance,get age(){return elapsed},mute(){if(bus)bus.gain.value=0}}
 })();
 
 </script><script>
 'use strict';
-let mode='ready',run=createDrive(),keys={},last=0,muted=false,music=false;
+let mode='ready',run=createDrive(),keys={},held={},last=0,muted=false,music=false;
 let crashing=false,crashReason='',accumulator=0,hazardActive=false;
 let best=soraBoard.best(),outro=0,finishSpeed=0;
 function pressed(k){return !!keys[k]}
@@ -2382,6 +2413,8 @@ function change(m){
   run.drifting=run.ready=run.handDown=false;run.charge=run.hold=run.slide=0;
   run.feedbackTime=0;accumulator=0
  }
+ // Keys still held through a pause drive on; a drift needs a fresh press.
+ if(m==='drive'&&mode==='pause')for(const k in held)if(held[k]&&k!=='Space')keys[k]=true;
  mode=m;frames=budget=0;graphics.settled();
  $('notice').hidden=m==='crash'&&crashing;
  document.body.dataset.state=m;
@@ -2391,7 +2424,7 @@ function change(m){
  $('switch').hidden=m==='drive'||m==='pause'||crashing;
  $('fastRetry').hidden=!(m==='crash'&&crashing);
  if(m==='crash'){
-  const cause=crashReason==='walker'?'Crossing · brake for the pedestrian':'Oncoming car · keep right';
+  const cause=crashReason==='walker'?'Crossing · brake below 90 km/h':'Oncoming car · keep right';
   $('notice').innerHTML='CRASH<small>'+cause+'<br>'+Math.round(run.s-practiceStart)+' m driven</small>'
  }else $('notice').innerHTML=m==='pause'?'PAUSED':m==='finish'?soraBoard.summary(run):'';
  $('start').textContent=(m==='crash'||m==='finish')?'RETRY　❯❯':m==='pause'?'RESUME　❯❯':'START RIDE　❯❯';
@@ -2936,7 +2969,8 @@ requestAnimationFrame(()=>{draw();requestAnimationFrame(tick)});
   if(e.target.closest?.('input,textarea,select,[contenteditable]'))return;
   if(['Enter','Space'].includes(e.code)&&e.target.closest?.('button,a,summary'))return;
   if(drivingKeys.includes(e.code)||e.code==='Enter')e.preventDefault();
-  // A key still held through a pause or restart only sends repeats.
+  if(drivingKeys.includes(e.code))held[e.code]=true;
+  // A key still held through a restart only sends repeats.
   if(mode==='drive'&&drivingKeys.includes(e.code))keys[e.code]=true;
   if(e.repeat)return;
   switch(e.code){
@@ -2953,8 +2987,8 @@ requestAnimationFrame(()=>{draw();requestAnimationFrame(tick)});
   if((mode==='ready'||retry)&&['ArrowUp','KeyW'].includes(e.code))toggle();
   if(mode==='drive'&&drivingKeys.includes(e.code))keys[e.code]=true
  });
- window.addEventListener('keyup',e=>{keys[e.code]=false});
- function suspend(){clearInput();pause()}
+ window.addEventListener('keyup',e=>{keys[e.code]=held[e.code]=false});
+ function suspend(){held={};clearInput();pause()}
  window.addEventListener('blur',suspend);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend()});
 })();

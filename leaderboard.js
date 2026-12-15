@@ -7,15 +7,15 @@ const soraBoard=(()=>{
  // Ranked results are only compared within one rules version; older versions show in the archive.
  const version=typeof RANKED_VERSION!=='undefined'?RANKED_VERSION:3;
  const key=(n,v=version)=>'sora-ranked-v'+v+'-'+n;
- // Only values whose last write failed live here; they win over the stale stored copy.
+ // Pending boards must be merged with storage before the next write.
  const memory=new Map();
  let durable=true,route=total,lastResult=null,archive=false,previous=null;
  let splits=[],nextSector=1;
  function read(k){
-  if(memory.has(k))return memory.get(k);
-  try{const v=localStorage.getItem(k);durable=true;return v}catch{durable=false;return null}
+  try{const v=localStorage.getItem(k);durable=true;return v}catch{durable=false;return memory.get(k)??null}
  }
- function write(k,v){
+ function write(k,v,canSave=true){
+  if(!canSave)return memory.set(k,v);
   try{localStorage.setItem(k,v);memory.delete(k)}catch{memory.set(k,v)}
  }
  function clean(s){return (typeof s==='string'?s:'').trim().replace(/\s+/g,' ').slice(0,14)||'Player'}
@@ -25,18 +25,27 @@ const soraBoard=(()=>{
   return {name:clean(x.name),time:x.time,boosts:Number.isSafeInteger(x.boosts)?x.boosts:null,
    id:typeof x.id==='string'?x.id:'',splits:Array.isArray(x.splits)&&x.splits.every(Number.isFinite)?x.splits:[]}
  }
- function list(k){
-  try{const items=JSON.parse(read(k)||'null');return Array.isArray(items)?items:null}catch{return null}
+ function list(k,board=false){
+  const raw=board?read(k):memory.get(k)??read(k);
+  try{const items=JSON.parse(raw);return Array.isArray(items)?items:null}catch{return null}
  }
  function load(n,legacy=false,v=version){
-  let items=list(legacy?'sora-top10-'+n:key(n,v));
+  const k=legacy?'sora-top10-'+n:key(n,v);
+  let items=list(k,!legacy);
   if(!items){
    const old=legacy?Number(read('sora-v2-'+n)):0;
    items=Number.isFinite(old)&&old>0?[{name:'Earlier record',time:old,boosts:null,id:'legacy'}]:[];
   }
   if(legacy)for(let o=3;o<v;o++)items=items.concat(list(key(n,o))||[]);
+  items=items.map(entry).filter(Boolean);
+  if(!legacy&&durable&&memory.has(k)){
+   // Updating an existing id keeps its place in the tie order, including on rename.
+   const merged=new Map(items.map(s=>[s.id||s,s]));
+   for(const s of list(k).map(entry))if(s?.id)merged.set(s.id,s);
+   items=[...merged.values()];
+  }
   // Stable sort: on a tie the earlier holder stays ahead.
-  return items.map(entry).filter(Boolean).sort((a,b)=>a.time-b.time).slice(0,10)
+  return items.sort((a,b)=>a.time-b.time).slice(0,10)
  }
  const playerKey='sora-rider';
  let player=clean(read(playerKey));
@@ -74,7 +83,7 @@ const soraBoard=(()=>{
   player=clean(name.value);name.value=player;write(playerKey,player);
   if(mode==='finish'&&lastResult?.route===route){
    const scores=load(route),entry=scores.find(s=>s.id===lastResult.id);
-   if(entry){entry.name=player;write(key(route),JSON.stringify(scores))}
+   if(entry){entry.name=player;write(key(route),JSON.stringify(scores),durable)}
   }
   paint()
  }
@@ -98,12 +107,14 @@ const soraBoard=(()=>{
    time:d.time,boosts:d.boosts,name:player,splits:[...splits]};
   const scores=load(total);
   scores.push(lastResult);scores.sort((a,b)=>a.time-b.time);
-  write(key(total),JSON.stringify(scores.slice(0,10)))
+  write(key(total),JSON.stringify(scores.slice(0,10)),durable)
  }
  // Centiseconds. Steering alone earns silver, the 0.75 s bot earns SORA.
- // Calibrated for RANKED_VERSION 5 (bots: steering 49.17 / 143.58 s,
- // drifting 45.55 / 135.44 s), with the same margins as before.
- const targets=shortRide?[5320,4970,4710,4575]:[16660,14560,13810,13580];
+ // Calibrated for RANKED_VERSION 7, bots braking below 90 km/h for walkers
+ // (steering 51.13 / 147.47 s, drifting 48.16 / 140.14 s), with the same
+ // margins as before except short silver (.40 s, was .53) so gas only
+ // (51.62 / 150.27 s) still earns bronze.
+ const targets=shortRide?[5516,5153,4971,4836]:[16949,14849,14280,14050];
  const medals=['BRONZE','SILVER','GOLD','SORA'];
  const seconds=n=>(Math.abs(n)/100).toFixed(2);
  function medal(time){

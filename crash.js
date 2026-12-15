@@ -3,7 +3,8 @@
 const crashFX=(()=>{
  const root=new T.Group();scene.add(root);root.visible=false;
  const light=new T.PointLight(0xff9a38,0,17);
- root.add(light);light.position.set(0,2,0);
+ // Keep the light count constant so a crash doesn't recompile lit materials.
+ scene.add(light);
  const glow=flare(root,V(0,1.3,0),12,0xff8828);
  // Soft lobes share one texture. Each sprite faces the camera throughout the burst.
  const cloud=texture(128,128,c=>{
@@ -60,6 +61,7 @@ const crashFX=(()=>{
  let type='',elapsed=0,level=0,bus=null;
  function stop(){
   if(bus){bus.disconnect();bus=null}
+  light.intensity=0;
   scorch(false);body.position.y=0;root.visible=false;car.visible=true;type='';elapsed=0
  }
  function soundHit(){
@@ -120,6 +122,7 @@ const crashFX=(()=>{
    otherBody.position.add(V(0,0,-1).applyAxisAngle(V(0,1,0),-heading(d.s)).multiplyScalar(roll*2.7))
   }
   root.rotation.y=-heading(d.s);
+  light.position.copy(root.position);light.position.y+=2;
   const flash=blast?clamp(1-t/.87):0;
   // Tone mapping and bloom already brighten the flash above LOW.
   const f=flash*graphics.look.flash;
@@ -166,5 +169,5 @@ const crashFX=(()=>{
   elapsed=min(2.62,elapsed+dt);
   return elapsed<2.62
  }
- return {begin,stop,animate,advance,get age(){return elapsed},mute(){if(bus)bus.gain.value=0}}
+ return {root,begin,stop,animate,advance,get age(){return elapsed},mute(){if(bus)bus.gain.value=0}}
 })();

@@ -121,9 +121,10 @@ function testDrift() {
       }
       check(gas.speed>=coast.speed-1e-8,'gas never loses to coasting above target');
     }
-    // On the throttle bends never slow the car: with or against the bend,
-    // on the line or near the rail. Only brake, lifting, drift and nitro do.
-    for(const [curve,steer,offset] of [[.3,1,0],[-.3,-1,0],[.3,-1,0],[.24,0,-4.4],[-.5,1,3],[1,0,0]]){
+    // On the throttle bends never slow the car while it steers into them,
+    // even from a wide start. Only brake, lifting, drift, nitro and
+    // running wide do.
+    for(const [curve,steer,offset] of [[.3,1,0],[-.3,-1,0],[.24,1,-4.4],[-.5,-1,3],[.3,1,-3],[-.3,-1,4.4]]){
       const d={...createDrive(),speed:30,offset};
       let lowest=Infinity,slowed=false;
       for(let i=0;i<Math.round(4*hz);i++){
@@ -133,6 +134,18 @@ function testDrift() {
         lowest=Math.min(lowest,d.speed);
       }
       check(!slowed&&d.speed>54.5&&d.speed<=55+1e-9,'gas holds top speed through bend '+curve+' '+steer);
+    }
+    // Running wide (no steering, steering against the bend, a bend too
+    // sharp to hold) costs a mild 12 m/s at most, never faster than lifting.
+    for(const [curve,steer,offset] of [[.3,-1,0],[.24,0,-4.4],[-.5,1,3],[1,0,0],[-.3,0,0]]){
+      const d={...createDrive(),speed:30,offset};
+      let harsh=false;
+      for(let i=0;i<Math.round(4*hz);i++){
+        const before=d.speed;
+        driveStep(d,dt,steer,false,false,curve,1e9,true);
+        if(!d.impact&&before-d.speed>(2.4+.00165*before*before)*dt+1e-9)harsh=true;
+      }
+      check(!harsh&&d.speed<54&&d.speed>55-12-.1,'running wide costs mild speed '+curve+' '+steer);
     }
     {
       const d={...createDrive(),speed:55,boost:1.65,boostLength:1.65};
