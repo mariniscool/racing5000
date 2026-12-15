@@ -262,7 +262,9 @@ const graphics=(()=>{
   return {use,frame,catcher,contact}
  })();
 
+ let warmCrash;
  function apply(){
+  warmCrash=true;
   look=looks[level?1:0];changed=true;
   renderer.toneMapping=level?T.ACESFilmicToneMapping:T.NoToneMapping;
   renderer.toneMappingExposure=look.exposure;
@@ -295,6 +297,12 @@ const graphics=(()=>{
    shade.frame(inside,n)
   }
   if(typeof nightFrame==='function')nightFrame(s,inside,n)
+  // Compile hidden effects and car sprites once the level's environment is ready.
+  if(warmCrash){
+   renderer.compile(crashFX.root,camera,scene);
+   renderer.compile(car,camera,scene);
+   warmCrash=false
+  }
  }
  function save(){try{localStorage.setItem('sora-quality',String(chosen))}catch{}}
  // The settings choice. Adaptive resolution may sit one level below it.
