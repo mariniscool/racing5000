@@ -325,16 +325,20 @@ vec3 mirror(vec2 q,float az,float y,float h0,float h1,float w,bool neon){
 // A straight beam drifts off a curving road by turn*f*f/2.
 vec2 hq=vec2(distAlong,lateral)-nightCar.xy;hq.y+=.5*nightCar.w*hq.x*hq.x;
 float f=hq.x*cos(nightCar.z)+hq.y*sin(nightCar.z),hw=hq.y*cos(nightCar.z)-hq.x*sin(nightCar.z),cw=.9+.2*max(f,0.);
-float beam=smoothstep(0.,6.,f)*(1.-smoothstep(25.,60.,f))*exp(-1.6*hw*hw/(cw*cw))/(1.+.02*max(f,0.));
-diffuseColor.rgb+=nightBeam*beam*vec3(1.,.9,.74)*sampledDiffuseColor.rgb*2.;
+// It ramps in past the car's own light pool (lightMap) so the two never stack.
+float beam=smoothstep(3.,16.,f)*(1.-smoothstep(25.,60.,f))*exp(-1.6*hw*hw/(cw*cw))/(1.+.02*max(f,0.));
+vec3 light=nightBeam*beam*vec3(1.,.9,.74)*sampledDiffuseColor.rgb*2.;
 float wet=nightWet*smoothstep(${finalCity-24}.,${finalCity+20}.,distAlong);
 if(wet>0.){
  vec2 q=vec2(distAlong,lateral)-nightCam.xy;
  float side=sign(q.y),az=q.y/max(q.x,.5);
  vec3 glow=${nightQuality>1?'mirror(q,az,side*5.81,6.9,8.3,.02,false)+':''}mirror(q,az,side*8.15,.5,7.1,.012,true);
- // Faded near the camera (the HUD sits there) and into the distance.
- diffuseColor.rgb=diffuseColor.rgb*(1.-.3*wet)+wet*smoothstep(6.,24.,q.x)*(1.-smoothstep(90.,260.,q.x))*glow*(.3+1.5*sampledDiffuseColor.g);
-}`)
+ // Faded out by 12 m ahead of the car (keeps the car and HUD clear) and into the distance.
+ diffuseColor.rgb*=1.-.3*wet;
+ light+=wet*smoothstep(10.,22.,hq.x)*(1.-smoothstep(90.,260.,q.x))*glow*(.3+1.5*sampledDiffuseColor.g);
+}
+// Capped at .5 on the brightest channel: keeps the light's colour and never clips to white.
+diffuseColor.rgb+=light*min(1.,.5/max(max(light.r,light.g),max(light.b,1e-4)));`)
 }
 // Lit windows glow up with night: the two window colours of building() and
 // the bright texels of the tower facades.
