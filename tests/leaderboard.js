@@ -38,7 +38,10 @@ soraTest('leaderboard after failed write',({check})=>keepStorage([boardKey(),'so
   check($('boardScope').textContent==='This session only'&&$('rankRows').rows.length===1,'session-only board');
   $('raceBoard').close();
   Object.assign(Storage.prototype,{getItem,setItem});
-  soraBoard.record({time:999,boosts:0}) // a successful write replaces the session copy
+  soraBoard.record({time:999,boosts:0});
+  const board=JSON.parse(localStorage.getItem(boardKey()));
+  check(board.length===3&&board[0].time===60&&board[1].id==='kept'&&board[1].time===61.5&&board[2].time===999,
+   'recovery lost a stored or session result');
  }
  rename(rider);
  check(localStorage.getItem('sora-rider')===rider,'rider name saved again');
