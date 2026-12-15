@@ -19,20 +19,20 @@ soraTest('quality level saved and restored',({check})=>{
  graphics.choose(next);localStorage.setItem('sora-graphics-probe',String(next));
 });
 
-soraTest('LAAG keeps the original look',({check})=>{
+soraTest('LOW keeps the original look',({check})=>{
  const was=graphics.chosen;
  try{
   graphics.choose(0);graphicsFrames(3);
   const frames=graphics.stats.bloomFrames,body=car.children[0].children.filter(o=>o.isMesh);
   graphicsFrames(5);
-  check(renderer.toneMapping===T.NoToneMapping&&renderer.toneMappingExposure===1,'tone mapping at LAAG');
-  check(graphics.stats.bloomFrames===frames,'bloom ran at LAAG');
-  check(grade.value===0&&!graphics.envMap,'sky grade or env map at LAAG');
-  check(body.some(o=>o.material===teal)&&!body.some(o=>o.material.isMeshPhysicalMaterial),'car paint at LAAG');
-  check(sun.intensity===2.15-night.value*.93&&scene.fog.density===.0042,'light values at LAAG');
-  check(maxRatio===min(devicePixelRatio,1.5,1600/innerWidth)&&renderer.getPixelRatio()<=maxRatio,'render size cap at LAAG');
+  check(renderer.toneMapping===T.NoToneMapping&&renderer.toneMappingExposure===1,'tone mapping at LOW');
+  check(graphics.stats.bloomFrames===frames,'bloom ran at LOW');
+  check(grade.value===0&&!graphics.envMap,'sky grade or env map at LOW');
+  check(body.some(o=>o.material===teal)&&!body.some(o=>o.material.isMeshPhysicalMaterial),'car paint at LOW');
+  check(sun.intensity===2.15-night.value*.93&&scene.fog.density===.0042,'light values at LOW');
+  check(maxRatio===min(devicePixelRatio,1.5,1600/innerWidth)&&renderer.getPixelRatio()<=maxRatio,'render size cap at LOW');
   graphics.choose(2);graphicsFrames(2);
-  check(renderer.toneMapping===T.ACESFilmicToneMapping&&graphics.stats.bloomFrames===frames+2,'HOOG pipeline');
+  check(renderer.toneMapping===T.ACESFilmicToneMapping&&graphics.stats.bloomFrames===frames+2,'HIGH pipeline');
   check(body.some(o=>o.material.isMeshPhysicalMaterial&&o.material.clearcoat>0&&o.material.envMap===graphics.envMap),'clearcoat paint with sky reflections');
  }finally{graphics.choose(was)}
 });
@@ -102,20 +102,20 @@ soraTest('sky reflection rebuild is not a hitch or a slow frame',({check})=>{
 
 // Item 4: car shadow.
 function graphicsCalls(){renderer.render(scene,camera);return renderer.info.render.calls}
-soraTest('car shadow: none at LAAG, contact on MIDDEL, shadow map on HOOG',({check})=>{
+soraTest('car shadow: none at LOW, contact on MEDIUM, shadow map on HIGH',({check})=>{
  const was=graphics.chosen,{catcher,contact}=graphics.shade;
  try{
   graphics.choose(0);graphicsFrames(2);
-  check(!renderer.shadowMap.enabled&&!sun.castShadow&&!catcher.visible&&!contact.visible&&shadow.visible&&low.visible,'shadow pieces at LAAG');
-  check(sun.position.equals(V(5,6,-3))&&sun.target.position.equals(V(0,0,0)),'sun moved at LAAG');
-  // The new pieces must not add a single draw call at LAAG.
+  check(!renderer.shadowMap.enabled&&!sun.castShadow&&!catcher.visible&&!contact.visible&&shadow.visible&&low.visible,'shadow pieces at LOW');
+  check(sun.position.equals(V(5,6,-3))&&sun.target.position.equals(V(0,0,0)),'sun moved at LOW');
+  // The new pieces must not add a single draw call at LOW.
   const calls=graphicsCalls();car.remove(catcher,contact);
-  check(graphicsCalls()===calls,'draw calls at LAAG');car.add(catcher,contact);
+  check(graphicsCalls()===calls,'draw calls at LOW');car.add(catcher,contact);
   graphics.choose(1);graphicsFrames(2);
-  check(!renderer.shadowMap.enabled&&contact.visible&&!catcher.visible&&!shadow.visible&&!low.visible,'contact shadow on MIDDEL');
+  check(!renderer.shadowMap.enabled&&contact.visible&&!catcher.visible&&!shadow.visible&&!low.visible,'contact shadow on MEDIUM');
   check(contact.material.uniforms.lean.value.length()>.3,'contact shadow leans away from the sun');
   graphics.choose(2);graphicsFrames(2);
-  check(renderer.shadowMap.enabled&&sun.castShadow&&catcher.visible&&sun.shadow.mapSize.x<=1024&&sun.shadow.mapSize.y<=1024,'shadow map on HOOG');
+  check(renderer.shadowMap.enabled&&sun.castShadow&&catcher.visible&&sun.shadow.mapSize.x<=1024&&sun.shadow.mapSize.y<=1024,'shadow map on HIGH');
   check(sun.target.position.distanceTo(car.position)<.01,'shadow camera follows the car');
   const map=sun.shadow.map;graphicsFrames(20);
   check(sun.shadow.map===map,'shadow map reallocated');
@@ -131,16 +131,16 @@ soraTest('car shadow: none at LAAG, contact on MIDDEL, shadow map on HOOG',({che
 });
 
 // Item 5: grade, vignette and grain inside the bloom composite.
-soraTest('grade and vignette on MIDDEL, grain on HOOG scaled by motion',({check})=>{
+soraTest('grade and vignette on MEDIUM, grain on HIGH scaled by motion',({check})=>{
  const was=graphics.chosen,m0=motionLevel,r0=reduceMotion,u=graphics.bloom.uniforms,{tune}=graphics;
  try{
   graphics.choose(0);graphicsFrames(2);const frames=graphics.stats.bloomFrames;graphicsFrames(3);
-  check(graphics.stats.bloomFrames===frames,'composite ran at LAAG');
+  check(graphics.stats.bloomFrames===frames,'composite ran at LOW');
   graphics.choose(1);motionLevel=1;reduceMotion=false;run.s=practiceStart;graphicsFrames(2);
-  check(u.vignette.value===tune.vignette&&u.vignette.value>0&&u.grain.value===0,'MIDDEL: vignette '+u.vignette.value+', grain '+u.grain.value);
+  check(u.vignette.value===tune.vignette&&u.vignette.value>0&&u.grain.value===0,'MEDIUM: vignette '+u.vignette.value+', grain '+u.grain.value);
   check(u.lift.value.distanceTo(tune.lift[0].clone().lerp(tune.lift[1],night.value))<1e-6,'grade follows night');
   graphics.choose(2);graphicsFrames(2);
-  check(u.grain.value===tune.grain,'HOOG grain '+u.grain.value);
+  check(u.grain.value===tune.grain,'HIGH grain '+u.grain.value);
   motionLevel=.5;graphicsFrames(1);
   check(abs(u.grain.value-tune.grain*.5)<1e-9,'grain scales with motion: '+u.grain.value);
   motionLevel=0;reduceMotion=true;graphicsFrames(1);

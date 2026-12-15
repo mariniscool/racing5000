@@ -8,15 +8,15 @@
  share.hidden=practice;
  share.onclick=async()=>{
   if(practice||mode!=='finish')return;
-  const text='SORA · '+(shortRide?'2,6':'7,8')+' KM · '+clock(run.time);
+  const text='SORA · '+(shortRide?'2.6':'7.8')+' KM · '+clock(run.time);
   if(navigator.share){
    try{await navigator.share({text});return}catch(e){if(e.name==='AbortError')return}
   }
   try{
    await navigator.clipboard.writeText(text);
-   share.textContent='GEKOPIEERD';
-   setTimeout(()=>share.textContent='DEEL TIJD',1600)
-  }catch{window.prompt('KOPIEER TIJD',text)}
+   share.textContent='COPIED';
+   setTimeout(()=>share.textContent='SHARE TIME',1600)
+  }catch{window.prompt('COPY TIME',text)}
  };
  function pause(){if(mode==='drive')change('pause')}
  function openPanel(dialog){
@@ -38,15 +38,15 @@
  sectorStarts.forEach((start,i)=>{
   const link=document.createElement('a'),dist=document.createElement('small');
   link.href=query+'practice='+(i+1);
-  link.textContent='0'+(i+1)+'　'+['Zonnepas','Havenstad','Bergroute','Lichtstad'][i];
+  link.textContent='0'+(i+1)+'　'+['Sun Pass','Harbor City','Mountain Road','Light City'][i];
   const length=(sectorStarts[i+1]??total)-start;
-  dist.textContent=length.toLocaleString('nl-NL')+' m';link.append(dist);
+  dist.textContent=length.toLocaleString('en-US')+' m';link.append(dist);
   $('sectorLinks').append(link)
  });
  const slider=$('motion');
  function displayMotion(){
   slider.value=String(motionLevel*100);
-  $('motionText').textContent=reduceMotion?'Stabiel':Math.round(motionLevel*100)+'%';
+  $('motionText').textContent=reduceMotion?'Steady':Math.round(motionLevel*100)+'%';
   slider.setAttribute('aria-valuetext',$('motionText').textContent)
  }
  // The first visit shows the drift lesson on the start screen, once.
@@ -65,7 +65,7 @@
  const qualityButtons=[...document.querySelectorAll('#quality button')];
  function showQuality(){
   qualityButtons.forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.quality===graphics.chosen)));
-  $('qualityText').textContent=['Klassiek','Gloed','Alles aan'][graphics.chosen]
+  $('qualityText').textContent=['Classic','Glow','Full'][graphics.chosen]
  }
  qualityButtons.forEach(b=>b.onclick=()=>{graphics.choose(+b.dataset.quality);showQuality();draw()});
  showQuality();

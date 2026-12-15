@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23231636'/%3E%3Cpath d='M9 49L22 15h9L18 49zm14 0L36 15h9L32 49zm14 0L50 15h9L46 49z' fill='%2384ffe6'/%3E%3C/svg%3E">
 <title>Sora — Sunset Pass</title>
 <style>
@@ -188,7 +188,7 @@ body:not([data-state=drive]) #pedalHint{display:none}
 @media(pointer:coarse) and (max-width:600px){#music,#mute{display:none}}
 .window .pair{display:flex;gap:8px;margin:8px 0 4px}.window .pair button{flex:1;min-height:44px;border-radius:9px;padding:8px}
 .window .pair [aria-pressed=true]{color:#1e1634;background:#8bffe3}
-/* Pause menu: restart next to VERDER. */
+/* Pause menu: restart next to RESUME. */
 #restart{margin-left:14px;vertical-align:middle;min-height:39px;background:#1a102ac9;padding:11px 18px;border:1px solid #fff4;border-radius:20px;font:bold 12px Arial}
 #restart:hover{background:#463359}body:not([data-state=pause]) #restart{display:none}
 @media(pointer:coarse){#restart{min-height:44px}}
@@ -214,59 +214,59 @@ body:not([data-state=finish]) #shareTime,#shareTime[hidden]{display:none}
 <body>
 <div id="shade"></div>
 <header><div><div id="brand"><i></i>SORA</div><small id="route">Sunset Pass</small></div>
-<div id="progress"><b id="km">0,00</b> <span id="length">/ 7,80 KM</span><div id="track"><div id="bar"></div></div><a id="switch" href="?kort">Korte rit · 2,6 km　⇄</a> <button id="practiceBtn" aria-haspopup="dialog">Oefenen</button><small id="sectorLabel" hidden></small></div>
-<nav><button id="options" aria-label="Rijhulp en instellingen" title="Rijhulp en instellingen" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><g fill="none"><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></g></svg></button><button id="podium" aria-label="Klassement" aria-haspopup="dialog" title="Klassement"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v1h4v3q0 6-6 7a7 7 0 0 1-4 2v3h5v2H6v-2h5v-3a7 7 0 0 1-4-2Q1 13 1 7V4h4zM5 6H3v1q0 3 2.8 4.4A13 13 0 0 1 5 6zm14 0a13 13 0 0 1-.8 5.4Q21 10 21 7V6z"/></svg></button><button id="music" aria-label="Muziek aan of uit" title="Muziek aan/uit (N)" aria-pressed="false">♫</button><button id="mute" title="Geluid aan/uit (M)" aria-label="Geluid"><svg viewBox="0 0 24 24"><path d="M2 9h5l6-5v16l-6-5H2z"/><g stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round"><path id="waves" d="M16 8Q20 12 16 16M19 5Q26 12 19 19"/><path id="cross" d="M16 9l6 6m0-6l-6 6"/></g></svg></button><button id="pause" aria-label="Pauze" title="Pauze (P)">Ⅱ</button></nav></header>
-<footer><div id="clock"><div id="record" hidden></div><small>Rittijd</small><div id="timer">00:00.00</div></div>
+<div id="progress"><b id="km">0.00</b> <span id="length">/ 7.80 KM</span><div id="track"><div id="bar"></div></div><a id="switch" href="?kort">Short ride · 2.6 km　⇄</a> <button id="practiceBtn" aria-haspopup="dialog">Practice</button><small id="sectorLabel" hidden></small></div>
+<nav><button id="options" aria-label="Driving aids and settings" title="Driving aids and settings" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><g fill="none"><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></g></svg></button><button id="podium" aria-label="Leaderboard" aria-haspopup="dialog" title="Leaderboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v1h4v3q0 6-6 7a7 7 0 0 1-4 2v3h5v2H6v-2h5v-3a7 7 0 0 1-4-2Q1 13 1 7V4h4zM5 6H3v1q0 3 2.8 4.4A13 13 0 0 1 5 6zm14 0a13 13 0 0 1-.8 5.4Q21 10 21 7V6z"/></svg></button><button id="music" aria-label="Music on or off" title="Music on/off (N)" aria-pressed="false">♫</button><button id="mute" title="Sound on/off (M)" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M2 9h5l6-5v16l-6-5H2z"/><g stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round"><path id="waves" d="M16 8Q20 12 16 16M19 5Q26 12 19 19"/><path id="cross" d="M16 9l6 6m0-6l-6 6"/></g></svg></button><button id="pause" aria-label="Pause" title="Pause (P)">Ⅱ</button></nav></header>
+<footer><div id="clock"><div id="record" hidden></div><small>Ride time</small><div id="timer">00:00.00</div></div>
 <div id="dial"><svg viewBox="0 0 200 200" fill="none"><g fill="none" transform="rotate(135 100 100)" stroke="#fff5">
 <circle cx="100" cy="100" r="90" pathLength="240" stroke-width="2" stroke-dasharray="180 60"/>
 <circle cx="100" cy="100" r="81" pathLength="240" stroke-width="8" stroke-dasharray="1 3" stroke="#fff9"/>
 <circle cx="100" cy="100" r="70" pathLength="240" stroke-width="5" stroke-dasharray="180 60"/>
 <circle id="needle" cx="100" cy="100" r="70" pathLength="240" stroke-width="6" stroke-dasharray="1 240" stroke="#7bffed"/>
 <circle cx="100" cy="100" r="90" pathLength="240" stroke-width="4" stroke-dasharray="0 153 27 60" stroke="#ff6685"/></g></svg><div id="speed">0</div><small>km/h</small></div></footer>
-<div id="pedalHint"><b>Houd W of ↑ ingedrukt om te rijden</b><em>Houd GAS ingedrukt<br>Schuif naar DRIFT en bij groen terug</em></div><div id="hazard" hidden></div><div id="notice"></div><div id="drift"><small id="coach"></small><div id="slip"></div></div>
-<div id="menu"><button id="start">START RIT　❯❯</button><button id="shareTime">DEEL TIJD</button><button id="restart">↻ OPNIEUW</button><div id="help"><kbd>W</kbd><kbd>↑</kbd> Gas　 <kbd>A</kbd><kbd>D</kbd> Sturen　　 <kbd>Spatie</kbd> Drift · laat los bij groen　　 <kbd>↓</kbd> Remmen</div></div>
-<div id="touch"><div><button data-key="ArrowLeft" aria-label="Links">◀</button><button data-key="ArrowRight" aria-label="Rechts">▶</button></div><div><button data-key="ArrowDown">REM</button><button data-key="Space" aria-label="Drift met gas">DRIFT</button><button data-key="ArrowUp">GAS</button></div></div>
+<div id="pedalHint"><b>Hold W or ↑ to drive</b><em>Hold GAS<br>Slide to DRIFT, back on green</em></div><div id="hazard" hidden></div><div id="notice"></div><div id="drift"><small id="coach"></small><div id="slip"></div></div>
+<div id="menu"><button id="start">START RIDE　❯❯</button><button id="shareTime">SHARE TIME</button><button id="restart">↻ RESTART</button><div id="help"><kbd>W</kbd><kbd>↑</kbd> Gas　 <kbd>A</kbd><kbd>D</kbd> Steer　　 <kbd>Space</kbd> Drift · release on green　　 <kbd>↓</kbd> Brake</div></div>
+<div id="touch"><div><button data-key="ArrowLeft" aria-label="Left">◀</button><button data-key="ArrowRight" aria-label="Right">▶</button></div><div><button data-key="ArrowDown">BRAKE</button><button data-key="Space" aria-label="Drift with gas">DRIFT</button><button data-key="ArrowUp">GAS</button></div></div>
 <dialog id="raceBoard" aria-labelledby="boardTitle">
-<button id="boardClose" aria-label="Sluiten" autofocus>×</button>
-<small id="boardScope"></small><h2 id="boardTitle">Klassement</h2>
-<div class="pair" role="group" aria-label="Afstand"><button data-length="2600">2,6 km</button><button data-length="7800">7,8 km</button></div>
-<table aria-label="Tien snelste ritten"><thead><tr><th>#</th><th>Rijder</th><th>Boosts</th><th>Tijd</th></tr></thead><tbody id="rankRows"></tbody></table>
-<button id="archive" type="button">Eerdere spelversies</button><p id="boardHint"></p>
+<button id="boardClose" aria-label="Close" autofocus>×</button>
+<small id="boardScope"></small><h2 id="boardTitle">Leaderboard</h2>
+<div class="pair" role="group" aria-label="Distance"><button data-length="2600">2.6 km</button><button data-length="7800">7.8 km</button></div>
+<table aria-label="Ten fastest rides"><thead><tr><th>#</th><th>Driver</th><th>Boosts</th><th>Time</th></tr></thead><tbody id="rankRows"></tbody></table>
+<button id="archive" type="button">Earlier game versions</button><p id="boardHint"></p>
 <form id="nameForm"><label for="driverName" id="riderLabel"></label>
-<div class="pair"><input id="driverName" maxlength="14" autocomplete="off" spellcheck="false"><button>Bewaar</button></div></form>
+<div class="pair"><input id="driverName" maxlength="14" autocomplete="off" spellcheck="false"><button>Save</button></div></form>
 </dialog>
-<button id="fastRetry" hidden>↻ Opnieuw</button>
+<button id="fastRetry" hidden>↻ Retry</button>
 <dialog id="practiceMenu" class="window" aria-labelledby="practiceTitle">
-<button class="close" aria-label="Sluiten" autofocus>×</button>
-<small>Vrij rijden · geen klassement</small>
-<h2 id="practiceTitle">Kies een sector</h2>
-<p>Rijd één deel van het parcours met wisselend verkeer. Je tijd telt alleen voor deze oefening.</p>
+<button class="close" aria-label="Close" autofocus>×</button>
+<small>Free ride · not ranked</small>
+<h2 id="practiceTitle">Choose a sector</h2>
+<p>Drive one part of the course with changing traffic. Your time only counts for this practice run.</p>
 <div id="sectorLinks"></div>
-<a id="backToRace">Terug naar de volledige rit →</a>
+<a id="backToRace">Back to the full ride →</a>
 </dialog>
 <dialog id="settings" class="window" aria-labelledby="optionsTitle">
-<button class="close" aria-label="Sluiten" autofocus>×</button>
+<button class="close" aria-label="Close" autofocus>×</button>
 <small>Sunset Pass</small>
-<h2 id="optionsTitle">Rijhulp</h2>
-<div class="rangeLabel"><label for="motion">Camerabeweging</label><output id="motionText" for="motion"></output></div>
+<h2 id="optionsTitle">Driving aids</h2>
+<div class="rangeLabel"><label for="motion">Camera motion</label><output id="motionText" for="motion"></output></div>
 <input type="range" min="0" max="100" step="5" id="motion">
-<div class="rangeLabel"><span id="qualityLabel">Beeldkwaliteit</span><output id="qualityText"></output></div>
-<div class="pair" id="quality" role="group" aria-labelledby="qualityLabel"><button data-quality="0" aria-pressed="false">LAAG</button><button data-quality="1" aria-pressed="false">MIDDEL</button><button data-quality="2" aria-pressed="false">HOOG</button></div>
-<div class="pair" role="group" aria-label="Geluid"><button id="soundSetting" aria-pressed="true">Geluid</button><button id="musicSetting" aria-pressed="false">Muziek</button></div>
+<div class="rangeLabel"><span id="qualityLabel">Graphics quality</span><output id="qualityText"></output></div>
+<div class="pair" id="quality" role="group" aria-labelledby="qualityLabel"><button data-quality="0" aria-pressed="false">LOW</button><button data-quality="1" aria-pressed="false">MEDIUM</button><button data-quality="2" aria-pressed="false">HIGH</button></div>
+<div class="pair" role="group" aria-label="Sound"><button id="soundSetting" aria-pressed="true">Sound</button><button id="musicSetting" aria-pressed="false">Music</button></div>
 <details id="lesson">
-<summary>Leer driften met nitro</summary>
+<summary>Learn to drift with nitro</summary>
 <ol>
-<li>Houd GAS of W vast. Haal minstens 69 km/u.</li>
-<li>Stuur de bocht in. Schuif je duim van GAS naar DRIFT of houd spatie vast.</li>
-<li>Bij LAAT LOS schuif je terug naar GAS of laat je spatie los. Je krijgt 1,65 seconde nitro.</li>
+<li>Hold GAS or W. Reach at least 69 km/h.</li>
+<li>Steer into the bend. Slide your thumb from GAS to DRIFT or hold Space.</li>
+<li>At RELEASE, slide back to GAS or let go of Space. You get 1.65 seconds of nitro.</li>
 </ol>
-<a id="tryDrift">Oefen de eerste sector →</a>
+<a id="tryDrift">Practice the first sector →</a>
 </details>
-<p>Op het scherm stuur je links. Schuif rechts tussen GAS en DRIFT om met twee duimen te rijden. Til je duim op om uit te rollen.</p>
-<p>W of ↑ geeft gas. A en D sturen. S of ↓ remt. Met P pauzeer of hervat je de rit. R zet je terug bij de start.</p>
+<p>On a touchscreen you steer on the left. Slide between GAS and DRIFT on the right to drive with two thumbs. Lift your thumb to coast.</p>
+<p>W or ↑ accelerates. A and D steer. S or ↓ brakes. P pauses or resumes the ride. R takes you back to the start.</p>
 </dialog>
-<aside id="firstLesson" hidden aria-labelledby="firstLessonTitle"><button class="close" aria-label="Sluiten">×</button><small>Eerste rit</small><b id="firstLessonTitle">Leer driften met nitro</b></aside>
-<div id="loader">SUNSET PASS　 /　LADEN …</div>
+<aside id="firstLesson" hidden aria-labelledby="firstLessonTitle"><button class="close" aria-label="Close">×</button><small>First ride</small><b id="firstLessonTitle">Learn to drift with nitro</b></aside>
+<div id="loader">SUNSET PASS　 /　LOADING …</div>
 <script src="three.min.js"></script><script src="drive.js"></script><script>
 const routeParams=new URLSearchParams(location.search);
 const sectorStarts=routeParams.has('kort')?[0,560,1232,1824]:[0,1344,3296,5488];
@@ -279,7 +279,7 @@ try{const savedMotion=localStorage.getItem('sora-motion');
  if(savedMotion!==null&&Number.isFinite(+savedMotion))motionLevel=Math.min(1,Math.max(0,+savedMotion));
 }catch{}
 let reduceMotion=motionLevel===0;
-// Graphics quality: 0 LAAG (the original look), 1 MIDDEL, 2 HOOG.
+// Graphics quality: 0 LOW (the original look), 1 MEDIUM, 2 HIGH.
 let graphicsLevel=matchMedia('(pointer: coarse)').matches?1:2;
 try{const savedQuality=localStorage.getItem('sora-quality');
  if(['0','1','2'].includes(savedQuality))graphicsLevel=+savedQuality;

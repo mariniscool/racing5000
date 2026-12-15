@@ -1,37 +1,37 @@
 # SORA — Sunset Pass
 
-Start met index.html in een browser met WebGL. Of open Sora.html om het spel als één bestand te spelen. Het spel werkt offline. Kies bovenaan voor de korte rit (2,6 km) of de lange rit (7,8 km). De beste tijd wordt per afstand in je browser bewaard als lokale opslag beschikbaar is.
+Open index.html in a browser with WebGL. Or open Sora.html to play the game as a single file. The game works offline. At the top, choose the short ride (2.6 km) or the long ride (7.8 km). Your best time is saved per distance in your browser when local storage is available.
 
-## Rijden
+## Driving
 
-Houd W, ↑ of GAS ingedrukt om te versnellen. Laat los om uit te rollen. De klok start als je wegrijdt. De gewone stuurhulp blijft aan. Stuur met A en D of de pijltjestoetsen. Houd bij het insturen spatie vast tot het groen wordt en laat dan los voor een boost. Houd pijl omlaag of S vast om te stoppen. Op een aanraakscherm kun je sturen en driften met twee vingers.
+Hold W, ↑ or GAS to accelerate. Let go to coast. The clock starts when you pull away. The standard steering assist stays on. Steer with A and D or the arrow keys. While turning in, hold Space until it turns green, then let go for a boost. Hold the down arrow or S to stop. On a touchscreen you can steer and drift with two fingers.
 
-P pauzeert, R herstart, M schakelt het geluid om en N bedient de optionele muziek.
+P pauses, R restarts, M toggles the sound and N controls the optional music.
 
-## Oefenen en instellingen
+## Practice and settings
 
-Kies Oefenen en selecteer Zonnepas, Havenstad, Bergroute of Lichtstad. Alleen die sector wordt gereden. Oefenritten hebben wisselend verkeer en tellen niet mee voor het klassement. Bij een volledige rit is het verkeersschema per afstand vast. Na de finish zie je je sectortijden. De tijden van de vorige spelversie staan apart in het archief.
+Choose Practice and pick Sun Pass, Harbor City, Mountain Road or Light City. Only that sector is driven. Practice rides have changing traffic and don't count for the leaderboard. On a full ride the traffic pattern is fixed per distance. After the finish you see your sector times. Times from the previous game version are kept separately in the archive.
 
-Op een aanraakscherm geef je met DRIFT tegelijk gas. Schuif terug naar GAS om de drift te lossen en door te versnellen. Via de instellingen kun je de camerabeweging aanpassen en de uitleg over driften bekijken.
+On a touchscreen, DRIFT also gives gas. Slide back to GAS to release the drift and keep accelerating. In the settings you can adjust the camera motion and read how drifting works.
 
 ## Project
 
-drive.js berekent het rijgedrag. game.js bouwt de wereld en de auto. controls.js verwerkt toetsen en aanrakingen. play.js regelt de tijd, camera, geluid en spelverloop. Met Python 3 bouwt `python3 build.py` de offline HTML en de broncode-zip opnieuw. Three.js r160 valt onder de MIT-licentie. Zie THREE-LICENSE.txt.
+drive.js calculates the driving behavior. game.js builds the world and the car. controls.js handles keys and touch. play.js runs the clock, camera, sound and game flow. With Python 3, `python3 build.py` rebuilds the offline HTML and the source zip. Three.js r160 is under the MIT license. See THREE-LICENSE.txt.
 
-## Verkeer
+## Traffic
 
-Beide ritten gaan van de bergen via de eerste stad terug de bergen in en eindigen in de tweede stad. Houd rechts bij tegenliggers. Let op de zebrapaden. Als de voetganger oversteekt, rem dan met de pijl omlaag of stuur ruim om haar heen. Je moet zelf remmen of uitwijken. Na een botsing met een tegenligger of voetganger moet je opnieuw starten. De rit telt dan niet voor het klassement.
+Both rides go from the mountains through the first city, back into the mountains, and end in the second city. Keep right for oncoming cars. Watch for crosswalks. If the pedestrian is crossing, brake with the down arrow or steer well around her. You have to brake or swerve yourself. After a crash with an oncoming car or a pedestrian you have to start again. The ride then doesn't count for the leaderboard.
 
-## Driften en boost
+## Drifting and boost
 
-Rijd minstens 69 km/u, stuur een bocht in en houd spatie of DRIFT vast tot het groen wordt. Zodra de meter vol is, worden de vonken en de meter groen en hoor je twee tonen. Laat dan los voor nitro. Ook zonder gas versnelt de auto dan. Hoe scherper de bocht en hoe hoger je snelheid, hoe sneller de meter vol is. Laat je los als de bocht opengaat, dan duurt de nitro tot 2 seconden; midden in de bocht 1,2 seconde. De binnenbocht is korter dan de buitenbocht. Elke tik tegen de vangrail kost 0,5 seconde. Bij minder beweging in je systeeminstellingen vervallen de extra camerabeweging en de randvervaging. Te vroeg loslaten, te lang vasthouden, de verkeerde kant op sturen, remmen of de vangrail raken kost je de boost. Tijdens nitro kun je geen nieuwe drift opbouwen. Met M zet je ook de effecten uit.
+Drive at least 69 km/h, steer into a bend and hold Space or DRIFT until it turns green. Once the meter is full, the sparks and the meter turn green and you hear two tones. Then let go for nitro. The car speeds up even without gas. The sharper the bend and the higher your speed, the faster the meter fills. If you let go as the bend opens up, the nitro lasts up to 2 seconds; in the middle of the bend, 1.2 seconds. The inside of a bend is shorter than the outside. Every tap against the guardrail costs 0.5 seconds. With reduced motion in your system settings, the extra camera motion and edge blur are turned off. Letting go too early, holding too long, steering the wrong way, braking or hitting the guardrail costs you the boost. You can't build a new drift during nitro. M also turns the effects off.
 
-## Klassement
+## Leaderboard
 
-Open de beker rechtsboven om een naam te kiezen en de tien snelste tijden per afstand te bekijken. Na de finish kun je de naam van die rit aanpassen. Het klassement blijft in deze browser. Als lokale opslag niet beschikbaar is, blijven de tijden alleen tijdens deze sessie bewaard.
+Open the trophy at the top right to choose a name and see the ten fastest times per distance. After the finish you can change the name for that ride. The leaderboard stays in this browser. If local storage isn't available, the times are only kept for this session.
 
 ## Tests
 
-Voer met Node.js op Linux of macOS de controles uit met `cat drive.js drift.test.js | node`. Daarna verschijnt het aantal geslaagde controles. Bij een mislukte controle verschijnt de naam van het scenario.
+With Node.js on Linux or macOS, run the checks with `cat drive.js drift.test.js | node`. It then prints the number of passed checks. If a check fails, it prints the name of the scenario.
 
-Bouw eerst met `python3 build.py`. Voer daarna `python3 integration.test.py` uit met Edge, Chrome of Chromium geïnstalleerd. De test gebruikt een tijdelijk browserprofiel en controleert beide afstanden, aanraakinvoer, botsingen, opnieuw starten, pauzeren, tijden en oefensectoren.
+Build first with `python3 build.py`. Then run `python3 integration.test.py` with Edge, Chrome or Chromium installed. The test uses a temporary browser profile and checks both distances, touch input, crashes, restarting, pausing, times and practice sectors.

@@ -25,7 +25,7 @@ soraTest('frame gap pauses without simulating it',({check})=>{
   const s=run.s,t=run.time;
   gameloopFrames([last+gap]);
   check(mode==='pause'&&run.s===s&&run.time===t,gap+' ms gap moved '+(run.s-s).toFixed(1)+' m');
-  check($('notice').textContent.includes('Beeld onderbroken'),gap+' ms notice');
+  check($('notice').textContent.includes('Screen hidden'),gap+' ms notice');
   toggle();keys.KeyW=true;last=5000;gameloopFrames(gameloopSteady(5000,6,1000/60));
   check(mode==='drive'&&run.s>s,'resumed after '+gap+' ms');
  }
@@ -63,12 +63,12 @@ soraTest('adaptive resolution',({check})=>{
 
 soraTest('misses look and sound different from prompts',({check})=>{
  toggle();
- run.feedback='TE VROEG LOS';run.feedbackTime=1;draw();
- check($('coach').textContent==='✕ TE VROEG LOS','miss prefix: '+$('coach').textContent);
+ run.feedback='RELEASED TOO EARLY';run.feedbackTime=1;draw();
+ check($('coach').textContent==='✕ RELEASED TOO EARLY','miss prefix: '+$('coach').textContent);
  check($('coach').style.color==='rgb(255, 157, 138)','miss color: '+$('coach').style.color);
  check(parseFloat($('slip').style.width)>0,'miss bar flash');
  run.feedbackTime=0;run.drifting=true;draw();
- check($('coach').textContent==='STUUR IN'&&$('coach').style.color!=='rgb(255, 157, 138)','prompt styled as miss');
+ check($('coach').textContent==='STEER IN'&&$('coach').style.color!=='rgb(255, 157, 138)','prompt styled as miss');
  run.drifting=false;
  // DRIFT with the brake held is a miss and plays one low bonk.
  keys.KeyW=keys.KeyS=keys.Space=true;
@@ -97,9 +97,9 @@ soraTest('hazard banner hidden outside driving',({check})=>{
  const shown=()=>getComputedStyle($('hazard')).display!=='none';
  check(shown(),'banner not shown while driving');
  last=1000;gameloopFrames([2500]);
- check(mode==='pause'&&!shown(),'banner shown after Beeld onderbroken');
+ check(mode==='pause'&&!shown(),'banner shown after screen hidden');
  toggle();last=3000;gameloopFrames([3010]);check(shown(),'banner back after resume');
- change('pause');check(!shown(),'banner shown during PAUZE');
+ change('pause');check(!shown(),'banner shown during pause');
 });
 
 soraTest('input and HUD writes',({check})=>{

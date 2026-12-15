@@ -24,8 +24,8 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false) {
     d.feedbackTime=0;
     d.miss='';
     d.carved=false;
-    if(brake)miss('LAAT DE REM LOS');
-    else if(d.speed<19)miss('MINSTENS 69 KM/U');
+    if(brake)miss('RELEASE THE BRAKE');
+    else if(d.speed<19)miss('AT LEAST 69 KM/H');
   }
   d.handDown=hand;
   const entry=hand&&!brake&&grip>.2;
@@ -34,7 +34,7 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false) {
     d.charge=0;
     d.peak=0;
     d.spoiled=d.boost>0||d.impact>0;
-    if(d.spoiled)d.miss=d.boost>0?'NITRO NOG ACTIEF':'RAIL GERAAKT';
+    if(d.spoiled)d.miss=d.boost>0?'NITRO STILL ACTIVE':'HIT THE RAIL';
   }
   d.drifting=entry;
   if(entry&&Math.abs(k)>Math.abs(d.peak))d.peak=k;
@@ -74,31 +74,31 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false) {
   // is a single event, even when both fingers lift in the same frame.
   if(brake||d.impact>0||Math.abs(d.offset)>5.12||d.speed<19){
     if((d.drifting||released||hand)&&!d.spoiled){
-      d.miss=brake?'REM INGEDRUKT':d.impact>0?'RAIL GERAAKT':
-        Math.abs(d.offset)>5.12?'TE DICHT BIJ RAIL':'MINSTENS 69 KM/U';
+      d.miss=brake?'BRAKE PRESSED':d.impact>0?'HIT THE RAIL':
+        Math.abs(d.offset)>5.12?'TOO CLOSE TO RAIL':'AT LEAST 69 KM/H';
     }
     d.spoiled=true;
     d.boost=0;
   }
-  if(d.hold>1.45&&!d.spoiled){d.spoiled=true;d.miss='TE LANG VAST';}
+  if(d.hold>1.45&&!d.spoiled){d.spoiled=true;d.miss='HELD TOO LONG';}
   if(entry&&!d.spoiled){
     const carving=bend>.24&&alignment>.32&&Math.abs(d.slip)>.24;
     if(carving)d.carved=true;
     // Faster and sharper corners charge sooner.
     const rate=2.45*Math.min(1.6,Math.max(.6,d.speed/40*Math.abs(k)/.22));
     d.charge=unit(d.charge+dt*(carving?rate:d.charge===1?0:-.6));
-    if(alignment<-.35&&bend>.35){d.spoiled=true;d.miss='STUUR DE BOCHT IN';}
+    if(alignment<-.35&&bend>.35){d.spoiled=true;d.miss='STEER INTO THE BEND';}
   }
   d.ready=!d.spoiled&&d.charge>=1;
   // A drift spoiled for lack of speed stays spoiled; once the car is fast
   // enough, tell the player to release and press again instead.
-  const again='LAAT LOS · OPNIEUW';
-  if(d.spoiled&&hand&&d.speed>=19&&d.miss==='MINSTENS 69 KM/U')d.miss=again;
+  const again='RELEASE · TRY AGAIN';
+  if(d.spoiled&&hand&&d.speed>=19&&d.miss==='AT LEAST 69 KM/H')d.miss=again;
   if(released&&d.spoiled&&d.miss===again)d.feedbackTime=0;
   else if(d.spoiled&&d.miss&&(hand||released))miss(d.miss);
-  else if(released&&!d.ready)miss(d.carved?'TE VROEG LOS':bend<=.24?'WACHT OP BOCHT':'STUUR DE BOCHT IN');
+  else if(released&&!d.ready)miss(d.carved?'RELEASED TOO EARLY':bend<=.24?'WAIT FOR THE BEND':'STEER INTO THE BEND');
   // Each new rail contact costs half a second, so clean driving pays.
-  if(hit){if(hand)d.miss='RAIL +0,5';miss('RAIL +0,5')}
+  if(hit){if(hand)d.miss='RAIL +0.5';miss('RAIL +0.5')}
   if(released&&d.ready){
     d.feedbackTime=0;
     // Releasing as the bend opens up gives a longer boost (1.2 to 2 s).

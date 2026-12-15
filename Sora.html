@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23231636'/%3E%3Cpath d='M9 49L22 15h9L18 49zm14 0L36 15h9L32 49zm14 0L50 15h9L46 49z' fill='%2384ffe6'/%3E%3C/svg%3E">
 <title>Sora — Sunset Pass</title>
 <style>
@@ -188,7 +188,7 @@ body:not([data-state=drive]) #pedalHint{display:none}
 @media(pointer:coarse) and (max-width:600px){#music,#mute{display:none}}
 .window .pair{display:flex;gap:8px;margin:8px 0 4px}.window .pair button{flex:1;min-height:44px;border-radius:9px;padding:8px}
 .window .pair [aria-pressed=true]{color:#1e1634;background:#8bffe3}
-/* Pause menu: restart next to VERDER. */
+/* Pause menu: restart next to RESUME. */
 #restart{margin-left:14px;vertical-align:middle;min-height:39px;background:#1a102ac9;padding:11px 18px;border:1px solid #fff4;border-radius:20px;font:bold 12px Arial}
 #restart:hover{background:#463359}body:not([data-state=pause]) #restart{display:none}
 @media(pointer:coarse){#restart{min-height:44px}}
@@ -214,59 +214,59 @@ body:not([data-state=finish]) #shareTime,#shareTime[hidden]{display:none}
 <body>
 <div id="shade"></div>
 <header><div><div id="brand"><i></i>SORA</div><small id="route">Sunset Pass</small></div>
-<div id="progress"><b id="km">0,00</b> <span id="length">/ 7,80 KM</span><div id="track"><div id="bar"></div></div><a id="switch" href="?kort">Korte rit · 2,6 km　⇄</a> <button id="practiceBtn" aria-haspopup="dialog">Oefenen</button><small id="sectorLabel" hidden></small></div>
-<nav><button id="options" aria-label="Rijhulp en instellingen" title="Rijhulp en instellingen" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><g fill="none"><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></g></svg></button><button id="podium" aria-label="Klassement" aria-haspopup="dialog" title="Klassement"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v1h4v3q0 6-6 7a7 7 0 0 1-4 2v3h5v2H6v-2h5v-3a7 7 0 0 1-4-2Q1 13 1 7V4h4zM5 6H3v1q0 3 2.8 4.4A13 13 0 0 1 5 6zm14 0a13 13 0 0 1-.8 5.4Q21 10 21 7V6z"/></svg></button><button id="music" aria-label="Muziek aan of uit" title="Muziek aan/uit (N)" aria-pressed="false">♫</button><button id="mute" title="Geluid aan/uit (M)" aria-label="Geluid"><svg viewBox="0 0 24 24"><path d="M2 9h5l6-5v16l-6-5H2z"/><g stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round"><path id="waves" d="M16 8Q20 12 16 16M19 5Q26 12 19 19"/><path id="cross" d="M16 9l6 6m0-6l-6 6"/></g></svg></button><button id="pause" aria-label="Pauze" title="Pauze (P)">Ⅱ</button></nav></header>
-<footer><div id="clock"><div id="record" hidden></div><small>Rittijd</small><div id="timer">00:00.00</div></div>
+<div id="progress"><b id="km">0.00</b> <span id="length">/ 7.80 KM</span><div id="track"><div id="bar"></div></div><a id="switch" href="?kort">Short ride · 2.6 km　⇄</a> <button id="practiceBtn" aria-haspopup="dialog">Practice</button><small id="sectorLabel" hidden></small></div>
+<nav><button id="options" aria-label="Driving aids and settings" title="Driving aids and settings" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><g fill="none"><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></g></svg></button><button id="podium" aria-label="Leaderboard" aria-haspopup="dialog" title="Leaderboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v1h4v3q0 6-6 7a7 7 0 0 1-4 2v3h5v2H6v-2h5v-3a7 7 0 0 1-4-2Q1 13 1 7V4h4zM5 6H3v1q0 3 2.8 4.4A13 13 0 0 1 5 6zm14 0a13 13 0 0 1-.8 5.4Q21 10 21 7V6z"/></svg></button><button id="music" aria-label="Music on or off" title="Music on/off (N)" aria-pressed="false">♫</button><button id="mute" title="Sound on/off (M)" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M2 9h5l6-5v16l-6-5H2z"/><g stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round"><path id="waves" d="M16 8Q20 12 16 16M19 5Q26 12 19 19"/><path id="cross" d="M16 9l6 6m0-6l-6 6"/></g></svg></button><button id="pause" aria-label="Pause" title="Pause (P)">Ⅱ</button></nav></header>
+<footer><div id="clock"><div id="record" hidden></div><small>Ride time</small><div id="timer">00:00.00</div></div>
 <div id="dial"><svg viewBox="0 0 200 200" fill="none"><g fill="none" transform="rotate(135 100 100)" stroke="#fff5">
 <circle cx="100" cy="100" r="90" pathLength="240" stroke-width="2" stroke-dasharray="180 60"/>
 <circle cx="100" cy="100" r="81" pathLength="240" stroke-width="8" stroke-dasharray="1 3" stroke="#fff9"/>
 <circle cx="100" cy="100" r="70" pathLength="240" stroke-width="5" stroke-dasharray="180 60"/>
 <circle id="needle" cx="100" cy="100" r="70" pathLength="240" stroke-width="6" stroke-dasharray="1 240" stroke="#7bffed"/>
 <circle cx="100" cy="100" r="90" pathLength="240" stroke-width="4" stroke-dasharray="0 153 27 60" stroke="#ff6685"/></g></svg><div id="speed">0</div><small>km/h</small></div></footer>
-<div id="pedalHint"><b>Houd W of ↑ ingedrukt om te rijden</b><em>Houd GAS ingedrukt<br>Schuif naar DRIFT en bij groen terug</em></div><div id="hazard" hidden></div><div id="notice"></div><div id="drift"><small id="coach"></small><div id="slip"></div></div>
-<div id="menu"><button id="start">START RIT　❯❯</button><button id="shareTime">DEEL TIJD</button><button id="restart">↻ OPNIEUW</button><div id="help"><kbd>W</kbd><kbd>↑</kbd> Gas　 <kbd>A</kbd><kbd>D</kbd> Sturen　　 <kbd>Spatie</kbd> Drift · laat los bij groen　　 <kbd>↓</kbd> Remmen</div></div>
-<div id="touch"><div><button data-key="ArrowLeft" aria-label="Links">◀</button><button data-key="ArrowRight" aria-label="Rechts">▶</button></div><div><button data-key="ArrowDown">REM</button><button data-key="Space" aria-label="Drift met gas">DRIFT</button><button data-key="ArrowUp">GAS</button></div></div>
+<div id="pedalHint"><b>Hold W or ↑ to drive</b><em>Hold GAS<br>Slide to DRIFT, back on green</em></div><div id="hazard" hidden></div><div id="notice"></div><div id="drift"><small id="coach"></small><div id="slip"></div></div>
+<div id="menu"><button id="start">START RIDE　❯❯</button><button id="shareTime">SHARE TIME</button><button id="restart">↻ RESTART</button><div id="help"><kbd>W</kbd><kbd>↑</kbd> Gas　 <kbd>A</kbd><kbd>D</kbd> Steer　　 <kbd>Space</kbd> Drift · release on green　　 <kbd>↓</kbd> Brake</div></div>
+<div id="touch"><div><button data-key="ArrowLeft" aria-label="Left">◀</button><button data-key="ArrowRight" aria-label="Right">▶</button></div><div><button data-key="ArrowDown">BRAKE</button><button data-key="Space" aria-label="Drift with gas">DRIFT</button><button data-key="ArrowUp">GAS</button></div></div>
 <dialog id="raceBoard" aria-labelledby="boardTitle">
-<button id="boardClose" aria-label="Sluiten" autofocus>×</button>
-<small id="boardScope"></small><h2 id="boardTitle">Klassement</h2>
-<div class="pair" role="group" aria-label="Afstand"><button data-length="2600">2,6 km</button><button data-length="7800">7,8 km</button></div>
-<table aria-label="Tien snelste ritten"><thead><tr><th>#</th><th>Rijder</th><th>Boosts</th><th>Tijd</th></tr></thead><tbody id="rankRows"></tbody></table>
-<button id="archive" type="button">Eerdere spelversies</button><p id="boardHint"></p>
+<button id="boardClose" aria-label="Close" autofocus>×</button>
+<small id="boardScope"></small><h2 id="boardTitle">Leaderboard</h2>
+<div class="pair" role="group" aria-label="Distance"><button data-length="2600">2.6 km</button><button data-length="7800">7.8 km</button></div>
+<table aria-label="Ten fastest rides"><thead><tr><th>#</th><th>Driver</th><th>Boosts</th><th>Time</th></tr></thead><tbody id="rankRows"></tbody></table>
+<button id="archive" type="button">Earlier game versions</button><p id="boardHint"></p>
 <form id="nameForm"><label for="driverName" id="riderLabel"></label>
-<div class="pair"><input id="driverName" maxlength="14" autocomplete="off" spellcheck="false"><button>Bewaar</button></div></form>
+<div class="pair"><input id="driverName" maxlength="14" autocomplete="off" spellcheck="false"><button>Save</button></div></form>
 </dialog>
-<button id="fastRetry" hidden>↻ Opnieuw</button>
+<button id="fastRetry" hidden>↻ Retry</button>
 <dialog id="practiceMenu" class="window" aria-labelledby="practiceTitle">
-<button class="close" aria-label="Sluiten" autofocus>×</button>
-<small>Vrij rijden · geen klassement</small>
-<h2 id="practiceTitle">Kies een sector</h2>
-<p>Rijd één deel van het parcours met wisselend verkeer. Je tijd telt alleen voor deze oefening.</p>
+<button class="close" aria-label="Close" autofocus>×</button>
+<small>Free ride · not ranked</small>
+<h2 id="practiceTitle">Choose a sector</h2>
+<p>Drive one part of the course with changing traffic. Your time only counts for this practice run.</p>
 <div id="sectorLinks"></div>
-<a id="backToRace">Terug naar de volledige rit →</a>
+<a id="backToRace">Back to the full ride →</a>
 </dialog>
 <dialog id="settings" class="window" aria-labelledby="optionsTitle">
-<button class="close" aria-label="Sluiten" autofocus>×</button>
+<button class="close" aria-label="Close" autofocus>×</button>
 <small>Sunset Pass</small>
-<h2 id="optionsTitle">Rijhulp</h2>
-<div class="rangeLabel"><label for="motion">Camerabeweging</label><output id="motionText" for="motion"></output></div>
+<h2 id="optionsTitle">Driving aids</h2>
+<div class="rangeLabel"><label for="motion">Camera motion</label><output id="motionText" for="motion"></output></div>
 <input type="range" min="0" max="100" step="5" id="motion">
-<div class="rangeLabel"><span id="qualityLabel">Beeldkwaliteit</span><output id="qualityText"></output></div>
-<div class="pair" id="quality" role="group" aria-labelledby="qualityLabel"><button data-quality="0" aria-pressed="false">LAAG</button><button data-quality="1" aria-pressed="false">MIDDEL</button><button data-quality="2" aria-pressed="false">HOOG</button></div>
-<div class="pair" role="group" aria-label="Geluid"><button id="soundSetting" aria-pressed="true">Geluid</button><button id="musicSetting" aria-pressed="false">Muziek</button></div>
+<div class="rangeLabel"><span id="qualityLabel">Graphics quality</span><output id="qualityText"></output></div>
+<div class="pair" id="quality" role="group" aria-labelledby="qualityLabel"><button data-quality="0" aria-pressed="false">LOW</button><button data-quality="1" aria-pressed="false">MEDIUM</button><button data-quality="2" aria-pressed="false">HIGH</button></div>
+<div class="pair" role="group" aria-label="Sound"><button id="soundSetting" aria-pressed="true">Sound</button><button id="musicSetting" aria-pressed="false">Music</button></div>
 <details id="lesson">
-<summary>Leer driften met nitro</summary>
+<summary>Learn to drift with nitro</summary>
 <ol>
-<li>Houd GAS of W vast. Haal minstens 69 km/u.</li>
-<li>Stuur de bocht in. Schuif je duim van GAS naar DRIFT of houd spatie vast.</li>
-<li>Bij LAAT LOS schuif je terug naar GAS of laat je spatie los. Je krijgt 1,65 seconde nitro.</li>
+<li>Hold GAS or W. Reach at least 69 km/h.</li>
+<li>Steer into the bend. Slide your thumb from GAS to DRIFT or hold Space.</li>
+<li>At RELEASE, slide back to GAS or let go of Space. You get 1.65 seconds of nitro.</li>
 </ol>
-<a id="tryDrift">Oefen de eerste sector →</a>
+<a id="tryDrift">Practice the first sector →</a>
 </details>
-<p>Op het scherm stuur je links. Schuif rechts tussen GAS en DRIFT om met twee duimen te rijden. Til je duim op om uit te rollen.</p>
-<p>W of ↑ geeft gas. A en D sturen. S of ↓ remt. Met P pauzeer of hervat je de rit. R zet je terug bij de start.</p>
+<p>On a touchscreen you steer on the left. Slide between GAS and DRIFT on the right to drive with two thumbs. Lift your thumb to coast.</p>
+<p>W or ↑ accelerates. A and D steer. S or ↓ brakes. P pauses or resumes the ride. R takes you back to the start.</p>
 </dialog>
-<aside id="firstLesson" hidden aria-labelledby="firstLessonTitle"><button class="close" aria-label="Sluiten">×</button><small>Eerste rit</small><b id="firstLessonTitle">Leer driften met nitro</b></aside>
-<div id="loader">SUNSET PASS　 /　LADEN …</div>
+<aside id="firstLesson" hidden aria-labelledby="firstLessonTitle"><button class="close" aria-label="Close">×</button><small>First ride</small><b id="firstLessonTitle">Learn to drift with nitro</b></aside>
+<div id="loader">SUNSET PASS　 /　LOADING …</div>
 <script>
 /*
 The MIT License
@@ -327,8 +327,8 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false) {
     d.feedbackTime=0;
     d.miss='';
     d.carved=false;
-    if(brake)miss('LAAT DE REM LOS');
-    else if(d.speed<19)miss('MINSTENS 69 KM/U');
+    if(brake)miss('RELEASE THE BRAKE');
+    else if(d.speed<19)miss('AT LEAST 69 KM/H');
   }
   d.handDown=hand;
   const entry=hand&&!brake&&grip>.2;
@@ -337,7 +337,7 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false) {
     d.charge=0;
     d.peak=0;
     d.spoiled=d.boost>0||d.impact>0;
-    if(d.spoiled)d.miss=d.boost>0?'NITRO NOG ACTIEF':'RAIL GERAAKT';
+    if(d.spoiled)d.miss=d.boost>0?'NITRO STILL ACTIVE':'HIT THE RAIL';
   }
   d.drifting=entry;
   if(entry&&Math.abs(k)>Math.abs(d.peak))d.peak=k;
@@ -377,31 +377,31 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false) {
   // is a single event, even when both fingers lift in the same frame.
   if(brake||d.impact>0||Math.abs(d.offset)>5.12||d.speed<19){
     if((d.drifting||released||hand)&&!d.spoiled){
-      d.miss=brake?'REM INGEDRUKT':d.impact>0?'RAIL GERAAKT':
-        Math.abs(d.offset)>5.12?'TE DICHT BIJ RAIL':'MINSTENS 69 KM/U';
+      d.miss=brake?'BRAKE PRESSED':d.impact>0?'HIT THE RAIL':
+        Math.abs(d.offset)>5.12?'TOO CLOSE TO RAIL':'AT LEAST 69 KM/H';
     }
     d.spoiled=true;
     d.boost=0;
   }
-  if(d.hold>1.45&&!d.spoiled){d.spoiled=true;d.miss='TE LANG VAST';}
+  if(d.hold>1.45&&!d.spoiled){d.spoiled=true;d.miss='HELD TOO LONG';}
   if(entry&&!d.spoiled){
     const carving=bend>.24&&alignment>.32&&Math.abs(d.slip)>.24;
     if(carving)d.carved=true;
     // Faster and sharper corners charge sooner.
     const rate=2.45*Math.min(1.6,Math.max(.6,d.speed/40*Math.abs(k)/.22));
     d.charge=unit(d.charge+dt*(carving?rate:d.charge===1?0:-.6));
-    if(alignment<-.35&&bend>.35){d.spoiled=true;d.miss='STUUR DE BOCHT IN';}
+    if(alignment<-.35&&bend>.35){d.spoiled=true;d.miss='STEER INTO THE BEND';}
   }
   d.ready=!d.spoiled&&d.charge>=1;
   // A drift spoiled for lack of speed stays spoiled; once the car is fast
   // enough, tell the player to release and press again instead.
-  const again='LAAT LOS · OPNIEUW';
-  if(d.spoiled&&hand&&d.speed>=19&&d.miss==='MINSTENS 69 KM/U')d.miss=again;
+  const again='RELEASE · TRY AGAIN';
+  if(d.spoiled&&hand&&d.speed>=19&&d.miss==='AT LEAST 69 KM/H')d.miss=again;
   if(released&&d.spoiled&&d.miss===again)d.feedbackTime=0;
   else if(d.spoiled&&d.miss&&(hand||released))miss(d.miss);
-  else if(released&&!d.ready)miss(d.carved?'TE VROEG LOS':bend<=.24?'WACHT OP BOCHT':'STUUR DE BOCHT IN');
+  else if(released&&!d.ready)miss(d.carved?'RELEASED TOO EARLY':bend<=.24?'WAIT FOR THE BEND':'STEER INTO THE BEND');
   // Each new rail contact costs half a second, so clean driving pays.
-  if(hit){if(hand)d.miss='RAIL +0,5';miss('RAIL +0,5')}
+  if(hit){if(hand)d.miss='RAIL +0.5';miss('RAIL +0.5')}
   if(released&&d.ready){
     d.feedbackTime=0;
     // Releasing as the bend opens up gives a longer boost (1.2 to 2 s).
@@ -447,7 +447,7 @@ try{const savedMotion=localStorage.getItem('sora-motion');
  if(savedMotion!==null&&Number.isFinite(+savedMotion))motionLevel=Math.min(1,Math.max(0,+savedMotion));
 }catch{}
 let reduceMotion=motionLevel===0;
-// Graphics quality: 0 LAAG (the original look), 1 MIDDEL, 2 HOOG.
+// Graphics quality: 0 LOW (the original look), 1 MEDIUM, 2 HIGH.
 let graphicsLevel=matchMedia('(pointer: coarse)').matches?1:2;
 try{const savedQuality=localStorage.getItem('sora-quality');
  if(['0','1','2'].includes(savedQuality))graphicsLevel=+savedQuality;
@@ -462,11 +462,11 @@ function rnd(){seed=(1664525*seed+1013904223)>>>0;return seed/4294967296}
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(57,1,.08,1450);
 let renderer;
 try{renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})}
-catch(e){$('loader').remove();$('notice').innerHTML='WebGL ontbreekt<small>Open dit bestand in een browser met hardwareversnelling.</small>';throw e}
+catch(e){$('loader').remove();$('notice').innerHTML='WebGL unavailable<small>Open this file in a browser with hardware acceleration.</small>';throw e}
 document.body.prepend(renderer.domElement);
 scene.fog=new T.FogExp2(0x935477,.0042);
-// Render size cap per graphics level: LAAG keeps the original 1600 px and
-// 1.5x density, MIDDEL allows 1920 px, HOOG native up to 2560 px and 2x.
+// Render size cap per graphics level: LOW keeps the original 1600 px and
+// 1.5x density, MEDIUM allows 1920 px, HIGH native up to 2560 px and 2x.
 function screenRatio(){
  const [density,width]=[[1.5,1600],[1.5,1920],[2,2560]][typeof graphics==='object'?graphics.level:graphicsLevel];
  return min(devicePixelRatio,density,width/innerWidth)
@@ -474,7 +474,7 @@ function screenRatio(){
 function resize(){camera.aspect=innerWidth/innerHeight;renderer.setPixelRatio(screenRatio());renderer.setSize(innerWidth,innerHeight);camera.updateProjectionMatrix()}
 onresize=()=>{resize();draw()};resize();
 const skyTime={value:0},night={value:0};
-// Above LAAG the sky and water get a gentle warm curve on screen, matched to
+// Above LOW the sky and water get a gentle warm curve on screen, matched to
 // the tone-mapped fog. Into a render target (the car's environment map) they
 // give linear light scaled by grade. grade 0 keeps the original output.
 const grade={value:0},graded=`uniform float grade;
@@ -632,11 +632,11 @@ function signTex(label,bg,fg){
 let map=texture(512,128,c=>{c.fillStyle=bg;c.fillRect(0,0,512,128);c.fillStyle=fg;c.font='italic 1000 80px Arial';c.textAlign='center';c.fillText(label,256,92,478)});
 return new T.MeshBasicMaterial({map,side:T.DoubleSide,vertexColors:true})}
 const shop=[
- signTex('PIER 07','#123143','#88f7e9'),signTex('GETIJ','#164752','#ffdea0'),
- signTex('DE KADE','#753345','#fff2c3'),signTex('MARINA','#194460','#a5ffe9'),
+ signTex('PIER 07','#123143','#88f7e9'),signTex('TIDE','#164752','#ffdea0'),
+ signTex('THE QUAY','#753345','#fff2c3'),signTex('MARINA','#194460','#a5ffe9'),
  signTex('SORA','#b23868','#fff5bd'),signTex('MOTEL','#242047','#8dffea'),
  signTex('PULSE','#45105b','#ff91eb'),signTex('KAZE 86','#1a1734','#ff8298'),
- signTex('GALAXY','#192361','#85efff'),signTex('NACHT','#242047','#ff75a1')
+ signTex('GALAXY','#192361','#85efff'),signTex('NIGHT','#242047','#ff75a1')
 ],finish=signTex('FINISH','#191834','#adffe4');
 
 function tree(s,l,y,r){
@@ -717,8 +717,8 @@ const town=s=>(s>=cityIn&&s<cityOut)||s>=finalCity;
 const crossings=shortRide?[900,2220]:[1570,2640,6200,7100];
 const tunnelRanges=shortRide?[[288,400]]:[[288,400],[3328,3568]];
 const tunnel=s=>tunnelRanges.some(([a,b])=>s>=a&&s<b);
-const district=s=>town(s)?(s<finalCity?'Havenstad':'Lichtstad'):tunnel(s)?'Bergtunnel':
- s<cityIn?'Zonnepas':s<4500?'Dennenvallei':s<4750?'Sterrenbrug':'Vuurtorenbaai';
+const district=s=>town(s)?(s<finalCity?'Harbor City':'Light City'):tunnel(s)?'Mountain Tunnel':
+ s<cityIn?'Sun Pass':s<4500?'Pine Valley':s<4750?'Star Bridge':'Lighthouse Bay';
 const pedestrianSign=new T.MeshBasicMaterial({side:T.DoubleSide,map:texture(192,192,c=>{
  c.fillStyle='#ffcb48';c.fillRect(0,0,192,192);
  c.fillStyle='#13234b';c.fillRect(9,9,174,174);
@@ -1129,7 +1129,7 @@ const soraBoard=(()=>{
  function write(k,v){
   try{localStorage.setItem(k,v);memory.delete(k)}catch{memory.set(k,v)}
  }
- function clean(s){return (typeof s==='string'?s:'').trim().replace(/\s+/g,' ').slice(0,14)||'Speler'}
+ function clean(s){return (typeof s==='string'?s:'').trim().replace(/\s+/g,' ').slice(0,14)||'Player'}
  // Repair one stored result, or drop it when its time is unusable.
  function entry(x){
   if(!x||typeof x!=='object'||!Number.isFinite(x.time)||x.time<=0)return null;
@@ -1143,7 +1143,7 @@ const soraBoard=(()=>{
   let items=list(legacy?'sora-top10-'+n:key(n,v));
   if(!items){
    const old=legacy?Number(read('sora-v2-'+n)):0;
-   items=Number.isFinite(old)&&old>0?[{name:'Eerder record',time:old,boosts:null,id:'legacy'}]:[];
+   items=Number.isFinite(old)&&old>0?[{name:'Earlier record',time:old,boosts:null,id:'legacy'}]:[];
   }
   if(legacy)for(let o=3;o<v;o++)items=items.concat(list(key(n,o))||[]);
   // Stable sort: on a tie the earlier holder stays ahead.
@@ -1153,8 +1153,8 @@ const soraBoard=(()=>{
  let player=clean(read(playerKey));
  function paint(){
   const scores=load(route,archive);
-  byId('archive').textContent=archive?'Terug naar klassement':'Eerdere spelversies';
-  byId('boardTitle').textContent=archive?'Archief':'Klassement';
+  byId('archive').textContent=archive?'Back to leaderboard':'Earlier game versions';
+  byId('boardTitle').textContent=archive?'Archive':'Leaderboard';
   byId('nameForm').hidden=archive;
   tabs.forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.length===route)));
   rows.replaceChildren();
@@ -1166,16 +1166,16 @@ const soraBoard=(()=>{
     .forEach(value=>{row.insertCell().textContent=value});
    if(recent){
     const tag=document.createElement('span');
-    tag.textContent='Laatste rit';row.cells[1].append(tag);
+    tag.textContent='Latest ride';row.cells[1].append(tag);
    }
   });
   const own=!archive&&lastResult?.route===route;
   const rank=own?scores.findIndex(s=>s.id===lastResult.id):-1;
-  byId('boardHint').textContent=archive?(scores.length?'Resultaten met eerdere spelregels.':'Geen oude ritten op deze afstand.'):!scores.length?'Rijd deze route uit om je eerste tijd te plaatsen.':
-   own&&rank===-1?'Laatste rit buiten de top 10 · '+clock(lastResult.time):'';
+  byId('boardHint').textContent=archive?(scores.length?'Results under earlier game rules.':'No old rides at this distance.'):!scores.length?'Finish this route to post your first time.':
+   own&&rank===-1?'Latest ride outside the top 10 · '+clock(lastResult.time):'';
   if(!archive&&route===total&&goalText())byId('boardHint').textContent+=' '+goalText();
-  byId('boardScope').textContent=durable&&!memory.size?'Lokaal in deze browser':'Alleen deze sessie';
-  byId('riderLabel').textContent=mode==='finish'&&own?'Naam voor deze en de volgende rit':'Naam voor de volgende rit';
+  byId('boardScope').textContent=durable&&!memory.size?'Saved in this browser':'This session only';
+  byId('riderLabel').textContent=mode==='finish'&&own?'Name for this and the next ride':'Name for the next ride';
  }
  function show(){
   if(mode==='drive')change('pause');
@@ -1215,11 +1215,11 @@ const soraBoard=(()=>{
  // Calibrated for RANKED_VERSION 5 (bots: steering 49.17 / 143.58 s,
  // drifting 45.55 / 135.44 s), with the same margins as before.
  const targets=shortRide?[5320,4970,4710,4575]:[16660,14560,13810,13580];
- const medals=['BRONS','ZILVER','GOUD','SORA'];
- const seconds=n=>(Math.abs(n)/100).toFixed(2).replace('.',',');
+ const medals=['BRONZE','SILVER','GOLD','SORA'];
+ const seconds=n=>(Math.abs(n)/100).toFixed(2);
  function medal(time){
   const t=Math.round(time*100),i=targets.filter(goal=>t<=goal).length;
-  return (i?medals[i-1]:'')+(i===4?'':(i?' · ':'')+medals[i]+' NOG '+seconds(t-targets[i])+' S')
+  return (i?medals[i-1]:'')+(i===4?'':(i?' · ':'')+medals[i]+' '+seconds(t-targets[i])+' S TO GO')
  }
  const splitKey=key(total)+'-sectors',dailyKey=key(total)+'-daily';
  const valid=a=>a?.length===4&&a.every(t=>Number.isFinite(t)&&t>0);
@@ -1244,7 +1244,7 @@ const soraBoard=(()=>{
  }
  function goalText(){
   if(practice||!valid(ideal))return '';
-  return 'IDEALE RIT '+clock(ideal.reduce((a,b)=>a+b))+' · DAGDOEL S'+(daily[0]%4+1)+' '+clock(daily[1])+(daily[2]?' ✓':'')
+  return 'IDEAL RIDE '+clock(ideal.reduce((a,b)=>a+b))+' · DAILY GOAL S'+(daily[0]%4+1)+' '+clock(daily[1])+(daily[2]?' ✓':'')
  }
  function reset(){
   nextSector=practice?practiceIndex+1:1;
@@ -1270,21 +1270,21 @@ const soraBoard=(()=>{
  reset();
  const best=()=>load(total)[0]?.time||0;
  function summary(d){
-  if(practice)return 'SECTOR '+(practiceIndex+1)+' VOLTOOID<small>'+clock(d.time)+' · Oefening zonder klassering</small>';
+  if(practice)return 'SECTOR '+(practiceIndex+1)+' COMPLETE<small>'+clock(d.time)+' · Practice, not ranked</small>';
   const rank=lastResult?load(total).findIndex(s=>s.id===lastResult.id)+1:0;
-  let headline='FINISH',progressText='Eerste rit';
+  let headline='FINISH',progressText='First ride';
   if(previous){
    const delta=Math.round(d.time*100)-Math.round(previous.time*100);
-   if(delta<0)headline='NIEUW RECORD';
-   progressText=delta===0?'Record geëvenaard':(Math.abs(delta)/100).toFixed(2).replace('.',',')+' s '+(delta<0?'sneller':'achter record')
+   if(delta<0)headline='NEW RECORD';
+   progressText=delta===0?'Record matched':(Math.abs(delta)/100).toFixed(2)+' s '+(delta<0?'faster':'behind record')
   }
   const tiles=splits.map((sec,i)=>{
    const ref=previous?.splits?.[i];
    const diff=Number.isFinite(ref)?Math.round(sec*100)-Math.round(ref*100):null;
-   const note=diff===null?'':'<em class="'+(diff>0?'lost':'')+'">'+(diff>0?'+':'')+(diff/100).toFixed(2).replace('.',',')+' s</em>';
+   const note=diff===null?'':'<em class="'+(diff>0?'lost':'')+'">'+(diff>0?'+':'')+(diff/100).toFixed(2)+' s</em>';
    return '<span><i>S'+(i+1)+'</i>'+clock(sec)+note+'</span>'
   }).join('');
-  return headline+'<small>'+clock(d.time)+' · '+(rank?'Plaats '+rank:'Buiten top 10')+' · '+d.boosts+' BOOSTS<br>'+progressText+'<br>'+medal(d.time)+'</small><div class="sectors">'+tiles+'</div>'
+  return headline+'<small>'+clock(d.time)+' · '+(rank?'Place '+rank:'Outside top 10')+' · '+d.boosts+' BOOSTS<br>'+progressText+'<br>'+medal(d.time)+'</small><div class="sectors">'+tiles+'</div>'
  }
  function state(m){
   if(m!=='drive'){
@@ -1293,16 +1293,16 @@ const soraBoard=(()=>{
   }
   const practiceBtn=byId('practiceBtn'),label=byId('sectorLabel'),pause=byId('pause');
   pause.hidden=m!=='pause'&&m!=='drive';
-  pause.title=m==='pause'?'Verder (P)':'Pauze (P)';
+  pause.title=m==='pause'?'Resume (P)':'Pause (P)';
   pause.setAttribute('aria-label',pause.title);
   practiceBtn.hidden=byId('switch').hidden;
   label.hidden=!practice||m!=='drive';
   if(practice){
-   label.textContent='Oefening · sector '+(practiceIndex+1);
+   label.textContent='Practice · sector '+(practiceIndex+1);
    byId('record').hidden=true;
    byId('switch').href=shortRide?'?kort':'?lang';
-   byId('switch').textContent='Hele rit ↗';
-   if(m==='ready')byId('start').textContent='OEFEN SECTOR '+(practiceIndex+1)+'　❯❯';
+   byId('switch').textContent='Full ride ↗';
+   if(m==='ready')byId('start').textContent='PRACTICE SECTOR '+(practiceIndex+1)+'　❯❯';
   }
   if(m==='drive')document.activeElement?.blur()
  }
@@ -1566,12 +1566,12 @@ function makeWalker(){
 
 </script><script>
 'use strict';
-// Quality levels: LAAG keeps the original look. MIDDEL and HOOG add ACES tone
+// Quality levels: LOW keeps the original look. MEDIUM and HIGH add ACES tone
 // mapping with a retuned palette, sky reflections on the car, a car shadow,
 // bloom and a colour grade.
 // Nothing here reads or writes the simulation, so ranked runs are unchanged.
 const graphics=(()=>{
- const names=['LAAG','MIDDEL','HOOG'];
+ const names=['LOW','MEDIUM','HIGH'];
  // Light values per look. Intensities: base, tunnel drop, night drop.
  const looks=[
   {exposure:1,sky:0,fog:[0x935477,0x42295a,.0042],sun:[0xffc19b,2.15,1.7,.93],hemi:[0xffe6f4,0xc086b5,1.63,.48,.25],
@@ -1623,8 +1623,8 @@ const graphics=(()=>{
   env=next;stats.envBuilds++;changed=true
  }
 
- // Bloom: bright pass from the finished frame into half (HOOG) or quarter
- // (MIDDEL) resolution, separable blur, then a graded composite that replaces
+ // Bloom: bright pass from the finished frame into half (HIGH) or quarter
+ // (MEDIUM) resolution, separable blur, then a graded composite that replaces
  // the frame.
  const bloom=(()=>{
   const layer=new T.Scene(),lens=new T.OrthographicCamera(-1,1,1,-1,0,1);
@@ -1651,7 +1651,7 @@ const graphics=(()=>{
     gl_FragColor=vec4(c,1.);
    }`);
   // Composite, replacing the frame: frame plus bloom, a gentle lift/gamma/gain
-  // grade that cools toward night, a static vignette and (HOOG) a light grain.
+  // grade that cools toward night, a static vignette and (HIGH) a light grain.
   const add=pass({frame:{value:null},near:{value:null},far:{value:null},strength:{value:new T.Vector2()},
    lift:{value:new T.Vector3()},gamma:{value:new T.Vector3()},gain:{value:new T.Vector3()},
    vignette:{value:0},aspect:{value:1},grain:{value:0},seed:{value:0}},`
@@ -1715,9 +1715,9 @@ const graphics=(()=>{
   return composite
  })();
 
- // Car shadow. MIDDEL and HOOG swap the two fake planes for an analytic contact
- // shadow (a soft footprint and four tyre contacts); on MIDDEL it also leans
- // away from the sun. HOOG adds a 1024² sun shadow map that only the car casts
+ // Car shadow. MEDIUM and HIGH swap the two fake planes for an analytic contact
+ // shadow (a soft footprint and four tyre contacts); on MEDIUM it also leans
+ // away from the sun. HIGH adds a 1024² sun shadow map that only the car casts
  // and only a catcher plane under the car receives, with a tight camera that
  // follows the car. The sun's direction never changes, so lighting is the same.
  const shade=(()=>{
@@ -1910,7 +1910,7 @@ const traffic=(()=>{
    other.rotation.set(Math.atan((at(carAt+1).y-at(carAt-1).y)/2),-heading(carAt),0,'YXZ');
    distance=carAt-d.s;
    // Shout when the player is left of the centre line.
-   if(distance>0&&distance<200)label=d.offset< -.3?'Tegenligger · HOUD RECHTS':'Tegenligger · houd rechts';
+   if(distance>0&&distance<200)label=d.offset< -.3?'Oncoming car · KEEP RIGHT':'Oncoming car · keep right';
   }
   if(walker.visible){
    walker.position.copy(at(road,side*across,abs(across)>7.13?.24:.034));
@@ -1922,7 +1922,7 @@ const traffic=(()=>{
    marker.scale.setScalar(size);
    marker.position.y=2.04+size*.5;
    distance=road-d.s;
-   if(distance>0)label=side>0?'Loopt naar rechts → · rem':'← Loopt naar links · rem';
+   if(distance>0)label=side>0?'Crossing right → · brake':'← Crossing left · brake';
   }
   warning.hidden=!label||mode!=='drive';
   if(!warning.hidden){
@@ -1982,7 +1982,7 @@ const crashFX=(()=>{
  const starGeo=new T.ShapeGeometry(shape);
  for(let i=0;i<6;i++)stars.push(mesh(starGeo,hot[1+i%2],root));
  const charred=new T.MeshPhongMaterial({color:0x302336,specular:0x705669,side:T.DoubleSide,flatShading:true});
- // Flames and embers keep their painted colours above LAAG; only bloom adds to them.
+ // Flames and embers keep their painted colours above LOW; only bloom adds to them.
  root.traverse(o=>{if(o.material)o.material.toneMapped=false});
  const surfaces=[],lights=[];
  car.traverse(o=>{
@@ -2058,7 +2058,7 @@ const crashFX=(()=>{
   }
   root.rotation.y=-heading(d.s);
   const flash=blast?clamp(1-t/.87):0;
-  // Tone mapping and bloom already brighten the flash above LAAG.
+  // Tone mapping and bloom already brighten the flash above LOW.
   const f=flash*graphics.look.flash;
   light.intensity=f*(26+119*motionLevel);glow.visible=flash>0;glow.material.opacity=f*(.16+.47*motionLevel);
   for(let {o,smoke,x,z,delay,size,lift} of puffs){
@@ -2122,14 +2122,14 @@ const metres=practiceEnd-practiceStart;
 // ranked split. Ranked rides and the first sector always start standing.
 const rollingStart=practice&&practiceStart>0?45:0;
 const clock=t=>{let n=Math.round(t*100);return [floor(n/6000),floor(n/100)%60,n%100].map(n=>String(n).padStart(2,'0')).join(':').replace(/:(\d\d)$/,'.$1')};
-$('length').textContent='/ '+(metres/1000).toFixed(2).replace('.',',')+' KM';
-if(shortRide){$('switch').href='?lang';$('switch').textContent='Lange rit · 7,8 km　⇄'}
+$('length').textContent='/ '+(metres/1000).toFixed(2)+' KM';
+if(shortRide){$('switch').href='?lang';$('switch').textContent='Long ride · 7.8 km　⇄'}
 // A replay is purely visual. Keep ten quantized poses per second of ranked time.
 const replay=(()=>{
  const key='sora-ghost-v'+(typeof RANKED_VERSION==='undefined'?3:RANKED_VERSION)+'-'+total;
  const model=car.clone(),material=new T.MeshBasicMaterial({color:0x84f8ff,transparent:true,opacity:.2,depthWrite:false});
  model.traverse(o=>{
-  // The ghost never casts the HOOG car shadow.
+  // The ghost never casts the HIGH car shadow.
   if(o.isMesh&&!o.material.transparent){o.material=material;o.castShadow=false}
   else if(!o.isGroup)o.visible=false
  });
@@ -2206,19 +2206,19 @@ function change(m){
  mode=m;frames=budget=0;graphics.settled();
  $('notice').hidden=m==='crash'&&crashing;
  document.body.dataset.state=m;
- $('record').textContent=best?'Beste rit  '+clock(best):'';
+ $('record').textContent=best?'Best ride  '+clock(best):'';
  $('record').hidden=!best||mode==='finish';
  $('menu').hidden=m==='drive'||crashing;
  $('touch').hidden=m!=='drive';
  $('switch').hidden=m==='drive'||m==='pause'||crashing;
  $('fastRetry').hidden=!(m==='crash'&&crashing);
  if(m==='crash'){
-  const cause=crashReason==='walker'?'Zebrapad · rem voor de oversteek':'Tegenligger · houd rechts';
-  $('notice').innerHTML='BOTSING<small>'+cause+'<br>'+Math.round(run.s-practiceStart)+' m gereden</small>'
- }else $('notice').innerHTML=m==='pause'?'PAUZE':m==='finish'?soraBoard.summary(run):'';
- $('start').textContent=(m==='crash'||m==='finish')?'OPNIEUW　❯❯':m==='pause'?'VERDER　❯❯':'START RIT　❯❯';
+  const cause=crashReason==='walker'?'Crossing · brake for the pedestrian':'Oncoming car · keep right';
+  $('notice').innerHTML='CRASH<small>'+cause+'<br>'+Math.round(run.s-practiceStart)+' m driven</small>'
+ }else $('notice').innerHTML=m==='pause'?'PAUSED':m==='finish'?soraBoard.summary(run):'';
+ $('start').textContent=(m==='crash'||m==='finish')?'RETRY　❯❯':m==='pause'?'RESUME　❯❯':'START RIDE　❯❯';
  $('pause').textContent=m==='drive'?'Ⅱ':'▶';
- $('pause').ariaLabel=m==='drive'?'Pauze':'Rijden';
+ $('pause').ariaLabel=m==='drive'?'Pause':'Drive';
  if(m!=='drive'){hud('shade','boxShadow','');clearInput();hud('drift','opacity',0)}
  soraBoard.state(m);volume();
 }
@@ -2568,14 +2568,14 @@ function draw(){
  for(let part of parts)part.visible=part.userData.s<s+(renderer.getPixelRatio()<min(.7,maxRatio*.75)?270:395)&&part.userData.s>s-88;
  hud('pedalHint','hidden',run.time>0);
  hud('timer','text',clock(time));hud('speed','text',Math.round(speed*3.6));
- hud('km','text',((run.s-practiceStart)/1000).toFixed(2).replace('.',','));hud('bar','width',(run.s-practiceStart)/metres*100+'%');
+ hud('km','text',((run.s-practiceStart)/1000).toFixed(2));hud('bar','width',(run.s-practiceStart)/metres*100+'%');
  hud('needle','dash',(speed*2.45)+' 240');
  hud('route','text',mode==='ready'?'Sunset Pass':district(s));
  const warn=abs(offset)>4.85,boosting=run.boost>0,miss=run.feedbackTime>0;
  const show=mode==='drive'&&(run.drifting||boosting||warn||miss);
  hud('drift','opacity',show?1:0);
  const remaining=max(0,1.45-run.hold);
- hud('coach','text',miss?'✕ '+run.feedback:warn?'STUUR TERUG':boosting?'NITRO  ×'+run.boosts:run.ready?'LAAT LOS · '+remaining.toFixed(1)+' s':run.charge?'DRIFT':'STUUR IN');
+ hud('coach','text',miss?'✕ '+run.feedback:warn?'STEER BACK':boosting?'NITRO  ×'+run.boosts:run.ready?'RELEASE · '+remaining.toFixed(1)+' s':run.charge?'DRIFT':'STEER IN');
  const accent=miss||warn?'#ff8b76':boosting?'#77dcff':run.ready?'#71ffda':'#ffb857';
  // A miss flashes the full bar in the accent colour, then fades it.
  hud('slip','width',100*(miss?1:boosting?run.boost/(run.boostLength||1.65):run.ready?clamp(remaining/.91):run.charge)+'%');
@@ -2626,7 +2626,7 @@ function tick(now){
   // Never simulate a gap the player could not see: pause during a run, and
   // just skip it while the car still waits at the start.
   if(raw>.3){
-   if(run.time>0){change('pause');$('notice').innerHTML='PAUZE<small>Beeld onderbroken · hervat als je klaar bent</small>'}
+   if(run.time>0){change('pause');$('notice').innerHTML='PAUSED<small>Screen hidden · resume when ready</small>'}
    accumulator=0
   }else{
    adapt(raw);
@@ -2658,15 +2658,15 @@ requestAnimationFrame(()=>{draw();requestAnimationFrame(tick)});
  share.hidden=practice;
  share.onclick=async()=>{
   if(practice||mode!=='finish')return;
-  const text='SORA · '+(shortRide?'2,6':'7,8')+' KM · '+clock(run.time);
+  const text='SORA · '+(shortRide?'2.6':'7.8')+' KM · '+clock(run.time);
   if(navigator.share){
    try{await navigator.share({text});return}catch(e){if(e.name==='AbortError')return}
   }
   try{
    await navigator.clipboard.writeText(text);
-   share.textContent='GEKOPIEERD';
-   setTimeout(()=>share.textContent='DEEL TIJD',1600)
-  }catch{window.prompt('KOPIEER TIJD',text)}
+   share.textContent='COPIED';
+   setTimeout(()=>share.textContent='SHARE TIME',1600)
+  }catch{window.prompt('COPY TIME',text)}
  };
  function pause(){if(mode==='drive')change('pause')}
  function openPanel(dialog){
@@ -2688,15 +2688,15 @@ requestAnimationFrame(()=>{draw();requestAnimationFrame(tick)});
  sectorStarts.forEach((start,i)=>{
   const link=document.createElement('a'),dist=document.createElement('small');
   link.href=query+'practice='+(i+1);
-  link.textContent='0'+(i+1)+'　'+['Zonnepas','Havenstad','Bergroute','Lichtstad'][i];
+  link.textContent='0'+(i+1)+'　'+['Sun Pass','Harbor City','Mountain Road','Light City'][i];
   const length=(sectorStarts[i+1]??total)-start;
-  dist.textContent=length.toLocaleString('nl-NL')+' m';link.append(dist);
+  dist.textContent=length.toLocaleString('en-US')+' m';link.append(dist);
   $('sectorLinks').append(link)
  });
  const slider=$('motion');
  function displayMotion(){
   slider.value=String(motionLevel*100);
-  $('motionText').textContent=reduceMotion?'Stabiel':Math.round(motionLevel*100)+'%';
+  $('motionText').textContent=reduceMotion?'Steady':Math.round(motionLevel*100)+'%';
   slider.setAttribute('aria-valuetext',$('motionText').textContent)
  }
  // The first visit shows the drift lesson on the start screen, once.
@@ -2715,7 +2715,7 @@ requestAnimationFrame(()=>{draw();requestAnimationFrame(tick)});
  const qualityButtons=[...document.querySelectorAll('#quality button')];
  function showQuality(){
   qualityButtons.forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.quality===graphics.chosen)));
-  $('qualityText').textContent=['Klassiek','Gloed','Alles aan'][graphics.chosen]
+  $('qualityText').textContent=['Classic','Glow','Full'][graphics.chosen]
  }
  qualityButtons.forEach(b=>b.onclick=()=>{graphics.choose(+b.dataset.quality);showQuality();draw()});
  showQuality();
