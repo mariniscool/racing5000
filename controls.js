@@ -108,7 +108,8 @@
   if(e.target.closest?.('input,textarea,select,[contenteditable]'))return;
   if(['Enter','Space'].includes(e.code)&&e.target.closest?.('button,a,summary'))return;
   if(drivingKeys.includes(e.code)||e.code==='Enter')e.preventDefault();
-  // A key still held through a pause or restart only sends repeats.
+  if(drivingKeys.includes(e.code))held[e.code]=true;
+  // A key still held through a restart only sends repeats.
   if(mode==='drive'&&drivingKeys.includes(e.code))keys[e.code]=true;
   if(e.repeat)return;
   switch(e.code){
@@ -125,8 +126,8 @@
   if((mode==='ready'||retry)&&['ArrowUp','KeyW'].includes(e.code))toggle();
   if(mode==='drive'&&drivingKeys.includes(e.code))keys[e.code]=true
  });
- window.addEventListener('keyup',e=>{keys[e.code]=false});
- function suspend(){clearInput();pause()}
+ window.addEventListener('keyup',e=>{keys[e.code]=held[e.code]=false});
+ function suspend(){held={};clearInput();pause()}
  window.addEventListener('blur',suspend);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend()});
 })();
