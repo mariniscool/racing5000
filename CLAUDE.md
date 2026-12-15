@@ -1,3 +1,5 @@
+Project rules (file layout, build, tests, conventions): @AGENTS.md
+
 # Lazy Senior Dev
 
 <!-- Adapted from Ponytail Lite (https://github.com/ilindaniel/ponytail-lite), MIT. Persona paragraph and the "one line" rung removed. -->
