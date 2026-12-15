@@ -4,7 +4,7 @@ Open index.html in a browser with WebGL. Or open Sora.html to play the game as a
 
 ## Driving
 
-Hold W, ↑ or GAS to accelerate. Let go to coast. The clock starts when you pull away. The standard steering assist stays on. Steer with A and D or the arrow keys. While turning in, hold Space until it turns green, then let go for a boost. Hold the down arrow or S to stop. On a touchscreen you can steer and drift with two fingers.
+Hold W or ↑ to accelerate. Let go to coast. The clock starts when you pull away. The standard steering assist stays on. Steer with A and D or the arrow keys. While turning in, hold Space until it turns green, then let go for a boost. Hold the down arrow or S to stop.
 
 P pauses, R restarts, M toggles the sound and N controls the optional music.
 
@@ -12,11 +12,11 @@ P pauses, R restarts, M toggles the sound and N controls the optional music.
 
 Choose Practice and pick Sun Pass, Harbor City, Mountain Road or Light City. Only that sector is driven. Practice rides have changing traffic and don't count for the leaderboard. On a full ride the traffic pattern is fixed per distance. After the finish you see your sector times. Times from the previous game version are kept separately in the archive.
 
-On a touchscreen, DRIFT also gives gas. Slide back to GAS to release the drift and keep accelerating. In the settings you can adjust the camera motion and read how drifting works.
+In the settings you can adjust the camera motion and read how drifting works.
 
 ## Project
 
-drive.js calculates the driving behavior. game.js builds the world and the car. controls.js handles keys and touch. play.js runs the clock, camera, sound and game flow. With Python 3, `python3 build.py` rebuilds the offline HTML and the source zip. Three.js r160 is under the MIT license. See THREE-LICENSE.txt.
+drive.js calculates the driving behavior. game.js builds the world and the car. controls.js handles the keys. play.js runs the clock, camera, sound and game flow. With Python 3, `python3 build.py` rebuilds the offline HTML and the source zip. Three.js r160 is under the MIT license. See THREE-LICENSE.txt.
 
 ## Traffic
 
@@ -34,4 +34,4 @@ Open the trophy at the top right to choose a name and see the ten fastest times 
 
 With Node.js on Linux or macOS, run the checks with `cat drive.js drift.test.js | node`. It then prints the number of passed checks. If a check fails, it prints the name of the scenario.
 
-Build first with `python3 build.py`. Then run `python3 integration.test.py` with Edge, Chrome or Chromium installed. The test uses a temporary browser profile and checks both distances, touch input, crashes, restarting, pausing, times and practice sectors.
+Build first with `python3 build.py`. Then run `python3 integration.test.py` with Edge, Chrome or Chromium installed. The test uses a temporary browser profile and checks both distances, crashes, restarting, pausing, times and practice sectors.

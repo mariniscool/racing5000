@@ -1,10 +1,8 @@
 """Run with python3 layout.test.py [chromium-based-browser].
 
-Checks the HUD layout at phone, tablet and desktop sizes: no overlapping text
-or buttons, the drift meter clear of the touch pedals, and touch targets of at
-least 44 px on touch screens. Each size is an iframe of the built game, so the
-viewport is exact; Chrome is told the screen is a touch screen for the touch
-sizes. Build the game first with python3 build.py.
+Checks the HUD layout at desktop sizes: no overlapping text or buttons, and
+nothing off screen. Each size is an iframe of the built game, so the viewport
+is exact. Build the game first with python3 build.py.
 """
 from pathlib import Path
 import tempfile
@@ -19,12 +17,11 @@ browser = sys.argv[1] if len(sys.argv)>1 else next(
 if not browser:
     raise SystemExit('Pass the path to a Chromium-based browser.')
 page=(ROOT/'Sora.html').read_text(encoding='utf-8')
-TOUCH=[(320,568),(360,640),(390,844),(568,320),(640,360),(844,390),(1024,768)]
-MOUSE=[(1280,720),(760,480),(640,360),(390,844)]
+SIZES=[(1280,720),(1024,768),(760,480)]
 check = r"""
 <script>
 (()=>{
- const W=innerWidth,H=innerHeight,coarse=matchMedia('(pointer:coarse)').matches,problems=[];
+ const W=innerWidth,H=innerHeight,problems=[];
  const shown=e=>e&&e.checkVisibility({checkOpacity:true,checkVisibilityCSS:true})&&e.getBoundingClientRect().width>0;
  // Text is measured by its glyph boxes, so wide centered containers don't count.
  function textRects(e){
@@ -40,7 +37,7 @@ check = r"""
  const hit=(a,b,gap)=>a.left<b.right+gap&&b.left<a.right+gap&&a.top<b.bottom+gap&&b.top<a.bottom+gap;
  function items(state){
   const list=[];
-  const add=(name,e,measure=box,gap=0)=>{if(shown(e))list.push([name,measure(e).filter(r=>r.width&&r.height),gap])};
+  const add=(name,e,measure=box)=>{if(shown(e))list.push([name,measure(e).filter(r=>r.width&&r.height)])};
   add('brand',$('brand'),textRects);add('route',$('route'),textRects);
   for(const b of document.querySelectorAll('nav button'))add('#'+b.id,b);
   add('km',$('km').parentElement,e=>[...textRects($('km')),...textRects($('length'))]);
@@ -52,22 +49,14 @@ check = r"""
   add('start',$('start'));add('restart',$('restart'));add('share',$('shareTime'));add('help',$('help'),textRects);
   add('fastRetry',$('fastRetry'));add('notice',$('notice'),textRects);
   add('hazard',$('hazard'));add('pedalHint',$('pedalHint'),textRects);add('firstLesson',$('firstLesson'));
-  // The drift meter and its coach text keep 6 px from the pedals.
-  add('drift',$('drift'),box,6);add('coach',$('coach'),textRects,6);
-  for(const b of document.querySelectorAll('#touch button'))add('pedal '+b.textContent,b);
+  add('drift',$('drift'));add('coach',$('coach'),textRects);
   for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){
-   const [a,ra,ga]=list[i],[b,rb,gb]=list[j];
+   const [a,ra]=list[i],[b,rb]=list[j];
    if(a==='drift'&&b==='coach')continue;
-   const gap=(ga||gb)&&(a.startsWith('pedal')||b.startsWith('pedal'))?Math.max(ga,gb):0;
-   if(ra.some(x=>rb.some(y=>hit(x,y,gap-.5))))problems.push(state+': '+a+' overlaps '+b)
+   if(ra.some(x=>rb.some(y=>hit(x,y,-.5))))problems.push(state+': '+a+' overlaps '+b)
   }
   for(const [name,rects] of list)for(const r of rects)
    if(r.left<-.5||r.top<-.5||r.right>W+.5||r.bottom>H+.5)problems.push(state+': '+name+' off screen');
-  if(coarse)for(const e of document.querySelectorAll('button,a[href]')){
-   if(!shown(e)||e.closest('dialog,#notice'))continue;
-   const r=e.getBoundingClientRect();
-   if(r.width<43.5||r.height<43.5)problems.push(state+': '+(e.id||e.textContent.trim())+' is '+Math.round(r.width)+'x'+Math.round(r.height))
-  }
  }
  const settle=()=>document.getAnimations().forEach(a=>a.finish());
  muted=true;
@@ -79,7 +68,6 @@ check = r"""
  $('drift').style.transition='none';
  $('hazard').hidden=false;$('hazard').textContent='← Crossing left · brake　120 m';
  items('drift');
- if(coarse&&!shown(document.querySelector('#touch button')))problems.push('touch pedals not shown');
  $('hazard').hidden=true;
  toggle();settle();items('pause');
  crashing=true;change('crash');items('crash');crashing=false;
@@ -91,19 +79,11 @@ check = r"""
   }
  };
  drive();drive();draw();settle();items('finish');
- if(coarse)for(const d of document.querySelectorAll('dialog')){
-  d.showModal();
-  for(const b of d.querySelectorAll('.close,#boardClose,.pair button')){
-   const r=b.getBoundingClientRect();
-   if(shown(b)&&(r.width<43.5||r.height<43.5))problems.push(d.id+': '+(b.id||b.textContent)+' is '+Math.round(r.width)+'x'+Math.round(r.height))
-  }
-  d.close()
- }
- console.log('SORA_LAYOUT '+JSON.stringify({size:W+'x'+H,coarse,mode,problems}))
+ console.log('SORA_LAYOUT '+JSON.stringify({size:W+'x'+H,mode,problems}))
 })()
 </script>
 """
-def run(sizes, touch):
+def run(sizes):
     with tempfile.TemporaryDirectory() as work:
         game=Path(work)/'game.html'
         game.write_text(page+check,encoding='utf-8')
@@ -117,9 +97,6 @@ def run(sizes, touch):
               '--enable-logging=stderr','--user-data-dir='+work+'/profile',
               '--use-angle=swiftshader','--enable-unsafe-swiftshader',
               '--window-size=1300,900','--screenshot='+work+'/check.png']
-        if touch:
-            args.append('--blink-settings=primaryPointerType=2,availablePointerTypes=2,'
-                        'primaryHoverType=1,availableHoverTypes=1')
         result=subprocess.run(args+[host.as_uri()],capture_output=True,text=True,timeout=300)
         reports={}
         for line in result.stderr.splitlines():
@@ -129,16 +106,14 @@ def run(sizes, touch):
         failed=False
         for w,h in sizes:
             data=reports.get(f'{w}x{h}')
-            label=f'{w}x{h} {"touch" if touch else "mouse"}'
+            label=f'{w}x{h}'
             if not data:
                 raise SystemExit(label+' did not report\n'+result.stderr[-2000:])
-            if data['coarse']!=touch or data['mode']!='finish':
-                raise SystemExit(label+' did not get the expected pointer or finish: '+json.dumps(data))
+            if data['mode']!='finish':
+                raise SystemExit(label+' did not finish: '+json.dumps(data))
             print(label,'ok' if not data['problems'] else 'FAILED')
             for problem in data['problems']:
                 print('  '+problem);failed=True
         return failed
-failed=run(TOUCH,True)
-failed=run(MOUSE,False) or failed
-if failed:
+if run(SIZES):
     raise SystemExit('Layout problems found')

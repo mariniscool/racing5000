@@ -49,18 +49,6 @@ function testSession(){
  check(run.s===practiceStart&&mode==='ready','bad initial state');
  $('start').click();sim(.35);
  check(run.time===0&&run.speed===0,'clock ran before gas');
- const left=document.querySelector('[data-key="ArrowLeft"]');
- const drift=document.querySelector('[data-key="Space"]');
- for(const [button,pointerId] of [[left,1],[drift,2]]){
-  button.setPointerCapture=()=>{};
-  button.onpointerdown({pointerId,preventDefault(){}});
-  delete button.setPointerCapture;
- }
- check(pressed('ArrowLeft')&&pressed('Space')&&pressed('ArrowUp'),'two thumb throttle');
- drift.onpointercancel({pointerId:2});
- check(pressed('ArrowLeft')&&!pressed('Space')&&!pressed('ArrowUp'),'pedal release');
- left.onpointerup({pointerId:1});
- check(!pressed('ArrowLeft'),'steering release');
  $('mute').dispatchEvent(new KeyboardEvent('keydown',{code:'Space',bubbles:true}));
  check(!pressed('Space'),'focused button started a drift');
  if(practice){

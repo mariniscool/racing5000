@@ -1,4 +1,4 @@
-// Layout and touch: pause menu, held input, sound settings and first-visit lesson.
+// Layout: pause menu, held input, sound settings and first-visit lesson.
 const keyDown=(code,repeat=false)=>window.dispatchEvent(new KeyboardEvent('keydown',{code,repeat}));
 const keyUp=code=>window.dispatchEvent(new KeyboardEvent('keyup',{code}));
 
@@ -29,29 +29,6 @@ soraTest('held key after pause',({check})=>{
  check(!keys.KeyW,'W release');
  keyDown('KeyW',true);toggle();keyDown('KeyW',true);
  check(mode==='pause'&&!keys.KeyW,'repeat drove while paused');
-});
-
-soraTest('held finger after pause',({check})=>{
- const gas=document.querySelector('[data-key="ArrowUp"]'),find=document.elementFromPoint;
- let captured=true;
- gas.setPointerCapture=()=>{};gas.hasPointerCapture=()=>captured;
- document.elementFromPoint=()=>gas;
- try{
-  toggle();
-  gas.onpointerdown({pointerId:7,preventDefault(){}});
-  check(pressed('ArrowUp'),'finger on GAS');
-  toggle();toggle();
-  check(mode==='drive'&&!pressed('ArrowUp'),'pause kept the finger');
-  gas.onpointermove({pointerId:7,clientX:1,clientY:1});
-  check(pressed('ArrowUp'),'held finger not re-bound after pause');
-  gas.onpointerup({pointerId:7});
-  check(!pressed('ArrowUp'),'finger release');
-  captured=false;
-  gas.onpointermove({pointerId:8,clientX:1,clientY:1});
-  check(!pressed('ArrowUp'),'a stray pointer pressed GAS');
- }finally{
-  delete gas.setPointerCapture;delete gas.hasPointerCapture;document.elementFromPoint=find
- }
 });
 
 soraTest('sound settings saved',({check})=>{
