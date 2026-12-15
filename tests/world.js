@@ -51,7 +51,7 @@ soraTest('detail is not reallocated per frame',({check})=>{
    worldFrames(20);
    const now=worldMeshes();
    check(now.length===meshes.length&&now.every((o,i)=>o===meshes[i]&&o.instanceMatrix.array===buffers[i]),'instances reallocated at level '+q);
-   check(now.every(o=>o.material===solid&&Object.values(detailGeo).includes(o.geometry)),'shared geometry and material at level '+q);
+   check(now.every(o=>o.material===detailMat&&Object.values(detailGeo).includes(o.geometry)),'shared geometry and material at level '+q);
   }
  }finally{graphics.choose(was);worldDetail(graphics.level);reset()}
 });
