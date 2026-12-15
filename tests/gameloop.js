@@ -104,11 +104,6 @@ soraTest('hazard banner hidden outside driving',({check})=>{
 
 soraTest('input and HUD writes',({check})=>{
  toggle();
- fingers.set(1,'both');fingers.set(2,'ArrowLeft');keys.KeyD=true;
- check(pressed('Space')&&pressed('ArrowUp')&&pressed('ArrowLeft')&&pressed('KeyD'),'pressed');
- check(!pressed('KeyW')&&!pressed('ArrowRight')&&!pressed('KeyS'),'pressed extra');
- fingers.set(1,'');check(!pressed('Space')&&!pressed('ArrowUp'),'slid off');
- fingers.clear();keys={};
  draw();
  const watch=new MutationObserver(()=>{});
  watch.observe(document.body,{subtree:true,childList:true,attributes:true,characterData:true});

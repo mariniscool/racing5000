@@ -1,13 +1,8 @@
 'use strict';
 let mode='ready',run=createDrive(),keys={},last=0,muted=false,music=false;
-const fingers=new Map();
 let crashing=false,crashReason='',accumulator=0,hazardActive=false;
 let best=soraBoard.best(),outro=0,finishSpeed=0;
-function pressed(k){
- if(keys[k])return true;
- for(const value of fingers.values())if(value===k||value==='both'&&(k==='Space'||k==='ArrowUp'))return true;
- return false
-}
+function pressed(k){return !!keys[k]}
 const metres=practiceEnd-practiceStart;
 // Later practice sectors start rolling at a fixed 162 km/h, closer to a
 // ranked split. Ranked rides and the first sector always start standing.
@@ -100,7 +95,6 @@ function change(m){
  $('record').textContent=best?'Best ride  '+clock(best):'';
  $('record').hidden=!best||mode==='finish';
  $('menu').hidden=m==='drive'||crashing;
- $('touch').hidden=m!=='drive';
  $('switch').hidden=m==='drive'||m==='pause'||crashing;
  $('fastRetry').hidden=!(m==='crash'&&crashing);
  if(m==='crash'){
@@ -125,7 +119,7 @@ function toggle(){
  if(mode==='drive')change('pause');
  else{change('drive');last=performance.now();if(!muted)sound()}
 }
-function clearInput(){keys={};fingers.clear();document.querySelectorAll('[data-key]').forEach(b=>b.classList.remove('pressed'))}
+function clearInput(){keys={}}
 // A low engine note, wind, tyre wash and an optional original ambient loop.
 let filter,finishBus,gear=0,shiftEnd=0;
 let audio,engine,hiss,osc,sub,wind,musicGain,echo,nextBeat=0,beat=0;

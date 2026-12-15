@@ -7,7 +7,7 @@ soraTest('quality level saved and restored',({check})=>{
  // saved must come back on this page load.
  const probe=localStorage.getItem('sora-graphics-probe');
  if(probe!==null)check(graphicsLevel===+probe&&graphics.chosen===+probe,'restored '+graphicsLevel+' instead of '+probe);
- else check(graphicsLevel===(matchMedia('(pointer: coarse)').matches?1:2),'default level '+graphicsLevel);
+ else check(graphicsLevel===2,'default level '+graphicsLevel);
  for(const q of [0,1,2]){
   graphicsButton(q).click();
   check(graphics.chosen===q&&graphics.level===q,'level '+q);
