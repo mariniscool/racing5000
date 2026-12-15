@@ -57,19 +57,6 @@ def open_cube(bm):
     # A box without its hidden bottom face.
     bmesh.ops.create_cube(bm, size=1)
     bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.normal.z < -.5], context='FACES')
-def pane(bm):
-    # A single quad facing +X, for windows.
-    v = [bm.verts.new(p) for p in ((0, -.5, -.5), (0, .5, -.5), (0, .5, .5), (0, -.5, .5))]
-    bm.faces.new(v)
-def band(bm):
-    # The four sides of a box, for window bands wrapped round a block.
-    bmesh.ops.create_cube(bm, size=1)
-    bmesh.ops.delete(bm, geom=[f for f in bm.faces if abs(f.normal.z) > .5], context='FACES')
-def gable(bm):
-    # Triangular prism along Y: two roof slopes and two gable ends.
-    v = [bm.verts.new(p) for p in ((-.5, -.5, 0), (.5, -.5, 0), (0, -.5, 1), (-.5, .5, 0), (.5, .5, 0), (0, .5, 1))]
-    for f in ((0, 1, 2), (5, 4, 3), (1, 4, 5, 2), (3, 0, 2, 5)):
-        bm.faces.new([v[i] for i in f])
 def wobble(seed, amount):
     # Deterministic per-vertex offsets, no random module.
     def f(i, co):
@@ -111,25 +98,6 @@ p = Prop().add(cyl(.11, .09, .78, 6, False), 0x392340, at(z=.39))
 p.add(cyl(.105, .105, .12, 6, False), 0xffbd66, at(z=.62), 2)
 p.add(cyl(.1, .02, .14, 6, False), 0x392340, at(z=.85))
 props['bollard'] = p
-
-# Quay house: terracotta walls reaching 8 m below ground for hillside rows,
-# pitched roof, chimney and lit windows.
-p = Prop().add(open_cube, 0xb36a60, at(z=-2.125, sx=6, sy=8, sz=11.75))
-p.add(gable, 0x833649, at(z=3.75, sx=7, sy=8.8, sz=2.8))
-p.add(open_cube, 0x5b2d45, at(1.5, 2.2, 5.2, .7, .7, 1.8))
-for side in (-1, 1):
-    for y in (-2.4, 0, 2.4):
-        for z in (.9, 2.6):
-            p.add(pane, 0xffab79, at(side * 3.02, y, z, 1, .9, 1.05), 1.6)
-props['house'] = p
-
-# City block for the skyline behind Lichtstad, sunk 12 m: window bands, roof box.
-p = Prop().add(open_cube, 0x392c59, at(z=3, sx=10, sy=10, sz=30))
-for z in (3, 6, 9, 12, 15):
-    p.add(band, 0xffab79 if z % 2 else 0xa194d5, at(z=z, sx=10.08, sy=10.08, sz=.55), 1.5)
-p.add(cube, 0x21182e, at(z=18.1, sx=10.6, sy=10.6, sz=.4))
-p.add(open_cube, 0x4a304c, at(1.5, -1, 18.3, 3, 3.5, 1.6))
-props['block'] = p
 
 # Weathered boulder, tinted per instance in the game.
 p = Prop().add(ball, 0x6a4056, at(z=.35, sx=1, sy=1.2, sz=.75), jitter=wobble(3, .35))

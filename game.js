@@ -371,7 +371,9 @@ const tint=s=>new T.Color(tunnel(s)?0xff9f78:0xab789c).multiplyScalar((tunnel(s)
 // Roadside detail above LOW (graphics item 7): the Blender props in props.js
 // become one InstancedMesh per kind and section, lit like `solid`. Geometry is
 // shared and built once; LOW builds none of this and the world is unchanged.
-const detailGeo={},detailTint={};
+// Its own copy of `solid`: sharing one material with plain meshes would
+// switch shader programs back and forth every frame.
+const detailGeo={},detailTint={},detailMat=solid.clone();
 for(const k in props){
  const g=new T.BufferGeometry();
  g.setAttribute('position',new T.Float32BufferAttribute(props[k].position,3));
@@ -381,8 +383,8 @@ for(const k in props){
 // Instance colours multiply the baked colours: ratios that shift a prop's
 // base colour toward the other palette entries of the existing world.
 for(const [k,base,...to] of [['round',0xa43e53,0x742956,0xd97565,0x4c2850,0xbe4a67],['pine',0x4c2854,0x32203f,0x72365b],
- ['cypress',0x742956,0x4c2854,0x9b495d],['rock',0x6a4056,0x563044,0x54384f,0x744359],['house',0xb36a60,0x9a5458,0xc08068,0x874855],
- ['block',0x392c59,0x432249,0x422f54,0x2e2a4a],['lamp',0xffffff],['bollard',0xffffff]]){
+ ['cypress',0x742956,0x4c2854,0x9b495d],['rock',0x6a4056,0x563044,0x54384f,0x744359],
+ ['lamp',0xffffff],['bollard',0xffffff]]){
  const b=new T.Color(base);
  detailTint[k]=[base,...to].map(h=>{const c=new T.Color(h);return c.setRGB(c.r/b.r,c.g/b.g,c.b/b.b)})
 }
@@ -408,21 +410,8 @@ function detailItems(start){
    for(const d of [-1,1]){
     // Kerb bollards between the existing posts (the quay railing has its own),
     // promenade lamps between the street lights.
-    if(s%4===2&&!sign&&!(quay&&d>0))put('bollard',s%8===6?1:2,s,d*7.5,.2,1,1,1,dr()*PI);
+    if(s%8===2&&!sign&&!(quay&&d>0))put('bollard',s%16===10?1:2,s,d*7.5,.2,1,1,1,dr()*PI);
     if(s%32===16&&!sign)put('lamp',1,s,d*7.95,.2,1)
-   }
-   if(quay){
-    // Hillside houses behind the quay buildings, clear of the towers.
-    if(abs(s-80*Math.round(s/80))<17||s%6)continue;
-    for(let row=0;row<4;row++){
-     if(s%12!==(row%2)*6)continue;
-     const a=26+row*8+dr()*3,k=.95+dr()*.35;
-     put('house',row<2?1:2,s+dr()*2-1,-a,(a-24)*.42,k,k*(.85+dr()*.4),k,dr()<.3?PI/2:dr()*.3-.15)
-    }
-   }else if(s%16===0)for(const d of [-1,1])for(let row=0;row<3;row++){
-    // A low skyline of blocks behind Light City's towers.
-    const a=66+row*11+dr()*4,k=.9+dr()*.3;
-    put('block',row?2:1,s+(row%2)*8+dr()*2,d*a,(a-60)*.3,k,.6+dr()*1.1,k,dr()*.4-.2)
    }
    continue
   }
@@ -449,7 +438,7 @@ const detailM=new T.Matrix4(),detailQ=new T.Quaternion(),detailE=new T.Euler(),d
 function addDetail(part,lv){
  const list=part.userData.detail=[],items=detailItems(part.userData.s);
  for(const k in items){
-  const set=items[k].sort((a,b)=>a[0]-b[0]),mesh=new T.InstancedMesh(detailGeo[k],solid,set.length);
+  const set=items[k].sort((a,b)=>a[0]-b[0]),mesh=new T.InstancedMesh(detailGeo[k],detailMat,set.length);
   set.forEach(([,s,l,y,w,h,d,rot,tilt,c,shade],i)=>{
    detailQ.setFromEuler(detailE.set(0,-angles[floor(s)]+rot,tilt,'YXZ'));
    mesh.setMatrixAt(i,detailM.compose(at(s,l,y),detailQ,detailS.set(w,h,d)));
