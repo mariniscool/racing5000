@@ -129,41 +129,4 @@
  function suspend(){clearInput();pause()}
  window.addEventListener('blur',suspend);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend()});
- const buttons=[...document.querySelectorAll('#touch [data-key]')];
- function paint(){
-  buttons.forEach(b=>b.classList.toggle('pressed',pressed(b.dataset.key)))
- }
- function bind(e,button){
-  const key=button.dataset.key;
-  fingers.set(e.pointerId,key==='Space'?'both':key);
-  paint()
- }
- for(const button of buttons){
-  button.onpointerdown=e=>{
-   if(mode!=='drive'||modalOpen())return;
-   e.preventDefault();
-   button.setPointerCapture(e.pointerId);
-   bind(e,button)
-  };
-  button.onpointermove=e=>{
-   if(!fingers.has(e.pointerId)){
-    // A finger kept down through a pause or restart takes over again.
-    if(mode!=='drive'||modalOpen()||!button.hasPointerCapture(e.pointerId))return;
-    fingers.set(e.pointerId,'')
-   }
-   const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-key]');
-   if(target&&target.parentElement===button.parentElement)bind(e,target);
-   else{
-    // Bridge the small gaps between adjacent pedals; leaving the cluster
-    // releases input until the same pointer slides back onto a button.
-    const r=button.parentElement.getBoundingClientRect();
-    if(e.clientX<r.left-10||e.clientX>r.right+10||e.clientY<r.top-10||e.clientY>r.bottom+10){
-     fingers.set(e.pointerId,'');paint()
-    }
-   }
-  };
-  button.onlostpointercapture=button.onpointercancel=button.onpointerup=e=>{
-   fingers.delete(e.pointerId);paint()
-  };
- }
 })();

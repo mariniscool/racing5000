@@ -3,7 +3,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23231636'/%3E%3Cpath d='M9 49L22 15h9L18 49zm14 0L36 15h9L32 49zm14 0L50 15h9L46 49z' fill='%2384ffe6'/%3E%3C/svg%3E">
 <title>Sora — Sunset Pass</title>
 <style>
-*{box-sizing:border-box;user-select:none;touch-action:manipulation}body{margin:0;overflow:hidden;background:#1a102a;color:white;font:700 14px Arial,sans-serif}
+*{box-sizing:border-box;user-select:none}body{margin:0;overflow:hidden;background:#1a102a;color:white;font:700 14px Arial,sans-serif}
 canvas,#shade{position:fixed;inset:0;width:100%;height:100%;z-index:-2}
 #shade{z-index:-1;background:radial-gradient(ellipse at 50% 49%,transparent 42%,#15042242 100%),linear-gradient(#130b3080,transparent 23%,transparent 72%,#10072399);pointer-events:none}
 header,footer{position:absolute;left:3.3vw;right:3.3vw;display:flex;align-items:center;justify-content:space-between}
@@ -26,29 +26,15 @@ svg{width:20px;fill:currentColor}#mute.off #waves{display:none}#mute:not(.off) #
 #start:hover{background:white}#help{margin-top:2.1vh;text-shadow:0 1px 5px #140b28;font-size:13px;font-weight:600}
 kbd{font:700 11px Arial;border:1px solid #fff9;border-radius:4px;background:#25182b66;padding:3px 6px;margin-right:3px}
 #notice{position:absolute;top:21%;text-align:center;width:100%;font-size:clamp(26px,4vw,72px);font-style:italic;font-weight:1000;text-shadow:0 3px 15px #381334}
-#notice small{font-size:13px}#touch{display:none}#drift{position:absolute;bottom:7%;left:50%;transform:translateX(-50%) skew(-16deg);width:18vw;min-width:165px;height:6px;background:#120d2b88;opacity:0;transition:opacity .2s}
+#notice small{font-size:13px}#drift{position:absolute;bottom:7%;left:50%;transform:translateX(-50%) skew(-16deg);width:18vw;min-width:165px;height:6px;background:#120d2b88;opacity:0;transition:opacity .2s}
 #slip{height:100%;background:#ffbc69;box-shadow:0 0 9px coral}
-@media(pointer:coarse),(max-width:680px){#touch{display:flex;justify-content:space-between;position:absolute;bottom:4%;left:3%;right:3%;pointer-events:none}#touch button{font-size:22px;border-radius:50%}footer{bottom:18%}#help{display:none}#route{font-size:8px}#progress{width:26vw;font-size:11px}nav button{width:34px;height:34px}#dial{width:102px}#speed{font-size:34px}#timer{font-size:19px}#menu{bottom:6%}}
-@media(max-width:500px){#progress{top:55px;width:50vw}#dial{margin-right:-12px}#notice{top:26%}}
 #switch{display:inline-block;font:700 12px Arial;letter-spacing:.03em;color:white;text-decoration:none;background:#1a102a99;border:1px solid #fff4;padding:8px 14px;border-radius:20px;white-space:nowrap}
-#switch:hover{background:#463359}#progress{top:0}#switch[hidden],#touch[hidden]{display:none}
+#switch:hover{background:#463359}#progress{top:0}#switch[hidden]{display:none}
 #loader{position:fixed;inset:0;background:#1a102a;color:#a6ffee;display:grid;place-items:center;letter-spacing:.18em;font:italic 900 17px Arial}
 #coach{position:absolute;left:-50%;width:200%;text-align:center;bottom:13px;font-size:clamp(13px,1.3vw,17px);letter-spacing:.04em;text-shadow:0 1px 5px #000;white-space:nowrap;transform:skew(16deg)}
-#music{font-size:21px}#music[aria-pressed=true],#touch .pressed{color:#15112b;background:#94ffe6}
-#touch div{display:flex;gap:8px}#touch [data-key=ArrowDown],#touch [data-key=Space]{font-size:12px;font-style:italic}
-#touch [data-key=Space]{border:2px solid #96ffed}
+#music{font-size:21px}#music[aria-pressed=true]{color:#15112b;background:#94ffe6}
 #notice{pointer-events:none}
 #clock,#dial,header{text-shadow:0 2px 6px #190e30aa}
-@media(max-width:680px),(pointer:coarse){
- #progress{width:29vw}#switch{padding:7px 10px;font-size:11px}
- footer{bottom:calc(6vh + 62px)}
- nav{gap:5px}
-}
-@media(max-width:560px){
- #progress{top:52px;width:50vw}
- #notice{top:26%;font-size:26px}#notice small{font-size:10px}
- #clock{margin-bottom:4vh}
-}
 @media(max-height:500px){
  #help{display:none}#start{padding:9px 22px}
  #notice{top:24%;font-size:23px}
@@ -62,13 +48,11 @@ body[data-state=finish] #menu{animation:show .55s .45s both}
 body[data-state=drive] #progress,body[data-state=drive] #clock{transition:opacity .25s}
 @keyframes land{from{transform:translateY(-24px);opacity:0}to{transform:none;opacity:1}}
 @keyframes show{from{opacity:0}to{opacity:1}}
-@media(max-width:680px){#record{font-size:10px}}
 @media(max-height:500px){#switch{font-size:10px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 #podium{color:#ffdc94}body[data-state=finish] #podium{background:#ffdc94;color:#291744}
 #raceBoard{color:#fff;background:linear-gradient(145deg,#32204b,#16132c 70%);width:min(94vw,480px);max-width:96vw;max-height:90dvh;padding:clamp(16px,4vw,27px);border:1px solid #ffc9ee44;border-radius:20px;box-shadow:0 22px 100px #110321aa;overflow:auto;overscroll-behavior:contain}
 #raceBoard::backdrop{background:#100520a8;backdrop-filter:blur(7px)}
-#raceBoard,#raceBoard *{touch-action:pan-y pinch-zoom}
 #raceBoard h2{margin:4px 0 16px;font:italic 1000 clamp(22px,6vw,32px) Arial;letter-spacing:-.04em;text-transform:uppercase}
 #raceBoard small{font-size:10px;letter-spacing:.17em;color:#8effeb}
 #boardClose{float:right;border-radius:50%;font-size:22px;width:36px;height:36px}
@@ -78,7 +62,7 @@ body[data-state=drive] #progress,body[data-state=drive] #clock{transition:opacit
 #raceBoard .pair>*{border-radius:9px;padding:10px}
 #raceBoard [data-length]{flex:1}
 #raceBoard [aria-pressed=true]{color:#1e1634;background:#8bffe3}
-#raceBoard input{user-select:text;touch-action:manipulation;min-width:0;flex:1;background:#0a092d80;border:1px solid #fff4;color:white;font:700 16px Arial}
+#raceBoard input{user-select:text;min-width:0;flex:1;background:#0a092d80;border:1px solid #fff4;color:white;font:700 16px Arial}
 #raceBoard table{width:100%;margin-top:13px;border-collapse:collapse;table-layout:fixed;text-align:right;font-size:clamp(12px,3vw,15px);font-variant-numeric:tabular-nums}
 #raceBoard :is(td,th){padding:8px 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #raceBoard th{font-size:10px;color:#d0bad7;text-transform:uppercase;letter-spacing:.06em}
@@ -96,21 +80,12 @@ body[data-state=drive] #progress,body[data-state=drive] #clock{transition:opacit
 #hazard{position:absolute;top:max(16vh,90px);left:50%;transform:translateX(-50%);white-space:nowrap;font:bold 14px Arial;letter-spacing:.03em;padding:11px 18px;border-radius:20px;background:#1a102bdd;color:#ffdd9f;border:1px solid #ffc98198;pointer-events:none}
 #hazard.urgent{background:#ffcf80;color:#281932}
 body:not([data-state=drive]) #hazard{display:none}
-@media(max-width:600px){#hazard{top:23vh;font-size:12px}}
 @media(max-height:480px){#hazard{top:19%;font-size:11px;padding:7px 12px}}
-#touch [data-key=ArrowUp]{background:#86f8dc;color:#17132d;font:bold 14px Arial}
-#touch [data-key=ArrowUp].pressed{background:#fff;box-shadow:0 0 24px #64fadd96}
 #pedalHint{position:absolute;bottom:10%;width:100%;text-align:center;pointer-events:none;text-shadow:0 2px 6px #160d29;letter-spacing:.1em}
-#pedalHint em{display:none}
 body:not([data-state=drive]) #pedalHint{display:none}
-@media(pointer:coarse),(max-width:680px){
- #pedalHint b{display:none}#pedalHint em{display:inline}
-}
 @media(max-height:500px){#pedalHint{bottom:9%}#drift{bottom:6%}}
 [hidden]{display:none!important}
 :focus-visible{outline:3px solid #ffdc94;outline-offset:3px}
-#touch,#touch *{touch-action:none}
-#touch button{font-weight:800}
 #progress{width:max(29vw,245px)}
 #practiceBtn,#fastRetry{background:#1a102ac9;padding:8px 14px;border:1px solid #fff4;border-radius:20px;font:bold 12px Arial}
 #practiceBtn:hover,#fastRetry:hover{background:#463359}
@@ -135,7 +110,7 @@ body:not([data-state=drive]) #pedalHint{display:none}
 #sectorLinks a:hover{color:#94ffe6}
 #sectorLinks small{color:#ffdc94;font-size:12px}
 #archive{border:none;background:none;padding:12px 0 4px;color:#ffdc94;text-decoration:underline;font-size:13px}
-#motion{width:100%;margin:12px 0;accent-color:#94ffe6;touch-action:pan-y}
+#motion{width:100%;margin:12px 0;accent-color:#94ffe6}
 .rangeLabel{display:flex;justify-content:space-between}
 #motionText{color:#94ffe6}
 #lesson{border-block:1px solid #fff2;margin-top:10px}
@@ -144,8 +119,6 @@ body:not([data-state=drive]) #pedalHint{display:none}
 #pause[hidden]{display:none}
 #pedalHint{line-height:1.45}
 @media(max-width:940px){nav{gap:5px}nav button{width:36px;height:36px}}
-@media(max-width:730px){#progress{top:52px;width:232px}nav button{width:32px;height:32px}#switch,#practiceBtn{font-size:11px;padding:6px 9px}#help{display:none}#notice{top:max(27%,145px)}}
-@media(max-width:520px){.sectors span{padding:6px 7px;font-size:12px}#notice .sectors{gap:4px}#pedalHint{font-size:12px}#notice small{font-size:12px}}
 @media(max-height:500px){
  #progress{width:220px;top:0}
  #notice,#notice small{line-height:1.1}
@@ -154,45 +127,11 @@ body:not([data-state=drive]) #pedalHint{display:none}
  body[data-state=finish] #notice{top:114px}
  #help{display:none}
 }
-@media(max-width:730px) and (max-height:500px){
- #progress{width:170px;left:43%}
- #switch,#practiceBtn{font-size:10px;padding:5px 6px}
- #track{margin:5px auto}
-}
-@media(max-width:570px) and (max-height:500px){#progress{top:37px;left:50%}body[data-state=finish] #progress{display:none}#notice{top:34%}}
-/* Touch layout. Pedals sit in one row; the drift meter and pedal hint each get
-   their own space so a thumb never covers them. --pad is the pedal size. */
-@media(pointer:coarse),(max-width:680px){
- :root{--pad:clamp(44px,15vw,62px)}
- #touch button{width:var(--pad);height:var(--pad)}
-}
-@media(pointer:coarse) and (orientation:portrait),(max-width:680px) and (orientation:portrait){
- body[data-state=drive]:has(#pedalHint[hidden]) footer{bottom:calc(4% + var(--pad) + 74px)}
- #drift{bottom:calc(4% + var(--pad) + 24px);width:36vw;min-width:0;max-width:170px}
- #pedalHint{bottom:calc(4vh + 180px)}
- #notice{top:max(27%,180px)}
-}
-@media(pointer:coarse) and (orientation:landscape),(max-width:680px) and (orientation:landscape){
- #drift{bottom:calc(4% + var(--pad)/2 - 3px);left:calc(50% - var(--pad)/2 - 4px);width:min(29vw,94vw - 5*var(--pad) - 56px);min-width:0}
- #pedalHint{bottom:calc(4% + var(--pad) + 10px)}
-}
-@media(max-width:340px){body #firstLesson{top:180px;padding-bottom:0}body #firstLesson ol{line-height:1.28;margin-top:3px}#dial{width:88px}#speed{font-size:30px}}
-/* Touch targets of at least 44 px. */
-@media(pointer:coarse){
- nav{gap:6px}nav button,.window .close,#boardClose{width:44px;height:44px}
- #switch,#practiceBtn,#fastRetry,#start,#raceBoard .pair>*{min-height:44px;vertical-align:middle}
- #progress{min-width:max-content}
-}
-@media(pointer:coarse) and (max-width:570px) and (max-height:500px){#progress{top:12px}}
-/* Small phones: sound and music move to the settings panel (M and N still work). */
-@media(pointer:coarse) and (max-width:600px){#music,#mute{display:none}}
 .window .pair{display:flex;gap:8px;margin:8px 0 4px}.window .pair button{flex:1;min-height:44px;border-radius:9px;padding:8px}
 .window .pair [aria-pressed=true]{color:#1e1634;background:#8bffe3}
 /* Pause menu: restart next to RESUME. */
 #restart{margin-left:14px;vertical-align:middle;min-height:39px;background:#1a102ac9;padding:11px 18px;border:1px solid #fff4;border-radius:20px;font:bold 12px Arial}
 #restart:hover{background:#463359}body:not([data-state=pause]) #restart{display:none}
-@media(pointer:coarse){#restart{min-height:44px}}
-@media(max-width:420px){#start{padding:.85em 1.7em}}
 /* First visit: the drift lesson on the start screen. */
 #firstLesson{position:absolute;top:max(19%,128px);left:50%;transform:translateX(-50%);width:min(92vw,420px);padding:12px 16px 4px;background:#1a102ae0;border:1px solid #ffc9ee44;border-radius:16px;box-shadow:0 12px 50px #11032188}
 #firstLesson b{display:block;font:italic 1000 18px Arial;margin:3px 0 0}#firstLesson small{color:#94ffe6}
@@ -201,14 +140,8 @@ body:not([data-state=drive]) #pedalHint{display:none}
 #firstLesson .close{float:right;border-radius:50%;width:36px;height:36px;font-size:22px;margin:-4px -8px 0 8px}
 body:not([data-state=ready]) #firstLesson{display:none}
 @media(max-height:500px){#firstLesson{top:106px;width:min(93vw - 196px,560px);padding:8px 14px 0}#firstLesson ol{font-size:12px;line-height:1.3;margin:4px 0 0}#firstLesson li+li{margin-top:2px}#firstLesson a{padding:6px 0}}
-@media(max-height:340px){#firstLesson a{display:none}}
-@media(max-width:420px){#firstLesson ol{font-size:12px}#firstLesson{padding-top:8px}}
-@media(pointer:coarse) and (orientation:portrait),(max-width:680px) and (orientation:portrait){#firstLesson{top:180px}}
-@media(pointer:coarse){#firstLesson .close{width:44px;height:44px}#firstLesson a{min-height:44px;padding:13px 0;margin:-4px 0}}
 #shareTime{margin-left:14px;min-height:44px;background:#1a102add;border:1px solid #fff5;border-radius:22px;padding:8px 14px;font:bold 12px Arial}
 body:not([data-state=finish]) #shareTime,#shareTime[hidden]{display:none}
-@media(max-height:340px){body[data-state=finish] #notice{top:72px}}
-@media(max-width:420px){#shareTime{padding:8px;font-size:11px}}
 .window #quality{display:flex;margin-bottom:14px}#qualityText{color:#94ffe6;font-size:13px}
 </style></head>
 <body>
@@ -223,9 +156,8 @@ body:not([data-state=finish]) #shareTime,#shareTime[hidden]{display:none}
 <circle cx="100" cy="100" r="70" pathLength="240" stroke-width="5" stroke-dasharray="180 60"/>
 <circle id="needle" cx="100" cy="100" r="70" pathLength="240" stroke-width="6" stroke-dasharray="1 240" stroke="#7bffed"/>
 <circle cx="100" cy="100" r="90" pathLength="240" stroke-width="4" stroke-dasharray="0 153 27 60" stroke="#ff6685"/></g></svg><div id="speed">0</div><small>km/h</small></div></footer>
-<div id="pedalHint"><b>Hold W or ↑ to drive</b><em>Hold GAS<br>Slide to DRIFT, back on green</em></div><div id="hazard" hidden></div><div id="notice"></div><div id="drift"><small id="coach"></small><div id="slip"></div></div>
+<div id="pedalHint"><b>Hold W or ↑ to drive</b></div><div id="hazard" hidden></div><div id="notice"></div><div id="drift"><small id="coach"></small><div id="slip"></div></div>
 <div id="menu"><button id="start">START RIDE　❯❯</button><button id="shareTime">SHARE TIME</button><button id="restart">↻ RESTART</button><div id="help"><kbd>W</kbd><kbd>↑</kbd> Gas　 <kbd>A</kbd><kbd>D</kbd> Steer　　 <kbd>Space</kbd> Drift · release on green　　 <kbd>↓</kbd> Brake</div></div>
-<div id="touch"><div><button data-key="ArrowLeft" aria-label="Left">◀</button><button data-key="ArrowRight" aria-label="Right">▶</button></div><div><button data-key="ArrowDown">BRAKE</button><button data-key="Space" aria-label="Drift with gas">DRIFT</button><button data-key="ArrowUp">GAS</button></div></div>
 <dialog id="raceBoard" aria-labelledby="boardTitle">
 <button id="boardClose" aria-label="Close" autofocus>×</button>
 <small id="boardScope"></small><h2 id="boardTitle">Leaderboard</h2>
@@ -256,13 +188,12 @@ body:not([data-state=finish]) #shareTime,#shareTime[hidden]{display:none}
 <details id="lesson">
 <summary>Learn to drift with nitro</summary>
 <ol>
-<li>Hold GAS or W. Reach at least 69 km/h.</li>
-<li>Steer into the bend. Slide your thumb from GAS to DRIFT or hold Space.</li>
-<li>At RELEASE, slide back to GAS or let go of Space. You get 1.65 seconds of nitro.</li>
+<li>Hold W. Reach at least 69 km/h.</li>
+<li>Steer into the bend and hold Space.</li>
+<li>At RELEASE, let go of Space. You get 1.65 seconds of nitro.</li>
 </ol>
 <a id="tryDrift">Practice the first sector →</a>
 </details>
-<p>On a touchscreen you steer on the left. Slide between GAS and DRIFT on the right to drive with two thumbs. Lift your thumb to coast.</p>
 <p>W or ↑ accelerates. A and D steer. S or ↓ brakes. P pauses or resumes the ride. R takes you back to the start.</p>
 </dialog>
 <aside id="firstLesson" hidden aria-labelledby="firstLessonTitle"><button class="close" aria-label="Close">×</button><small>First ride</small><b id="firstLessonTitle">Learn to drift with nitro</b></aside>
@@ -467,7 +398,7 @@ try{const savedMotion=localStorage.getItem('sora-motion');
 }catch{}
 let reduceMotion=motionLevel===0;
 // Graphics quality: 0 LOW (the original look), 1 MEDIUM, 2 HIGH.
-let graphicsLevel=matchMedia('(pointer: coarse)').matches?1:2;
+let graphicsLevel=2;
 try{const savedQuality=localStorage.getItem('sora-quality');
  if(['0','1','2'].includes(savedQuality))graphicsLevel=+savedQuality;
 }catch{}
@@ -2300,14 +2231,9 @@ const crashFX=(()=>{
 </script><script>
 'use strict';
 let mode='ready',run=createDrive(),keys={},last=0,muted=false,music=false;
-const fingers=new Map();
 let crashing=false,crashReason='',accumulator=0,hazardActive=false;
 let best=soraBoard.best(),outro=0,finishSpeed=0;
-function pressed(k){
- if(keys[k])return true;
- for(const value of fingers.values())if(value===k||value==='both'&&(k==='Space'||k==='ArrowUp'))return true;
- return false
-}
+function pressed(k){return !!keys[k]}
 const metres=practiceEnd-practiceStart;
 // Later practice sectors start rolling at a fixed 162 km/h, closer to a
 // ranked split. Ranked rides and the first sector always start standing.
@@ -2400,7 +2326,6 @@ function change(m){
  $('record').textContent=best?'Best ride  '+clock(best):'';
  $('record').hidden=!best||mode==='finish';
  $('menu').hidden=m==='drive'||crashing;
- $('touch').hidden=m!=='drive';
  $('switch').hidden=m==='drive'||m==='pause'||crashing;
  $('fastRetry').hidden=!(m==='crash'&&crashing);
  if(m==='crash'){
@@ -2425,7 +2350,7 @@ function toggle(){
  if(mode==='drive')change('pause');
  else{change('drive');last=performance.now();if(!muted)sound()}
 }
-function clearInput(){keys={};fingers.clear();document.querySelectorAll('[data-key]').forEach(b=>b.classList.remove('pressed'))}
+function clearInput(){keys={}}
 // A low engine note, wind, tyre wash and an optional original ambient loop.
 let filter,finishBus,gear=0,shiftEnd=0;
 let audio,engine,hiss,osc,sub,wind,musicGain,echo,nextBeat=0,beat=0;
@@ -2970,43 +2895,6 @@ requestAnimationFrame(()=>{draw();requestAnimationFrame(tick)});
  function suspend(){clearInput();pause()}
  window.addEventListener('blur',suspend);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend()});
- const buttons=[...document.querySelectorAll('#touch [data-key]')];
- function paint(){
-  buttons.forEach(b=>b.classList.toggle('pressed',pressed(b.dataset.key)))
- }
- function bind(e,button){
-  const key=button.dataset.key;
-  fingers.set(e.pointerId,key==='Space'?'both':key);
-  paint()
- }
- for(const button of buttons){
-  button.onpointerdown=e=>{
-   if(mode!=='drive'||modalOpen())return;
-   e.preventDefault();
-   button.setPointerCapture(e.pointerId);
-   bind(e,button)
-  };
-  button.onpointermove=e=>{
-   if(!fingers.has(e.pointerId)){
-    // A finger kept down through a pause or restart takes over again.
-    if(mode!=='drive'||modalOpen()||!button.hasPointerCapture(e.pointerId))return;
-    fingers.set(e.pointerId,'')
-   }
-   const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-key]');
-   if(target&&target.parentElement===button.parentElement)bind(e,target);
-   else{
-    // Bridge the small gaps between adjacent pedals; leaving the cluster
-    // releases input until the same pointer slides back onto a button.
-    const r=button.parentElement.getBoundingClientRect();
-    if(e.clientX<r.left-10||e.clientX>r.right+10||e.clientY<r.top-10||e.clientY>r.bottom+10){
-     fingers.set(e.pointerId,'');paint()
-    }
-   }
-  };
-  button.onlostpointercapture=button.onpointercancel=button.onpointerup=e=>{
-   fingers.delete(e.pointerId);paint()
-  };
- }
 })();
 
 </script></body></html>

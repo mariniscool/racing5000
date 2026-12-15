@@ -150,7 +150,7 @@ function testDrift() {
     check(long.feedback==='HELD TOO LONG','long drift cue');
     const slow=advance(createDrive(),.08);
     check(slow.feedback==='AT LEAST 69 KM/H','slow drift cue');
-    // Holding DRIFT and gas from a standstill: the speed cue must not go stale.
+    // Holding Space and gas from a standstill: the speed cue must not go stale.
     const launch=advance(createDrive(),.5,0,true,0);
     check(launch.feedbackTime>0&&launch.feedback==='AT LEAST 69 KM/H','slow launch cue');
     for(const t of [2,7]){
