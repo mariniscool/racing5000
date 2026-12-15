@@ -1,5 +1,7 @@
 'use strict';
 // A single encounter at a time. Spawn locations are spaced away from crossings.
+// Below this speed (m/s, 90 km/h) a car has heeded a crossing warning.
+const HEED=25;
 const traffic=(()=>{
  const other=makeOncoming(),walker=makeWalker(),lane=-3.52;
  scene.add(other,walker);
@@ -13,7 +15,7 @@ const traffic=(()=>{
  walker.add(marker);
  const warning=$('hazard');
  let passes,walks,carAt=null,road=null,side=1,across=0;
- let warned=false,passed=false;
+ let warned=false,passed=false,calm=false,last=0;
  function reset(start=0){
   // Ranked events use road positions, never the player's speed. The
   // pedestrian's direction (+1 is to the right) and timing vary by district.
@@ -65,21 +67,24 @@ const traffic=(()=>{
   }
   if(road===null&&walks.length&&walks[0].s-d.s<=walks[0].lead){
    const event=walks.shift();
-   road=event.s;side=event.side;across=-7.55;
+   road=event.s;side=event.side;across=-7.55;calm=false;last=d.offset;
   }
   warned=(carAt!==null&&carAt>d.s&&carAt-d.s<200)||
     (road!==null&&road>d.s&&across<7.7);
   if(road===null)return;
   const gap=road-d.s;
-  // While the car is slow and near or would arrive before they are across,
-  // the walker runs clear of its path: before its centre line back to their
-  // own kerb, which the car can't reach, past it on to the far one, faster
-  // than the assist swings the car after them. A car standing still 6 m or
-  // more back lets them cross. Depends only on the car's state, so ranked
-  // runs stay deterministic.
-  const edge=2.5+2.15*abs(sin(d.slip)),ahead=across-side*d.offset;
-  const yieldTo=gap>-3&&(gap<60&&d.speed<12&&(d.speed>0||gap<6)||gap-3<d.speed*(2*edge/1.65+1)),pace=dt*(yieldTo?5:1.65);
-  across=yieldTo&&ahead<0?max(-7.55,across-pace):across+pace;
+  // Until the car has slowed below 90 km/h the walker steps into its lane and
+  // stays there. After that they yield to it for good and run clear of
+  // its path: before its centre line back to their own kerb, past it on to
+  // the far one, faster than the assist swings the car after them. A car
+  // standing still 6 m or more back lets them cross. Depends only on the
+  // car's state, so ranked runs stay deterministic.
+  if(gap>-3&&d.speed<HEED)calm=true;
+  // Judge the car's line half a second ahead, so a swerving car isn't chased.
+  const ahead=across-side*(d.offset+(d.offset-last)/max(dt,.001)*.5);last=d.offset;
+  const yieldTo=gap>-3&&calm&&(d.speed>0||gap<6);
+  across=yieldTo?(ahead<0?max(-7.55,across-6*dt):across+6*dt):
+   calm||gap<=-3?across+1.65*dt:clamp(side*d.offset,across-2.5*dt,across+2.5*dt);
   if(overlap(d,side*across-d.offset,gap,.29,.29))return 'walker';
   if(gap< -14||across>7.7)road=null;
  }
@@ -103,7 +108,7 @@ const traffic=(()=>{
    marker.scale.setScalar(size);
    marker.position.y=2.04+size*.5;
    distance=road-d.s;
-   if(distance>0)label=side>0?'Crossing right → · brake':'← Crossing left · brake';
+   if(distance>0)label=(side>0?'Crossing right →':'← Crossing left')+(calm?' · they wait':' · brake below 90');
   }
   warning.hidden=!label||mode!=='drive';
   if(!warning.hidden){
@@ -112,5 +117,5 @@ const traffic=(()=>{
   }
  }
  reset();
- return {tick,draw,reset,hazard:()=>warned,walker,other,crossX:()=>side*across,crossS:()=>road,direction:()=>side}
+ return {tick,draw,reset,hazard:()=>warned,calm:()=>calm,walker,other,crossX:()=>side*across,crossS:()=>road,direction:()=>side}
 })();

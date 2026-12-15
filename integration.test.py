@@ -40,6 +40,8 @@ function testSession(){
   for(let i=0;i<26000&&mode==='drive';i++){
    const k=turn(run.s);
    keys.KeyD=k>.1;keys.KeyA=k<-.1;keys.KeyW=true;
+   // Brake for a walker until below 90 km/h, as the warning asks.
+   if(traffic.crossS()!==null&&!traffic.calm()){keys.KeyS=true;keys.KeyW=false}else keys.KeyS=false;
    h=Math.abs(k)>.1?h+.01:0;
    keys.Space=h>0&&h<.75;
    step(.01)
@@ -68,7 +70,7 @@ function testSession(){
   check(mode==='crash'&&crashReason==='car'&&!soraBoard.best(),'car collision');
   $('fastRetry').click();
   check(mode==='drive'&&run.s===0&&car.visible,'fast retry');
-  run.s=crossings[0]-140;run.speed=20;
+  run.s=crossings[0]-140;run.speed=45;
   for(let i=0;i<455;i++)traffic.tick(run,.01);
   run.s=crossings[0]-2;run.offset=traffic.crossX();keys.KeyW=true;step(.01);
   check(mode==='crash'&&crashReason==='walker'&&!soraBoard.best(),'crossing collision');

@@ -66,7 +66,7 @@ check = r"""
  toggle();draw();items('start');
  run.time=1;run.feedback='STEER INTO THE BEND';run.feedbackTime=1;draw();
  $('drift').style.transition='none';
- $('hazard').hidden=false;$('hazard').textContent='← Crossing left · brake　120 m';
+ $('hazard').hidden=false;$('hazard').textContent='← Crossing left · brake below 90　120 m';
  items('drift');
  $('hazard').hidden=true;
  toggle();settle();items('pause');
@@ -75,6 +75,7 @@ check = r"""
   reset();toggle();let h=0;
   for(let i=0;i<26000&&mode==='drive';i++){
    const k=turn(run.s);keys.KeyD=k>.1;keys.KeyA=k<-.1;keys.KeyW=true;
+   if(traffic.crossS()!==null&&!traffic.calm()){keys.KeyS=true;keys.KeyW=false}else keys.KeyS=false;
    h=Math.abs(k)>.1?h+.01:0;keys.Space=h>0&&h<.75;step(.01)
   }
  };

@@ -1,6 +1,6 @@
 // Ranked times are not comparable across versions; bump on any change that
 // alters ranked finish times.
-const RANKED_VERSION=6;
+const RANKED_VERSION=7;
 // Distances in metres, steering in [-1, 1], angles in radians.
 function createDrive() {
   return {s:0,speed:0,time:0,offset:2.15,lateral:0,slip:0,steer:0,

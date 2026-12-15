@@ -100,7 +100,7 @@ function change(m){
  $('switch').hidden=m==='drive'||m==='pause'||crashing;
  $('fastRetry').hidden=!(m==='crash'&&crashing);
  if(m==='crash'){
-  const cause=crashReason==='walker'?'Crossing · brake for the pedestrian':'Oncoming car · keep right';
+  const cause=crashReason==='walker'?'Crossing · brake below 90 km/h':'Oncoming car · keep right';
   $('notice').innerHTML='CRASH<small>'+cause+'<br>'+Math.round(run.s-practiceStart)+' m driven</small>'
  }else $('notice').innerHTML=m==='pause'?'PAUSED':m==='finish'?soraBoard.summary(run):'';
  $('start').textContent=(m==='crash'||m==='finish')?'RETRY　❯❯':m==='pause'?'RESUME　❯❯':'START RIDE　❯❯';
