@@ -52,9 +52,9 @@ soraTest('oncoming car warns to keep right',({check})=>{
  }
  if(!traffic.other.visible||traffic.walker.visible)return;
  run.s+=60;run.offset=1;traffic.draw(run);
- check($('hazard').textContent.startsWith('Oncoming car · keep right'),'calm label');
+ check($('hazard').textContent.startsWith('Oncoming car · keep right')&&!$('hazard').classList.contains('urgent'),'calm label');
  run.offset=-1;traffic.draw(run);
- check($('hazard').textContent.startsWith('Oncoming car · KEEP RIGHT'),'left of centre');
+ check($('hazard').textContent.startsWith('Oncoming car · KEEP RIGHT')&&$('hazard').classList.contains('urgent'),'left of centre urgent');
  change('ready');traffic.reset(practiceStart);
 });
 soraTest('practice only warns of events it reaches',({check})=>{
@@ -63,7 +63,7 @@ soraTest('practice only warns of events it reaches',({check})=>{
   let car=false,met=false,road=null,reached=false;
   const r=trafficRide({each(){
    traffic.draw(run);
-   if(traffic.other.visible&&!$('hazard').hidden&&$('hazard').textContent.startsWith('Tegen'))car=true;
+   if(traffic.other.visible&&!$('hazard').hidden&&$('hazard').textContent.startsWith('Oncoming car'))car=true;
    if(traffic.other.visible&&traffic.other.position.distanceTo(at(run.s))<6)met=true;
    if(traffic.crossS()!==null){road=traffic.crossS();if(run.s>=road)reached=true}
   }});

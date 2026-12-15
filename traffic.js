@@ -82,14 +82,14 @@ const traffic=(()=>{
   if(gap< -14||across>7.7)road=null;
  }
  function draw(d){
-  let label='',distance=0;
+  let label='',distance=0,shout=false;
   other.visible=carAt!==null;walker.visible=road!==null;
   if(other.visible){
    other.position.copy(at(carAt,lane,.028));
    other.rotation.set(Math.atan((at(carAt+1).y-at(carAt-1).y)/2),-heading(carAt),0,'YXZ');
    distance=carAt-d.s;
    // Shout when the player is left of the centre line.
-   if(distance>0&&distance<200)label=d.offset< -.3?'Oncoming car · KEEP RIGHT':'Oncoming car · keep right';
+   if(distance>0&&distance<200){shout=d.offset< -.3;label=shout?'Oncoming car · KEEP RIGHT':'Oncoming car · keep right'}
   }
   if(walker.visible){
    walker.position.copy(at(road,side*across,abs(across)>7.13?.24:.034));
@@ -106,7 +106,7 @@ const traffic=(()=>{
   warning.hidden=!label||mode!=='drive';
   if(!warning.hidden){
    warning.textContent=label+'　'+Math.ceil(distance)+' m';
-   warning.classList.toggle('urgent',walker.visible||label.includes('HOUD'))
+   warning.classList.toggle('urgent',walker.visible||shout)
   }
  }
  reset();
