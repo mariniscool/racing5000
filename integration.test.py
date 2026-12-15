@@ -68,7 +68,7 @@ function testSession(){
   check(mode==='crash'&&crashReason==='car'&&!soraBoard.best(),'car collision');
   $('fastRetry').click();
   check(mode==='drive'&&run.s===0&&car.visible,'fast retry');
-  run.s=crossings[0]-140;run.speed=45;
+  run.s=crossings[0]-140;run.speed=20;
   for(let i=0;i<455;i++)traffic.tick(run,.01);
   run.s=crossings[0]-2;run.offset=traffic.crossX();keys.KeyW=true;step(.01);
   check(mode==='crash'&&crashReason==='walker'&&!soraBoard.best(),'crossing collision');

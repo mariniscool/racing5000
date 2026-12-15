@@ -72,12 +72,14 @@ const traffic=(()=>{
   if(road===null)return;
   const gap=road-d.s;
   // While the car is slow and near or would arrive before they are across,
-  // the walker stays clear of its path: before its centre line they wait
-  // beside it (stepping back if it drifts closer), past it they hurry on.
-  // Depends only on the car's state, so ranked runs stay deterministic.
+  // the walker runs clear of its path: before its centre line back to their
+  // own kerb, which the car can't reach, past it on to the far one, faster
+  // than the assist swings the car after them. A car standing still 6 m or
+  // more back lets them cross. Depends only on the car's state, so ranked
+  // runs stay deterministic.
   const edge=2.5+2.15*abs(sin(d.slip)),ahead=across-side*d.offset;
-  const yieldTo=gap>-3&&(gap<60&&d.speed<12||gap-3<d.speed*(2*edge/1.65+1)),pace=dt*(yieldTo?3:1.65);
-  across=yieldTo&&ahead<0?clamp(side*d.offset-edge,max(-7.55,across-pace),across+pace):across+pace;
+  const yieldTo=gap>-3&&(gap<60&&d.speed<12&&(d.speed>0||gap<6)||gap-3<d.speed*(2*edge/1.65+1)),pace=dt*(yieldTo?5:1.65);
+  across=yieldTo&&ahead<0?max(-7.55,across-pace):across+pace;
   if(overlap(d,side*across-d.offset,gap,.29,.29))return 'walker';
   if(gap< -14||across>7.7)road=null;
  }
