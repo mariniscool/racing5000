@@ -101,9 +101,10 @@ const soraBoard=(()=>{
   write(key(total),JSON.stringify(scores.slice(0,10)))
  }
  // Centiseconds. Steering alone earns silver, the 0.75 s bot earns SORA.
- // Calibrated for RANKED_VERSION 5 (bots: steering 49.17 / 143.58 s,
- // drifting 45.55 / 135.44 s), with the same margins as before.
- const targets=shortRide?[5320,4970,4710,4575]:[16660,14560,13810,13580];
+ // Calibrated for RANKED_VERSION 6 (bots: steering 49.23 / 143.69 s,
+ // drifting 45.57 / 135.52 s), with the same margins as before. Gas only
+ // (50.07 / 146.31 s) earns bronze.
+ const targets=shortRide?[5326,4976,4712,4577]:[16671,14571,13818,13588];
  const medals=['BRONZE','SILVER','GOLD','SORA'];
  const seconds=n=>(Math.abs(n)/100).toFixed(2);
  function medal(time){

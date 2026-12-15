@@ -1,6 +1,6 @@
 // Ranked times are not comparable across versions; bump on any change that
 // alters ranked finish times.
-const RANKED_VERSION=5;
+const RANKED_VERSION=6;
 // Distances in metres, steering in [-1, 1], angles in radians.
 function createDrive() {
   return {s:0,speed:0,time:0,offset:2.15,lateral:0,slip:0,steer:0,
@@ -110,8 +110,10 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false) {
   if(!entry||d.spoiled){d.charge=0;d.ready=false}
   const power=unit(d.boost/.4);
   // On the throttle the car holds its top speed through bends: only the
-  // player (brake, lifting, drifting) and nitro change it, plus rail hits.
-  const target=55+power*18-d.slide*(2+excess*12);
+  // player (brake, lifting, drifting), nitro, rail hits and running wide
+  // (over 3.5 m to the outside of a bend), so steering into bends pays.
+  const wide=unit(-Math.sign(k)*d.offset-3.5);
+  const target=55+power*18-d.slide*(2+excess*12)-wide*12;
   // No throttle means rolling resistance, even when steering assist
   // straightens the car. Only active nitro can drive it on its own.
   const coast=-(2.4+.00165*d.speed*d.speed+1.6*d.slide);
