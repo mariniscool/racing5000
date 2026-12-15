@@ -51,7 +51,7 @@ soraTest('detail is not reallocated per frame',({check})=>{
    worldFrames(20);
    const now=worldMeshes();
    check(now.length===meshes.length&&now.every((o,i)=>o===meshes[i]&&o.instanceMatrix.array===buffers[i]),'instances reallocated at level '+q);
-   check(now.every(o=>o.material===detailMat&&Object.values(detailGeo).includes(o.geometry)),'shared geometry and material at level '+q);
+   check(now.every(o=>[detailMat,...Object.values(detailMats)].includes(o.material)&&Object.values(detailGeo).includes(o.geometry)),'shared geometry and material at level '+q);
   }
  }finally{graphics.choose(was);worldDetail(graphics.level);reset()}
 });
@@ -80,6 +80,26 @@ soraTest('detail keeps clear of road, bridge and crossings',({check})=>{
    if(abs(l)<7.2||tunnel(s)||(s>=4544&&s<4736)||(abs(l)<20&&crossings.some(x=>abs(x-s)<26)))bad.push(k+' at '+s.toFixed(1)+'/'+l.toFixed(1));
  }
  check(!bad.length,bad.slice(0,5).join(', '));
+});
+
+soraTest('mountain landmarks: mills with rotors, posters, wires from pylon tips',({check})=>{
+ const count={};let wired=null;
+ for(let start=-32;start<total;start+=64){
+  const items=detailItems(start);
+  for(const k in items)count[k.replace(/\d/,'')]=(count[k.replace(/\d/,'')]||0)+items[k].length;
+  check((items.mill||[]).length===(items.rotor||[]).length,'mill without rotor at '+start);
+  if(items.wire&&!wired)wired=items
+ }
+ for(const k of ['mill','billboard','ad','pylon','wire'])check(count[k]>0,'no '+k);
+ check(count.billboard===count.ad,'poster count');
+ // Every wire hangs from a tip of the first pylon and ends at the next one.
+ const [,s,l,y]=wired.pylon[0],tips=props.pylon.tips,frame=s=>new T.Matrix4().compose(at(s,l,y),new T.Quaternion().setFromEuler(new T.Euler(0,-angles[s],0,'YXZ')),V(1,1,1));
+ const ends=x=>wired.wire.map(w=>V(x,0,0).applyMatrix4(w[11]));
+ for(let i=0;i<tips.length;i+=3){
+  const tip=V(...tips.slice(i,i+3));
+  check(ends(-.5).some(p=>p.distanceTo(tip.clone().applyMatrix4(frame(s)))<1e-3),'no wire from tip '+i/3);
+  check(ends(.5).some(p=>p.distanceTo(tip.clone().applyMatrix4(frame(s+128)))<1e-3),'no wire to tip '+i/3);
+ }
 });
 
 soraTest('no WebGL errors with detail at any level',({check})=>{

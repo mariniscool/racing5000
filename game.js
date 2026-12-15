@@ -455,13 +455,38 @@ const tint=s=>new T.Color(tunnel(s)?0xff9f78:0xab789c).multiplyScalar((tunnel(s)
 // shared and built once; LOW builds none of this and the world is unchanged.
 // Its own copy of `solid`: sharing one material with plain meshes would
 // switch shader programs back and forth every frame.
-const detailGeo={},detailTint={},detailMat=solid.clone();
+const detailGeo={},detailTint={},detailMat=solid.clone(),detailMats={};
 for(const k in props){
  const g=new T.BufferGeometry();
  g.setAttribute('position',new T.Float32BufferAttribute(props[k].position,3));
  g.setAttribute('color',new T.Float32BufferAttribute(props[k].color,3));
  g.computeVertexNormals();g.computeBoundingSphere();detailGeo[k]=g
 }
+// Wind turbine rotors turn about their hub with the ride clock (frozen before
+// the start, like the clouds), slowed by the camera-motion setting. The getter
+// reads the setting at draw time; the instance position offsets each phase.
+const spinMat=detailMat.clone(),hub=props.rotor.hub,spin={get value(){return skyTime.value*1.1*motionLevel}};
+spinMat.onBeforeCompile=shader=>{
+ shader.uniforms.spin=spin;
+ shader.vertexShader='uniform float spin;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+ float turn=spin+instanceMatrix[3].x*.07;vec2 hub=vec2(${hub[0]},${hub[1]});
+ transformed.xy=mat2(cos(turn),sin(turn),-sin(turn),cos(turn))*(transformed.xy-hub)+hub;`)
+};
+detailMats.rotor=spinMat;detailGeo.rotor.boundingSphere.set(V(...hub),12);
+// Billboard posters: one canvas of six bands, a plane per poster mapped to its band.
+const ads=[['KAZE 86','TUNED FOR THE PASS','#1a1734','#ff8298'],['MOTEL','NEXT EXIT · 2.6 KM','#242047','#8dffea'],
+ ['PULSE FM','NIGHT DRIVE 86.4','#45105b','#ff91eb'],['GALAXY','ICE COLD COLA','#192361','#85efff'],
+ ['TIDE','SURF · SUN · SEA','#164752','#ffdea0'],['SORA','SUNSET PASS','#b23868','#fff5bd']];
+const adMat=new T.MeshBasicMaterial({map:texture(512,1024,c=>ads.forEach(([name,line,bg,fg],i)=>{
+ c.fillStyle=bg;c.fillRect(0,i*170,512,170);c.fillStyle=fg;c.textAlign='center';
+ c.font='italic 1000 92px Arial';c.fillText(name,256,i*170+100,470);
+ c.font='800 30px Arial';c.fillText(line,256,i*170+146,470)
+}))});
+ads.forEach((_,i)=>{
+ const [x,y,z,w,h]=props.billboard.face,g=new T.PlaneGeometry(w,h).translate(x,y,z),uv=g.attributes.uv;
+ for(let j=0;j<uv.count;j++)uv.setY(j,1-(i+1-uv.getY(j))*170/1024);
+ g.computeBoundingSphere();detailGeo['ad'+i]=g;detailMats['ad'+i]=adMat
+});
 // Instance colours multiply the baked colours: ratios that shift a prop's
 // base colour toward the other palette entries of the existing world.
 for(const [k,base,...to] of [['round',0xa43e53,0x742956,0xd97565,0x4c2850,0xbe4a67],['pine',0x4c2854,0x32203f,0x72365b],
@@ -470,6 +495,7 @@ for(const [k,base,...to] of [['round',0xa43e53,0x742956,0xd97565,0x4c2850,0xbe4a
  const b=new T.Color(base);
  detailTint[k]=[base,...to].map(h=>{const c=new T.Color(h);return c.setRGB(c.r/b.r,c.g/b.g,c.b/b.b)})
 }
+for(const k in detailGeo)detailTint[k]??=[new T.Color(1,1,1)];
 // Ground heights of the cliff (left) and the woods' right slope, from the strips in makeSection.
 const cliffGround=a=>max(.18+(a-8)*.4806,a<14?-9:a<18?.12+(a-14)*1.72:a<26?7+(a-18)*.5:11+(a-26)*.15);
 const woodsGround=a=>.18+(a-8)*.1377;
@@ -480,8 +506,11 @@ function detailItems(start){
  detailSeed=(start+977)*40503>>>0;
  const items={};
  // lv 1 items are the MEDIUM set, lv 2 only show at HIGH.
- const put=(k,lv,s,l,y,w,h=w,d=w,rot=0,tilt=0)=>
-  (items[k]??=[]).push([lv,s,l,y,w,h,d,rot,tilt,floor(dr()*detailTint[k].length),.86+.24*dr()]);
+ // An item may end in its own matrix (the wires); put returns the item.
+ const put=(k,lv,s,l,y,w,h=w,d=w,rot=0,tilt=0)=>{
+  const item=[lv,s,l,y,w,h,d,rot,tilt,floor(dr()*detailTint[k].length),.86+.24*dr()];
+  (items[k]??=[]).push(item);return item
+ };
  for(let s=start;s<start+64;s+=2){
   if(tunnel(s)||tunnel(s-8)||tunnel(s+8)||(s>=4530&&s<4750))continue;
   const city=town(s),quay=city&&s<finalCity,quiet=crossings.some(x=>abs(s-x)<26);
@@ -513,6 +542,36 @@ function detailItems(start){
   }
   if(s%8===0&&dr()<.4){const k=.4+dr()*.5,a=8.7+dr()*1.2;put('rock',2,s,a,woodsGround(a)-.25*k,k,k,k,dr()*6,dr()*.3)}
  }
+ // Landmarks come after the loop so the trees keep their places. All sit on
+ // ground the sections build: the ridge step (to 46 m left) and the sea drop.
+ const j=(start+32)/64,mid=start+32,away=s=>!town(s)&&!tunnel(s-40)&&!tunnel(s+40)&&!(s>=4500&&s<4760)&&s>60;
+ // Wind farms on the ridge of Sun Pass and Lighthouse Bay, turned to face the
+ // oncoming car; the rotor shares the mast's transform.
+ if(j%6===2||j%6===3)for(const s of [mid-16,mid+16])
+  if(away(s)&&away(s+40)&&/Sun|Lighthouse/.test(district(s))){
+   const k=.9+.2*dr();(items.rotor??=[]).push(put('mill',1,s,-45,13.6,k,k,k,.3))
+  }
+ // A poster above the sea, 5 m before a tree on the drop (every 22 m) so the
+ // previous one does not hide it on approach, and away from the bend arrows.
+ // Its frame and poster share a transform.
+ const post=mid-mid%22+17;
+ if(j%3===1&&away(post)&&!(post>=cityOut&&post<(shortRide?1570:4250))&&![...arrows].some(x=>abs(x-post)<16))
+  (items['ad'+floor(dr()*ads.length)]??=[]).push(put('billboard',1,post,12,2.5,1,1,1,-.5));
+ // Pine Valley's power line on the ridge: a pylon every 128 m, sagging wires to the next.
+ const pylon=s=>s%128===0&&district(s)==='Pine Valley'&&!tunnel(s-144);
+ if(pylon(mid)){
+  put('pylon',1,mid,-44,13.4,1);
+  const frame=s=>new T.Matrix4().compose(at(s,-44,13.4),new T.Quaternion().setFromEuler(new T.Euler(0,-angles[s],0,'YXZ')),V(1,1,1));
+  const a=frame(mid),b=frame(mid+128),tips=props.pylon.tips,along=V(1,0,0);
+  for(let i=0;pylon(mid+128)&&i<tips.length;i+=3){
+   const A=V(...tips.slice(i,i+3)).applyMatrix4(a),B=V(...tips.slice(i,i+3)).applyMatrix4(b);
+   const P=t=>A.clone().lerp(B,t).add(V(0,-14*t*(1-t),0));
+   for(let n=0;n<8;n++){
+    const p=P(n/8),v=P(n/8+1/8).sub(p),len=v.length();
+    (items.wire??=[]).push([1,mid+16*n+8,-44,0,0,0,0,0,0,0,1,new T.Matrix4().compose(p.addScaledVector(v,.5),new T.Quaternion().setFromUnitVectors(along,v.normalize()),V(len,1,1))])
+   }
+  }
+ }
  return items
 }
 const detailM=new T.Matrix4(),detailQ=new T.Quaternion(),detailE=new T.Euler(),detailS=V(),detailC=new T.Color();
@@ -520,10 +579,10 @@ const detailM=new T.Matrix4(),detailQ=new T.Quaternion(),detailE=new T.Euler(),d
 function addDetail(part,lv){
  const list=part.userData.detail=[],items=detailItems(part.userData.s);
  for(const k in items){
-  const set=items[k].sort((a,b)=>a[0]-b[0]),mesh=new T.InstancedMesh(detailGeo[k],detailMat,set.length);
-  set.forEach(([,s,l,y,w,h,d,rot,tilt,c,shade],i)=>{
+  const set=items[k].sort((a,b)=>a[0]-b[0]),mesh=new T.InstancedMesh(detailGeo[k],detailMats[k]||detailMat,set.length);
+  set.forEach(([,s,l,y,w,h,d,rot,tilt,c,shade,m],i)=>{
    detailQ.setFromEuler(detailE.set(0,-angles[floor(s)]+rot,tilt,'YXZ'));
-   mesh.setMatrixAt(i,detailM.compose(at(s,l,y),detailQ,detailS.set(w,h,d)));
+   mesh.setMatrixAt(i,m||detailM.compose(at(s,l,y),detailQ,detailS.set(w,h,d)));
    mesh.setColorAt(i,detailC.copy(detailTint[k][c]).multiplyScalar(shade))
   });
   mesh.computeBoundingSphere();
