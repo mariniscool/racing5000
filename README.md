@@ -12,7 +12,7 @@ P pauses, R restarts, M toggles the sound and N controls the optional music.
 
 Choose Practice and pick Sun Pass, Harbor City, Mountain Road, Light City or, on the long ride, Summit Road. Only that sector is driven. Practice rides have changing traffic and don't count for the leaderboard. On a full ride the traffic pattern is fixed per distance. After the finish you see your sector times. Times from the previous game version are kept separately in the archive.
 
-In the settings you can adjust the camera motion and read how drifting works.
+In the settings you can adjust the camera motion and the graphics quality, and read how drifting works. LOW keeps the original look. MEDIUM and HIGH add bloom, reflections on the car, the low sun's glare on the road and a lens flare; HIGH also mirrors the world in the sea.
 
 ## Project
 

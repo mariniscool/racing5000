@@ -279,6 +279,8 @@ const plume=new T.Mesh(smoke,new T.ShaderMaterial({transparent:true,depthWrite:f
   glowView=normalize((viewMatrix*vec4(normalize(vec3(.39,.119-.2*dusk,-1.)),0.)).xyz);
   // Puffs fade in, thin out as they swell, and never fill the lens.
   alpha=look.y*smoothstep(0.,.08,age)*pow(1.-age,1.5)*smoothstep(.4,2.6,-v.z);
+  // An invisible puff at the lens would still shade the whole screen.
+  if(alpha<.003){gl_Position=vec4(0.,0.,2.,1.);return;}
   // Smoke between the lens and the car thins over the car's place on screen.
   vec4 c=viewMatrix*vec4(carAt,1.),cc=projectionMatrix*c;
   gl_Position=projectionMatrix*v;
@@ -392,7 +394,7 @@ function step(dt){
  const brake=pressed('KeyS')||pressed('ArrowDown');
  const wasReady=run.ready,boosts=run.boosts,feedback=run.feedbackTime,parked=run.time===0,gas=pressed('KeyW')||pressed('ArrowUp');
  if(parked&&rollingStart&&run.s===practiceStart&&gas&&!brake)run.speed=max(run.speed,rollingStart);
- driveStep(run,dt,input,brake,pressed('Space'),turn(run.s),practiceEnd,gas);
+ driveStep(run,dt,input,brake,pressed('Space'),turn(run.s),practiceEnd,gas);exhaust(run,dt,gas);
  // The clock starts when the car leaves its start, also for later sectors.
  if(parked&&run.s===practiceStart&&!run.speed)run.time=0;
  for(let w of wheels)w.rotation.x=(w.rotation.x-run.speed*dt/.36)%(2*PI);

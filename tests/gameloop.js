@@ -183,6 +183,12 @@ soraTest('engine gears and longer tyre trails',({check})=>{
  reset();
  check(!markIndex&&!puffIndex&&!pose.yaw&&marks.attributes.mark.array.every(v=>!v),'reset clears trails');
 });
+soraTest('exhaust pops when lifting at speed',({check})=>{
+ toggle();run.speed=30;keys.KeyW=true;step(.01);keys.KeyW=false;
+ for(let i=0;i<8;i++)step(.01);
+ draw();check(popLight>0&&pops.every(p=>p.visible),'no pops after lifting at '+run.speed.toFixed(1)+' m/s');
+ reset();draw();check(!popLight&&!pops.some(p=>p.visible),'pops left after reset');
+});
 soraTest('kick, rail hit and finish effects',({check})=>{
  const motion=[motionLevel,reduceMotion];
  try{

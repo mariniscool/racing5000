@@ -43,8 +43,10 @@ const sparks=new T.Mesh(particleGeo,new T.ShaderMaterial({
 }));
 sparks.frustumCulled=false;sparks.renderOrder=3;scene.add(sparks);
 let particle=0,emitTimer=0;
+let popEnd=0,popNext=0,popLight=0,gasWas=false;
 function resetSparks(){
- particle=emitTimer=0;particleData.startTime.array.fill(-3);particleData.startTime.needsUpdate=true
+ particle=emitTimer=0;particleData.startTime.array.fill(-3);particleData.startTime.needsUpdate=true;
+ popEnd=popLight=0;gasWas=false
 }
 resetSparks();
 function shower(d,dt){
@@ -83,8 +85,24 @@ const jets=[-1,1].map(side=>{
  jet.rotation.x=PI/2;
  return {jet,glow}
 });
+// Exhaust pops: lifting off the throttle at speed fires a few cracks with
+// orange flashes at the pipes for about half a second. Sound and light only.
+const pops=[-1,1].map(side=>flare(body,V(side*.69,.23,2.38),1.1,0xff9442,0));
+function exhaust(d,dt,gas){
+ if(gasWas&&!gas&&d.speed>22){popEnd=d.time+.55;popNext=d.time+.04}
+ gasWas=gas;popLight=max(0,popLight-dt*16);
+ if(d.time>=popNext&&d.time<popEnd){popNext=d.time+.05+.14*Math.random();popLight=1;crack()}
+}
+function crack(){
+ if(!audio||muted||mode!=='drive')return;
+ const t=audio.currentTime,src=audio.createBufferSource(),low=audio.createBiquadFilter(),gain=audio.createGain();
+ src.buffer=fxNoise;low.type='lowpass';low.frequency.value=500+600*Math.random();
+ gain.gain.setValueAtTime(.3+.25*Math.random(),t);gain.gain.exponentialRampToValueAtTime(.001,t+.07);
+ src.connect(low).connect(gain).connect(fxBus);src.start(t,1.5*Math.random());src.stop(t+.08)
+}
 function boostVisual(d){
- const power=mode==='drive'?clamp(d.boost/.35):0;
+ const power=mode==='drive'?clamp(d.boost/.35):0,pop=mode==='drive'?popLight:0;
+ for(const p of pops){p.visible=pop>0;p.material.opacity=pop}
  for(const {jet,glow} of jets){
   glow.visible=jet.visible=power>0;
   jet.scale.y=power*(.81+.12*sin(d.time*39));
