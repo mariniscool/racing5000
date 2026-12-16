@@ -10,52 +10,6 @@ const rollingStart=practice&&practiceStart>0?45:0;
 const clock=t=>{let n=Math.round(t*100);return [floor(n/6000),floor(n/100)%60,n%100].map(n=>String(n).padStart(2,'0')).join(':').replace(/:(\d\d)$/,'.$1')};
 $('length').textContent='/ '+(metres/1000).toFixed(2)+' KM';
 if(shortRide){$('switch').href='?lang';$('switch').textContent='Long ride · 11.0 km　⇄'}
-// A replay is purely visual. Keep ten quantized poses per second of ranked time.
-const replay=(()=>{
- const key='sora-ghost-v'+(typeof RANKED_VERSION==='undefined'?3:RANKED_VERSION)+'-'+total;
- const model=car.clone(),material=new T.MeshBasicMaterial({color:0x84f8ff,transparent:true,opacity:.2,depthWrite:false});
- model.traverse(o=>{
-  // The ghost never casts the HIGH car shadow.
-  if(o.isMesh&&!o.material.transparent){o.material=material;o.castShadow=false}
-  else if(!o.isGroup)o.visible=false
- });
- model.visible=false;scene.add(model);
- let trace=[],saved;
- function reset(){
-  model.visible=false;trace=[];saved=null;
-  if(practice)return;
-  try{
-   const data=JSON.parse(localStorage.getItem(key));
-   if(data?.time===soraBoard.best()&&Array.isArray(data.poses)&&data.poses.length<=6001&&
-     data.poses.every(v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite)&&v[0]>=0&&v[0]<=total*10&&abs(v[1])<=600&&abs(v[2])<=400))saved=data.poses
-  }catch{}
-  sample()
- }
- function sample(){
-  if(practice)return;
-  const n=Math.min(6000,floor(run.time*10+.00001));
-  if(trace.length<=n){
-   while(trace.length<n)trace.push(trace[trace.length-1]);
-   trace.push([Math.round(run.s*10),Math.round(run.offset*100),Math.round(run.slip*100)])
-  }
- }
- function save(){
-  if(practice||run.time>600||trace.length<2)return;
-  try{localStorage.setItem(key,JSON.stringify({time:run.time,poses:trace}))}catch{}
- }
- function draw(){
-  model.visible=false;
-  if(!saved||mode!=='drive'||reduceMotion||!motionLevel)return;
-  const t=run.time*10,i=floor(t),a=saved[i],b=saved[i+1];
-  if(!a||!b)return;
-  const s=mix(a[0],b[0],t-i)/10,gap=s-run.s;
-  if(gap<2||gap>250)return;
-  model.position.copy(at(s,mix(a[1],b[1],t-i)/100,.027));
-  model.rotation.set(Math.atan((at(s+2).y-at(s-2).y)/4),-heading(s)-mix(a[2],b[2],t-i)/100,0,'YXZ');
-  material.opacity=.22*motionLevel*clamp((gap-2)/4);model.visible=true
- }
- return {reset,sample,save,draw,model,key}
-})();
 function burst(finish){
  const count=reduceMotion?0:Math.round((finish?48:8)*motionLevel);
  for(let i=0;i<count;i++){
@@ -78,12 +32,10 @@ function celebrate(record){
 function change(m){
  const finishing=m==='finish'&&mode!=='finish';
  const record=finishing&&!practice&&best>0&&Math.round(run.time*100)<Math.round(best*100);
- const improved=finishing&&!practice&&(!best||run.time<best);
  if(finishing)celebrate(record);
  $('notice').style.color=record?'#ffda78':'';
  if(m==='finish'&&mode!=='finish'){
-  saveResult(run);best=soraBoard.best();
-  if(improved&&best===run.time)replay.save()
+  saveResult(run);best=soraBoard.best()
  }
  if(m==='pause'){
   run.drifting=run.ready=run.handDown=false;run.charge=run.hold=run.slide=0;
@@ -111,7 +63,7 @@ function change(m){
 }
 function reset(){
  crashFX.stop();crashing=false;nitroPull=0;traffic.reset(practiceStart);resetSparks();run=createDrive();run.s=practiceStart;soraBoard.reset();
- replay.reset();gear=shiftEnd=kick=0;graphics.restore();
+ gear=shiftEnd=kick=0;graphics.restore();
  accumulator=beat=nextBeat=0;hazardActive=false;outro=finishSpeed=0;prev=[];clearInput();dust=0;
 
  lines.geometry.setDrawRange(0,0);skid.fill(0);born.fill(-5);stamps.fill(-5);fogBuffer.attributes.stamp.needsUpdate=true;skidIndex=0;
@@ -384,7 +336,6 @@ function step(dt){
  if(run.boosts>boosts){kick=1;effectSound(true)}
  if(run.impact===1){burst(false);bonk(.12)}
  else if(run.feedbackTime>feedback)bonk();
- replay.sample();
  tyres(dt,run);shower(run,dt);
  soraBoard.progress(run);
  if(run.s>=practiceEnd){finishSpeed=run.speed;change('finish')}
@@ -474,8 +425,7 @@ function draw(){
   w.position.x=w.userData.x*cos(slip)-sin(slip)*w.userData.z;
   w.position.z=w.userData.z*cos(slip)+sin(slip)*w.userData.x
  }
- calipers.forEach((c,i)=>{c.position.copy(wheels[i].position);c.rotation.y=wheels[i].rotation.y});
- shadow.rotation.z=low.rotation.z=underglow.rotation.z=-slip;
+ shadow.rotation.z=low.rotation.z=-slip;
  const braking=pressed('ArrowDown')||pressed('KeyS');
  for(let f of tail)f.material.opacity=braking?1:.76;
  red.color.set(braking?0xff555a:0xff114c);
@@ -483,7 +433,6 @@ function draw(){
  const boostPower=boostVisual(run);
  const rush=mode==='drive'?nitroPull*motionLevel*(hazardActive?.16:1):0;
  const fast=mix(.55,clamp(surge),motionLevel),wide=clamp(camera.aspect-.55);
- replay.draw();
  const punch=mode==='drive'&&!reduceMotion?kick*kick*motionLevel:0;
  hud('speed','scale',1+.18*punch);
  const back=7.49-.6*punch+fast*1.66+1.54*rush+max(0,1-camera.aspect)*4-1.11*endEase;
@@ -506,7 +455,6 @@ function draw(){
    glow.position.set(x*cos(slip)-2.54*sin(slip),.086,2.54*cos(slip)+x*sin(slip));
    glow.rotation.z=-slip;glow.material.opacity=flareStrength*(.46+.32*night.value)
  }
- underglow.material.opacity=.5*night.value*(1-inside);
  graphics.lighting(s,inside);
  let snow=0;for(let d=-30;d<=30;d+=10)snow+=snowy(s+d)&&!tunnel(s+d);
  flakes.material.uniforms.amount.value=snow/7;flakes.visible=snow>0&&graphics.level>0&&motionLevel>0;

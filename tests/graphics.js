@@ -131,21 +131,19 @@ soraTest('car shadow: none at LOW, contact on MEDIUM, shadow map on HIGH',({chec
  }finally{graphics.choose(was);reset()}
 });
 
-// Item 5: grade, vignette and grain inside the bloom composite.
-soraTest('grade and vignette on MEDIUM, grain on HIGH scaled by motion',({check})=>{
+// Item 5: grade and vignette inside the bloom composite, and no film grain.
+soraTest('grade and vignette on MEDIUM and HIGH, no film grain',({check})=>{
  const was=graphics.chosen,m0=motionLevel,r0=reduceMotion,u=graphics.bloom.uniforms,{tune}=graphics;
  try{
   graphics.choose(0);graphicsFrames(2);const frames=graphics.stats.bloomFrames;graphicsFrames(3);
   check(graphics.stats.bloomFrames===frames,'composite ran at LOW');
   graphics.choose(1);motionLevel=1;reduceMotion=false;run.s=practiceStart;graphicsFrames(2);
-  check(u.vignette.value===tune.vignette&&u.vignette.value>0&&u.grain.value===0,'MEDIUM: vignette '+u.vignette.value+', grain '+u.grain.value);
+  check(u.vignette.value===tune.vignette&&u.vignette.value>0,'MEDIUM: vignette '+u.vignette.value);
   check(u.lift.value.distanceTo(tune.lift[0].clone().lerp(tune.lift[1],night.value))<1e-6,'grade follows night');
   graphics.choose(2);graphicsFrames(2);
-  check(u.grain.value===tune.grain,'HIGH grain '+u.grain.value);
-  motionLevel=.5;graphicsFrames(1);
-  check(abs(u.grain.value-tune.grain*.5)<1e-9,'grain scales with motion: '+u.grain.value);
+  check(!('grain' in u)&&!('grain' in tune),'no film grain on HIGH');
   motionLevel=0;reduceMotion=true;graphicsFrames(1);
-  check(u.grain.value===0&&u.vignette.value===tune.vignette,'reduced motion: grain '+u.grain.value);
+  check(u.vignette.value===tune.vignette,'reduced motion keeps the vignette');
   if(!practice&&!shortRide){
    run.s=practiceEnd-5;graphicsFrames(1);
    check(night.value===1&&u.gain.value.distanceTo(tune.gain[1])<1e-9,'night grade at the end of the route');

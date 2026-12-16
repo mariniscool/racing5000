@@ -18,11 +18,11 @@ const graphics=(()=>{
  const stats={bloomTargets:0,envBuilds:0,bloomFrames:0,mirrorFrames:0};
  // Where the camera is, from lighting(), for the shafts and haze.
  const seen={s:0,inside:0};
- // Bloom, grade, vignette and shafts are static and ignore the motion slider; grain and heat haze follow it.
+ // Bloom, grade, vignette and shafts are static and ignore the motion slider; heat haze follows it.
  const tune={threshold:.76,knee:.12,saturated:.8,near:.7,far:.6,
   // Grade per [sunset, night]: lift tints the darks, gamma the mids, gain the lights.
   lift:[V(.014,0,.024),V(0,.008,.034)],gamma:[V(1.02,1,.975),V(.98,1,1.04)],gain:[V(1.03,1,.955),V(.955,.985,1.05)],
-  vignette:.24,grain:.05,
+  vignette:.24,
   // Light shafts from the low sun and heat haze over the road ahead.
   shafts:.4,haze:.0006};
 
@@ -30,16 +30,14 @@ const graphics=(()=>{
  // that reflect an environment map rendered from the game's own sky.
  const twins=new Map(),bases=new Map();
  function twin(base,o){
-  const m=new T.MeshPhysicalMaterial(Object.assign({color:base.color,side:T.DoubleSide},o));
+  const m=new T.MeshPhysicalMaterial(Object.assign({color:base.color,side:T.DoubleSide,flatShading:true},o));
   twins.set(base,m);bases.set(m,base);return m
  }
- const paintCoat={roughness:.3,metalness:.45,clearcoat:1,clearcoatRoughness:.06,envMapIntensity:1};
- for(const m of [teal,light])twin(m,paintCoat);
+ const paintCoat={roughness:.38,metalness:.25,clearcoat:1,clearcoatRoughness:.06,envMapIntensity:1};
+ for(const m of [teal,light,dark])twin(m,paintCoat);
  twin(glass,{roughness:.06,metalness:.1,clearcoat:1,clearcoatRoughness:.02,envMapIntensity:1.5});
  twin(metal,{roughness:.45,metalness:.35,clearcoat:.5,envMapIntensity:1});
  twin(rim,{roughness:.3,metalness:.6,clearcoat:.6,envMapIntensity:.9});
- twin(black,{roughness:.3,metalness:.2,clearcoat:1,clearcoatRoughness:.08,envMapIntensity:1});
- twin(steel,{roughness:.2,metalness:.9,envMapIntensity:1});
  // Maps a car material (either flavour) to the one the current level uses.
  function carMaterial(m){const base=bases.get(m)||m;return level&&twins.get(base)||base}
  function dressCar(){car.traverse(o=>{if(o.isMesh&&(twins.has(o.material)||bases.has(o.material)))o.material=carMaterial(o.material)})}
@@ -111,13 +109,13 @@ const graphics=(()=>{
    }`);
   // Composite, replacing the frame: frame plus bloom, a gentle lift/gamma/gain
   // grade that cools toward night, a static vignette, light shafts and (HIGH)
-  // a light grain and heat haze.
+  // heat haze.
   const add=pass({frame:{value:null},near:{value:null},far:{value:null},rays:{value:null},shafts:{value:0},
    haze:{value:new T.Vector4()},strength:{value:new T.Vector2()},
    lift:{value:new T.Vector3()},gamma:{value:new T.Vector3()},gain:{value:new T.Vector3()},
-   vignette:{value:0},aspect:{value:1},grain:{value:0},seed:{value:0}},`
+   vignette:{value:0},aspect:{value:1}},`
    uniform sampler2D frame,near,far,rays;uniform vec2 strength;uniform vec3 lift,gamma,gain;uniform vec4 haze;
-   uniform float vignette,aspect,grain,seed,shafts;varying vec2 coord;
+   uniform float vignette,aspect,shafts;varying vec2 coord;
    void main(){
     // Heat haze: a faint shimmer in a band just above the road's vanishing
     // point (haze.xy), amplitude haze.z, time haze.w.
@@ -132,9 +130,6 @@ const graphics=(()=>{
     c=pow(clamp(c*gain+lift*(1.-c),0.,1.),1./gamma);
     vec2 v=(coord-.5)*vec2(aspect,1.);
     c*=1.-vignette*smoothstep(.4,1.1,length(v)/length(vec2(aspect*.5,.5)));
-    // A structureless hash on the sky clock, strongest in the darks.
-    vec3 h=fract(vec3(gl_FragCoord.xyx+seed*vec3(17.31,41.17,17.31))*.1031);h+=dot(h,h.yzx+33.33);
-    c+=grain*(fract((h.x+h.y)*h.z)-.5)*(1.-.6*c);
     gl_FragColor=vec4(c,1.);
    }`);
   const sunWay=V(.39,0,-1),spot=V(),probe=V();
@@ -195,8 +190,6 @@ const graphics=(()=>{
    else u.haze.value.z=0;
    u.lift.value.lerpVectors(tune.lift[0],tune.lift[1],n);u.gamma.value.lerpVectors(tune.gamma[0],tune.gamma[1],n);
    u.gain.value.lerpVectors(tune.gain[0],tune.gain[1],n);u.vignette.value=tune.vignette;u.aspect.value=w/h;
-   // Grain moves, so it follows the motion slider and is off with reduced motion.
-   u.grain.value=full&&!reduceMotion?tune.grain*motionLevel:0;u.seed.value=floor(skyTime.value*24)%61;
    bright.uniforms.threshold.value=tune.threshold;bright.uniforms.knee.value=tune.knee;bright.uniforms.saturated.value=tune.saturated;
    u.strength.value.set(full?tune.near:tune.near+tune.far,full?tune.far:0);
    draw(add,null);
@@ -329,7 +322,7 @@ const graphics=(()=>{
   sun.intensity=look.sun[1]-inside*look.sun[2]-n*look.sun[3];
   ambient.intensity=look.hemi[2]-look.hemi[3]*inside-look.hemi[4]*n;
   scene.fog.color.copy(fogDay.set(look.fog[0])).lerp(fogNight.set(look.fog[1]),n);
-  for(const m of [teal,light,glass])m.reflectivity=(m===glass?.46:.16)*(1-.83*inside);
+  for(const m of [teal,light,dark,glass])m.reflectivity=(m===glass?.46:.16)*(1-.83*inside);
   if(level){
    updateEnv();
    for(const [base,m] of twins)m.envMapIntensity=(base===glass?1.5:1)*(1-.85*inside)*(1-.35*n);
