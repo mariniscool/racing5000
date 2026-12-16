@@ -851,7 +851,8 @@ leaves.onBeforeRender=()=>{
 // the overpasses. Their haze thins with height, so the tops rise out of the fog, and
 // far away they sink below the horizon instead of popping in at the far plane.
 // uv holds window coordinates in metres; uv.x<0 marks plain colour (roofs,
-// crown lights), below -2.5 a red aviation light that blinks with the clock.
+// crown lights), below -2.5 a red aviation light: all flash together with the
+// clock at the camera-motion speed, and stay lit with camera motion off.
 const skylineMat=new T.ShaderMaterial({vertexColors:true,extensions:{derivatives:true},
  uniforms:{fogColor:{value:scene.fog.color},fogDensity:{get value(){return scene.fog.density}},dusk:night,seconds:skyTime,motion:animate.motion},
  vertexShader:`varying vec3 tint;varying vec2 face;varying float depth,height;
@@ -866,7 +867,7 @@ void main(){
   vec2 cell=face/vec2(2.6,3.8),f=fract(cell),w=fwidth(cell);float aa=clamp(1.5-2.5*max(w.x,w.y),0.,1.),r=hash(floor(cell)+floor(tint.rb*900.));
   float pane=mix(.45,step(.14,f.x)*step(f.x,.86)*step(.22,f.y)*step(f.y,.84),aa),on=mix(.22+.38*dusk,step(.78-.38*dusk,r),aa);
   c=c*(1.-.35*pane)+pane*on*mix(vec3(1.,.58,.3),vec3(.45,.75,1.),step(.72,fract(r*13.)))*(.5+1.2*dusk);
- }else if(face.x<-2.5)c*=step(.5,fract(seconds*motion*.6+height*.13));
+ }else if(face.x<-2.5)c*=step(fract(seconds*motion*.6),.5);
  float d=fogDensity*depth;
  gl_FragColor=vec4(mix(c,fogColor,1.-exp(-d*d*exp(-max(height-12.,0.)/80.))),1.);
  #include <tonemapping_fragment>
