@@ -174,7 +174,7 @@ const graphics=(()=>{
    // The sky shader's sun, projected; shafts fade off screen, at night and inside.
    const fade=(1-n)*(1-seen.inside);let shafts=0;
    if(fade>.01){
-    spot.copy(sunWay).setY(.119-.088*n).normalize().multiplyScalar(900).add(camera.position);
+    spot.copy(sunWay).setY(.119-.2*n).normalize().multiplyScalar(900).add(camera.position);
     const ahead=probe.copy(spot).applyMatrix4(camera.matrixWorldInverse).z<0;
     spot.project(camera);
     const out=max(abs(spot.x),abs(spot.y))-1;

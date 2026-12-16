@@ -152,10 +152,10 @@ soraTest('crash camera scales with motion setting',({check})=>{
  }finally{[motionLevel,reduceMotion]=saved;reset();change('ready')}
 });
 
-soraTest('night arrives on both routes',({check})=>{
+soraTest('night arrives on both routes, the aurora on the long one',({check})=>{
  run.s=practiceEnd-60;draw();
- if(practiceEnd===total)check(night.value>.8,'night at the finish '+night.value);
- if(!shortRide){run.s=3000;draw();check(night.value===0,'long route dusk moved')}
+ if(practiceEnd===total)check(night.value>.8&&aurora.value===(shortRide?0:1),'night at the finish '+night.value+' aurora '+aurora.value);
+ if(!shortRide){run.s=3000;draw();check(night.value===0&&aurora.value===0,'long route dusk moved')}
  run.s=practiceStart;draw();
 });
 

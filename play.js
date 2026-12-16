@@ -458,13 +458,14 @@ function hud(id,prop,value){
 }
 // Dusk follows route progress, so the short ride also reaches night.
 // Night falls over the same stretch on both rides: the long ride's last 3.2 km
-// (the Neon Freeway and Snow Peak) run in full night.
+// (the Neon Freeway and Snow Peak) run in full night, and an aurora rises
+// over the first 900 m of the causeway.
 const nightSpan=shortRide?total/7800:1,dusk=3000*nightSpan;
 function draw(){
  const {speed,offset,slip,steer,time,bank,follow,surge,impact,accel}=run;
  const endEase=.5-.5*cos(PI*outro);
  const s=run.s+finishSpeed*.73*(1-(1-outro)**3);
- stream(s);traffic.draw(run);skyTime.value=time+2.19*outro+crashFX.age;night.value=clamp((s-dusk)/(4350*nightSpan));
+ stream(s);traffic.draw(run);skyTime.value=time+2.19*outro+crashFX.age;night.value=clamp((s-dusk)/(4350*nightSpan));aurora.value=clamp((s-cityEnd)/900);
  const a=heading(s),pitch=Math.atan((at(s+2).y-at(s-2).y)/4);
  car.position.copy(at(s,offset,.027));car.rotation.set(pitch,-a,0,'YXZ');
  body.rotation.set(accel*.00096,-slip,-bank,'YXZ');

@@ -459,7 +459,7 @@ function screenRatio(){
 }
 function resize(){camera.aspect=innerWidth/innerHeight;renderer.setPixelRatio(screenRatio());renderer.setSize(innerWidth,innerHeight);camera.updateProjectionMatrix()}
 onresize=()=>{resize();draw()};resize();
-const skyTime={value:0},night={value:0};
+const skyTime={value:0},night={value:0},aurora={value:0};
 // Above LOW the sky and water get a gentle warm curve on screen, matched to
 // the tone-mapped fog. Into a render target (the car's environment map) they
 // give linear light scaled by grade. grade 0 keeps the original output.
@@ -475,7 +475,7 @@ vec4 finish(vec3 col){
 }`;
 // The sky's colour for a direction, before finish(): shared by the dome and
 // the sea's reflections; stars scales the star field.
-const skyColor=`uniform float seconds,dusk;
+const skyColor=`uniform float seconds,dusk,aurora;
 float hash(vec2 p){return fract(sin(dot(mod(p,1000.),vec2(23.53,54.38)))*43758.54);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
 // Mountain ranges in the world's low-poly look: straight ridges between peaks
@@ -484,15 +484,46 @@ float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(ha
 float notch(float a){return mix(.13,1.,smoothstep(.03,.36,abs(a-.37)))*(1.-.6*smoothstep(.55,1.6,a))*(1.+.25*smoothstep(-.1,-.9,a));}
 vec2 crest(float a,float k,float seed){float x=a*k,n=floor(x),v=notch(n/k)*hash(vec2(n,seed)),w=notch((n+1.)/k)*hash(vec2(n+1.,seed));
 return vec2(mix(v,w,x-n),(w-v)*k);}
+// An aurora curtain: a wavy sheet hanging ahead (-z) whose foot runs across
+// the world about far units away and one unit up. Fixed-point steps find
+// where the ray's ground track meets it. Rays run up the sheet, green at the
+// foot and pink at the top; finer than a pixel they blur to a glow.
+vec3 curtain(vec3 d,float far,float t){
+float l=max(length(d.xz),1e-4),D=far,x;vec2 u=d.xz/l;
+for(int i=0;i<3;i++){x=D*u.x;D=(far+.8*sin(x*.5+t)+.35*sin(x*1.3-t*1.4))/max(-u.y,.2);}
+x=D*u.x;float y=D*d.y/l-1.3-.12*sin(x*2.1+t*3.),ray=pow(.5+.5*sin(x*8.+2.*sin(x*2.3+t*2.)),3.);
+ray=mix(ray,.3,clamp(fwidth(x)*8.-.5,0.,1.));
+return mix(vec3(.15,1.,.6),vec3(.85,.25,.95),smoothstep(0.,1.2,y))*smoothstep(-.04,.03,y)*exp(-1.6*max(y,0.))
+*(.3+.7*ray)*(.35+.65*smoothstep(-.7,.7,sin(x*.4-t)))*smoothstep(.35,.7,-u.y);}
 vec3 skyColor(vec3 d,float stars){
 float h=d.y;float a=atan(d.x,-d.z);vec2 p=vec2(a,h);
 vec3 col=mix(vec3(1.,.51,.48),vec3(.69,.2,.44),smoothstep(.01,.21,h));
 col=mix(col,vec3(.13,.055,.265),smoothstep(.14,.49,h));
-float q=distance(d,normalize(vec3(.39,.119-dusk*.088,-1.)));
+// The sun sinks behind the notch as night falls, and a moon rises ahead-left.
+vec3 sun=normalize(vec3(.39,.119-dusk*.2,-1.)),mo=normalize(vec3(-.3,.24+.06*dusk,-1.));
+float q=distance(d,sun),mq=distance(d,mo);
 col+=vec3(.32,.33,.13)*exp(-4.*q)+vec3(.19,.42,.3)*(1.-smoothstep(.054,.055,q));
 p.x+=seconds*.0016;float cloud=noise(p*vec2(6.,55.))+.26*noise(p*vec2(22.,135.));
 col+=vec3(.26,.11,.08)*smoothstep(.77,1.1,cloud)*smoothstep(.04,.2,h)*(1.-smoothstep(.2,.48,h));
-p.x-=seconds*.0016;col=mix(col,col*vec3(.41,.44,.74),dusk);col+=stars*(.65+.3*dusk)*step(.997,hash(floor(p*320.)))*smoothstep(.22-.15*dusk,.44-.15*dusk,h);
+p.x-=seconds*.0016;col=mix(col,col*vec3(.41,.44,.74),dusk);vec3 base=col;
+// The Milky Way, a mottled band with a dark lane. Stars sit one to a cell
+// of a grid at a random spot: mostly faint, a few bright, warm or blue,
+// twinkling and denser in the band. Blurred reflections lose them.
+float mw=dot(d,normalize(vec3(.3,1.,.31))),band=exp(-mw*mw*40.)*(.4+.6*noise(p*vec2(8.,16.))+.3*noise(p*vec2(23.,41.)));
+band*=1.-.7*exp(-pow((mw+.025*noise(p*11.))*24.,2.));
+float sky=stars*smoothstep(.2-.15*dusk,.42-.15*dusk,h);
+col+=sky*dusk*band*vec3(.1,.08,.16);
+vec2 g=p*150.,c=floor(g),f=g-c-.25-.5*vec2(hash(c+5.),hash(c+7.));float b=pow(hash(c+3.),7.),px=fwidth(g.y);
+col+=sky*(.65+.3*dusk)*step(hash(c),.03+.12*band)*(.2+1.3*b)*(.7+.3*sin(seconds*(1.+3.*hash(c+9.))+6.3*hash(c)))
+*exp(-dot(f,f)/(px*px*(.5+.5*b)))*smoothstep(.6,.2,px)*mix(vec3(.75,.85,1.),vec3(1.,.85,.65),hash(c+11.));
+// The moon: a crescent lit from the sun's side, earthshine on the rest, a
+// few dark seas and a halo. By day it is pale.
+if(mq<.07){vec3 mx=normalize(cross(mo,vec3(0,1,0))),my=cross(mx,mo);vec2 m=vec2(dot(d,mx),dot(d,my))/.06;float r=dot(m,m);
+vec3 n=m.x*mx+m.y*my-sqrt(max(1.-r,0.))*mo;float lit=smoothstep(-.02,.25,dot(n,normalize(sun-.6*mo)));
+vec3 face=(1.-.25*smoothstep(.45,.7,noise(m*2.6+4.)))*(lit*vec3(1.,.95,.86)+.06*vec3(.6,.7,1.));
+col=mix(col,base+face*(.5+.5*dusk),1.-smoothstep(.9,1.,r));}
+col+=(.03+.07*dusk)*vec3(.6,.62,1.)*(exp(-mq*14.)+exp(-mq*45.));
+if(aurora>0.)col+=aurora*smoothstep(0.,.08,h)*(curtain(d,6.,seconds*.06)+.6*curtain(d,9.,seconds*.05+2.));
 // Three ranges, far to near: snow-capped giants, then darker foothills. Faces
 // that turn toward the sun are lighter, the crest nearest the sun gets a rim
 // of light, and mist fills each valley.
@@ -511,17 +542,20 @@ c+=vec3(.7,.45,.2)*lit*smoothstep(.005,0.,depth)*exp(-3.*abs(a-.37))*(1.-dusk);
 col=mix(c,c*vec3(.38,.42,.72),dusk);}}
 return col;}`;
 const sky=new T.Mesh(new T.SphereGeometry(1100,48,32),new T.ShaderMaterial({
-side:T.BackSide,depthWrite:false,uniforms:{seconds:skyTime,dusk:night,grade},
-vertexShader:`varying vec3 ray;void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+side:T.BackSide,depthWrite:false,uniforms:{seconds:skyTime,dusk:night,aurora,grade},
+vertexShader:`varying vec3 ray;void main(){ray=position;gl_Position=(projectionMatrix*modelViewMatrix*vec4(position,1.)).xyww;}`,
 fragmentShader:`varying vec3 ray;${graded}${skyColor}
 void main(){gl_FragColor=finish(skyColor(normalize(ray),1.));}`
-}));scene.add(sky);
+}));
+// Drawn last of the solid objects, at the far plane, so only pixels that show
+// sky run its shader.
+sky.renderOrder=1;scene.add(sky);
 // The sea. LOW keeps the original painted water. Above LOW, travelling waves
 // tilt the surface, which reflects the sky's own colour (Fresnel: more toward
 // the horizon) over a deep body colour; on HIGH it also mirrors the world
 // above it (graphics.js renders that pass into mirror).
 const water=new T.Mesh(new T.PlaneGeometry(9000,20000),new T.ShaderMaterial({
-uniforms:{seconds:skyTime,dusk:night,grade,mirror:{value:null},mirrored:{value:0},textureMatrix:{value:new T.Matrix4()}},
+uniforms:{seconds:skyTime,dusk:night,aurora,grade,mirror:{value:null},mirrored:{value:0},textureMatrix:{value:new T.Matrix4()}},
 vertexShader:`uniform mat4 textureMatrix;varying vec3 p;varying vec4 mirrorUv;void main(){p=(modelMatrix*vec4(position,1.)).xyz;mirrorUv=textureMatrix*vec4(p,1.);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
 fragmentShader:`varying vec3 p;varying vec4 mirrorUv;uniform sampler2D mirror;uniform float mirrored;${graded}${skyColor}
 // The slope of one travelling wave, faded out before it gets finer than a pixel.
@@ -2535,7 +2569,7 @@ const graphics=(()=>{
    // The sky shader's sun, projected; shafts fade off screen, at night and inside.
    const fade=(1-n)*(1-seen.inside);let shafts=0;
    if(fade>.01){
-    spot.copy(sunWay).setY(.119-.088*n).normalize().multiplyScalar(900).add(camera.position);
+    spot.copy(sunWay).setY(.119-.2*n).normalize().multiplyScalar(900).add(camera.position);
     const ahead=probe.copy(spot).applyMatrix4(camera.matrixWorldInverse).z<0;
     spot.project(camera);
     const out=max(abs(spot.x),abs(spot.y))-1;
@@ -3473,13 +3507,14 @@ function hud(id,prop,value){
 }
 // Dusk follows route progress, so the short ride also reaches night.
 // Night falls over the same stretch on both rides: the long ride's last 3.2 km
-// (the Neon Freeway and Snow Peak) run in full night.
+// (the Neon Freeway and Snow Peak) run in full night, and an aurora rises
+// over the first 900 m of the causeway.
 const nightSpan=shortRide?total/7800:1,dusk=3000*nightSpan;
 function draw(){
  const {speed,offset,slip,steer,time,bank,follow,surge,impact,accel}=run;
  const endEase=.5-.5*cos(PI*outro);
  const s=run.s+finishSpeed*.73*(1-(1-outro)**3);
- stream(s);traffic.draw(run);skyTime.value=time+2.19*outro+crashFX.age;night.value=clamp((s-dusk)/(4350*nightSpan));
+ stream(s);traffic.draw(run);skyTime.value=time+2.19*outro+crashFX.age;night.value=clamp((s-dusk)/(4350*nightSpan));aurora.value=clamp((s-cityEnd)/900);
  const a=heading(s),pitch=Math.atan((at(s+2).y-at(s-2).y)/4);
  car.position.copy(at(s,offset,.027));car.rotation.set(pitch,-a,0,'YXZ');
  body.rotation.set(accel*.00096,-slip,-bank,'YXZ');
