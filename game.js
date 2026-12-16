@@ -383,16 +383,18 @@ const facades=Array.from({length:3},(_,n)=>{
  }});
  return new T.MeshBasicMaterial({map,side:T.DoubleSide,vertexColors:true});
 });
-// Night lights (graphics item 6), compiled in above LOW only: at LOW the
-// shaders stay the original ones. Road coordinates: x along, y lateral, z up.
+// Night lights (graphics item 6) and the sun's sheen on the road by day,
+// compiled in above LOW only: at LOW the shaders stay the original ones.
+// Road coordinates: x along, y lateral, z up.
 let nightQuality=0;
 const nightLights={nightBeam:{value:0},nightWet:{value:0},nightGlow:{value:0},nightCam:{value:V()},nightCar:{value:new T.Vector4()},
- windowA:{value:new T.Color(0xffab79)},windowB:{value:new T.Color(0xfa886b)}};
+ windowA:{value:new T.Color(0xffab79)},windowB:{value:new T.Color(0xfa886b)},roadSun:{value:new T.Vector4()},roadSunColor:{value:sun.color}};
 // Headlights on the pavement and, in Light City, a wet road: a light's mirror
 // image lies on the line from its foot toward the camera (vertical on screen
 // on a straight road).
 function nightRoad(shader){
- shader.fragmentShader=`uniform float nightBeam,nightWet;uniform vec3 nightCam;uniform vec4 nightCar;
+ shader.vertexShader='varying vec3 roadWorld;\n'+shader.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nroadWorld=(modelMatrix*vec4(transformed,1.)).xyz;');
+ shader.fragmentShader=`uniform float nightBeam,nightWet;uniform vec3 nightCam,roadSunColor;uniform vec4 nightCar,roadSun;varying vec3 roadWorld;
 // The two lights every 32 m (none at the crossings) nearest to view angle az:
 // y metres to the side, h0..h1 up, w wide in view angle. Neon alternates colour.
 // In road coordinates, so in bends the streaks follow the road.
@@ -423,7 +425,12 @@ if(wet>0.){
  light+=wet*smoothstep(10.,22.,hq.x)*(1.-smoothstep(90.,260.,q.x))*glow*(.3+1.5*sampledDiffuseColor.g);
 }
 // Capped at .5 on the brightest channel: keeps the light's colour and never clips to white.
-diffuseColor.rgb+=light*min(1.,.5/max(max(light.r,light.g),max(light.b,1e-4)));`)
+diffuseColor.rgb+=light*min(1.,.5/max(max(light.r,light.g),max(light.b,1e-4)));
+// By day the low sun glares on the asphalt toward it: a broad sheen and a
+// tight glint path, stronger at grazing angles, sparkling on the aggregate.
+vec3 eye=normalize(roadWorld-cameraPosition);
+float g=max(dot(vec3(eye.x,-eye.y,eye.z),roadSun.xyz),0.),graze=1.-abs(eye.y);
+diffuseColor.rgb+=roadSun.w*(1.-underpass)*(1.-.4*city)*roadSunColor*(.25*pow(g,8.)+1.1*pow(g,90.))*graze*graze*(.4+1.6*sampledDiffuseColor.g);`)
 }
 // Lit windows glow up with night: the two window colours of building() and
 // the bright texels of the tower facades.
@@ -459,6 +466,8 @@ function nightFrame(s,inside,n){
  if(!nightQuality)return;
  const high=nightQuality>1,u=nightLights,yaw=-body.rotation.y,i=floor(s);
  u.nightBeam.value=n*(1-inside)*(high?1:.85);u.nightWet.value=n*(high?1:.7);u.nightGlow.value=n*(high?1:.8);
+ // The sky shader's sun, sinking with night.
+ const k=1/Math.hypot(.39,.119-.2*n,1);u.roadSun.value.set(.39*k,(.119-.2*n)*k,-k,(1-n)*(1-inside)*(high?1:.8));
  toRoad(camera.position,s-9,u.nightCam.value);toRoad(car.position,s,nightCarAt);
  u.nightCar.value.set(nightCarAt.x+2.2*cos(yaw),nightCarAt.y+2.2*sin(yaw),yaw,(angles[i+20]-angles[i])/20)
 }

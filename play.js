@@ -335,7 +335,7 @@ flakes.frustumCulled=false;flakes.renderOrder=2;flakes.visible=false;scene.add(f
 // The rear tyres' contact points follow the body's pose; they lay the marks
 // and smoke, and a short burnout as the car pulls away.
 function tyres(dt,d){
- const yaw=pose.yaw,h=heading(d.s),slide=d.speed>12?clamp((abs(yaw)-.14)/.38)*(d.drifting?1:.6):0;
+ const yaw=pose.yaw,h=heading(d.s),slide=d.speed>12?clamp((abs(yaw)-.14)/.38)*(d.drifting?1:.45):0;
  const amount=max(slide,d.speed<10&&d.time<2.5&&(pressed('KeyW')||pressed('ArrowUp'))?.5:0);
  const f=Math.random,out=yaw>0?-1:1,fx=sin(h),fz=-cos(h),rx=cos(h),rz=sin(h);
  for(let j=0;j<2;j++){
@@ -356,7 +356,7 @@ function tyres(dt,d){
   }
   puffDue[j]+=dt*amount*(graphics.level?60:26);
   for(;puffDue[j]>=1;puffDue[j]--){
-   const i=puffIndex++%smokeCount,a=smoke.attributes,forward=d.speed*(.62+.16*f()),spray=out*(1.5+3.5*f());
+   const i=puffIndex++%smokeCount,a=smoke.attributes,forward=d.speed*(.7+.15*f()),spray=out*(1.5+3.5*f());
    a.from.setXYZW(i,p.x+(f()-.5)*.3,p.y+.12,p.z+(f()-.5)*.3,d.time);
    a.move.setXYZW(i,fx*forward+rx*spray,.4+.9*f(),fz*forward+rz*spray,f());
    a.look.setXY(i,(2.1+1.9*f())*(.6+.4*amount),(.55+.4*amount)*(.6+.4*f()))
