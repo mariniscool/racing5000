@@ -153,11 +153,11 @@ void main(){gl_FragColor=vec4(shade(paint,facet()),1.);
  const tiles=new Map(),root=new T.Group();scene.add(root);
  const probe={y:0,flag:0,d:0,city:0};
  function build(i,j){
-  const n=N+1,pos=new Float32Array(n*n*3),flags=new Uint8Array(n*n),open=new Float32Array(n*n);
+  const n=N+1,pos=new Float32Array(n*n*3),flags=new Uint8Array(n*n),open=new Float32Array(n*n);let wet=false;
   for(let b=0;b<n;b++)for(let a=0;a<n;a++){
    const gx=i*N+a,gz=j*N+b,k=b*n+a;
    const x=gx*STEP+(hash(gx,gz*7+3)-.5)*STEP*.55,z=gz*STEP+(hash(gx*5+1,gz)-.5)*STEP*.55;
-   ground(x,z,probe);pos[k*3]=x;pos[k*3+1]=probe.y;pos[k*3+2]=z;flags[k]=probe.flag;
+   ground(x,z,probe);pos[k*3]=x;pos[k*3+1]=probe.y;pos[k*3+2]=z;flags[k]=probe.flag;wet||=probe.y<water.position.y;
    // Where trees may grow: clear of the road, above the shore, below the
    // tree line and outside the cities.
    open[k]=probe.d>52&&!probe.flag&&probe.y>-4&&probe.y<200&&probe.city<.3?1:0
@@ -185,6 +185,8 @@ void main(){gl_FragColor=vec4(shade(paint,facet()),1.);
    }
   }
   const tile=new T.Group();
+  // Where the sea shows: graphics.js mirrors it only while such a tile is in view.
+  tile.userData.wet=wet&&new T.Sphere(V(i*TILE+TILE/2,water.position.y,j*TILE+TILE/2),TILE*.72);
   if(index.length){
    const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setIndex(index);g.computeBoundingSphere();
    g.boundingSphere.radius*=1.2;tile.add(new T.Mesh(g,landMat))
@@ -226,5 +228,13 @@ void main(){gl_FragColor=vec4(shade(paint,facet()),1.);
   level=lv;
   root.traverse(o=>{if(o.isMesh&&o.geometry.userData.trees)o.geometry.instanceCount=Math.round(o.geometry.userData.trees*share[lv])})
  }
- return {frame,level:setLevel,ground,nearest,tiles,root,landMat,treeMat}
+ // Whether the camera sees sea close by: a tile with sea in view that comes
+ // within 50 m. Far sea alone hides behind the hills and towers.
+ const view=new T.Frustum(),viewMatrix=new T.Matrix4();
+ function seesWater(cam){
+  view.setFromProjectionMatrix(viewMatrix.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
+  for(const {userData:{wet}} of tiles.values())if(wet&&wet.distanceToPoint(cam.position)<50&&view.intersectsSphere(wet))return true;
+  return false
+ }
+ return {frame,level:setLevel,ground,nearest,seesWater,tiles,root,landMat,treeMat}
 })();

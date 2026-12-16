@@ -405,7 +405,7 @@ const rushPass=(()=>{
  const plane=new T.Mesh(new T.PlaneGeometry(2,2),mat);plane.frustumCulled=false;layer.add(plane);
  const zero=new T.Vector2();
  return function(amount,s){
-  renderer.render(scene,camera);graphics.bloom();
+  graphics.mirror();renderer.render(scene,camera);graphics.bloom();
   if(amount<.015)return;
   const w=renderer.domElement.width,h=renderer.domElement.height;
   let frame=uniforms.frame.value;

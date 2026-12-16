@@ -169,3 +169,21 @@ soraTest('shafts and heat haze: haze scaled by motion, HIGH only, none in tunnel
   run.s=(tunnelRanges[0][0]+tunnelRanges[0][1])/2;graphicsFrames(1);check(u.shafts.value===0,'no sun shafts in tunnels');
  }finally{motionLevel=m0;reduceMotion=r0;graphics.choose(was);reset()}
 });
+
+// The sea mirrors the world above it on HIGH, by the sea and outside tunnels,
+// with the screen's own shader programs.
+soraTest('sea mirror: HIGH only, by the sea, none in tunnels, no extra shaders',({check})=>{
+ const was=graphics.chosen,u=water.material.uniforms,program=()=>renderer.properties.get(terrain.landMat).currentProgram;
+ try{
+  run.s=95;graphics.choose(1);graphicsFrames(2);
+  check(!u.mirrored.value,'mirror on MEDIUM');
+  graphics.choose(2);graphicsFrames(2);
+  const frames=graphics.stats.mirrorFrames,textures=renderer.info.memory.textures;graphicsFrames(3);
+  check(u.mirrored.value===1&&graphics.stats.mirrorFrames===frames+3,'no mirror by the sea on HIGH');
+  check(renderer.info.memory.textures===textures,'mirror allocates per frame');
+  renderer.render(scene,camera);const main=program();graphics.mirror();
+  check(main&&program()===main,'the mirror pass compiled its own shaders');
+  run.s=(tunnelRanges[0][0]+tunnelRanges[0][1])/2;graphicsFrames(2);
+  check(!u.mirrored.value,'mirror in a tunnel');
+ }finally{graphics.choose(was);reset()}
+});

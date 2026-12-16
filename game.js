@@ -31,10 +31,9 @@ vec4 finish(vec3 col){
  return vec4(pow(col,vec3(2.2))*grade,1.);
  #endif
 }`;
-const sky=new T.Mesh(new T.SphereGeometry(1100,48,32),new T.ShaderMaterial({
-side:T.BackSide,depthWrite:false,uniforms:{seconds:skyTime,dusk:night,grade},
-vertexShader:`varying vec3 ray;void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-fragmentShader:`varying vec3 ray;uniform float seconds,dusk;${graded}
+// The sky's colour for a direction, before finish(): shared by the dome and
+// the sea's reflections; stars scales the star field.
+const skyColor=`uniform float seconds,dusk;
 float hash(vec2 p){return fract(sin(dot(mod(p,1000.),vec2(23.53,54.38)))*43758.54);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
 // Mountain ranges in the world's low-poly look: straight ridges between peaks
@@ -43,15 +42,15 @@ float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(ha
 float notch(float a){return mix(.13,1.,smoothstep(.03,.36,abs(a-.37)))*(1.-.6*smoothstep(.55,1.6,a))*(1.+.25*smoothstep(-.1,-.9,a));}
 vec2 crest(float a,float k,float seed){float x=a*k,n=floor(x),v=notch(n/k)*hash(vec2(n,seed)),w=notch((n+1.)/k)*hash(vec2(n+1.,seed));
 return vec2(mix(v,w,x-n),(w-v)*k);}
-void main(){
-vec3 d=normalize(ray);float h=d.y;float a=atan(d.x,-d.z);vec2 p=vec2(a,h);
+vec3 skyColor(vec3 d,float stars){
+float h=d.y;float a=atan(d.x,-d.z);vec2 p=vec2(a,h);
 vec3 col=mix(vec3(1.,.51,.48),vec3(.69,.2,.44),smoothstep(.01,.21,h));
 col=mix(col,vec3(.13,.055,.265),smoothstep(.14,.49,h));
 float q=distance(d,normalize(vec3(.39,.119-dusk*.088,-1.)));
 col+=vec3(.32,.33,.13)*exp(-4.*q)+vec3(.19,.42,.3)*(1.-smoothstep(.054,.055,q));
 p.x+=seconds*.0016;float cloud=noise(p*vec2(6.,55.))+.26*noise(p*vec2(22.,135.));
 col+=vec3(.26,.11,.08)*smoothstep(.77,1.1,cloud)*smoothstep(.04,.2,h)*(1.-smoothstep(.2,.48,h));
-p.x-=seconds*.0016;col=mix(col,col*vec3(.41,.44,.74),dusk);col+=(.65+.3*dusk)*step(.997,hash(floor(p*320.)))*smoothstep(.22-.15*dusk,.44-.15*dusk,h);
+p.x-=seconds*.0016;col=mix(col,col*vec3(.41,.44,.74),dusk);col+=stars*(.65+.3*dusk)*step(.997,hash(floor(p*320.)))*smoothstep(.22-.15*dusk,.44-.15*dusk,h);
 // Three ranges, far to near: snow-capped giants, then darker foothills. Faces
 // that turn toward the sun are lighter, the crest nearest the sun gets a rim
 // of light, and mist fills each valley.
@@ -68,12 +67,34 @@ if(i<2.&&depth<snow)c=mix(vec3(.62,.52,.74),vec3(1.,.84,.77),lit);
 c=mix(c,vec3(1.,.55,.52),(.38-.1*i)*smoothstep(top*.7,-.015,h));
 c+=vec3(.7,.45,.2)*lit*smoothstep(.005,0.,depth)*exp(-3.*abs(a-.37))*(1.-dusk);
 col=mix(c,c*vec3(.38,.42,.72),dusk);}}
-gl_FragColor=finish(col);}`
+return col;}`;
+const sky=new T.Mesh(new T.SphereGeometry(1100,48,32),new T.ShaderMaterial({
+side:T.BackSide,depthWrite:false,uniforms:{seconds:skyTime,dusk:night,grade},
+vertexShader:`varying vec3 ray;void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+fragmentShader:`varying vec3 ray;${graded}${skyColor}
+void main(){gl_FragColor=finish(skyColor(normalize(ray),1.));}`
 }));scene.add(sky);
+// The sea. LOW keeps the original painted water. Above LOW, travelling waves
+// tilt the surface, which reflects the sky's own colour (Fresnel: more toward
+// the horizon) over a deep body colour; on HIGH it also mirrors the world
+// above it (graphics.js renders that pass into mirror).
 const water=new T.Mesh(new T.PlaneGeometry(7000,14000),new T.ShaderMaterial({
-uniforms:{seconds:skyTime,dusk:night,grade},vertexShader:`varying vec3 p;void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
-fragmentShader:`varying vec3 p;uniform float seconds,dusk;${graded}void main(){vec3 v=normalize(p-cameraPosition);float ripple=sin(p.x*.62+seconds*1.3)+sin(p.z*2.7+seconds*.85)+sin(p.x*.173+p.z*1.8-seconds*1.5);
-float t=.48+.13*ripple;float g=exp(-abs(v.x-.36+.1*(t-.5))*9.);vec3 c=mix(vec3(.24,.12,.32),vec3(.85,.32,.49),.5+t*.18+v.y);c+=vec3(.59,.36,.15)*g*t;gl_FragColor=finish(c*mix(vec3(1.),vec3(.45,.5,.75),dusk));}`
+uniforms:{seconds:skyTime,dusk:night,grade,mirror:{value:null},mirrored:{value:0},textureMatrix:{value:new T.Matrix4()}},
+vertexShader:`uniform mat4 textureMatrix;varying vec3 p;varying vec4 mirrorUv;void main(){p=(modelMatrix*vec4(position,1.)).xyz;mirrorUv=textureMatrix*vec4(p,1.);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+fragmentShader:`varying vec3 p;varying vec4 mirrorUv;uniform sampler2D mirror;uniform float mirrored;${graded}${skyColor}
+// The slope of one travelling wave, faded out before it gets finer than a pixel.
+vec2 wave(vec2 dir,float k,float speed,float slope){float ph=dot(p.xz,dir)*k+seconds*speed;
+return dir*slope*cos(ph)*(1.-smoothstep(.5,1.5,fwidth(ph)));}
+void main(){vec3 v=normalize(p-cameraPosition);
+if(grade<=0.){float ripple=sin(p.x*.62+seconds*1.3)+sin(p.z*2.7+seconds*.85)+sin(p.x*.173+p.z*1.8-seconds*1.5);
+float t=.48+.13*ripple;float g=exp(-abs(v.x-.36+.1*(t-.5))*9.);vec3 c=mix(vec3(.24,.12,.32),vec3(.85,.32,.49),.5+t*.18+v.y);c+=vec3(.59,.36,.15)*g*t;gl_FragColor=finish(c*mix(vec3(1.),vec3(.45,.5,.75),dusk));return;}
+vec2 g=wave(vec2(.8,.6),.23,.9,.05)+wave(vec2(-.53,.85),.61,1.5,.04)+wave(vec2(.28,-.96),1.37,2.2,.032)
+ +wave(vec2(.97,.24),2.9,3.,.026)+wave(vec2(-.45,-.89),6.1,4.3,.02)+wave(vec2(.6,-.8),11.3,5.8,.016);
+vec3 n=normalize(vec3(-g.x,1.,-g.y)),r=reflect(v,n);r.y=abs(r.y);
+vec3 col=skyColor(r,.35);
+if(mirrored>0.){vec4 m=texture2D(mirror,mirrorUv.xy/mirrorUv.w+g*vec2(.35,.5));col=col*(1.-m.a)+m.rgb;}
+float f=.02+.98*pow(1.-max(dot(-v,n),0.),5.);
+gl_FragColor=finish(mix(mix(vec3(.2,.085,.24),vec3(.05,.045,.13),dusk),col,f));}`
 }));water.rotation.x=-PI/2;water.position.set(0,-8,-3700);scene.add(water);
 const ambient=new T.HemisphereLight(0xffe6f4,0xc086b5,1.63),sun=new T.DirectionalLight(0xffc19b,2.15);
 sun.position.set(5,6,-3);scene.add(ambient,sun);
