@@ -2765,6 +2765,8 @@ const graphics=(()=>{
   look=looks[level?1:0];changed=true;
   renderer.toneMapping=level?T.ACESFilmicToneMapping:T.NoToneMapping;
   renderer.toneMappingExposure=look.exposure;
+  // The asphalt keeps its grain toward the horizon (LOW keeps the original 4x).
+  asphalt.anisotropy=level?min(16,renderer.capabilities.getMaxAnisotropy()):4;asphalt.needsUpdate=true;
   grade.value=look.sky;
   sun.color.set(look.sun[0]);ambient.color.set(look.hemi[0]);ambient.groundColor.set(look.hemi[1]);
   scene.fog.density=look.fog[2];
