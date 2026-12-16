@@ -179,7 +179,8 @@ soraTest('engine gears and longer tyre trails',({check})=>{
  check(marks.attributes.position.count===markCount*6&&smoke.instanceCount===smokeCount,'trail capacity');
  run.speed=40;run.drifting=true;pose.yaw=.5;
  for(let i=0;i<20;i++){run.s+=1;tyres(.05,run)}
- check(markIndex===38&&puffIndex>=30,'drift laid '+markIndex+' marks and '+puffIndex+' puffs');
+ const rate=1.9*(graphics.level?22:10);
+ check(markIndex===38&&abs(puffIndex-rate)<=.3*rate+1,'drift laid '+markIndex+' marks and '+puffIndex+' puffs');
  reset();
  check(!markIndex&&!puffIndex&&!pose.yaw&&marks.attributes.mark.array.every(v=>!v),'reset clears trails');
 });

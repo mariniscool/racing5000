@@ -267,7 +267,7 @@ const plume=new T.Mesh(smoke,new T.ShaderMaterial({transparent:true,depthWrite:f
  vertexShader:`attribute vec4 from,move;attribute vec3 look;uniform float seconds,motion,dusk;uniform vec3 carAt;
  varying vec2 uv0,corner,spin,screen,hero;varying vec3 eye,sunView,glowView;varying float alpha,front,lift;
  void main(){
-  float life=1.5+1.3*fract(move.w*7.31),t=seconds-from.w,age=t/life;
+  float life=1.1+.9*fract(move.w*7.31),t=seconds-from.w,age=t/life;
   if(t<0.||age>=1.){gl_Position=vec4(0.,0.,2.,1.);return;}
   // The wake carries a puff along at first; drag slows it while it swells.
   float calm=.45+.55*motion,a=move.w*6.283+(move.w-.5)*1.4*t,r=look.x*(.3+.7*(1.-exp(-4.5*t)))*(.75+.25*calm);
@@ -340,7 +340,7 @@ flakes.frustumCulled=false;flakes.renderOrder=2;flakes.visible=false;scene.add(f
 // The rear tyres' contact points follow the body's pose; they lay the marks
 // and smoke, and a short burnout as the car pulls away.
 function tyres(dt,d){
- const yaw=pose.yaw,h=heading(d.s),slide=d.speed>12?clamp((abs(yaw)-.14)/.38)*(d.drifting?1:.45):0;
+ const yaw=pose.yaw,h=heading(d.s),slide=d.speed>12?clamp((abs(yaw)-.14)/.38)*(d.drifting?1:.25):0;
  const amount=max(slide,d.speed<10&&d.time<2.5&&(pressed('KeyW')||pressed('ArrowUp'))?.5:0);
  const f=Math.random,out=yaw>0?-1:1,fx=sin(h),fz=-cos(h),rx=cos(h),rz=sin(h),i0=floor(d.s),slope=(centers[i0+2].y-centers[i0-2].y)/4;
  for(let j=0;j<2;j++){
@@ -359,12 +359,12 @@ function tyres(dt,d){
    }
    e.set(markNext);markLive[j]=true
   }
-  puffDue[j]+=dt*amount*(graphics.level?60:26);
+  puffDue[j]+=dt*amount*(graphics.level?22:10);
   for(;puffDue[j]>=1;puffDue[j]--){
    const i=puffIndex++%smokeCount,a=smoke.attributes,forward=d.speed*(.7+.15*f()),spray=out*(1.5+3.5*f());
    a.from.setXYZW(i,p.x+(f()-.5)*.3,p.y+.12,p.z+(f()-.5)*.3,d.time);
    a.move.setXYZW(i,fx*forward+rx*spray,.4+.9*f(),fz*forward+rz*spray,f());
-   a.look.setXYZ(i,(2.1+1.9*f())*(.6+.4*amount),(.55+.4*amount)*(.6+.4*f()),slope)
+   a.look.setXYZ(i,(1.4+1.2*f())*(.6+.4*amount),(.4+.3*amount)*(.6+.4*f()),slope)
   }
  }
 }
