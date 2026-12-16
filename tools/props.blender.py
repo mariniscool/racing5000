@@ -48,11 +48,11 @@ def at(x=0, y=0, z=0, sx=1, sy=1, sz=1, rz=0, rx=0):
     return (Matrix.Translation((x, y, z)) @ Matrix.Rotation(rz, 4, 'Z') @ Matrix.Rotation(rx, 4, 'X')
             @ Matrix.Diagonal((sx, sy, sz, 1)))
 
-def beam(a, b, w):
-    # A unit cube stretched from point a to point b, w thick.
+def beam(a, b, w, h=None):
+    # A unit cube stretched from point a to point b, w wide and h (or w) thick.
     a, b = Vector(a), Vector(b)
     turn = (b - a).to_track_quat('Z', 'Y').to_matrix().to_4x4()
-    return Matrix.Translation((a + b) / 2) @ turn @ Matrix.Diagonal((w, w, (b - a).length, 1))
+    return Matrix.Translation((a + b) / 2) @ turn @ Matrix.Diagonal((w, h or w, (b - a).length, 1))
 
 def three(x, y, z):
     return [x, z, -y]
@@ -129,19 +129,6 @@ for j in range(3):
           @ Matrix.Rotation(a, 4, 'Y') @ Matrix.Diagonal((1, .3, 1, 1)))
 props['rotor'] = p
 
-# Billboard on the sea side: posts long enough to reach down the drop, a
-# frame, a catwalk and three lamps. game.js lays the poster over `face`
-# (centre, then width and height), facing -Y like the frame.
-p = Prop(face=three(0, -.08, 4.75) + [9, 3])
-for x in (-2.9, 2.9):
-    p.add(cyl(.16, .16, 14, 6, False), 0x2a1b37, at(x, .4, -1))
-p.add(cube, 0x2a1b37, at(0, .15, 4.75, 9.5, .24, 3.5))
-p.add(cube, 0x3a2540, at(0, -.5, 2.95, 9.3, 1, .1))
-for x in (-3, 0, 3):
-    p.add(cube, 0x2a1b37, at(x, -.45, 6.65, .08, 1.1, .08))
-    p.add(cube, 0xfff0c4, at(x, -1, 6.6, .5, .3, .16), 2.2)
-props['billboard'] = p
-
 # Lattice pylon for Pine Valley's power line: four tapered legs, braced faces,
 # two cross arms with insulators. game.js strings wires between the `tips`.
 steel = 0x3a2a4a
@@ -167,6 +154,137 @@ props['pylon'] = p
 
 # One metre of cable along X: game.js stretches it from point to point.
 props['wire'] = Prop().add(cube, 0x2a1b37, at(sx=1, sy=.1, sz=.1))
+
+# Roadside diner on a deck over the sea drop. The origin is the deck's front
+# edge at the shoulder, X runs away from the road. Pillars reach down into the
+# water, a railing runs round the sea sides and parasols stand on the terrace.
+dark = 0x2a1b37
+p = Prop().add(cube, 0x5a3448, at(7.5, 0, -.25, 15, 16, .5))
+for x in (1.5, 7.5, 13.5):
+    for y in (-7, 7):
+        p.add(cube, dark, at(x, y, -15.5, .6, .6, 30))
+for a, b, n in (((15, -8), (15, 8), 7), ((.3, -8), (15, -8), 6), ((.3, 8), (15, 8), 6)):
+    p.add(cube, 0xcf8691, beam((*a, 1), (*b, 1), .09))
+    for i in range(n + 1):
+        x, y = (Vector(a).lerp(Vector(b), i / n))
+        p.add(cube, dark, at(x, y, .5, .08, .08, 1))
+# The diner: plinth, walls, a lit window band towards the road and the oncoming
+# car, a door, an awning, the roof with a pink neon edge and a roof unit.
+p.add(cube, 0x3a2540, at(11.25, 0, .3, 6.5, 13, .6))
+p.add(cube, 0xd9b9c9, at(11.25, 0, 2.3, 6.1, 12.6, 3.4))
+p.add(cube, 0xffc98f, at(8.15, -1.2, 2.3, .1, 8.8, 1.6), 1.9)
+p.add(cube, 0xffc98f, at(11.25, -6.35, 2.3, 4.6, .1, 1.6), 1.9)
+for y in (-3.4, -1.2, 1):
+    p.add(cube, dark, at(8.1, y, 2.3, .1, .14, 1.7))
+p.add(cube, dark, at(8.15, 4.6, 1.7, .12, 1.2, 2.2))
+p.add(cube, 0x36616b, at(8.15, 0, 1.05, .12, 12.6, .3))
+p.add(cube, 0x36616b, at(7.5, -1.2, 3.6, 1.4, 9.2, .1))
+p.add(cube, dark, at(11.25, 0, 4.2, 7.1, 13.6, .4))
+p.add(cube, 0xff5d9e, at(7.68, 0, 4.42, .1, 13.6, .12), 2.2)
+p.add(cube, 0xff5d9e, at(11.25, -6.82, 4.42, 7.1, .1, .12), 2.2)
+p.add(cube, 0x9b7b8e, at(12.5, 2.5, 4.9, 1.6, 2.2, 1))
+# Terrace tables with parasols, alternating the pass's coral and teal.
+for j, y in enumerate((-3.5, 1, 5.5)):
+    p.add(cyl(.06, .06, .75, 6, False), dark, at(3.4, y, .38))
+    p.add(cyl(.55, .55, .08, 8), 0xd9b9c9, at(3.4, y, .79))
+    p.add(cyl(.04, .04, 1.7, 6, False), dark, at(3.4, y, 1.65))
+    p.add(cyl(1.5, 0, .55, 8), (0xe47569, 0x4fc9c4)[j % 2], at(3.4, y, 2.6))
+props['diner'] = p
+
+# Lights drawn unlit by game.js (its `lit` material) so they shine at night.
+# They use the window colours exactly, which `lit` brightens further at night.
+window_a, window_b = 0xffab79, 0xfa886b
+
+# Low lamp for the sea side of the road: plinth, pole and cap; the globe is a
+# light of its own.
+p = Prop().add(open_cube, dark, at(sx=.3, sy=.3, sz=.4))
+p.add(cyl(.05, .04, 2.3, 6, False), dark, at(z=1.3))
+p.add(cyl(.22, 0, .2, 6), 0x281935, at(z=2.98))
+props['lantern'] = p
+props['globe'] = Prop().add(ball, window_a, at(z=2.62, sx=.25, sy=.25, sz=.25))
+
+# Whitewashed village on an island across the bay: a rocky island, houses of
+# varied size facing the road (-X), a church with a dome and a few cypresses.
+# Its lit windows are the `windows` light.
+h = lambda i, k: math.sin(i * 12.9898 + k * 78.233) * 43758.5453 % 1
+p = Prop().add(cyl(34, 22, 7, 10), 0x563044, at(z=1.5, rz=.3))
+p.add(cyl(12, 7, 3, 8), 0x5a3448, at(6, 2, 6.5))
+lights = Prop()
+houses = ((-17, -10), (-16, -3.5), (-18, 3), (-15, 9.5), (-12, -15), (-11, 15), (-10, -8), (-9.5, 6),
+          (-6, -13), (-5, 12), (1, -14), (2, 13), (3, 6.5), (4, -4))
+for i, (x, y) in enumerate(houses):
+    w, l, ht = 3.5 + h(i, 1) * 2, 4 + h(i, 2) * 3, 3 + h(i, 3) * 3
+    z = 8 if (x - 6) ** 2 + (y - 2) ** 2 < 49 else 5
+    p.add(cube, (0xf2e4e8, 0xe8d2d6, 0xf0d9c4, 0xd9b9c9)[i % 4], at(x, y, z + ht / 2, w, l, ht))
+    p.add(cube, 0x9b6a78, at(x, y, z + ht + .1, w + .3, l + .3, .2))
+    for n in range(1 + i % 2):
+        if h(i, 4 + n) < .75:
+            lights.add(cube, (window_a, window_b)[(i + n) % 2],
+                       at(x - w / 2 - .04, y + (n - i % 2 / 2) * 1.6, z + ht * .5, .06, .7, .9))
+p.add(cube, 0xf2e4e8, at(-3, 0, 11, 3, 3, 12))
+p.add(ball, 0xf2e4e8, at(-3, 0, 17.6, 1.7, 1.7, 1.7))
+lights.add(cube, window_a, at(-4.54, 0, 14, .06, .8, 1.4))
+for x, y in ((-8, -1), (-20, -7), (-13, 1), (5, 10)):
+    p.add(ball, 0x3c1b42, at(x, y, 7.5, .9, .9, 2.6))
+props['village'] = p
+props['windows'] = lights
+
+# Sailing boat out on the bay: hull, cabin, mast, main and jib (single faces,
+# the material is double sided); its masthead light is the `mastlight` light.
+def face(*pts):
+    return lambda bm: bm.faces.new([bm.verts.new(v) for v in pts])
+p = Prop().add(cyl(.9, .15, 7, 4), 0xe6d6dc, Matrix.Translation((0, 0, .3)) @ Matrix.Rotation(-math.pi / 2, 4, 'X')
+               @ Matrix.Diagonal((1, .5, 1, 1)) @ Matrix.Rotation(math.pi / 4, 4, 'Z'))
+p.add(cube, 0xe6d6dc, at(0, -.8, 1, 1.1, 2.2, .6))
+p.add(cyl(.07, .05, 10, 6, False), dark, at(0, .6, 5.7))
+p.add(face((0, .7, 1.4), (0, .7, 10.4), (0, -2.8, 1.5)), 0xfff1ea)
+p.add(face((0, .8, 9.4), (0, 3.4, 1.2), (0, .8, 1.3)), 0xffd7cf)
+props['boat'] = p
+props['mastlight'] = Prop().add(cube, window_a, at(0, .6, 10.75, .2, .2, .2))
+
+# Life that game.js moves in the vertex shader (noses point +Y, wings along X).
+# A gull with dark wing tips, 1.9 m across before scaling, flaps its wings
+# by their distance from the body.
+white = 0xf6ecef
+p = Prop().add(cube, white, at(0, 0, 0, .18, .8, .16))
+p.add(cube, white, at(0, .42, .05, .12, .18, .12))
+for s in (-1, 1):
+    p.add(face((s * .09, .16, 0), (s * .5, .12, .06), (s * .5, -.12, .06), (s * .09, -.18, 0)), white)
+    p.add(face((s * .5, .12, .06), (s * .95, -.22, 0), (s * .5, -.12, .06)), 0x4a3a4e)
+props['gull'] = p
+
+# Paraglider: an arched wing of seven cells in two colours and four lines down
+# to the pilot at the origin.
+p = Prop().add(cube, dark, at(0, 0, .3, .45, .5, .9))
+arc = [Vector((4.8 * math.cos(a), 0, 6 + 1.9 * math.sin(a))) for a in (math.pi * (.14 + .72 * i / 7) for i in range(8))]
+for i in range(7):
+    p.add(cube, (0xff5d9e, 0xffe6c1)[i % 2], beam(arc[i], arc[i + 1], 2.6, .22))
+for i in (0, 2, 5, 7):
+    p.add(cube, dark, beam((0, 0, .7), arc[i], .04))
+props['glider'] = p
+
+# Hot-air balloon: a basket at the origin on four ropes, an envelope of eight
+# bands and its burner (`burner`, a light) in the mouth.
+p = Prop().add(open_cube, 0x6b4a3a, at(0, 0, .5, 1.3, 1.3, 1))
+bands = ((3.4, 1), (4.8, 2.6), (7.2, 4.8), (10.2, 6.4), (13.2, 7), (15.8, 6.5), (17.9, 5), (19.4, 2.8), (20, 0))
+for i in range(len(bands) - 1):
+    (z0, r0), (z1, r1) = bands[i], bands[i + 1]
+    p.add(cyl(r0, r1, z1 - z0, 12, False), (0xe47569, 0xffe6c1)[i % 2], at(z=(z0 + z1) / 2))
+for x, y in ((1, 1), (1, -1), (-1, -1), (-1, 1)):
+    p.add(cube, dark, beam((x * .6, y * .6, 1), (x * .7, y * .7, 3.4), .05))
+props['balloon'] = p
+props['burner'] = Prop().add(cube, window_a, at(0, 0, 2.3, .4, .4, .5))
+
+# Lighthouse beam: two cones from the lamp that fade to black, drawn additive
+# by game.js (black adds nothing) and turned about the lamp.
+p = Prop()
+for d in (-1, 1):
+    for i, c in enumerate((0xd9b48c, 0x7a5c42, 0x3c2e22, 0x14100c)):
+        p.add(cyl(.4 + i * .8, 1.2 + i * .8, 10, 8, False), c, Matrix.Rotation(d * math.pi / 2, 4, 'Y') @ at(z=5 + i * 10))
+props['beam'] = p
+
+# A falling leaf, tinted per instance.
+props['leaf'] = Prop().add(face((0, -.28, 0), (.17, 0, .03), (0, .28, 0), (-.17, 0, .03)), 0xe47569)
 
 def num(v):
     s = f'{v:.3f}'.rstrip('0').rstrip('.')
