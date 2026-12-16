@@ -4,6 +4,19 @@
 
 Branch: `claude/fervent-cerf-0o3fbu`. All game code changes are in commit `e715125`.
 
+## How to work
+
+1. Read `AGENTS.md` and `CLAUDE.md` first. Small diffs, no new files unless needed, no frameworks or modules.
+2. Work on branch `claude/fervent-cerf-0o3fbu`. Pull it first, never push to `main`, and don't open a PR unless the owner asks.
+3. Run the baseline before changing anything: `cat drive.js drift.test.js | node` (456 checks), then `python3 build.py && python3 integration.test.py`, then `python3 layout.test.py`.
+4. Fix the short-ride sign bug below first, then rerun the review, then build the longer road.
+5. Work in small steps. After each step, load the game in headless Chromium and screenshot the spots you changed at LOW, MEDIUM and HIGH, on both `?lang` and `?kort`. Look at every image.
+6. Don't edit `props.js` (Blender-generated), `three.min.js` (vendored), `Sora.html` or `Sora-source.zip` (build outputs) by hand.
+7. Keep the world's `rnd()` and `seed` untouched (use the private `dr()` for new detail), keep physics frame-rate independent, and scale new motion by `animate.motion` so the reduced-motion setting works.
+8. On-screen text: short uppercase English with decimal points (`1.3 KM`).
+9. If a test fails, fix the cause. Never loosen a check. Changing a check is fine only where the route itself changed, such as the sector count or medal times.
+10. When done, rebuild, run all three test commands, commit the source together with `Sora.html` and `Sora-source.zip`, and push. Then delete this file in a last commit.
+
 ## Done
 
 - Sky: three low-poly mountain ranges with snow caps, sunlit faces and a notch where the sun sets (`notch`/`crest` in the sky shader, `game.js`).
