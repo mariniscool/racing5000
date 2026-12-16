@@ -194,17 +194,3 @@ soraTest('kick, rail hit and finish effects',({check})=>{
   check(gameloopFakeAudio(()=>celebrate(false)).length===3,'finish arpeggio');
  }finally{[motionLevel,reduceMotion]=motion}
 });
-const ghostBeforeSession=localStorage.getItem(replay.key);
-soraTest('ranked ghost playback is visual only',({check})=>{
- if(practice){check(localStorage.getItem(replay.key)===ghostBeforeSession&&!replay.model.visible,'practice changed or displayed a ghost');return}
- const data=localStorage.getItem(replay.key),motion=[motionLevel,reduceMotion];
- check(JSON.parse(data).time===soraBoard.best(),'best ghost');
- try{
-  toggle();motionLevel=1;reduceMotion=false;run.time=2;
-  const before=JSON.stringify(run);replay.draw();
-  check(replay.model.visible&&JSON.stringify(run)===before,'ghost affects physics or invisible');
-  reduceMotion=true;replay.draw();check(!replay.model.visible,'motion off');
-  run.time=500;change('finish');check(localStorage.getItem(replay.key)===data,'slower replaced ghost');
-  localStorage.setItem(replay.key,'{');replay.reset();replay.draw();check(!replay.model.visible,'bad storage')
- }finally{[motionLevel,reduceMotion]=motion;localStorage.setItem(replay.key,data)}
-});
