@@ -30,14 +30,16 @@ const graphics=(()=>{
  // that reflect an environment map rendered from the game's own sky.
  const twins=new Map(),bases=new Map();
  function twin(base,o){
-  const m=new T.MeshPhysicalMaterial(Object.assign({color:base.color,side:T.DoubleSide,flatShading:true},o));
+  const m=new T.MeshPhysicalMaterial(Object.assign({color:base.color,side:T.DoubleSide},o));
   twins.set(base,m);bases.set(m,base);return m
  }
- const paintCoat={roughness:.38,metalness:.25,clearcoat:1,clearcoatRoughness:.06,envMapIntensity:1};
- for(const m of [teal,light,dark])twin(m,paintCoat);
+ const paintCoat={roughness:.3,metalness:.45,clearcoat:1,clearcoatRoughness:.06,envMapIntensity:1};
+ for(const m of [teal,light])twin(m,paintCoat);
  twin(glass,{roughness:.06,metalness:.1,clearcoat:1,clearcoatRoughness:.02,envMapIntensity:1.5});
  twin(metal,{roughness:.45,metalness:.35,clearcoat:.5,envMapIntensity:1});
  twin(rim,{roughness:.3,metalness:.6,clearcoat:.6,envMapIntensity:.9});
+ twin(black,{roughness:.3,metalness:.2,clearcoat:1,clearcoatRoughness:.08,envMapIntensity:1});
+ twin(steel,{roughness:.2,metalness:.9,envMapIntensity:1});
  // Maps a car material (either flavour) to the one the current level uses.
  function carMaterial(m){const base=bases.get(m)||m;return level&&twins.get(base)||base}
  function dressCar(){car.traverse(o=>{if(o.isMesh&&(twins.has(o.material)||bases.has(o.material)))o.material=carMaterial(o.material)})}
@@ -327,7 +329,7 @@ const graphics=(()=>{
   sun.intensity=look.sun[1]-inside*look.sun[2]-n*look.sun[3];
   ambient.intensity=look.hemi[2]-look.hemi[3]*inside-look.hemi[4]*n;
   scene.fog.color.copy(fogDay.set(look.fog[0])).lerp(fogNight.set(look.fog[1]),n);
-  for(const m of [teal,light,dark,glass])m.reflectivity=(m===glass?.46:.16)*(1-.83*inside);
+  for(const m of [teal,light,glass])m.reflectivity=(m===glass?.46:.16)*(1-.83*inside);
   if(level){
    updateEnv();
    for(const [base,m] of twins)m.envMapIntensity=(base===glass?1.5:1)*(1-.85*inside)*(1-.35*n);
