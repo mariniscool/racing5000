@@ -60,7 +60,8 @@ col=mix(col,vec3(.13,.055,.265),smoothstep(.14,.49,h));
 // The sun sinks behind the notch as night falls, and a moon rises ahead-left.
 vec3 sun=normalize(vec3(.39,.119-dusk*.2,-1.)),mo=normalize(vec3(-.3,.24+.06*dusk,-1.));
 float q=distance(d,sun),mq=distance(d,mo);
-col+=vec3(.32,.33,.13)*exp(-4.*q)+vec3(.19,.42,.3)*(1.-smoothstep(.054,.055,q));
+// Above LOW the disc is a low sun's: pale gold, darker and redder at the limb.
+col+=vec3(.32,.33,.13)*exp(-4.*q)+(grade>0.?mix(vec3(1.,.72,0.),vec3(.55,.15,0.),q*q/.003)*(1.-smoothstep(.051,.056,q)):vec3(.19,.42,.3)*(1.-smoothstep(.054,.055,q)));
 p.x+=seconds*.0016;float cloud=noise(p*vec2(6.,55.))+.26*noise(p*vec2(22.,135.));
 col+=vec3(.26,.11,.08)*smoothstep(.77,1.1,cloud)*smoothstep(.04,.2,h)*(1.-smoothstep(.2,.48,h));
 p.x-=seconds*.0016;col=mix(col,col*vec3(.41,.44,.74),dusk);vec3 base=col;
@@ -167,6 +168,8 @@ for(let i=0;i<180;i++){c.fillStyle='#220e2511';c.fillRect(rnd()*512,0,rnd()*4,51
 });asphalt.wrapT=T.RepeatWrapping;
 const pavement=new T.MeshBasicMaterial({map:asphalt,vertexColors:true,side:T.DoubleSide});
 // Localised pools of light run down the road, locked to the lamp spacing.
+// Above LOW the tunnel light fades out over the portals' last 8 m and the
+// shop neon blends between its colours (LOW keeps the hard original edges).
 pavement.onBeforeCompile=shader=>{
 shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>', `
 #include <map_fragment>
@@ -181,13 +184,13 @@ float city=smoothstep(${cityIn-24}.,${cityIn+20}.,distAlong)
  - smoothstep(${cityOut-20}.,${cityOut+24}.,distAlong)
  + smoothstep(${finalCity-24}.,${finalCity+20}.,distAlong)
  - smoothstep(${cityEnd-20}.,${cityEnd+24}.,distAlong);
-float underpass=${tunnelRanges.map(([a,b])=>`step(${a}.,distAlong)-step(${b}.,distAlong)`).join('+')};
+float underpass=${tunnelRanges.map(([a,b])=>nightQuality?`smoothstep(${a}.,${a+8}.,distAlong)-smoothstep(${b-8}.,${b}.,distAlong)`:`step(${a}.,distAlong)-step(${b}.,distAlong)`).join('+')};
 float lane=abs(lateral)-3.;
 float streak=exp(-lane*lane*1.52)*(.46+.49*cos(distAlong*.7854));
 float shop=abs(lateral)-5.25;
 float neon=exp(-shop*shop*.72)*(.65+.29*sin(distAlong*.37));
 float grain=.83+.17*sin(lateral*71.+sin(distAlong*5.));
-vec3 reflected=mix(vec3(.94,.16,.29),vec3(.17,.55,.72),step(0.,sin(distAlong*.19+lateral*.33)));
+vec3 reflected=mix(vec3(.94,.16,.29),vec3(.17,.55,.72),${nightQuality?'smoothstep(-.4,.4,':'step(0.,'}sin(distAlong*.19+lateral*.33)));
 diffuseColor.rgb*=1.-city*.49;
 diffuseColor.rgb+=vec3(.23,.075,.038)*lamp;
 diffuseColor.rgb+=textureLuma*grain*(underpass*vec3(.44,.19,.085)*streak+city*neon*reflected*.54);
@@ -383,16 +386,18 @@ const facades=Array.from({length:3},(_,n)=>{
  }});
  return new T.MeshBasicMaterial({map,side:T.DoubleSide,vertexColors:true});
 });
-// Night lights (graphics item 6), compiled in above LOW only: at LOW the
-// shaders stay the original ones. Road coordinates: x along, y lateral, z up.
+// Night lights (graphics item 6) and the sun's sheen on the road by day,
+// compiled in above LOW only: at LOW the shaders stay the original ones.
+// Road coordinates: x along, y lateral, z up.
 let nightQuality=0;
 const nightLights={nightBeam:{value:0},nightWet:{value:0},nightGlow:{value:0},nightCam:{value:V()},nightCar:{value:new T.Vector4()},
- windowA:{value:new T.Color(0xffab79)},windowB:{value:new T.Color(0xfa886b)}};
+ windowA:{value:new T.Color(0xffab79)},windowB:{value:new T.Color(0xfa886b)},roadSun:{value:new T.Vector4()},roadSunColor:{value:sun.color}};
 // Headlights on the pavement and, in Light City, a wet road: a light's mirror
 // image lies on the line from its foot toward the camera (vertical on screen
 // on a straight road).
 function nightRoad(shader){
- shader.fragmentShader=`uniform float nightBeam,nightWet;uniform vec3 nightCam;uniform vec4 nightCar;
+ shader.vertexShader='varying vec3 roadWorld;\n'+shader.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nroadWorld=(modelMatrix*vec4(transformed,1.)).xyz;');
+ shader.fragmentShader=`uniform float nightBeam,nightWet;uniform vec3 nightCam,roadSunColor;uniform vec4 nightCar,roadSun;varying vec3 roadWorld;
 // The two lights every 32 m (none at the crossings) nearest to view angle az:
 // y metres to the side, h0..h1 up, w wide in view angle. Neon alternates colour.
 // In road coordinates, so in bends the streaks follow the road.
@@ -423,7 +428,12 @@ if(wet>0.){
  light+=wet*smoothstep(10.,22.,hq.x)*(1.-smoothstep(90.,260.,q.x))*glow*(.3+1.5*sampledDiffuseColor.g);
 }
 // Capped at .5 on the brightest channel: keeps the light's colour and never clips to white.
-diffuseColor.rgb+=light*min(1.,.5/max(max(light.r,light.g),max(light.b,1e-4)));`)
+diffuseColor.rgb+=light*min(1.,.5/max(max(light.r,light.g),max(light.b,1e-4)));
+// By day the low sun glares on the asphalt toward it: a broad sheen and a
+// tight glint path, stronger at grazing angles, sparkling on the aggregate.
+vec3 eye=normalize(roadWorld-cameraPosition);
+float g=max(dot(vec3(eye.x,-eye.y,eye.z),roadSun.xyz),0.),graze=1.-abs(eye.y);
+diffuseColor.rgb+=roadSun.w*(1.-underpass)*(1.-.4*city)*roadSunColor*(.25*pow(g,8.)+1.1*pow(g,90.))*graze*graze*(.4+1.6*sampledDiffuseColor.g);`)
 }
 // Lit windows glow up with night: the two window colours of building() and
 // the bright texels of the tower facades.
@@ -459,6 +469,8 @@ function nightFrame(s,inside,n){
  if(!nightQuality)return;
  const high=nightQuality>1,u=nightLights,yaw=-body.rotation.y,i=floor(s);
  u.nightBeam.value=n*(1-inside)*(high?1:.85);u.nightWet.value=n*(high?1:.7);u.nightGlow.value=n*(high?1:.8);
+ // The sky shader's sun, sinking with night.
+ const k=1/Math.hypot(.39,.119-.2*n,1);u.roadSun.value.set(.39*k,(.119-.2*n)*k,-k,(1-n)*(1-inside)*(high?1:.8));
  toRoad(camera.position,s-9,u.nightCam.value);toRoad(car.position,s,nightCarAt);
  u.nightCar.value.set(nightCarAt.x+2.2*cos(yaw),nightCarAt.y+2.2*sin(yaw),yaw,(angles[i+20]-angles[i])/20)
 }
@@ -837,7 +849,7 @@ function worldDetail(lv){
 const leaves=new T.InstancedMesh(detailGeo.leaf,detailMats.leaf=moving(detailMat,'leaf',`
  vec3 q=instanceMatrix[3].xyz,box=vec3(40,14,40),lo=vec3(20,4,20),p=cameraPosition+mod(q+vec3(1.3,-1.1,.7)*clock*motion-cameraPosition+lo,box)-lo;
  transformed.xy=rot(t*3.1)*transformed.xy;transformed.yz=rot(t*2.3)*transformed.yz;
- transformed=transformed*leafy*smoothstep(2.,5.,distance(p,cameraPosition))+p-q+.6*vec3(sin(t*1.7),0,cos(t*1.3));`),120);
+ transformed=transformed*leafy*smoothstep(3.,7.,distance(p,cameraPosition))+p-q+.6*vec3(sin(t*1.7),0,cos(t*1.3));`),120);
 detailSeed=7;
 for(let i=0;i<120;i++){leaves.setMatrixAt(i,detailM.makeTranslation(dr()*40,dr()*14,dr()*40));leaves.setColorAt(i,detailTint.leaf[floor(dr()*5)])}
 leaves.frustumCulled=false;leaves.userData.counts=[0,60,120];
@@ -1173,9 +1185,13 @@ for(let z of [-1.4,1.37]){
 let wheel=new T.Group();wheel.position.set(d*.948,.36,z);car.add(wheel);wheel.userData={x:d*.948,z};wheels.push(wheel);
 for(let [r,w,m] of [[.363,.294,rubber],[.274,.303,rim],[.235,.31,rubber],[.083,.34,metal]]){
 let part=mesh(new T.CylinderGeometry(r,r,w,26),m,wheel);part.rotation.z=PI/2}
+// The spokes have their own group: above LOW, play.js blurs them into a
+// translucent disc at speed, where seven spokes would strobe.
+const spokes=new T.Group(),blur=mesh(new T.CylinderGeometry(.25,.25,.01,26),new T.MeshLambertMaterial({color:rim.color,transparent:true,depthWrite:false}),wheel,d*.162);
+blur.rotation.z=PI/2;blur.visible=false;wheel.add(spokes);Object.assign(wheel.userData,{spokes,blur});
 for(let j=0;j<7;j++){
 let a=j*PI*2/7;
-block(d*.164,.147*sin(a),.147*cos(a),.034,.046,.2,rim,wheel).rotation.x=-a+.18}
+block(d*.164,.147*sin(a),.147*cos(a),.034,.046,.2,rim,spokes).rotation.x=-a+.18}
 let arch=mesh(new T.TorusGeometry(.396,.037,5,24,PI),dark,body,d*1.045,.355,z);arch.rotation.y=PI/2}
 }
 panel(glass,[-.89,.83,-1.03],[.89,.83,-1.03],[.68,1.346,-.35],[-.68,1.346,-.35]);
@@ -1236,5 +1252,5 @@ function batchRigid(parent){
    parent.add(new T.Mesh(g,m))
  }
 }
-batchRigid(body);wheels.forEach(batchRigid);
+batchRigid(body);wheels.forEach(w=>{batchRigid(w);batchRigid(w.userData.spokes)});
 

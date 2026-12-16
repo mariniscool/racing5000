@@ -176,7 +176,18 @@ soraTest('engine gears and longer tyre trails',({check})=>{
   const a=enginePitch(threshold-.1),b=enginePitch(threshold);
   check(b.gear===a.gear+1&&b.hz<a.hz&&enginePitch(threshold+1).hz>b.hz,'shift '+threshold)
  }
- check(segmentCount===400&&tracks.attributes.position.count===2400,'ribbon capacity');
+ check(marks.attributes.position.count===markCount*6&&smoke.instanceCount===smokeCount,'trail capacity');
+ run.speed=40;run.drifting=true;pose.yaw=.5;
+ for(let i=0;i<20;i++){run.s+=1;tyres(.05,run)}
+ check(markIndex===38&&puffIndex>=30,'drift laid '+markIndex+' marks and '+puffIndex+' puffs');
+ reset();
+ check(!markIndex&&!puffIndex&&!pose.yaw&&marks.attributes.mark.array.every(v=>!v),'reset clears trails');
+});
+soraTest('exhaust pops when lifting at speed',({check})=>{
+ toggle();run.speed=30;keys.KeyW=true;step(.01);keys.KeyW=false;
+ for(let i=0;i<8;i++)step(.01);
+ draw();check(popLight>0&&pops.every(p=>p.visible),'no pops after lifting at '+run.speed.toFixed(1)+' m/s');
+ reset();draw();check(!popLight&&!pops.some(p=>p.visible),'pops left after reset');
 });
 soraTest('kick, rail hit and finish effects',({check})=>{
  const motion=[motionLevel,reduceMotion];

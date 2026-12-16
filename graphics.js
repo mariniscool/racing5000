@@ -23,8 +23,8 @@ const graphics=(()=>{
   // Grade per [sunset, night]: lift tints the darks, gamma the mids, gain the lights.
   lift:[V(.014,0,.024),V(0,.008,.034)],gamma:[V(1.02,1,.975),V(.98,1,1.04)],gain:[V(1.03,1,.955),V(.955,.985,1.05)],
   vignette:.24,
-  // Light shafts from the low sun and heat haze over the road ahead.
-  shafts:.4,haze:.0006};
+  // Light shafts and a lens flare from the low sun, heat haze over the road ahead.
+  shafts:.4,flare:1,haze:.0006};
 
  // Car paint: the original Phong materials, and physical twins with a clearcoat
  // that reflect an environment map rendered from the game's own sky.
@@ -108,14 +108,17 @@ const graphics=(()=>{
     gl_FragColor=vec4(sum/float(samples)*2.2,1.);
    }`);
   // Composite, replacing the frame: frame plus bloom, a gentle lift/gamma/gain
-  // grade that cools toward night, a static vignette, light shafts and (HIGH)
-  // heat haze.
+  // grade that cools toward night, a static vignette, light shafts, a lens
+  // flare and (HIGH) heat haze.
   const add=pass({frame:{value:null},near:{value:null},far:{value:null},rays:{value:null},shafts:{value:0},
-   haze:{value:new T.Vector4()},strength:{value:new T.Vector2()},
+   haze:{value:new T.Vector4()},flare:{value:new T.Vector4()},strength:{value:new T.Vector2()},
    lift:{value:new T.Vector3()},gamma:{value:new T.Vector3()},gain:{value:new T.Vector3()},
    vignette:{value:0},aspect:{value:1}},`
-   uniform sampler2D frame,near,far,rays;uniform vec2 strength;uniform vec3 lift,gamma,gain;uniform vec4 haze;
+   uniform sampler2D frame,near,far,rays;uniform vec2 strength;uniform vec3 lift,gamma,gain;uniform vec4 haze,flare;
    uniform float vignette,aspect,shafts;varying vec2 coord;
+   // A ghost of the sun on the line from it through the centre of the lens: a
+   // small disc with a brighter rim, like a reflection between lens elements.
+   vec3 ghost(float at,float r,vec3 tint){float l=length((coord-mix(flare.xy,vec2(.5),at))*vec2(aspect,1.));return tint*smoothstep(r,.88*r,l)*(.35+.65*smoothstep(.45*r,.92*r,l));}
    void main(){
     // Heat haze: a faint shimmer in a band just above the road's vanishing
     // point (haze.xy), amplitude haze.z, time haze.w.
@@ -127,6 +130,19 @@ const graphics=(()=>{
     }
     vec3 c=texture2D(frame,at).rgb+texture2D(near,coord).rgb*strength.x+texture2D(far,coord).rgb*strength.y;
     if(shafts>0.)c+=texture2D(rays,coord).rgb*vec3(1.,.82,.66)*shafts;
+    // Lens flare (flare.xy the sun, z its strength): only as much as the sun
+    // disc shows in the frame, so ridges, towers and the car hide it.
+    if(flare.z>0.){
+     vec2 e=vec2(.012/aspect,.012);
+     vec3 t=texture2D(frame,flare.xy).rgb+texture2D(frame,flare.xy+e).rgb+texture2D(frame,flare.xy-e).rgb
+      +texture2D(frame,flare.xy+vec2(e.x,-e.y)).rgb+texture2D(frame,flare.xy-vec2(e.x,-e.y)).rgb;
+     float shown=flare.z*smoothstep(.86,.98,dot(t*.2,vec3(.2126,.7152,.0722)));
+     if(shown>0.){
+      vec2 d=(coord-flare.xy)*vec2(aspect,1.);
+      c+=shown*(vec3(1.,.48,.4)*.5*exp(-abs(d.y)*100.-abs(d.x)*2.2)
+       +ghost(.55,.022,vec3(1.,.5,.25)*.2)+ghost(1.3,.04,vec3(.2,.8,1.)*.13)+ghost(2.2,.048,vec3(.9,.3,.9)*.08));
+     }
+    }
     c=pow(clamp(c*gain+lift*(1.-c),0.,1.),1./gamma);
     vec2 v=(coord-.5)*vec2(aspect,1.);
     c*=1.-vignette*smoothstep(.4,1.1,length(v)/length(vec2(aspect*.5,.5)));
@@ -169,13 +185,15 @@ const graphics=(()=>{
    const u=add.uniforms,n=night.value;
    u.frame.value=frame;u.near.value=first[0].texture;u.far.value=quarter[0].texture;
    // The sky shader's sun, projected; shafts fade off screen, at night and inside.
-   const fade=(1-n)*(1-seen.inside);let shafts=0;
+   const fade=(1-n)*(1-seen.inside);let shafts=0;u.flare.value.z=0;
    if(fade>.01){
     spot.copy(sunWay).setY(.119-.2*n).normalize().multiplyScalar(900).add(camera.position);
     const ahead=probe.copy(spot).applyMatrix4(camera.matrixWorldInverse).z<0;
     spot.project(camera);
     const out=max(abs(spot.x),abs(spot.y))-1;
     shafts=ahead?tune.shafts*fade*(full?1:.75)*(1-clamp(out/.45)):0;
+    // The flare needs the sun on screen: it fades in over the edge's last tenth.
+    if(ahead&&out<0)u.flare.value.set(.5+.5*spot.x,.5+.5*spot.y,tune.flare*fade*(full?1:.75)*min(1,-out/.1),0);
    }
    u.shafts.value=shafts;u.rays.value=quarter[1].texture;
    if(shafts>0){
@@ -299,6 +317,8 @@ const graphics=(()=>{
   look=looks[level?1:0];changed=true;
   renderer.toneMapping=level?T.ACESFilmicToneMapping:T.NoToneMapping;
   renderer.toneMappingExposure=look.exposure;
+  // The asphalt keeps its grain toward the horizon (LOW keeps the original 4x).
+  asphalt.anisotropy=level?min(16,renderer.capabilities.getMaxAnisotropy()):4;asphalt.needsUpdate=true;
   grade.value=look.sky;
   sun.color.set(look.sun[0]);ambient.color.set(look.hemi[0]);ambient.groundColor.set(look.hemi[1]);
   scene.fog.density=look.fog[2];

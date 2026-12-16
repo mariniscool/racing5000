@@ -502,7 +502,8 @@ col=mix(col,vec3(.13,.055,.265),smoothstep(.14,.49,h));
 // The sun sinks behind the notch as night falls, and a moon rises ahead-left.
 vec3 sun=normalize(vec3(.39,.119-dusk*.2,-1.)),mo=normalize(vec3(-.3,.24+.06*dusk,-1.));
 float q=distance(d,sun),mq=distance(d,mo);
-col+=vec3(.32,.33,.13)*exp(-4.*q)+vec3(.19,.42,.3)*(1.-smoothstep(.054,.055,q));
+// Above LOW the disc is a low sun's: pale gold, darker and redder at the limb.
+col+=vec3(.32,.33,.13)*exp(-4.*q)+(grade>0.?mix(vec3(1.,.72,0.),vec3(.55,.15,0.),q*q/.003)*(1.-smoothstep(.051,.056,q)):vec3(.19,.42,.3)*(1.-smoothstep(.054,.055,q)));
 p.x+=seconds*.0016;float cloud=noise(p*vec2(6.,55.))+.26*noise(p*vec2(22.,135.));
 col+=vec3(.26,.11,.08)*smoothstep(.77,1.1,cloud)*smoothstep(.04,.2,h)*(1.-smoothstep(.2,.48,h));
 p.x-=seconds*.0016;col=mix(col,col*vec3(.41,.44,.74),dusk);vec3 base=col;
@@ -609,6 +610,8 @@ for(let i=0;i<180;i++){c.fillStyle='#220e2511';c.fillRect(rnd()*512,0,rnd()*4,51
 });asphalt.wrapT=T.RepeatWrapping;
 const pavement=new T.MeshBasicMaterial({map:asphalt,vertexColors:true,side:T.DoubleSide});
 // Localised pools of light run down the road, locked to the lamp spacing.
+// Above LOW the tunnel light fades out over the portals' last 8 m and the
+// shop neon blends between its colours (LOW keeps the hard original edges).
 pavement.onBeforeCompile=shader=>{
 shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>', `
 #include <map_fragment>
@@ -623,13 +626,13 @@ float city=smoothstep(${cityIn-24}.,${cityIn+20}.,distAlong)
  - smoothstep(${cityOut-20}.,${cityOut+24}.,distAlong)
  + smoothstep(${finalCity-24}.,${finalCity+20}.,distAlong)
  - smoothstep(${cityEnd-20}.,${cityEnd+24}.,distAlong);
-float underpass=${tunnelRanges.map(([a,b])=>`step(${a}.,distAlong)-step(${b}.,distAlong)`).join('+')};
+float underpass=${tunnelRanges.map(([a,b])=>nightQuality?`smoothstep(${a}.,${a+8}.,distAlong)-smoothstep(${b-8}.,${b}.,distAlong)`:`step(${a}.,distAlong)-step(${b}.,distAlong)`).join('+')};
 float lane=abs(lateral)-3.;
 float streak=exp(-lane*lane*1.52)*(.46+.49*cos(distAlong*.7854));
 float shop=abs(lateral)-5.25;
 float neon=exp(-shop*shop*.72)*(.65+.29*sin(distAlong*.37));
 float grain=.83+.17*sin(lateral*71.+sin(distAlong*5.));
-vec3 reflected=mix(vec3(.94,.16,.29),vec3(.17,.55,.72),step(0.,sin(distAlong*.19+lateral*.33)));
+vec3 reflected=mix(vec3(.94,.16,.29),vec3(.17,.55,.72),${nightQuality?'smoothstep(-.4,.4,':'step(0.,'}sin(distAlong*.19+lateral*.33)));
 diffuseColor.rgb*=1.-city*.49;
 diffuseColor.rgb+=vec3(.23,.075,.038)*lamp;
 diffuseColor.rgb+=textureLuma*grain*(underpass*vec3(.44,.19,.085)*streak+city*neon*reflected*.54);
@@ -825,16 +828,18 @@ const facades=Array.from({length:3},(_,n)=>{
  }});
  return new T.MeshBasicMaterial({map,side:T.DoubleSide,vertexColors:true});
 });
-// Night lights (graphics item 6), compiled in above LOW only: at LOW the
-// shaders stay the original ones. Road coordinates: x along, y lateral, z up.
+// Night lights (graphics item 6) and the sun's sheen on the road by day,
+// compiled in above LOW only: at LOW the shaders stay the original ones.
+// Road coordinates: x along, y lateral, z up.
 let nightQuality=0;
 const nightLights={nightBeam:{value:0},nightWet:{value:0},nightGlow:{value:0},nightCam:{value:V()},nightCar:{value:new T.Vector4()},
- windowA:{value:new T.Color(0xffab79)},windowB:{value:new T.Color(0xfa886b)}};
+ windowA:{value:new T.Color(0xffab79)},windowB:{value:new T.Color(0xfa886b)},roadSun:{value:new T.Vector4()},roadSunColor:{value:sun.color}};
 // Headlights on the pavement and, in Light City, a wet road: a light's mirror
 // image lies on the line from its foot toward the camera (vertical on screen
 // on a straight road).
 function nightRoad(shader){
- shader.fragmentShader=`uniform float nightBeam,nightWet;uniform vec3 nightCam;uniform vec4 nightCar;
+ shader.vertexShader='varying vec3 roadWorld;\n'+shader.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nroadWorld=(modelMatrix*vec4(transformed,1.)).xyz;');
+ shader.fragmentShader=`uniform float nightBeam,nightWet;uniform vec3 nightCam,roadSunColor;uniform vec4 nightCar,roadSun;varying vec3 roadWorld;
 // The two lights every 32 m (none at the crossings) nearest to view angle az:
 // y metres to the side, h0..h1 up, w wide in view angle. Neon alternates colour.
 // In road coordinates, so in bends the streaks follow the road.
@@ -865,7 +870,12 @@ if(wet>0.){
  light+=wet*smoothstep(10.,22.,hq.x)*(1.-smoothstep(90.,260.,q.x))*glow*(.3+1.5*sampledDiffuseColor.g);
 }
 // Capped at .5 on the brightest channel: keeps the light's colour and never clips to white.
-diffuseColor.rgb+=light*min(1.,.5/max(max(light.r,light.g),max(light.b,1e-4)));`)
+diffuseColor.rgb+=light*min(1.,.5/max(max(light.r,light.g),max(light.b,1e-4)));
+// By day the low sun glares on the asphalt toward it: a broad sheen and a
+// tight glint path, stronger at grazing angles, sparkling on the aggregate.
+vec3 eye=normalize(roadWorld-cameraPosition);
+float g=max(dot(vec3(eye.x,-eye.y,eye.z),roadSun.xyz),0.),graze=1.-abs(eye.y);
+diffuseColor.rgb+=roadSun.w*(1.-underpass)*(1.-.4*city)*roadSunColor*(.25*pow(g,8.)+1.1*pow(g,90.))*graze*graze*(.4+1.6*sampledDiffuseColor.g);`)
 }
 // Lit windows glow up with night: the two window colours of building() and
 // the bright texels of the tower facades.
@@ -901,6 +911,8 @@ function nightFrame(s,inside,n){
  if(!nightQuality)return;
  const high=nightQuality>1,u=nightLights,yaw=-body.rotation.y,i=floor(s);
  u.nightBeam.value=n*(1-inside)*(high?1:.85);u.nightWet.value=n*(high?1:.7);u.nightGlow.value=n*(high?1:.8);
+ // The sky shader's sun, sinking with night.
+ const k=1/Math.hypot(.39,.119-.2*n,1);u.roadSun.value.set(.39*k,(.119-.2*n)*k,-k,(1-n)*(1-inside)*(high?1:.8));
  toRoad(camera.position,s-9,u.nightCam.value);toRoad(car.position,s,nightCarAt);
  u.nightCar.value.set(nightCarAt.x+2.2*cos(yaw),nightCarAt.y+2.2*sin(yaw),yaw,(angles[i+20]-angles[i])/20)
 }
@@ -1279,7 +1291,7 @@ function worldDetail(lv){
 const leaves=new T.InstancedMesh(detailGeo.leaf,detailMats.leaf=moving(detailMat,'leaf',`
  vec3 q=instanceMatrix[3].xyz,box=vec3(40,14,40),lo=vec3(20,4,20),p=cameraPosition+mod(q+vec3(1.3,-1.1,.7)*clock*motion-cameraPosition+lo,box)-lo;
  transformed.xy=rot(t*3.1)*transformed.xy;transformed.yz=rot(t*2.3)*transformed.yz;
- transformed=transformed*leafy*smoothstep(2.,5.,distance(p,cameraPosition))+p-q+.6*vec3(sin(t*1.7),0,cos(t*1.3));`),120);
+ transformed=transformed*leafy*smoothstep(3.,7.,distance(p,cameraPosition))+p-q+.6*vec3(sin(t*1.7),0,cos(t*1.3));`),120);
 detailSeed=7;
 for(let i=0;i<120;i++){leaves.setMatrixAt(i,detailM.makeTranslation(dr()*40,dr()*14,dr()*40));leaves.setColorAt(i,detailTint.leaf[floor(dr()*5)])}
 leaves.frustumCulled=false;leaves.userData.counts=[0,60,120];
@@ -1615,9 +1627,13 @@ for(let z of [-1.4,1.37]){
 let wheel=new T.Group();wheel.position.set(d*.948,.36,z);car.add(wheel);wheel.userData={x:d*.948,z};wheels.push(wheel);
 for(let [r,w,m] of [[.363,.294,rubber],[.274,.303,rim],[.235,.31,rubber],[.083,.34,metal]]){
 let part=mesh(new T.CylinderGeometry(r,r,w,26),m,wheel);part.rotation.z=PI/2}
+// The spokes have their own group: above LOW, play.js blurs them into a
+// translucent disc at speed, where seven spokes would strobe.
+const spokes=new T.Group(),blur=mesh(new T.CylinderGeometry(.25,.25,.01,26),new T.MeshLambertMaterial({color:rim.color,transparent:true,depthWrite:false}),wheel,d*.162);
+blur.rotation.z=PI/2;blur.visible=false;wheel.add(spokes);Object.assign(wheel.userData,{spokes,blur});
 for(let j=0;j<7;j++){
 let a=j*PI*2/7;
-block(d*.164,.147*sin(a),.147*cos(a),.034,.046,.2,rim,wheel).rotation.x=-a+.18}
+block(d*.164,.147*sin(a),.147*cos(a),.034,.046,.2,rim,spokes).rotation.x=-a+.18}
 let arch=mesh(new T.TorusGeometry(.396,.037,5,24,PI),dark,body,d*1.045,.355,z);arch.rotation.y=PI/2}
 }
 panel(glass,[-.89,.83,-1.03],[.89,.83,-1.03],[.68,1.346,-.35],[-.68,1.346,-.35]);
@@ -1678,7 +1694,7 @@ function batchRigid(parent){
    parent.add(new T.Mesh(g,m))
  }
 }
-batchRigid(body);wheels.forEach(batchRigid);
+batchRigid(body);wheels.forEach(w=>{batchRigid(w);batchRigid(w.userData.spokes)});
 
 
 </script><script>
@@ -2190,22 +2206,25 @@ const sparks=new T.Mesh(particleGeo,new T.ShaderMaterial({
 }));
 sparks.frustumCulled=false;sparks.renderOrder=3;scene.add(sparks);
 let particle=0,emitTimer=0;
+let popEnd=0,popNext=0,popLight=0,gasWas=false;
 function resetSparks(){
- particle=emitTimer=0;particleData.startTime.array.fill(-3);particleData.startTime.needsUpdate=true
+ particle=emitTimer=0;particleData.startTime.array.fill(-3);particleData.startTime.needsUpdate=true;
+ popEnd=popLight=0;gasWas=false
 }
 resetSparks();
 function shower(d,dt){
  const turbo=d.boost>0;
- if(!turbo&&(!d.drifting||abs(d.slip)<.2||d.speed<15))return;
+ const yaw=pose.yaw;
+ if(!turbo&&(!d.drifting||abs(yaw)<.2||d.speed<15))return;
  emitTimer+=dt;
  if(emitTimer<.012)return;
  emitTimer=0;
- const a=heading(d.s)+d.slip;
+ const a=heading(d.s)+yaw;
  const count=reduceMotion?1:turbo?4:d.ready?9:6;
  for(let sign of [-1,1]){
   const rear=turbo?2.24:1.45,track=turbo?.68:1;
-  const p=at(d.s-rear*cos(d.slip)-sign*track*sin(d.slip),
-    d.offset+sign*track*cos(d.slip)-rear*sin(d.slip),turbo?.27:.14);
+  const p=at(d.s-rear*cos(yaw)-sign*track*sin(yaw),
+    d.offset+sign*track*cos(yaw)-rear*sin(yaw),turbo?.27:.14);
   for(let n=0;n<count;n++){
    const j=particle++%sparkCount;
    const lateral=sign*(turbo?rnd()*1.7:.6+rnd()*7);
@@ -2223,14 +2242,43 @@ function shower(d,dt){
  for(const attr of Object.values(particleData))attr.needsUpdate=true
 }
 function rndSeed(i){return (i*37%61)*.00025}
+// The glows at the exhausts reach below the road: they fade toward it rather
+// than end in a hard line where the road hides them.
+const roadY={value:0};
+function grounded(glow){
+ glow.material.onBeforeCompile=s=>{
+  s.uniforms.roadY=roadY;
+  s.vertexShader='uniform float roadY;varying float lift;\n'+s.vertexShader.replace('mvPosition.xy += rotatedPosition;',
+   'mvPosition.xy += rotatedPosition;lift=modelMatrix[3].y+rotatedPosition.x*viewMatrix[1][0]+rotatedPosition.y*viewMatrix[1][1]-roadY;');
+  s.fragmentShader='varying float lift;\n'+s.fragmentShader.replace('#include <alphatest_fragment>','diffuseColor.a*=smoothstep(0.,.3,lift);\n#include <alphatest_fragment>')
+ };
+ return glow
+}
 const jets=[-1,1].map(side=>{
- const glow=flare(body,V(side*.695,.242,2.38),1.55,0x44dbff,.95);
+ const glow=grounded(flare(body,V(side*.695,.242,2.38),1.55,0x44dbff,.95));
  const jet=mesh(new T.ConeGeometry(.104,1,9),basic(0x82faff),body,side*.69,.23,2.2);
  jet.rotation.x=PI/2;
  return {jet,glow}
 });
+// Exhaust pops: lifting off the throttle at speed fires a few cracks with
+// orange flashes at the pipes for about half a second. Sound and light only.
+const pops=[-1,1].map(side=>grounded(flare(body,V(side*.69,.23,2.38),1.1,0xff9442,0)));
+function exhaust(d,dt,gas){
+ if(gasWas&&!gas&&d.speed>22){popEnd=d.time+.55;popNext=d.time+.04}
+ gasWas=gas;popLight=max(0,popLight-dt*16);
+ if(d.time>=popNext&&d.time<popEnd){popNext=d.time+.05+.14*Math.random();popLight=1;crack()}
+}
+function crack(){
+ if(!audio||muted||mode!=='drive')return;
+ const t=audio.currentTime,src=audio.createBufferSource(),low=audio.createBiquadFilter(),gain=audio.createGain();
+ src.buffer=fxNoise;low.type='lowpass';low.frequency.value=500+600*Math.random();
+ gain.gain.setValueAtTime(.3+.25*Math.random(),t);gain.gain.exponentialRampToValueAtTime(.001,t+.07);
+ src.connect(low).connect(gain).connect(fxBus);src.start(t,1.5*Math.random());src.stop(t+.08)
+}
 function boostVisual(d){
- const power=mode==='drive'?clamp(d.boost/.35):0;
+ const power=mode==='drive'?clamp(d.boost/.35):0,pop=mode==='drive'?popLight:0;
+ roadY.value=car.position.y;
+ for(const p of pops){p.visible=pop>0;p.material.opacity=pop}
  for(const {jet,glow} of jets){
   glow.visible=jet.visible=power>0;
   jet.scale.y=power*(.81+.12*sin(d.time*39));
@@ -2423,8 +2471,8 @@ const graphics=(()=>{
   // Grade per [sunset, night]: lift tints the darks, gamma the mids, gain the lights.
   lift:[V(.014,0,.024),V(0,.008,.034)],gamma:[V(1.02,1,.975),V(.98,1,1.04)],gain:[V(1.03,1,.955),V(.955,.985,1.05)],
   vignette:.24,
-  // Light shafts from the low sun and heat haze over the road ahead.
-  shafts:.4,haze:.0006};
+  // Light shafts and a lens flare from the low sun, heat haze over the road ahead.
+  shafts:.4,flare:1,haze:.0006};
 
  // Car paint: the original Phong materials, and physical twins with a clearcoat
  // that reflect an environment map rendered from the game's own sky.
@@ -2508,14 +2556,17 @@ const graphics=(()=>{
     gl_FragColor=vec4(sum/float(samples)*2.2,1.);
    }`);
   // Composite, replacing the frame: frame plus bloom, a gentle lift/gamma/gain
-  // grade that cools toward night, a static vignette, light shafts and (HIGH)
-  // heat haze.
+  // grade that cools toward night, a static vignette, light shafts, a lens
+  // flare and (HIGH) heat haze.
   const add=pass({frame:{value:null},near:{value:null},far:{value:null},rays:{value:null},shafts:{value:0},
-   haze:{value:new T.Vector4()},strength:{value:new T.Vector2()},
+   haze:{value:new T.Vector4()},flare:{value:new T.Vector4()},strength:{value:new T.Vector2()},
    lift:{value:new T.Vector3()},gamma:{value:new T.Vector3()},gain:{value:new T.Vector3()},
    vignette:{value:0},aspect:{value:1}},`
-   uniform sampler2D frame,near,far,rays;uniform vec2 strength;uniform vec3 lift,gamma,gain;uniform vec4 haze;
+   uniform sampler2D frame,near,far,rays;uniform vec2 strength;uniform vec3 lift,gamma,gain;uniform vec4 haze,flare;
    uniform float vignette,aspect,shafts;varying vec2 coord;
+   // A ghost of the sun on the line from it through the centre of the lens: a
+   // small disc with a brighter rim, like a reflection between lens elements.
+   vec3 ghost(float at,float r,vec3 tint){float l=length((coord-mix(flare.xy,vec2(.5),at))*vec2(aspect,1.));return tint*smoothstep(r,.88*r,l)*(.35+.65*smoothstep(.45*r,.92*r,l));}
    void main(){
     // Heat haze: a faint shimmer in a band just above the road's vanishing
     // point (haze.xy), amplitude haze.z, time haze.w.
@@ -2527,6 +2578,19 @@ const graphics=(()=>{
     }
     vec3 c=texture2D(frame,at).rgb+texture2D(near,coord).rgb*strength.x+texture2D(far,coord).rgb*strength.y;
     if(shafts>0.)c+=texture2D(rays,coord).rgb*vec3(1.,.82,.66)*shafts;
+    // Lens flare (flare.xy the sun, z its strength): only as much as the sun
+    // disc shows in the frame, so ridges, towers and the car hide it.
+    if(flare.z>0.){
+     vec2 e=vec2(.012/aspect,.012);
+     vec3 t=texture2D(frame,flare.xy).rgb+texture2D(frame,flare.xy+e).rgb+texture2D(frame,flare.xy-e).rgb
+      +texture2D(frame,flare.xy+vec2(e.x,-e.y)).rgb+texture2D(frame,flare.xy-vec2(e.x,-e.y)).rgb;
+     float shown=flare.z*smoothstep(.86,.98,dot(t*.2,vec3(.2126,.7152,.0722)));
+     if(shown>0.){
+      vec2 d=(coord-flare.xy)*vec2(aspect,1.);
+      c+=shown*(vec3(1.,.48,.4)*.5*exp(-abs(d.y)*100.-abs(d.x)*2.2)
+       +ghost(.55,.022,vec3(1.,.5,.25)*.2)+ghost(1.3,.04,vec3(.2,.8,1.)*.13)+ghost(2.2,.048,vec3(.9,.3,.9)*.08));
+     }
+    }
     c=pow(clamp(c*gain+lift*(1.-c),0.,1.),1./gamma);
     vec2 v=(coord-.5)*vec2(aspect,1.);
     c*=1.-vignette*smoothstep(.4,1.1,length(v)/length(vec2(aspect*.5,.5)));
@@ -2569,13 +2633,15 @@ const graphics=(()=>{
    const u=add.uniforms,n=night.value;
    u.frame.value=frame;u.near.value=first[0].texture;u.far.value=quarter[0].texture;
    // The sky shader's sun, projected; shafts fade off screen, at night and inside.
-   const fade=(1-n)*(1-seen.inside);let shafts=0;
+   const fade=(1-n)*(1-seen.inside);let shafts=0;u.flare.value.z=0;
    if(fade>.01){
     spot.copy(sunWay).setY(.119-.2*n).normalize().multiplyScalar(900).add(camera.position);
     const ahead=probe.copy(spot).applyMatrix4(camera.matrixWorldInverse).z<0;
     spot.project(camera);
     const out=max(abs(spot.x),abs(spot.y))-1;
     shafts=ahead?tune.shafts*fade*(full?1:.75)*(1-clamp(out/.45)):0;
+    // The flare needs the sun on screen: it fades in over the edge's last tenth.
+    if(ahead&&out<0)u.flare.value.set(.5+.5*spot.x,.5+.5*spot.y,tune.flare*fade*(full?1:.75)*min(1,-out/.1),0);
    }
    u.shafts.value=shafts;u.rays.value=quarter[1].texture;
    if(shafts>0){
@@ -2699,6 +2765,8 @@ const graphics=(()=>{
   look=looks[level?1:0];changed=true;
   renderer.toneMapping=level?T.ACESFilmicToneMapping:T.NoToneMapping;
   renderer.toneMappingExposure=look.exposure;
+  // The asphalt keeps its grain toward the horizon (LOW keeps the original 4x).
+  asphalt.anisotropy=level?min(16,renderer.capabilities.getMaxAnisotropy()):4;asphalt.needsUpdate=true;
   grade.value=look.sky;
   sun.color.set(look.sun[0]);ambient.color.set(look.hemi[0]);ambient.groundColor.set(look.hemi[1]);
   scene.fog.density=look.fog[2];
@@ -3113,9 +3181,9 @@ function change(m){
 function reset(){
  crashFX.stop();crashing=false;nitroPull=0;traffic.reset(practiceStart);resetSparks();run=createDrive();run.s=practiceStart;soraBoard.reset();
  gear=shiftEnd=kick=0;graphics.restore();
- accumulator=beat=nextBeat=0;hazardActive=false;outro=finishSpeed=0;prev=[];clearInput();dust=0;
+ accumulator=beat=nextBeat=0;hazardActive=false;outro=finishSpeed=0;clearInput();
 
- lines.geometry.setDrawRange(0,0);skid.fill(0);born.fill(-5);stamps.fill(-5);fogBuffer.attributes.stamp.needsUpdate=true;skidIndex=0;
+ clearTyres();Object.assign(pose,{yaw:0,yawRate:0,roll:0,rollRate:0,pitch:0,pitchRate:0,slip:0,wheel:0});
 }
 function toggle(){
  if(mode==='finish'||mode==='crash')reset();
@@ -3238,52 +3306,137 @@ function gulls(t){
  }
 }
 
-// Continuous world-space tyre ribbons. Each segment shares its end points
-// with the following one. Expiry happens in the shader without extra draws.
-const segmentCount=400,skid=new Float32Array(segmentCount*18),born=new Float32Array(segmentCount*6);
-const tracks=new T.BufferGeometry();
-tracks.setAttribute('position',new T.BufferAttribute(skid,3).setUsage(T.DynamicDrawUsage));
-tracks.setAttribute('born',new T.BufferAttribute(born,1).setUsage(T.DynamicDrawUsage));
-const lines=mesh(tracks,new T.ShaderMaterial({
+// Visual weight transfer, never read by the simulation. The body swings into a
+// drift ahead of the simulated slip angle (a spring on the slip plus a share
+// of its rate), overshoots a touch and fishtails as it straightens. It rolls
+// out of bends with the lateral load, more while sliding, and pitches with
+// throttle and brake. The front wheels steer, and while the rear slides they
+// turn toward where the car is going.
+const pose={yaw:0,yawRate:0,roll:0,rollRate:0,pitch:0,pitchRate:0,slip:0,wheel:0};
+function settle(dt,d,k){
+ const pull=(x,v,to,w,z)=>v+(w*w*(to-x)-2*z*w*v)*dt;
+ const lead=d.slip+.17*(d.slip-pose.slip)/dt;pose.slip=d.slip;
+ pose.yawRate=pull(pose.yaw,pose.yawRate,lead,16,.48);pose.yaw=clamp(pose.yaw+pose.yawRate*dt,-.8,.8);
+ // Lateral load v²k/31 (k turns over 31 m); a positive roll lowers the left side.
+ const load=d.speed*d.speed*k/31;
+ pose.rollRate=pull(pose.roll,pose.rollRate,clamp(load*.0031+d.slide*Math.sign(d.slip)*.02,-.075,.075),9,.32);pose.roll+=pose.rollRate*dt;
+ pose.pitchRate=pull(pose.pitch,pose.pitchRate,d.accel*.0012,11,.38);pose.pitch+=pose.pitchRate*dt;
+ pose.wheel=mix(d.steer*.3,clamp(-pose.yaw*.9,-.55,.55),clamp(d.slide*1.25))
+}
+// Tyre marks: a rubber ribbon from each rear tyre while it slides, a segment
+// per half metre, as wide as the tyre sweeps sideways. Each vertex holds its
+// birth time, its place along and across the ribbon and how hard the tyre
+// slid; the shader draws soft edges, a tread and patchy rubber, and fades the
+// marks out after 7 to 15 s. Ring buffers upload only what changed.
+const markCount=900,marks=new T.BufferGeometry();
+for(const [name,n] of [['position',3],['mark',4]])
+ marks.setAttribute(name,new T.BufferAttribute(new Float32Array(markCount*6*n),n).setUsage(T.DynamicDrawUsage));
+const lines=mesh(marks,new T.ShaderMaterial({
  uniforms:{seconds:skyTime},transparent:true,side:T.DoubleSide,depthWrite:false,
- vertexShader:`attribute float born;uniform float seconds;varying float alpha;
- void main(){alpha=max(0.,1.-(seconds-born)*.30);
+ polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4,
+ vertexShader:`attribute vec4 mark;uniform float seconds;varying vec3 m;
+ void main(){m=vec3(mark.yz,mark.w*step(mark.x,seconds)*(1.-smoothstep(7.,15.,seconds-mark.x)));
  gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
- fragmentShader:`varying float alpha;void main(){gl_FragColor=vec4(.067,.041,.108,.7*alpha);}`
-}),scene);
-lines.frustumCulled=false;tracks.setDrawRange(0,0);
-let prev=[],dust=0,skidIndex=0;
-// One point draw for both trails. Every particle starts at a wheel contact
-// point and carries the local velocity of the car for a short time.
-const pcount=152,centres=new Float32Array(pcount*3),stamps=new Float32Array(pcount).fill(-5);
-const velocity=new Float32Array(pcount*3);
-const fogBuffer=new T.BufferGeometry();
-for(let [key,data,n] of [['position',centres,3],['stamp',stamps,1],['motion',velocity,3]])
- fogBuffer.setAttribute(key,new T.BufferAttribute(data,n).setUsage(T.DynamicDrawUsage));
-const heightPixels={value:1};
-const plume=new T.Points(fogBuffer,new T.ShaderMaterial({
- uniforms:{seconds:skyTime,pixels:heightPixels},transparent:true,depthWrite:false,
- vertexShader:`
- attribute float stamp;attribute vec3 motion;
- uniform float seconds,pixels;
- varying float age;
+ fragmentShader:`varying vec3 m;
  void main(){
-  age=clamp((seconds-stamp)*1.58,0.,1.);
-  vec3 p=position+age*motion;
-  vec4 q=modelViewMatrix*vec4(p,1.);
-  gl_Position=projectionMatrix*q;
-  gl_PointSize=clamp(pixels*projectionMatrix[1][1]*(.67+age*1.14)/max(.2,-q.z),1.,224.);
- }`,
- fragmentShader:`
- varying float age;
- void main(){
-  vec2 p=gl_PointCoord*2.-1.;
-  float haze=max(0.,1.-dot(p,p));
-  gl_FragColor=vec4(.91,.82,.94,.205*haze*haze*(1.-age));
+  float edge=smoothstep(0.,.2,m.y)*smoothstep(1.,.8,m.y),tread=.8+.2*sin(m.y*37.7),wear=.74+.26*sin(m.x*1.9+3.*sin(m.x*.37));
+  gl_FragColor=vec4(.05,.032,.07,.64*m.z*edge*tread*wear);
  }`
-}));
-let cloud=0,puffTimer=0;
+}),scene);
+lines.frustumCulled=false;
+// Tyre smoke: soft puffs that leave the sliding tyres with a share of the car's
+// speed, slow down, swell and rise, lit like the world by the sky and the sun
+// (wrapped: light passes through smoke) and glowing where they stand in front
+// of the low sun. One instanced quad per puff; dead puffs leave the view in
+// the vertex shader. Rise and swirl follow the camera-motion setting.
+const smokeCount=320,smoke=new T.InstancedBufferGeometry();
+smoke.setIndex([0,1,2,0,2,3]);
+smoke.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));
+for(const [name,n] of [['from',4],['move',4],['look',3]])
+ smoke.setAttribute(name,new T.InstancedBufferAttribute(new Float32Array(smokeCount*n),n).setUsage(T.DynamicDrawUsage));
+smoke.instanceCount=smokeCount;
+// A puff: lumpy coverage in alpha and the lumps' normals in RGB, so the shader
+// can light its billows. Value noise of its own; the world's rnd() never moves.
+const puffMap=(()=>{
+ const n=128,data=new Uint8Array(n*n*4),h=new Float32Array(n*n);
+ const hash=(x,y)=>{let t=Math.imul(x,374761393)+Math.imul(y,668265263)|0;t=Math.imul(t^t>>>13,1274126177);return ((t^t>>>16)>>>0)/4294967296};
+ const lump=(x,y)=>{const i=floor(x),j=floor(y),u=x-i,v=y-j,a=u*u*(3-2*u),b=v*v*(3-2*v);return mix(mix(hash(i,j),hash(i+1,j),a),mix(hash(i,j+1),hash(i+1,j+1),a),b)};
+ const fbm=(x,y)=>{let sum=0,amp=.5;for(let o=0;o<4;o++){sum+=amp*lump(x,y);x*=2.03;y*=2.03;amp*=.5}return sum};
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+  const u=(x+.5)/n*2-1,v=(y+.5)/n*2-1,r=sqrt(u*u+v*v),f=fbm(u*2.6+11,v*2.6+5),k=(y*n+x)*4;
+  h[y*n+x]=sqrt(max(0,1-r*r))*.8+f*.9;
+  const edge=clamp((r+(f-.5)*.55-.88)/-.6);
+  data[k+3]=255*edge*edge*(3-2*edge)*clamp((1-r)/.12)*(.55+.45*f)
+ }
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+  const g=(i,j)=>h[clamp(j,0,n-1)*n+clamp(i,0,n-1)],dx=(g(x+1,y)-g(x-1,y))*9,dy=(g(x,y+1)-g(x,y-1))*9,l=sqrt(dx*dx+dy*dy+1),k=(y*n+x)*4;
+  data[k]=255*(.5-.5*dx/l);data[k+1]=255*(.5-.5*dy/l);data[k+2]=255*(.5+.5/l)
+ }
+ const t=new T.DataTexture(data,n,n);
+ t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;t.needsUpdate=true;
+ return t
+})();
+const plume=new T.Mesh(smoke,new T.ShaderMaterial({transparent:true,depthWrite:false,
+ uniforms:{seconds:skyTime,puff:{value:puffMap},motion:{get value(){return motionLevel}},dusk:night,
+  fogColor:{value:scene.fog.color},fogDensity:{get value(){return scene.fog.density}},
+  sunColor:{value:sun.color},sunPower:{get value(){return sun.intensity}},carAt:{value:V()},
+  skyColor:{value:ambient.color},groundColor:{value:ambient.groundColor},skyPower:{get value(){return ambient.intensity}}},
+ vertexShader:`attribute vec4 from,move;attribute vec3 look;uniform float seconds,motion,dusk;uniform vec3 carAt;
+ varying vec2 uv0,corner,spin,screen,hero;varying vec3 eye,sunView,glowView;varying float alpha,front,lift;
+ void main(){
+  float life=1.5+1.3*fract(move.w*7.31),t=seconds-from.w,age=t/life;
+  if(t<0.||age>=1.){gl_Position=vec4(0.,0.,2.,1.);return;}
+  // The wake carries a puff along at first; drag slows it while it swells.
+  float calm=.45+.55*motion,a=move.w*6.283+(move.w-.5)*1.4*t,r=look.x*(.3+.7*(1.-exp(-4.5*t)))*(.75+.25*calm);
+  vec3 p=from.xyz+move.xyz*(1.-exp(-1.5*t))/1.5+vec3(.5*sin(move.w*40.+t),.9,.5*cos(move.w*29.+t))*.5*t*t/(1.+.5*t)*calm;
+  spin=vec2(cos(a),sin(a));corner=mat2(spin,-spin.y,spin.x)*position.xy;
+  vec4 v=viewMatrix*vec4(p,1.);v.xy+=corner*r;
+  uv0=position.xy*.5+.5;eye=v.xyz;
+  // Height above the road (its slope look.z where the puff left the tyre), so
+  // the quad fades out where it would cut into the asphalt with a hard edge.
+  lift=p.y+r*(corner.x*viewMatrix[1][0]+corner.y*viewMatrix[1][1])-from.y+.155-look.z*length(move.xz)*(1.-exp(-1.5*t))/1.5;
+  sunView=normalize((viewMatrix*vec4(.597,.717,-.358,0.)).xyz);
+  glowView=normalize((viewMatrix*vec4(normalize(vec3(.39,.119-.2*dusk,-1.)),0.)).xyz);
+  // Puffs fade in, thin out as they swell, and never fill the lens.
+  alpha=look.y*smoothstep(0.,.08,age)*pow(1.-age,1.5)*smoothstep(.4,2.6,-v.z);
+  // An invisible puff at the lens would still shade the whole screen.
+  if(alpha<.003){gl_Position=vec4(0.,0.,2.,1.);return;}
+  // Smoke between the lens and the car thins over the car's place on screen.
+  vec4 c=viewMatrix*vec4(carAt,1.),cc=projectionMatrix*c;
+  gl_Position=projectionMatrix*v;
+  screen=gl_Position.xy/gl_Position.w*vec2(projectionMatrix[1][1]/projectionMatrix[0][0],1.3);hero=cc.xy/cc.w*vec2(projectionMatrix[1][1]/projectionMatrix[0][0],1.3);
+  front=smoothstep(-.5,1.5,v.z-c.z);
+ }`,
+ fragmentShader:`uniform sampler2D puff;uniform vec3 fogColor,sunColor,skyColor,groundColor;uniform float fogDensity,sunPower,skyPower,dusk;
+ varying vec2 uv0,corner,spin,screen,hero;varying vec3 eye,sunView,glowView;varying float alpha,front,lift;
+ void main(){
+  vec4 tex=texture2D(puff,uv0);float a=tex.a*alpha*smoothstep(0.,.45,lift)*mix(1.,.28+.72*smoothstep(.16,.46,distance(screen,hero)),front);
+  if(a<.004)discard;
+  // The lumps' normals turn with the quad; light wraps round them (light
+  // passes through smoke), thin edges glow toward the low sun.
+  vec2 q=tex.xy*2.-1.;vec3 n=normalize(vec3(spin.x*q.x-spin.y*q.y,spin.y*q.x+spin.x*q.y,tex.z*2.-1.)+vec3(corner*.35,0.));
+  vec3 c=vec3(.86,.82,.92)*(mix(groundColor,skyColor,.5+.5*n.y)*skyPower+sunColor*sunPower*max(.4+.6*dot(n,sunView),0.))*.318;
+  c+=sunColor*(1.-dusk)*sunPower*(.05+.12*(1.-tex.a))*pow(max(dot(normalize(eye),glowView),0.),5.);
+  float d=fogDensity*length(eye);
+  gl_FragColor=vec4(mix(c,fogColor,1.-exp(-d*d)),a);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+ }`}));
 plume.frustumCulled=false;plume.renderOrder=2;scene.add(plume);
+const heightPixels={value:1};
+let markIndex=0,markSent=0,puffIndex=0,puffSent=0;
+const markEdge=[new Float32Array(9),new Float32Array(9)],markNext=new Float32Array(9),markLive=[false,false],puffDue=[0,0];
+// Uploads the ring buffer entries written since the last frame (one or two ranges).
+function upload(geo,names,from,to,size,per){
+ if(to===from)return;
+ const n=min(to-from,size),start=(to-n)%size,parts=start+n>size?[[start,size-start],[0,start+n-size]]:[[start,n]];
+ for(const name of names){const a=geo.attributes[name];for(const [s,c] of parts)a.addUpdateRange(s*per*a.itemSize,c*per*a.itemSize);a.needsUpdate=true}
+}
+function clearTyres(){
+ marks.attributes.mark.array.fill(0);smoke.attributes.from.array.fill(-1e4);
+ for(const a of [marks.attributes.mark,smoke.attributes.from]){a.clearUpdateRanges();a.needsUpdate=true}
+ markIndex=markSent=puffIndex=puffSent=0;markLive.fill(false);puffDue.fill(0)
+}
 // Snowfall in Snow Peak above LOW: flakes in a 60 m box that follows the
 // camera, falling and swaying with the clock at the camera-motion speed,
 // thinning toward the edge of the snow and out of tunnels. None with camera
@@ -3301,38 +3454,35 @@ const flakes=new T.Points(new T.BufferGeometry().setAttribute('position',new T.F
  fragmentShader:`varying float a;void main(){vec2 p=gl_PointCoord*2.-1.;gl_FragColor=vec4(.92,.9,1.,a*max(0.,1.-dot(p,p)));}`
 }));
 flakes.frustumCulled=false;flakes.renderOrder=2;flakes.visible=false;scene.add(flakes);
+// The rear tyres' contact points follow the body's pose; they lay the marks
+// and smoke, and a short burnout as the car pulls away.
 function tyres(dt,d){
- dust+=dt;puffTimer+=dt;
- if(abs(d.slip)<.19||d.speed<14){prev=[];return}
- const layTrack=dust>=.016;
- if(layTrack)dust=0;
- const a=heading(d.s)+d.slip;
+ const yaw=pose.yaw,h=heading(d.s),slide=d.speed>12?clamp((abs(yaw)-.14)/.38)*(d.drifting?1:.45):0;
+ const amount=max(slide,d.speed<10&&d.time<2.5&&(pressed('KeyW')||pressed('ArrowUp'))?.5:0);
+ const f=Math.random,out=yaw>0?-1:1,fx=sin(h),fz=-cos(h),rx=cos(h),rz=sin(h),i0=floor(d.s),slope=(centers[i0+2].y-centers[i0-2].y)/4;
  for(let j=0;j<2;j++){
-  let sign=j?1:-1;
-  let along=-1.38*cos(d.slip)-sign*.94*sin(d.slip);
-  let across=d.offset+sign*.94*cos(d.slip)-1.38*sin(d.slip);
-  let pos=at(d.s+along,across,.04),delta=V(cos(a)*.17,0,sin(a)*.17);
-  if(puffTimer>=.0095){
-  let id=cloud++%pcount;
-  stamps[id]=d.time;
-  centres.set([pos.x,pos.y+.21,pos.z],id*3);
-  velocity.set([.043*d.speed*sin(a)+sign*.34,.57+rnd()*.4,-.043*d.speed*cos(a)],id*3);
-  for(let attr of Object.values(fogBuffer.attributes))attr.needsUpdate=true;
+  const side=j?1:-1,p=at(d.s-side*.94*sin(yaw)-1.38*cos(yaw),d.offset+side*.94*cos(yaw)-1.38*sin(yaw),.035);
+  const e=markEdge[j],w=.13+.11*abs(sin(yaw));
+  if(slide<.05)markLive[j]=false;
+  else if(!markLive[j]||(p.x-(e[0]+e[3])/2)**2+(p.z-(e[2]+e[5])/2)**2>=.25){
+   const along=markLive[j]?e[6]+sqrt((p.x-(e[0]+e[3])/2)**2+(p.z-(e[2]+e[5])/2)**2):0;
+   markNext.set([p.x-rx*w,p.y,p.z-rz*w,p.x+rx*w,p.y,p.z+rz*w,along,slide,d.time]);
+   if(markLive[j]){
+    const id=markIndex++%markCount,pos=marks.attributes.position.array,m=marks.attributes.mark.array;
+    [e,e,markNext,e,markNext,markNext].forEach((g,v)=>{
+     const o=[0,3,3,0,3,0][v],i=id*6+v;
+     pos[i*3]=g[o];pos[i*3+1]=g[o+1];pos[i*3+2]=g[o+2];m[i*4]=g[8];m[i*4+1]=g[6];m[i*4+2]=o/3;m[i*4+3]=g[7]
+    })
+   }
+   e.set(markNext);markLive[j]=true
   }
-  if(j===1&&puffTimer>=.0095)puffTimer=0;
-  if(!layTrack)continue;
-  let l=pos.clone().sub(delta),r=pos.clone().add(delta);
-  if(prev[j]){
-   const [u,v]=prev[j],id=skidIndex++%segmentCount;
-   [u,v,r,u,r,l].forEach((p,i)=>p.toArray(skid,id*18+i*3));
-   born.fill(d.time,id*6,id*6+6);
-   born[id*6]=born[id*6+1]=born[id*6+5]=prev[j][2];
-   tracks.setDrawRange(0,min(skidIndex,segmentCount)*6);
-   tracks.attributes.position.needsUpdate=tracks.attributes.born.needsUpdate=true
+  puffDue[j]+=dt*amount*(graphics.level?60:26);
+  for(;puffDue[j]>=1;puffDue[j]--){
+   const i=puffIndex++%smokeCount,a=smoke.attributes,forward=d.speed*(.7+.15*f()),spray=out*(1.5+3.5*f());
+   a.from.setXYZW(i,p.x+(f()-.5)*.3,p.y+.12,p.z+(f()-.5)*.3,d.time);
+   a.move.setXYZW(i,fx*forward+rx*spray,.4+.9*f(),fz*forward+rz*spray,f());
+   a.look.setXYZ(i,(2.1+1.9*f())*(.6+.4*amount),(.55+.4*amount)*(.6+.4*f()),slope)
   }
-  prev[j]=[l,r,d.time];
-
-
  }
 }
 // A low square double beep, unlike the rising sine drift chime.
@@ -3364,10 +3514,11 @@ function step(dt){
  const brake=pressed('KeyS')||pressed('ArrowDown');
  const wasReady=run.ready,boosts=run.boosts,feedback=run.feedbackTime,parked=run.time===0,gas=pressed('KeyW')||pressed('ArrowUp');
  if(parked&&rollingStart&&run.s===practiceStart&&gas&&!brake)run.speed=max(run.speed,rollingStart);
- driveStep(run,dt,input,brake,pressed('Space'),turn(run.s),practiceEnd,gas);
+ driveStep(run,dt,input,brake,pressed('Space'),turn(run.s),practiceEnd,gas);exhaust(run,dt,gas);
  // The clock starts when the car leaves its start, also for later sectors.
  if(parked&&run.s===practiceStart&&!run.speed)run.time=0;
  for(let w of wheels)w.rotation.x=(w.rotation.x-run.speed*dt/.36)%(2*PI);
+ settle(dt,run,turn(run.s));
  const collision=traffic.tick(run,dt);
  const active=traffic.hazard();
  if(active&&!hazardActive&&!collision)warnDriver();
@@ -3382,7 +3533,7 @@ function step(dt){
  nitroPull=mix(nitroPull,envelope,1-exp(-dt*(envelope>nitroPull?5.8:8)));
  if(!wasReady&&run.ready)effectSound(false);
  kick=max(0,kick-dt*4);
- if(run.boosts>boosts){kick=1;effectSound(true)}
+ if(run.boosts>boosts){kick=1;pose.pitchRate+=.35;effectSound(true)}
  if(run.impact===1){burst(false);bonk(.12)}
  else if(run.feedbackTime>feedback)bonk();
  tyres(dt,run);shower(run,dt);
@@ -3462,19 +3613,21 @@ function hud(id,prop,value){
 // over the first 900 m of the causeway.
 const nightSpan=shortRide?total/7800:1,dusk=3000*nightSpan;
 function draw(){
- const {speed,offset,slip,steer,time,bank,follow,surge,impact,accel}=run;
+ const {speed,offset,time,bank,follow,surge,impact}=run;
  const endEase=.5-.5*cos(PI*outro);
  const s=run.s+finishSpeed*.73*(1-(1-outro)**3);
  stream(s);traffic.draw(run);skyTime.value=time+2.19*outro+crashFX.age;night.value=clamp((s-dusk)/(4350*nightSpan));aurora.value=clamp((s-cityEnd)/900);
  const a=heading(s),pitch=Math.atan((at(s+2).y-at(s-2).y)/4);
  car.position.copy(at(s,offset,.027));car.rotation.set(pitch,-a,0,'YXZ');
- body.rotation.set(accel*.00096,-slip,-bank,'YXZ');
+ const yaw=pose.yaw,spin=graphics.level?clamp((speed-6)/6):0;
+ body.rotation.set(pose.pitch,-yaw,pose.roll,'YXZ');
  for(let w of wheels){
-  w.rotation.order="YXZ";w.rotation.y=-slip+(w.userData.z<0?steer*.19:0);
-  w.position.x=w.userData.x*cos(slip)-sin(slip)*w.userData.z;
-  w.position.z=w.userData.z*cos(slip)+sin(slip)*w.userData.x
+  w.rotation.order="YXZ";w.rotation.y=-yaw-(w.userData.z<0?pose.wheel:0);
+  w.position.x=w.userData.x*cos(yaw)-sin(yaw)*w.userData.z;
+  w.position.z=w.userData.z*cos(yaw)+sin(yaw)*w.userData.x;
+  w.userData.spokes.visible=spin<1;w.userData.blur.visible=spin>0;w.userData.blur.material.opacity=.55*spin
  }
- shadow.rotation.z=low.rotation.z=-slip;
+ shadow.rotation.z=low.rotation.z=-yaw;
  const braking=pressed('ArrowDown')||pressed('KeyS');
  for(let f of tail)f.material.opacity=braking?1:.76;
  red.color.set(braking?0xff555a:0xff114c);
@@ -3501,8 +3654,8 @@ function draw(){
  for(let j=0;j<2;j++){
    let x=(j?1:-1)*.71;
    const glow=tailGlow[j];
-   glow.position.set(x*cos(slip)-2.54*sin(slip),.086,2.54*cos(slip)+x*sin(slip));
-   glow.rotation.z=-slip;glow.material.opacity=flareStrength*(.46+.32*night.value)
+   glow.position.set(x*cos(yaw)-2.54*sin(yaw),.086,2.54*cos(yaw)+x*sin(yaw));
+   glow.rotation.z=-yaw;glow.material.opacity=flareStrength*(.46+.32*night.value)
  }
  graphics.lighting(s,inside);
  let snow=0;for(let d=-30;d<=30;d+=10)snow+=snowy(s+d)&&!tunnel(s+d);
@@ -3527,6 +3680,9 @@ function draw(){
  hud('coach','color',miss?'#ff9d8a':run.ready||boosting?accent:'#fff');
  hud('speed','color',boosting?'#83edff':'');
  hud('shade','boxShadow',boostPower?'inset 0 0 9vw rgba(31,195,255,'+.42*boostPower+')':'');
+ plume.material.uniforms.carAt.value.copy(car.position).y+=.8;
+ upload(marks,['position','mark'],markSent,markIndex,markCount,6);markSent=markIndex;
+ upload(smoke,['from','move','look'],puffSent,puffIndex,smokeCount,1);puffSent=puffIndex;
  heightPixels.value=renderer.domElement.height;volume();rushPass(rush,s)
 }
 
@@ -3560,6 +3716,7 @@ function tick(now){
   outro=reduceMotion?1:min(1,outro+dt/2.19);
   run.speed=finishSpeed*(1-outro)**2;
   for(let name of ['slip','steer','bank','accel','offset','follow','surge'])run[name]*=exp(-dt*3.2);
+  for(let t=dt;t>1e-6;t-=.01)settle(min(.01,t),run,0);
   for(let w of wheels)w.rotation.x-=run.speed*dt/.36;
   draw()
  }

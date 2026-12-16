@@ -43,22 +43,25 @@ const sparks=new T.Mesh(particleGeo,new T.ShaderMaterial({
 }));
 sparks.frustumCulled=false;sparks.renderOrder=3;scene.add(sparks);
 let particle=0,emitTimer=0;
+let popEnd=0,popNext=0,popLight=0,gasWas=false;
 function resetSparks(){
- particle=emitTimer=0;particleData.startTime.array.fill(-3);particleData.startTime.needsUpdate=true
+ particle=emitTimer=0;particleData.startTime.array.fill(-3);particleData.startTime.needsUpdate=true;
+ popEnd=popLight=0;gasWas=false
 }
 resetSparks();
 function shower(d,dt){
  const turbo=d.boost>0;
- if(!turbo&&(!d.drifting||abs(d.slip)<.2||d.speed<15))return;
+ const yaw=pose.yaw;
+ if(!turbo&&(!d.drifting||abs(yaw)<.2||d.speed<15))return;
  emitTimer+=dt;
  if(emitTimer<.012)return;
  emitTimer=0;
- const a=heading(d.s)+d.slip;
+ const a=heading(d.s)+yaw;
  const count=reduceMotion?1:turbo?4:d.ready?9:6;
  for(let sign of [-1,1]){
   const rear=turbo?2.24:1.45,track=turbo?.68:1;
-  const p=at(d.s-rear*cos(d.slip)-sign*track*sin(d.slip),
-    d.offset+sign*track*cos(d.slip)-rear*sin(d.slip),turbo?.27:.14);
+  const p=at(d.s-rear*cos(yaw)-sign*track*sin(yaw),
+    d.offset+sign*track*cos(yaw)-rear*sin(yaw),turbo?.27:.14);
   for(let n=0;n<count;n++){
    const j=particle++%sparkCount;
    const lateral=sign*(turbo?rnd()*1.7:.6+rnd()*7);
@@ -76,14 +79,43 @@ function shower(d,dt){
  for(const attr of Object.values(particleData))attr.needsUpdate=true
 }
 function rndSeed(i){return (i*37%61)*.00025}
+// The glows at the exhausts reach below the road: they fade toward it rather
+// than end in a hard line where the road hides them.
+const roadY={value:0};
+function grounded(glow){
+ glow.material.onBeforeCompile=s=>{
+  s.uniforms.roadY=roadY;
+  s.vertexShader='uniform float roadY;varying float lift;\n'+s.vertexShader.replace('mvPosition.xy += rotatedPosition;',
+   'mvPosition.xy += rotatedPosition;lift=modelMatrix[3].y+rotatedPosition.x*viewMatrix[1][0]+rotatedPosition.y*viewMatrix[1][1]-roadY;');
+  s.fragmentShader='varying float lift;\n'+s.fragmentShader.replace('#include <alphatest_fragment>','diffuseColor.a*=smoothstep(0.,.3,lift);\n#include <alphatest_fragment>')
+ };
+ return glow
+}
 const jets=[-1,1].map(side=>{
- const glow=flare(body,V(side*.695,.242,2.38),1.55,0x44dbff,.95);
+ const glow=grounded(flare(body,V(side*.695,.242,2.38),1.55,0x44dbff,.95));
  const jet=mesh(new T.ConeGeometry(.104,1,9),basic(0x82faff),body,side*.69,.23,2.2);
  jet.rotation.x=PI/2;
  return {jet,glow}
 });
+// Exhaust pops: lifting off the throttle at speed fires a few cracks with
+// orange flashes at the pipes for about half a second. Sound and light only.
+const pops=[-1,1].map(side=>grounded(flare(body,V(side*.69,.23,2.38),1.1,0xff9442,0)));
+function exhaust(d,dt,gas){
+ if(gasWas&&!gas&&d.speed>22){popEnd=d.time+.55;popNext=d.time+.04}
+ gasWas=gas;popLight=max(0,popLight-dt*16);
+ if(d.time>=popNext&&d.time<popEnd){popNext=d.time+.05+.14*Math.random();popLight=1;crack()}
+}
+function crack(){
+ if(!audio||muted||mode!=='drive')return;
+ const t=audio.currentTime,src=audio.createBufferSource(),low=audio.createBiquadFilter(),gain=audio.createGain();
+ src.buffer=fxNoise;low.type='lowpass';low.frequency.value=500+600*Math.random();
+ gain.gain.setValueAtTime(.3+.25*Math.random(),t);gain.gain.exponentialRampToValueAtTime(.001,t+.07);
+ src.connect(low).connect(gain).connect(fxBus);src.start(t,1.5*Math.random());src.stop(t+.08)
+}
 function boostVisual(d){
- const power=mode==='drive'?clamp(d.boost/.35):0;
+ const power=mode==='drive'?clamp(d.boost/.35):0,pop=mode==='drive'?popLight:0;
+ roadY.value=car.position.y;
+ for(const p of pops){p.visible=pop>0;p.material.opacity=pop}
  for(const {jet,glow} of jets){
   glow.visible=jet.visible=power>0;
   jet.scale.y=power*(.81+.12*sin(d.time*39));

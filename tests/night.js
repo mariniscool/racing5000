@@ -12,7 +12,7 @@ soraTest('night lights: nothing at LOW',({check})=>{
  try{
   graphics.choose(0);run.s=practiceEnd-5;nightFrames(2);
   check(nightQuality===0&&nightValues().every(v=>v===0),'night uniforms at LOW: '+nightValues());
-  check(![pavement,lit].some(m=>/night/.test(nightSource(m))),'night shader code at LOW');
+  check(![pavement,lit].some(m=>/night|roadSun/.test(nightSource(m))),'night or sun sheen shader code at LOW');
   // The night lights add no objects: the same draw calls with them compiled in.
   renderer.render(scene,camera);const calls=renderer.info.render.calls;
   nightLevel(2);renderer.render(scene,camera);
@@ -25,7 +25,7 @@ soraTest('night lights rise with night on MEDIUM and HIGH',({check})=>{
  try{
   for(const q of [1,2]){
    graphics.choose(q);run.s=practiceStart;nightFrames(2);
-   if(!night.value)check(nightValues().every(v=>v===0),'lit by day at level '+q+': '+nightValues());
+   if(!night.value)check(nightValues().every(v=>v===0)&&nightLights.roadSun.value.w>0,'lit by day at level '+q+': '+nightValues());
    run.s=practiceEnd-5;run.offset=1.5;nightFrames(2);
    if(night.value){
     check(nightValues().every(v=>v>0),'dark at night at level '+q+': '+nightValues());
