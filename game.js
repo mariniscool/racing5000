@@ -3,7 +3,7 @@ const T=THREE,$=s=>document.getElementById(s),{PI,sin,cos,abs,min,max,sqrt,exp,f
 const V=(...a)=>new T.Vector3(...a),clamp=(n,a=0,b=1)=>max(a,min(b,n)),mix=(a,b,t)=>a+(b-a)*t;
 let seed=7251;
 function rnd(){seed=(1664525*seed+1013904223)>>>0;return seed/4294967296}
-const scene=new T.Scene(),camera=new T.PerspectiveCamera(57,1,.08,1450);
+const scene=new T.Scene(),camera=new T.PerspectiveCamera(57,1,.08,2100);
 let renderer;
 try{renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})}
 catch(e){$('loader').remove();$('notice').innerHTML='WebGL unavailable<small>Open this file in a browser with hardware acceleration.</small>';throw e}
@@ -17,7 +17,7 @@ function screenRatio(){
 }
 function resize(){camera.aspect=innerWidth/innerHeight;renderer.setPixelRatio(screenRatio());renderer.setSize(innerWidth,innerHeight);camera.updateProjectionMatrix()}
 onresize=()=>{resize();draw()};resize();
-const skyTime={value:0},night={value:0};
+const skyTime={value:0},night={value:0},aurora={value:0};
 // Above LOW the sky and water get a gentle warm curve on screen, matched to
 // the tone-mapped fog. Into a render target (the car's environment map) they
 // give linear light scaled by grade. grade 0 keeps the original output.
@@ -31,43 +31,121 @@ vec4 finish(vec3 col){
  return vec4(pow(col,vec3(2.2))*grade,1.);
  #endif
 }`;
-const sky=new T.Mesh(new T.SphereGeometry(1100,48,32),new T.ShaderMaterial({
-side:T.BackSide,depthWrite:false,uniforms:{seconds:skyTime,dusk:night,grade},
-vertexShader:`varying vec3 ray;void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-fragmentShader:`varying vec3 ray;uniform float seconds,dusk;${graded}
+// The sky's colour for a direction, before finish(): shared by the dome and
+// the sea's reflections; stars scales the star field.
+const skyColor=`uniform float seconds,dusk,aurora;
 float hash(vec2 p){return fract(sin(dot(mod(p,1000.),vec2(23.53,54.38)))*43758.54);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
-float ridge(float x){return noise(vec2(x,2.))+noise(vec2(x*3.1,1.))*.4+noise(vec2(x*11.,4.))*.13+noise(vec2(x*76.,0.))*.035;}
-void main(){
-vec3 d=normalize(ray);float h=d.y;float a=atan(d.x,-d.z);vec2 p=vec2(a,h);
+// Mountain ranges in the world's low-poly look: straight ridges between peaks
+// every 1/k radians of azimuth, a V notch where the sun sets (azimuth .37) and
+// lower hills toward the open sea in the east. Returns height and slope.
+float notch(float a){return mix(.13,1.,smoothstep(.03,.36,abs(a-.37)))*(1.-.6*smoothstep(.55,1.6,a))*(1.+.25*smoothstep(-.1,-.9,a));}
+vec2 crest(float a,float k,float seed){float x=a*k,n=floor(x),v=notch(n/k)*hash(vec2(n,seed)),w=notch((n+1.)/k)*hash(vec2(n+1.,seed));
+return vec2(mix(v,w,x-n),(w-v)*k);}
+// An aurora curtain: a wavy sheet hanging ahead (-z) whose foot runs across
+// the world about far units away and one unit up. Fixed-point steps find
+// where the ray's ground track meets it. Rays run up the sheet, green at the
+// foot and pink at the top; finer than a pixel they blur to a glow.
+vec3 curtain(vec3 d,float far,float t){
+float l=max(length(d.xz),1e-4),D=far,x;vec2 u=d.xz/l;
+for(int i=0;i<3;i++){x=D*u.x;D=(far+.8*sin(x*.5+t)+.35*sin(x*1.3-t*1.4))/max(-u.y,.2);}
+x=D*u.x;float y=D*d.y/l-1.3-.12*sin(x*2.1+t*3.),ray=pow(.5+.5*sin(x*8.+2.*sin(x*2.3+t*2.)),3.);
+ray=mix(ray,.3,clamp(fwidth(x)*8.-.5,0.,1.));
+return mix(vec3(.15,1.,.6),vec3(.85,.25,.95),smoothstep(0.,1.2,y))*smoothstep(-.04,.03,y)*exp(-1.6*max(y,0.))
+*(.3+.7*ray)*(.35+.65*smoothstep(-.7,.7,sin(x*.4-t)))*smoothstep(.35,.7,-u.y);}
+vec3 skyColor(vec3 d,float stars){
+float h=d.y;float a=atan(d.x,-d.z);vec2 p=vec2(a,h);
 vec3 col=mix(vec3(1.,.51,.48),vec3(.69,.2,.44),smoothstep(.01,.21,h));
 col=mix(col,vec3(.13,.055,.265),smoothstep(.14,.49,h));
-float q=distance(d,normalize(vec3(.39,.119-dusk*.088,-1.)));
+// The sun sinks behind the notch as night falls, and a moon rises ahead-left.
+vec3 sun=normalize(vec3(.39,.119-dusk*.2,-1.)),mo=normalize(vec3(-.3,.24+.06*dusk,-1.));
+float q=distance(d,sun),mq=distance(d,mo);
 col+=vec3(.32,.33,.13)*exp(-4.*q)+vec3(.19,.42,.3)*(1.-smoothstep(.054,.055,q));
 p.x+=seconds*.0016;float cloud=noise(p*vec2(6.,55.))+.26*noise(p*vec2(22.,135.));
 col+=vec3(.26,.11,.08)*smoothstep(.77,1.1,cloud)*smoothstep(.04,.2,h)*(1.-smoothstep(.2,.48,h));
-p.x-=seconds*.0016;col=mix(col,col*vec3(.41,.44,.74),dusk);col+=(.65+.3*dusk)*step(.997,hash(floor(p*320.)))*smoothstep(.22-.15*dusk,.44-.15*dusk,h);
-for(int j=0;j<3;j++){float i=float(j);float top=.012+(.126-.021*i)*ridge(4.*a+i*43.)-.023*i;
-if(h<top)col=mix(vec3(.54,.235,.405),vec3(.183,.088,.25),.39*i+.12)+.09*h;}
-gl_FragColor=finish(col);}`
-}));scene.add(sky);
-const water=new T.Mesh(new T.PlaneGeometry(7000,14000),new T.ShaderMaterial({
-uniforms:{seconds:skyTime,dusk:night,grade},vertexShader:`varying vec3 p;void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
-fragmentShader:`varying vec3 p;uniform float seconds,dusk;${graded}void main(){vec3 v=normalize(p-cameraPosition);float ripple=sin(p.x*.62+seconds*1.3)+sin(p.z*2.7+seconds*.85)+sin(p.x*.173+p.z*1.8-seconds*1.5);
-float t=.48+.13*ripple;float g=exp(-abs(v.x-.36+.1*(t-.5))*9.);vec3 c=mix(vec3(.24,.12,.32),vec3(.85,.32,.49),.5+t*.18+v.y);c+=vec3(.59,.36,.15)*g*t;gl_FragColor=finish(c*mix(vec3(1.),vec3(.45,.5,.75),dusk));}`
-}));water.rotation.x=-PI/2;water.position.set(0,-8,-3700);scene.add(water);
+p.x-=seconds*.0016;col=mix(col,col*vec3(.41,.44,.74),dusk);vec3 base=col;
+// The Milky Way, a mottled band with a dark lane. Stars sit one to a cell
+// of a grid at a random spot: mostly faint, a few bright, warm or blue,
+// twinkling and denser in the band. Blurred reflections lose them.
+float mw=dot(d,normalize(vec3(.3,1.,.31))),band=exp(-mw*mw*40.)*(.4+.6*noise(p*vec2(8.,16.))+.3*noise(p*vec2(23.,41.)));
+band*=1.-.7*exp(-pow((mw+.025*noise(p*11.))*24.,2.));
+float sky=stars*smoothstep(.2-.15*dusk,.42-.15*dusk,h);
+col+=sky*dusk*band*vec3(.1,.08,.16);
+vec2 g=p*150.,c=floor(g),f=g-c-.25-.5*vec2(hash(c+5.),hash(c+7.));float b=pow(hash(c+3.),7.),px=fwidth(g.y);
+col+=sky*(.65+.3*dusk)*step(hash(c),.03+.12*band)*(.2+1.3*b)*(.7+.3*sin(seconds*(1.+3.*hash(c+9.))+6.3*hash(c)))
+*exp(-dot(f,f)/(px*px*(.5+.5*b)))*smoothstep(.6,.2,px)*mix(vec3(.75,.85,1.),vec3(1.,.85,.65),hash(c+11.));
+// The moon: a crescent lit from the sun's side, earthshine on the rest, a
+// few dark seas and a halo. By day it is pale.
+if(mq<.07){vec3 mx=normalize(cross(mo,vec3(0,1,0))),my=cross(mx,mo);vec2 m=vec2(dot(d,mx),dot(d,my))/.06;float r=dot(m,m);
+vec3 n=m.x*mx+m.y*my-sqrt(max(1.-r,0.))*mo;float lit=smoothstep(-.02,.25,dot(n,normalize(sun-.6*mo)));
+vec3 face=(1.-.25*smoothstep(.45,.7,noise(m*2.6+4.)))*(lit*vec3(1.,.95,.86)+.06*vec3(.6,.7,1.));
+col=mix(col,base+face*(.5+.5*dusk),1.-smoothstep(.9,1.,r));}
+col+=(.03+.07*dusk)*vec3(.6,.62,1.)*(exp(-mq*14.)+exp(-mq*45.));
+if(aurora>0.)col+=aurora*smoothstep(0.,.08,h)*(curtain(d,6.,seconds*.06)+.6*curtain(d,9.,seconds*.05+2.));
+// Three ranges, far to near: snow-capped giants, then darker foothills. Faces
+// that turn toward the sun are lighter, the crest nearest the sun gets a rim
+// of light, and mist fills each valley.
+if(h<.4)for(int j=0;j<3;j++){float i=float(j),amp=.23-.075*i;
+vec2 big=crest(a,6.+5.*i,i),small=crest(a,21.+12.*i,i+5.);
+float top=.01-.018*i+amp*(big.x+.22*small.x),depth=top-h;
+if(depth>0.){
+// Facet edges run down from every peak and saddle, away from the sun.
+vec2 face=crest(a+depth*sign(.37-a)*1.3,6.+5.*i,i);float lit=step(0.,face.y*(a-.37));
+vec3 c=mix(vec3(.5,.23,.41),vec3(.17,.075,.23),.45*i)*(.86+.24*lit);
+// Snow drapes the crest, deeper on the high peaks, cut by gullies.
+float snow=min(top-.12+.035*i,.07)*(.6+.8*crest(a,40.,i+9.).x);
+if(i<2.&&depth<snow)c=mix(vec3(.62,.52,.74),vec3(1.,.84,.77),lit);
+c=mix(c,vec3(1.,.55,.52),(.38-.1*i)*smoothstep(top*.7,-.015,h));
+c+=vec3(.7,.45,.2)*lit*smoothstep(.005,0.,depth)*exp(-3.*abs(a-.37))*(1.-dusk);
+col=mix(c,c*vec3(.38,.42,.72),dusk);}}
+return col;}`;
+const sky=new T.Mesh(new T.SphereGeometry(1100,48,32),new T.ShaderMaterial({
+side:T.BackSide,depthWrite:false,uniforms:{seconds:skyTime,dusk:night,aurora,grade},
+vertexShader:`varying vec3 ray;void main(){ray=position;gl_Position=(projectionMatrix*modelViewMatrix*vec4(position,1.)).xyww;}`,
+fragmentShader:`varying vec3 ray;${graded}${skyColor}
+void main(){gl_FragColor=finish(skyColor(normalize(ray),1.));}`
+}));
+// Drawn last of the solid objects, at the far plane, so only pixels that show
+// sky run its shader.
+sky.renderOrder=1;scene.add(sky);
+// The sea. LOW keeps the original painted water. Above LOW, travelling waves
+// tilt the surface, which reflects the sky's own colour (Fresnel: more toward
+// the horizon) over a deep body colour; on HIGH it also mirrors the world
+// above it (graphics.js renders that pass into mirror).
+const water=new T.Mesh(new T.PlaneGeometry(9000,20000),new T.ShaderMaterial({
+uniforms:{seconds:skyTime,dusk:night,aurora,grade,mirror:{value:null},mirrored:{value:0},textureMatrix:{value:new T.Matrix4()}},
+vertexShader:`uniform mat4 textureMatrix;varying vec3 p;varying vec4 mirrorUv;void main(){p=(modelMatrix*vec4(position,1.)).xyz;mirrorUv=textureMatrix*vec4(p,1.);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+fragmentShader:`varying vec3 p;varying vec4 mirrorUv;uniform sampler2D mirror;uniform float mirrored;${graded}${skyColor}
+// The slope of one travelling wave, faded out before it gets finer than a pixel.
+vec2 wave(vec2 dir,float k,float speed,float slope){float ph=dot(p.xz,dir)*k+seconds*speed;
+return dir*slope*cos(ph)*(1.-smoothstep(.5,1.5,fwidth(ph)));}
+void main(){vec3 v=normalize(p-cameraPosition);
+if(grade<=0.){float ripple=sin(p.x*.62+seconds*1.3)+sin(p.z*2.7+seconds*.85)+sin(p.x*.173+p.z*1.8-seconds*1.5);
+float t=.48+.13*ripple;float g=exp(-abs(v.x-.36+.1*(t-.5))*9.);vec3 c=mix(vec3(.24,.12,.32),vec3(.85,.32,.49),.5+t*.18+v.y);c+=vec3(.59,.36,.15)*g*t;gl_FragColor=finish(c*mix(vec3(1.),vec3(.45,.5,.75),dusk));return;}
+vec2 g=wave(vec2(.8,.6),.23,.9,.05)+wave(vec2(-.53,.85),.61,1.5,.04)+wave(vec2(.28,-.96),1.37,2.2,.032)
+ +wave(vec2(.97,.24),2.9,3.,.026)+wave(vec2(-.45,-.89),6.1,4.3,.02)+wave(vec2(.6,-.8),11.3,5.8,.016);
+vec3 n=normalize(vec3(-g.x,1.,-g.y)),r=reflect(v,n);r.y=abs(r.y);
+vec3 col=skyColor(r,.35);
+if(mirrored>0.){vec4 m=texture2D(mirror,mirrorUv.xy/mirrorUv.w+g*vec2(.35,.5));col=col*(1.-m.a)+m.rgb;}
+float f=.02+.98*pow(1.-max(dot(-v,n),0.),5.);
+gl_FragColor=finish(mix(mix(vec3(.2,.085,.24),vec3(.05,.045,.13),dusk),col,f));}`
+}));water.rotation.x=-PI/2;water.position.set(0,-8,-6300);scene.add(water);
 const ambient=new T.HemisphereLight(0xffe6f4,0xc086b5,1.63),sun=new T.DirectionalLight(0xffc19b,2.15);
 sun.position.set(5,6,-3);scene.add(ambient,sun);
 const roadLight=new T.PointLight(0xffc68c,19,12);scene.add(roadLight);
 const shortRide=new URLSearchParams(location.search).has('kort');
-const total=shortRide?2600:7800,centers=[],angles=[];
+const total=shortRide?2600:11000,centers=[],angles=[];
 const bends=[[48,146,.49],[205,112,-.63],[427,150,.71],[658,165,-.99],[880,144,.89],[1080,171,-1.04],[1300,130,.96],[1480,128,-.94],[1640,202,1.07],[1900,173,-.88],[2080,143,.55],[2380,145,-.31]];
 if(!shortRide)bends.push(
  [2660,210,-.72],[2920,180,.94],[3160,230,-.55],[3420,144,.74],
  [3620,205,-.94],[3880,228,.89],[4170,185,-.81],[4410,210,.56],
  [4720,270,.47],[5030,220,-1.03],[5310,155,.78],[5490,152,-.89],
  [5690,226,.96],[5950,252,-.85],[6260,210,.76],[6500,205,-.68],
- [6880,280,.84],[7190,160,-.68],[7410,210,.43]);
+ [6880,280,.84],[7190,160,-.68],[7410,210,.43],
+ // The Neon Freeway's long sweeps over the bay, then the hairpins of Snow Peak.
+ [7850,300,-.55],[8250,320,.85],[8650,260,-.6],
+ [8960,160,.85],[9180,200,-1.2],[9440,160,.9],[9650,150,-.45],
+ [9850,180,-.6],[10080,215,1.3],[10350,190,-1.1],[10590,200,.75]);
 function heading(s){
 let a=0;
 for(const [start,len,turn] of bends)
@@ -75,7 +153,9 @@ a+=turn*(.5-.5*cos(PI*clamp((s-start)/len)));
 return a}
 let x=0,z=45;
 for(let i=-45;i<=total+660;i++){
-let a=heading(i);centers[i]=V(x,(i>2500?8*(1-cos((i-2500)/232)):0)+2.7*sin(i/117)-2.4*sin(i/201)+1.4*cos(i/71),z);angles[i]=a;x+=sin(a);z-=cos(a)}
+// Snow Peak climbs 100 m to the finish.
+const climb=clamp((i-8950)/2000);
+let a=heading(i);centers[i]=V(x,(i>2500?8*(1-cos((i-2500)/232)):0)+2.7*sin(i/117)-2.4*sin(i/201)+1.4*cos(i/71)+100*climb*climb*(3-2*climb),z);angles[i]=a;x+=sin(a);z-=cos(a)}
 function at(s,l=0,h=0){let i=floor(s),a=mix(angles[i],angles[i+1],s-i);return centers[i].clone().lerp(centers[i+1],s-i).add(V(cos(a)*l,h,sin(a)*l))}
 const turn=s=>angles[floor(s+24)]-angles[floor(s-7)];
 
@@ -99,9 +179,9 @@ float lamp=bulb*(.24+.76*sidefade);
 float textureLuma=clamp(diffuseColor.r*4.4,0.,1.4);
 float city=smoothstep(${cityIn-24}.,${cityIn+20}.,distAlong)
  - smoothstep(${cityOut-20}.,${cityOut+24}.,distAlong)
- + smoothstep(${finalCity-24}.,${finalCity+20}.,distAlong);
-float underpass=max(step(288.,distAlong)-step(400.,distAlong),
-  step(3328.,distAlong)-step(3568.,distAlong));
+ + smoothstep(${finalCity-24}.,${finalCity+20}.,distAlong)
+ - smoothstep(${cityEnd-20}.,${cityEnd+24}.,distAlong);
+float underpass=${tunnelRanges.map(([a,b])=>`step(${a}.,distAlong)-step(${b}.,distAlong)`).join('+')};
 float lane=abs(lateral)-3.;
 float streak=exp(-lane*lane*1.52)*(.46+.49*cos(distAlong*.7854));
 float shop=abs(lateral)-5.25;
@@ -124,7 +204,7 @@ function flare(parent,p,r,col,opacity=1){let f=new T.Sprite(new T.SpriteMaterial
 // Build one set of draw buffers for each section of the pass.
 const cube=new T.BoxGeometry().toNonIndexed(),stone=new T.DodecahedronGeometry(1),leaf=new T.IcosahedronGeometry(1,0),trunk=new T.CylinderGeometry(.6,1,1,6).toNonIndexed();
 const parts=[];
-const pine=new T.ConeGeometry(1,1,7).toNonIndexed();
+const pine=new T.ConeGeometry(1,1,7).toNonIndexed(),drum=new T.CylinderGeometry(1,1,1,14).toNonIndexed(),dome=new T.SphereGeometry(1,14,6,0,PI*2,0,PI/2).toNonIndexed();
 let group,buffers;
 function emit(mat,p,color,u=0,v=0){
 let b=buffers.get(mat);if(!b){b={p:[],c:[],uv:[]};buffers.set(mat,b)}
@@ -188,13 +268,13 @@ const shop=[
 ],finish=signTex('FINISH','#191834','#adffe4');
 
 function tree(s,l,y,r){
-const tall=(s>3000&&s<4500)||rnd()<.17;
+const tall=(s>3000&&s<4500)||s>=snowIn||rnd()<.17;
 if(tall){
  shape(trunk,s,l,y+2*r,.24*r,5.3*r,.24*r,0x382037);
  let w=1.5+rnd()*.9;
  for(let j=0;j<4;j++){
   const radius=(w-j*.3)*r;
-  shape(pine,s,l,y+(3.6+j*1.51)*r,radius,4.7*r,radius,[0x23182e,0x32203f,0x4c2854,0x72365b][j],solid,rnd()*2);
+  shape(pine,s,l,y+(3.6+j*1.51)*r,radius,4.7*r,radius,(s>=snowIn?[0x231b36,0x2f2747,0x5a5380,0xbcb5d6]:[0x23182e,0x32203f,0x4c2854,0x72365b])[j],solid,rnd()*2);
  }
  return;
 }
@@ -260,14 +340,17 @@ box(s+5,d*9,5.7,1.4,4,.32,accent,lit);
 for(let j=0;j<4;j++)box(s+4.8,d*9,4.5+j*.8,.92,.16,.08,0xffd890,lit)}
 
 
-const [cityIn,cityOut,finalCity]=shortRide?[560,1232,1824]:[1344,3296,5488];
-const town=s=>(s>=cityIn&&s<cityOut)||s>=finalCity;
+// The long ride leaves Light City on a causeway over the bay, the Neon
+// Freeway, and climbs Snow Peak to the finish.
+const [cityIn,cityOut,finalCity,cityEnd,snowIn]=shortRide?[560,1232,1824,1e5,1e5]:[1344,3296,5488,7800,8950];
+const town=s=>(s>=cityIn&&s<cityOut)||(s>=finalCity&&s<cityEnd);
+const causeway=s=>s>=cityEnd&&s<snowIn,snowy=s=>s>=snowIn;
 const inWoods=s=>s>=cityOut&&s<(shortRide?1570:4250);
 const crossings=shortRide?[900,2220]:[1570,2640,6200,7100];
-const tunnelRanges=shortRide?[[288,400]]:[[288,400],[3328,3568]];
+const tunnelRanges=shortRide?[[288,400]]:[[288,400],[3328,3568],[9632,9792]];
 const tunnel=s=>tunnelRanges.some(([a,b])=>s>=a&&s<b);
 const district=s=>town(s)?(s<finalCity?'Harbor City':'Light City'):tunnel(s)?'Mountain Tunnel':
- s<cityIn?'Sun Pass':s<4500?'Pine Valley':s<4750?'Star Bridge':'Lighthouse Bay';
+ s<cityIn?'Sun Pass':s<4500?'Pine Valley':s<4750?'Star Bridge':s<cityEnd?'Lighthouse Bay':s<snowIn?'Neon Freeway':'Snow Peak';
 const pedestrianSign=new T.MeshBasicMaterial({side:T.DoubleSide,map:texture(192,192,c=>{
  c.fillStyle='#ffcb48';c.fillRect(0,0,192,192);
  c.fillStyle='#13234b';c.fillRect(9,9,174,174);
@@ -390,6 +473,61 @@ function tower(s,d){
  box(s,l,h+1.6,.33,3.2,.33,0x342040);
  flare(group,at(s,l,h+3.3),2.6,0xff264f,.93)
 }
+// Freeways on piers over the bay, from lateral offset m at s to n at e, deck
+// height y, on either side (the sign of m): their near side, lamps and lanes
+// face the road. Harbor City's runs just below the road so its traffic shows
+// over the low barrier; the Neon Freeway's two decks stand above it. Both
+// swing out across the water at their ends. Light ribbons (`trails`) stand for
+// the traffic: white head lights come toward the player on the near lanes,
+// red tail lights run ahead on the far ones.
+const swing=(s,a,b,w)=>w+170*((1-clamp((s-a)/220))**2+(1-clamp((b-s)/220))**2);
+const bayway=s=>swing(s,cityIn,cityOut,63),highway=s=>swing(s,cityEnd,snowIn,70);
+function freeway(s,e,m,n,y){
+ const g=Math.sign(m),pier=-8-at(s).y,side=(k,y0,y1,col,mat=solid)=>quad(mat,at(s,m+g*k,y0),at(s,m+g*k,y1),at(e,n+g*k,y1),at(e,n+g*k,y0),col,s,e);
+ quad(solid,at(s,m-7,y),at(s,m+7,y),at(e,n+7,y),at(e,n-7,y),0x3b2c46);
+ side(-7,y-1.5,y+.45,0x6a5566);side(-7.05,y-.95,y-.7,0xffb36b,lit);side(6.8,y,y+.9,0x4a3b55);side(0,y,y+.7,0x56445f);
+ for(const [k,col] of [[-5.2,0xfff2d8],[-2.4,0xffe2c4],[2.4,0xff3040],[5.2,0xff2a26]])side(k,y+.3,y+.95,col,trails);
+ if(s%32===16)for(const k of [-4.5,4.5])box(s,m+k,(pier+y-1.5)/2,1.6,y-1.5-pier,1.6,0x3a2e46);
+ if(s%32===0){box(s,m+g*6.9,y+4.5,.22,9,.22,0x2a1b37);box(s,m+g*5.9,y+8.9,2,.12,.12,0x281935);flare(group,at(s,m+g*4.9,y+8.7),5,0xff975e,.85)}
+}
+// Light City's overpasses: freeways cross 12 m above the street and run out
+// 200 m to either side with lamps along their median; the buildings under them
+// step aside.
+const overpasses=shortRide?[1936,2432]:[6304,6944,7472],underpass=(s,w)=>overpasses.some(x=>abs(x-s)<w);
+function overpass(s){
+ const y=12,u=V(sin(angles[s]),0,-cos(angles[s])),w=-8-at(s).y;
+ box(s,0,y,400,2.4,16,0x2c2340);box(s,0,y-.45,400,.5,16.16,[0x47d5fd,0xfe4379,0xa58bff][overpasses.indexOf(s)],lit);
+ for(const k of [-7.85,7.85])box(s+k,0,y+1.45,400,.5,.3,0x3a2e46);
+ for(const [k,col] of [[-6.4,0xfff2d8],[-3.6,0xffe2c4],[3.6,0xff3040],[6.4,0xff2a26]])
+  quad(trails,at(s+k,-200,y+1.35),at(s+k,-200,y+1.95),at(s+k,200,y+1.95),at(s+k,200,y+1.35),col,-200,200);
+ for(let l=-180;l<=180;l+=40){
+  if(l>0)for(const d of [-1,1]){box(s,d*(l-8),y-1.6,2.8,.8,14,0x3a2e46);for(const k of [-4.5,4.5])box(s+k,d*(l-8),(w+y-2)/2,1.8,y-2-w,1.8,0x3a2e46)}
+  box(s,l,y+5,.3,7.6,.3,0x2a1b37);box(s,l,y+8.7,.14,.14,6.2,0x281935);
+  for(const k of [-3,3])flare(group,at(s,l,y+8.5).addScaledVector(u,k),6,0xff975e,.9)
+ }
+}
+// Gantries over the open road sign the next district and Light City (from
+// there the finish) with the distance to go.
+function roadSign(name,km){
+ const map=texture(512,256,c=>{c.fillStyle='#191834';c.fillRect(0,0,512,256);c.strokeStyle='#adffe4';c.lineWidth=8;c.strokeRect(14,14,484,228);
+  c.textAlign='center';c.font='italic 1000 72px Arial';c.fillStyle='#fff2d8';c.fillText(name,256,114,450);c.fillStyle='#adffe4';c.fillText(km,256,206,450)});
+ return new T.MeshBasicMaterial({map,side:T.DoubleSide,vertexColors:true})
+}
+const gantries=new Map((shortRide?[56,1592]:[56,696,3672,4216,5080,7864,8504]).map(s=>{
+ const next=[[cityIn,'HARBOR CITY'],[cityOut,'PINE VALLEY'],[4500,'STAR BRIDGE'],[4750,'LIGHTHOUSE BAY'],[finalCity,'LIGHT CITY'],[snowIn,'SNOW PEAK']]
+  .filter(([x])=>x<=total).sort((a,b)=>a[0]-b[0]).find(([x])=>x>s);
+ return [s,[next,next[0]<finalCity?[finalCity,'LIGHT CITY']:[total,'FINISH']].map(([x,name])=>roadSign(name,((x-s)/1000).toFixed(1)+' KM'))]
+}));
+function gantry(s){
+ for(const d of [-1,1]){box(s,d*8.7,4.75,.5,9.5,.5,0x2a1b37);box(s,d*8.7,.3,1,.6,1,0x3a2e46)}
+ for(const y of [6.15,9.35])box(s+.45,0,y,17.9,.3,.3,0x2c2340);
+ gantries.get(s).forEach((sign,i)=>{
+  const l=7.2*i-3.6;
+  box(s+.2,l,7.75,6.9,3.6,.14,0x191834);
+  quad(sign,at(s,l-3.3,6.05),at(s,l+3.3,6.05),at(s,l+3.3,9.45),at(s,l-3.3,9.45),0xffffff);
+  box(s-.5,l,9.8,5.6,.12,.3,0xfff0c4,lit);flare(group,at(s-.6,l,9.7),4,0xfff0c4,.45)
+ })
+}
 function beacon(s){
  let p=at(s,32,14);
  shape(stone,s,32,-8,11,14,12,0x54384f);
@@ -442,6 +580,19 @@ function spire(s){
  }
  shape(pine,s,l,66,2.8,24,2.8,0x703651);
  box(s,l,73,.36,20,.36,0xff8cc7,lit);flare(group,at(s,l,83),11,0xf953bc,.98)
+}
+// The observatory on the slope just past the finish, left of the road and
+// clear of trees: a plinth, a drum with a band of warm windows, a snowy dome
+// with its slit turned to the sky, a smaller dome and a red beacon on a mast.
+const observatoryAt=shortRide?-1e5:total+110,nearObservatory=s=>abs(s-observatoryAt)<32;
+function observatory(s){
+ const l=-32,y=13;
+ box(s,l,y-5,19,11,19,0x4b4366);
+ shape(drum,s,l,y+3.5,7.2,7,7.2,0xc9c2e0);shape(drum,s,l,y+4.4,7.3,.7,7.3,0xffc98a,lit);
+ shape(dome,s,l,y+7,7.6,7.6,7.6,0xf2eef9);shape(dome,s,l,y+7,1.5,7.75,7.75,0x2a2142,solid,-.5);
+ shape(drum,s+9,l+6,y+1.5,3,3,3,0xb8b0d4);shape(dome,s+9,l+6,y+3,3.2,3.2,3.2,0xe8e3f4);
+ box(s-8,l-5,y+8,.3,16,.3,0x2a1b37);flare(group,at(s-8,l-5,y+16.2),5,0xff2448,.95);
+ flare(group,at(s,l+7.5,y+4.4),16,0xffb070,.5)
 }
 // Three boards per bend, away from the pedestrian approaches.
 const arrows=new Set();
@@ -540,9 +691,9 @@ function detailItems(start){
   (items[k]??=[]).push(item);return item
  };
  for(let s=start;s<start+64;s+=2){
-  if(tunnel(s)||tunnel(s-8)||tunnel(s+8)||(s>=4530&&s<4750))continue;
+  if(tunnel(s)||tunnel(s-8)||tunnel(s+8)||(s>=4530&&s<4750)||causeway(s))continue;
   const city=town(s),quay=city&&s<finalCity,quiet=crossings.some(x=>abs(s-x)<26);
-  const woods=inWoods(s),pines=s>3000&&s<4500;
+  const woods=inWoods(s),pines=s>3000&&s<4500||snowy(s);
   const sign=[-4,-2,0,2,4].some(j=>arrows.has(s+j));
   if(city){
    if(quiet)continue;
@@ -555,7 +706,7 @@ function detailItems(start){
    continue
   }
   // The cliff side: a second tree line on the ridge, boulders at its foot.
-  if(s%6===0)for(let row=0;row<2;row++){
+  if(s%6===0&&!nearObservatory(s))for(let row=0;row<2;row++){
    const a=30+row*7+dr()*5,y=cliffGround(a),pick=dr(),k=1+dr()*.6;
    const kind=pines||(woods&&pick<.3)?'pine':pick<.25?'cypress':'round';
    put(kind,row?2:1,s+dr()*4-2,-a,y-.3*k,k,k*(.9+dr()*.25),k,dr()*6,dr()*.08-.04)
@@ -573,7 +724,8 @@ function detailItems(start){
  // Landmarks come after the loop so the trees keep their places. All sit on
  // ground the sections build: the ridge step (to 46 m left) and the sea drop.
  const j=(start+32)/64,mid=start+32,away=s=>!town(s)&&!tunnel(s-40)&&!tunnel(s+40)&&!(s>=4500&&s<4760)&&s>60;
- const sea=s=>away(s)&&!inWoods(s),stops=shortRide?[1661]:[4983];
+ // No sea life by the causeway's decks or up in the snow.
+ const sea=s=>away(s)&&!inWoods(s)&&!causeway(s)&&!snowy(s),stops=shortRide?[1661]:[4983];
  // Wind farms on the ridge of Sun Pass and Lighthouse Bay, turned to face the
  // oncoming car; the rotor shares the mast's transform.
  if(j%6===2||j%6===3)for(const s of [mid-16,mid+16])
@@ -680,8 +832,8 @@ function worldDetail(lv){
 // Falling leaves round the camera above LOW: one mesh whose shader wraps each
 // leaf into a box that follows the camera (40 m wide, from 4 m below it to
 // 10 m above) as it drifts down with the clock. Leaves shrink away near the
-// lens and toward towns, tunnels and the bridge, and only fall once the clock
-// runs and camera motion is on.
+// lens and toward towns, tunnels, the bridge, the causeway and the snow, and
+// only fall once the clock runs and camera motion is on.
 const leaves=new T.InstancedMesh(detailGeo.leaf,detailMats.leaf=moving(detailMat,'leaf',`
  vec3 q=instanceMatrix[3].xyz,box=vec3(40,14,40),lo=vec3(20,4,20),p=cameraPosition+mod(q+vec3(1.3,-1.1,.7)*clock*motion-cameraPosition+lo,box)-lo;
  transformed.xy=rot(t*3.1)*transformed.xy;transformed.yz=rot(t*2.3)*transformed.yz;
@@ -690,9 +842,97 @@ detailSeed=7;
 for(let i=0;i<120;i++){leaves.setMatrixAt(i,detailM.makeTranslation(dr()*40,dr()*14,dr()*40));leaves.setColorAt(i,detailTint.leaf[floor(dr()*5)])}
 leaves.frustumCulled=false;leaves.userData.counts=[0,60,120];
 leaves.onBeforeRender=()=>{
- let n=0;for(let d=-30;d<=30;d+=10){const s=run.s+d;n+=!town(s)&&!tunnel(s)&&!(s>=4500&&s<4760)}
+ let n=0;for(let d=-30;d<=30;d+=10){const s=run.s+d;n+=!town(s)&&!tunnel(s)&&!(s>=4500&&s<4760)&&!causeway(s)&&!snowy(s)}
  leafy.value=n/7*clamp(skyTime.value)*(motionLevel>0)
 };
+
+// The skylines: towers up to 330 m tall behind the streets of both cities, one
+// mesh per city built once at load, clear of the road, the street towers and
+// the overpasses. Their haze thins with height, so the tops rise out of the fog, and
+// far away they sink below the horizon instead of popping in at the far plane.
+// uv holds window coordinates in metres; uv.x<0 marks plain colour (roofs,
+// crown lights), below -2.5 a red aviation light: all flash together with the
+// clock at the camera-motion speed, and stay lit with camera motion off.
+const skylineMat=new T.ShaderMaterial({vertexColors:true,extensions:{derivatives:true},
+ uniforms:{fogColor:{value:scene.fog.color},fogDensity:{get value(){return scene.fog.density}},dusk:night,seconds:skyTime,motion:animate.motion},
+ vertexShader:`varying vec3 tint;varying vec2 face;varying float depth,height;
+void main(){vec4 p=modelMatrix*vec4(position,1.);height=p.y;p.y-=pow(max(0.,distance(p.xz,cameraPosition.xz)-850.),2.)*.0011;
+vec4 v=viewMatrix*p;tint=color;face=uv;depth=-v.z;gl_Position=projectionMatrix*v;}`,
+ fragmentShader:`uniform vec3 fogColor;uniform float fogDensity,dusk,seconds,motion;varying vec3 tint;varying vec2 face;varying float depth,height;
+float hash(vec2 p){return fract(sin(dot(p,vec2(23.53,54.38)))*43758.54);}
+void main(){
+ vec3 c=tint;
+ if(face.x>=0.){
+  // Window cells 2.6 m wide, 3.8 m a floor; past a pixel they blend to their average.
+  vec2 cell=face/vec2(2.6,3.8),f=fract(cell),w=fwidth(cell);float aa=clamp(1.5-2.5*max(w.x,w.y),0.,1.),r=hash(floor(cell)+floor(tint.rb*900.));
+  float pane=mix(.45,step(.14,f.x)*step(f.x,.86)*step(.22,f.y)*step(f.y,.84),aa),on=mix(.22+.38*dusk,step(.78-.38*dusk,r),aa);
+  c=c*(1.-.35*pane)+pane*on*mix(vec3(1.,.58,.3),vec3(.45,.75,1.),step(.72,fract(r*13.)))*(.5+1.2*dusk);
+ }else if(face.x<-2.5)c*=step(fract(seconds*motion*.6),.5);
+ float d=fogDensity*depth;
+ gl_FragColor=vec4(mix(c,fogColor,1.-exp(-d*d*exp(-max(height-12.,0.)/80.))),1.);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+}`});
+// Freeway traffic as light ribbons: uv.y is metres along the road, uv.x runs up
+// the ribbon. Green-free tints (tail lights) drive with the player, the others
+// against; cars move with the clock at the camera-motion speed.
+const trails=new T.ShaderMaterial({vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,
+ uniforms:{seconds:skyTime,motion:animate.motion,fogDensity:skylineMat.uniforms.fogDensity},
+ vertexShader:`varying vec3 tint;varying vec2 lane;varying float depth;
+void main(){vec4 v=modelViewMatrix*vec4(position,1.);tint=color;lane=uv;depth=-v.z;gl_Position=projectionMatrix*v;}`,
+ fragmentShader:`uniform float seconds,motion,fogDensity;varying vec3 tint;varying vec2 lane;varying float depth;
+void main(){
+ float x=(lane.y-(tint.g>.5?-1.:1.)*seconds*motion*27.)/19.,f=fract(x),d=fogDensity*depth;
+ float car=step(.4,fract(sin(floor(x)*12.9898+tint.b*78.2)*43758.54));
+ gl_FragColor=vec4(tint*car*smoothstep(0.,.06,f)*smoothstep(.48,.3,f)*(1.-abs(2.*lane.x-1.))*exp(-d*d),1.);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+}`});
+function skyline(from,to,sides){
+ const pos=[],col=[],uv=[],sunWay=V(.39,0,-1).normalize(),towers=[],tint=new T.Color();
+ detailSeed=from*7919>>>0;
+ // A box of half sizes hw, hd from y0 to y1 at (x,z), turned by a. Walls are
+ // shaded by how far they face the sun; u runs round the box in metres.
+ function block(x,z,a,hw,hd,y0,y1,color,kind=0){
+  const c=[[-hw,-hd],[hw,-hd],[hw,hd],[-hw,hd]].map(([u,v])=>V(x+u*cos(a)-v*sin(a),0,z+u*sin(a)+v*cos(a)));
+  const put=(p,y,u)=>{pos.push(p.x,y,p.z);col.push(tint.r,tint.g,tint.b);uv.push(kind?-kind:u,kind?-kind:y)};
+  let u=floor(dr()*20)*2.6;
+  for(let j=0;j<4;j++){
+   const A=c[j],B=c[(j+1)%4],len=A.distanceTo(B);
+   tint.set(color).multiplyScalar(kind?1:.62+.55*max(0,V(B.z-A.z,0,A.x-B.x).normalize().dot(sunWay)));
+   for(const [p,y,k] of [[A,y0,0],[B,y1,1],[B,y0,1],[B,y1,1],[A,y0,0],[A,y1,0]])put(p,y,u+k*len);
+   u+=len
+  }
+  tint.set(color).multiplyScalar(kind?1:.45);
+  for(const j of [0,2,1,0,3,2])put(c[j],y1,0)
+ }
+ const glass=[0x2b2350,0x1e2b46,0x3b2548,0x23324c,0x4a3a5c],crown=from<finalCity?[0xffb36b,0x84fbe7]:[0x47d5fd,0xfe4379,0xa58bff];
+ for(let s=from;s<to;s+=5+dr()*8)for(const [d,near,spread] of sides){
+  if(d>0&&s<from+80)continue;
+  const w=13+dr()*16,dd=w*(.7+.6*dr()),r=Math.hypot(w,dd)/2,p=at(s,d*(near+r+dr()**1.6*spread));
+  if(towers.some(t=>t.p.distanceTo(p)<t.r+r+4))continue;
+  let clear=true;
+  for(let k=max(-44,floor(s)-900);clear&&k<min(total+650,s+900);k+=3)clear=(centers[k].x-p.x)**2+(centers[k].z-p.z)**2>(r+min(near,60))**2;
+  // Overpasses keep a corridor free of towers.
+  if(!clear||overpasses.some(x=>{const q=p.clone().sub(at(x)),a=angles[x];return abs(q.x*cos(a)+q.z*sin(a))<230&&abs(q.x*sin(a)-q.z*cos(a))<r+14}))continue;
+  towers.push({p,r});
+  // Taller toward the middle of the city, a few giants; setbacks narrow the top.
+  const core=sin(PI*clamp((s-from)/(to-from))),h=p.y+26+dr()**2*(60+210*core)+(dr()<.07*core?120:0),tiers=1+floor(dr()*3);
+  const a=-angles[floor(s)]+(dr()<.2?PI/4:0),g=glass[floor(dr()*5)];
+  let y=-8,k=1;
+  for(let t=0;t<tiers;t++){const top=t===tiers-1?h:y+(h-y)*(.5+.2*dr());block(p.x,p.z,a,w*k/2,dd*k/2,y,top,g);y=top;k*=.74}
+  k/=.74;
+  block(p.x,p.z,a,w*k/2+.3,dd*k/2+.3,h-2.6,h-1.2,crown[floor(dr()*crown.length)],1);
+  const mast=h+.14*(h-p.y);
+  if(h-p.y>150){block(p.x,p.z,a,.45,.45,h,mast,0x231a33,1);block(p.x,p.z,a,1.3,1.3,mast,mast+2.6,0xff2238,3)}
+ }
+ const g=new T.BufferGeometry();
+ for(const [name,v,n] of [['position',pos,3],['color',col,3],['uv',uv,2]])g.setAttribute(name,new T.Float32BufferAttribute(v,n));
+ g.computeBoundingSphere();scene.add(new T.Mesh(g,skylineMat))
+}
+// Left of the road behind the street; right of it across the harbour and, in
+// Light City, behind the street towers.
+skyline(cityIn,cityOut,[[-1,30,200],[1,250,320]]);skyline(finalCity,shortRide?total+300:cityEnd-40,[[-1,30,200],[1,60,200]]);
 
 function makeSection(start){
 seed=(start+71)*21317;
@@ -703,11 +943,15 @@ const city=town(s),quay=city&&s<finalCity,nearZebra=crossings.some(x=>abs(s-x)<=
 const onZebra=crossings.some(x=>abs(s+1-x)<2);
 if(crossings.includes(s))zebra(s);
 if(onZebra)for(let i=-6;i<=6;i++)strip(s,e,i-.325,i+.325,.028,0xffefda);
-if(city&&!quay&&s%24===0){tower(s,-1);tower(s,1)}
-if(quay&&s%80===0)tower(s,-1);
+if(city&&!quay&&s%24===0&&!underpass(s,24))tower(s,1);
+if(quay)freeway(s,e,bayway(s),bayway(e),-1.2);
+if(causeway(s))for(const d of [-1,1])freeway(s,e,d*highway(s),d*highway(e),3.5);
+if(overpasses.includes(s))overpass(s);
+if(gantries.has(s))gantry(s);
 if(quay&&s%36===0)yacht(s);
 if(s===cityIn+192||(!shortRide&&s===cityOut-248))ferrisWheel(s);
-if(s===finalCity+208||s===total-80)spire(s);
+if(s===finalCity+208||s===min(cityEnd,total)-80)spire(s);
+if(s===observatoryAt)observatory(s);
 if(s===4760||s===174)beacon(s);
 if(bridge&&s%8===0){
  for(let d of [-1,1]){
@@ -740,7 +984,7 @@ if(quay&&d>0){
   }
  }else strip(s,e,9.5,9.5,.2,0x39304e,2.9)
 }else if(city){
-if(s%16===0)building(s,d);
+if(s%16===0&&!underpass(s,16))building(s,d);
 if(!quay&&!nearZebra&&s%32===8){
  box(s,d*7.9,1.75,.11,3.5,.11,0x2a1325);
  box(s,d*7.9,2.86,.8,1.79,.16,0x291937);
@@ -750,6 +994,8 @@ if(!quay&&!nearZebra&&s%32===8){
 for(let y of [.53,.95]){
 strip(s,e,d*7.28,d*7.28,y,0x422a49,y+.18);
 strip(s,e,d*7.17,d*7.35,y+.18,0xcf8691)}
+// The Neon Freeway's rails carry a neon line, cyan left and pink right.
+if(causeway(s))strip(s,e,d*7.26,d*7.26,.76,d<0?0x4ff5ff:0xff4fa8,.84);
 if(s%4===0){box(s,d*7.37,.67,.2,1.34,.2,0x392340);box(s,d*7.23,1.14,.16,.13,.22,0xffbd66,lit)}
 }
 if(city&&!(quay&&d>0)&&!nearZebra&&s%32===0){
@@ -757,7 +1003,7 @@ if(city&&!(quay&&d>0)&&!nearZebra&&s%32===0){
  box(s,d*8.15,3.8,.08,6.6,.15,c,lit);
  flare(group,at(s,d*8.03,4.2),5,c,.41)
 }
-if(!nearZebra&&s%32===0&&(d<0||bridge||city)){
+if(!nearZebra&&s%32===0&&(d<0||bridge||city||causeway(s))){
 box(s,d*7.45,3.9,.13,7.8,.13,0x2a1b37);
 box(s,d*6.58,7.78,1.9,.12,.12,0x281935);
 box(s,d*5.81,7.68,.7,.14,.53,0xfff0c4,lit);
@@ -767,35 +1013,37 @@ let A=at(s+n*4,d*7.46,y-.7*sin(n*PI/8)),B=at(s+n*4+4,d*7.46,y-.7*sin((n+1)*PI/8)
 quad(lit,A,B,B.clone().add(V(0,.045,0)),A.clone().add(V(0,.045,0)),0x271e36)}
 }
 if(!bridge&&!city){
-let cliff=d<0,woods=inWoods(s);
+// The causeway has the sea on both sides; Snow Peak's ridge and drop wear
+// snow, lit by the moon (it is always night there).
+let cliff=d<0&&!causeway(s),woods=inWoods(s),ice=snowy(s);
 if(cliff||woods){
-strip(s,e,d*8,d*43,.18,0x40243d,cliff?17:5);
+strip(s,e,d*8,d*43,.18,ice?0x948bb8:0x40243d,cliff?17:5);
 if(!cliff&&s%4===0){
  shape(leaf,s,13*d,1.08,3.5,1.25,4,0x6a364d,solid,.41,.13);
  shape(leaf,s,18*d,2,5,1.7,5,0x9b495d,solid,.22,.11)
 }
 if(cliff){
- strip(s,e,-14,-18,.12,0x563044,7);
- strip(s,e,-18,-26,7,0x522741,11);
- strip(s,e,-26,-46,11,0x542a49,14)
+ strip(s,e,-14,-18,.12,ice?0xaaa1cc:0x563044,7);
+ strip(s,e,-18,-26,7,ice?0x9f96c3:0x522741,11);
+ strip(s,e,-26,-46,11,ice?0xb5addb:0x542a49,14)
 }
 if(cliff&&s%8===0){
 let h=5+rnd()*5;
-shape(stone,s,21*d,h*.38,10,h,12,0x6a4056,solid,rnd()*.3,.1);
-shape(leaf,s,d*15.3,1,5,4+rnd()*4,6,0x744359,solid,rnd(),.19)}
-if(s%6===0&&(s>115||s%18===0)){
+shape(stone,s,21*d,h*.38,10,h,12,ice?0x5a5276:0x6a4056,solid,rnd()*.3,.1);
+shape(leaf,s,d*15.3,1,5,4+rnd()*4,6,ice?0xc2bbe0:0x744359,solid,rnd(),.19)}
+if(s%6===0&&(s>115||s%18===0)&&!(cliff&&nearObservatory(s))){
 let r=.65+rnd()*.51;
 tree(s,d*((cliff?18:11)+rnd()*4),cliff?5.7:-.2,r);
 if(woods||s>140)tree(s,d*((cliff?25:18)+rnd()*4),cliff?9:1,r*1.3)}
-}else{strip(s,e,9*d,12*d,.2,0x38243e,-13);
-if(s%22===0)tree(s,d*10,-1,.7)}
-if((woods||cliff)&&s%12===0){
+}else{strip(s,e,9*d,12*d,.2,ice?0x8a81ad:0x38243e,-13);
+if(s%22===0&&!causeway(s))tree(s,d*10,-1,.7)}
+if((woods||cliff)&&!ice&&s%12===0){
  for(let f=0;f<3;f++){
   let h=.2+rnd()*.55;
   shape(pine,s+f*.42,8.48*d,h*.5,.135,h,.12,f===0?0xe68863:0xae5362,solid,.43,d*(.15+rnd()*.25))
  }
 }
-if(s%4===0)shape(leaf,s,9.3*d,.3,.85,.4+rnd(),1.7,rnd()>.5?0x9b495d:0x643052,solid,rnd(),.15)}
+if(s%4===0&&!causeway(s))shape(leaf,s,9.3*d,.3,.85,.4+rnd(),1.7,ice?(rnd()>.5?0xb8b0d8:0x857da6):rnd()>.5?0x9b495d:0x643052,solid,rnd(),.15)}
 let k=turn(s+5);
 if(!nearZebra&&k*d<-.06&&arrows.has(s)){
 let p=(n,h)=>at(s+n,d*7.38,h);
@@ -823,8 +1071,15 @@ if(bridge&&s%64===0){
  }
  }}
 if(s===4736)for(let d of [-1,1])box(s,d*7.89,6,.71,12,.87,0x512d4b);
-if(tunnel(s)!==tunnel(s-1)){box(s,0,9,38,5,2,0x643850);for(let d of [-1,1])box(s,13*d,3,10,7,2,0x784353);
-box(s-1.05,0,6.74,16,.22,.11,0xffc28a,lit)}
+// Portals: a headwall wide and tall enough to hide where the mountain over
+// the tunnel (terrain.js) meets the road's cutting.
+if(tunnel(s)!==tunnel(s-1)){
+ // Rock face set back round a pale concrete frame; snow lies on Snow Peak's.
+ const ice=snowy(s);
+ box(s+.6,0,12.4,64,11.8,2.4,ice?0x544c70:0x4a2942);for(let d of [-1,1])box(s+.6,20*d,-4.5,24,22,2.4,ice?0x5f577e:0x55304a);
+ box(s-.4,0,7.35,19.4,1.5,1.4,0x9a7186);for(let d of [-1,1])box(s-.4,9*d,3.3,1.4,6.6,1.4,0x8a6478);
+ box(s-1.15,0,6.74,16,.22,.11,0xffc28a,lit);
+ for(const [l,w,h] of [[-27,10,8],[-14,9,6],[-1,11,7],[12,8,6],[25,11,9]])shape(stone,s+1.5,l,17.6,w,h,6,ice?0xcdc6e2:0x4a2942,solid,l*.3,.2)}
 if(s===6||s===total){
 for(let j=0;j<3;j++)for(let m=-14;m<14;m++)strip(s+j*.5,s+j*.5+.5,m*.5,m*.5+.5,.024,(j+m)%2?0x241a32:0xffe1c9);
 if(s===total){for(let d of [-1,1])box(s,6.9*d,4,.45,8,.45,0x241933);quad(finish,at(s,-7,5),at(s,7,5),at(s,7,8.5),at(s,-7,8.5),0xffffff)}}

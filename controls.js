@@ -8,7 +8,7 @@
  share.hidden=practice;
  share.onclick=async()=>{
   if(practice||mode!=='finish')return;
-  const text='SORA · '+(shortRide?'2.6':'7.8')+' KM · '+clock(run.time);
+  const text='SORA · '+(total/1000).toFixed(1)+' KM · '+clock(run.time);
   if(navigator.share){
    try{await navigator.share({text});return}catch(e){if(e.name==='AbortError')return}
   }
@@ -38,7 +38,7 @@
  sectorStarts.forEach((start,i)=>{
   const link=document.createElement('a'),dist=document.createElement('small');
   link.href=query+'practice='+(i+1);
-  link.textContent='0'+(i+1)+'　'+['Sun Pass','Harbor City','Mountain Road','Light City'][i];
+  link.textContent='0'+(i+1)+'　'+['Sun Pass','Harbor City','Mountain Road','Light City','Summit Road'][i];
   const length=(sectorStarts[i+1]??total)-start;
   dist.textContent=length.toLocaleString('en-US')+' m';link.append(dist);
   $('sectorLinks').append(link)

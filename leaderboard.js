@@ -111,10 +111,10 @@ const soraBoard=(()=>{
  }
  // Centiseconds. Steering alone earns silver, the 0.75 s bot earns SORA.
  // Calibrated for RANKED_VERSION 7, bots braking below 90 km/h for walkers
- // (steering 51.13 / 147.47 s, drifting 48.16 / 140.14 s), with the same
- // margins as before except short silver (.40 s, was .53) so gas only
- // (51.62 / 150.27 s) still earns bronze.
- const targets=shortRide?[5516,5153,4971,4836]:[16949,14849,14280,14050];
+ // (steering 51.13 / 205.61 s,drifting 48.16 / 195.70 s),with the same
+ // margins as before except short silver (.40 s,was .53) so gas only
+ // (51.62 / 209.42 s) still earns bronze.
+ const targets=shortRide?[5516,5153,4971,4836]:[23668,20736,19942,19620];
  const medals=['BRONZE','SILVER','GOLD','SORA'];
  const seconds=n=>(Math.abs(n)/100).toFixed(2);
  function medal(time){
@@ -122,29 +122,29 @@ const soraBoard=(()=>{
   return (i?medals[i-1]:'')+(i===4?'':(i?' · ':'')+medals[i]+' '+seconds(t-targets[i])+' S TO GO')
  }
  const splitKey=key(total)+'-sectors',dailyKey=key(total)+'-daily';
- const valid=a=>a?.length===4&&a.every(t=>Number.isFinite(t)&&t>0);
+ const sectors=sectorStarts.length,valid=a=>a?.length===sectors&&a.every(t=>Number.isFinite(t)&&t>0);
  let reference,ideal,daily,until=0;
  function goals(){
   const scores=load(total);
   reference=scores[0]?.splits;
   ideal=list(splitKey);
-  if(!valid(ideal))ideal=[Infinity,Infinity,Infinity,Infinity];
+  if(!valid(ideal))ideal=sectorStarts.map(()=>Infinity);
   for(const score of scores)if(valid(score.splits))ideal=ideal.map((v,i)=>Math.min(v,score.splits[i]));
   const now=new Date(),day=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/86400000;
-  const i=day%4,saved=list(dailyKey);
+  const i=day%sectors,saved=list(dailyKey);
   daily=saved?.[0]===day&&Number.isFinite(saved[1])&&saved[1]>0?saved:[day,ideal[i]*.98,false];
  }
  function saveSplits(){
   if(!valid(splits))return;
   ideal=ideal.map((v,i)=>Math.min(v,splits[i]));
   write(splitKey,JSON.stringify(ideal));
-  if(!Number.isFinite(daily[1]))daily[1]=ideal[daily[0]%4]*.98;
-  if(splits[daily[0]%4]<=daily[1])daily[2]=true;
+  if(!Number.isFinite(daily[1]))daily[1]=ideal[daily[0]%sectors]*.98;
+  if(splits[daily[0]%sectors]<=daily[1])daily[2]=true;
   write(dailyKey,JSON.stringify(daily))
  }
  function goalText(){
   if(practice||!valid(ideal))return '';
-  return 'IDEAL RIDE '+clock(ideal.reduce((a,b)=>a+b))+' · DAILY GOAL S'+(daily[0]%4+1)+' '+clock(daily[1])+(daily[2]?' ✓':'')
+  return 'IDEAL RIDE '+clock(ideal.reduce((a,b)=>a+b))+' · DAILY GOAL S'+(daily[0]%sectors+1)+' '+clock(daily[1])+(daily[2]?' ✓':'')
  }
  function reset(){
   nextSector=practice?practiceIndex+1:1;
@@ -156,14 +156,15 @@ const soraBoard=(()=>{
   const toast=byId('record');
   if(until&&d.time>=until){until=0;toast.hidden=true}
   const end=sectorStarts[nextSector]??total;
-  if(nextSector>4||d.s<end)return;
+  if(nextSector>sectors||d.s<end)return;
   splits.push(d.time-splits.reduce((a,b)=>a+b,0));
-  if(!practice&&nextSector<4){
+  if(!practice&&nextSector<sectors){
    const ref=reference?.[nextSector-1],sec=splits[nextSector-1];
    const diff=Math.round(sec*100)-Math.round(ref*100);
    toast.textContent='S'+nextSector+' '+(Number.isFinite(diff)?(diff<0?'−':'+')+seconds(diff):clock(sec));
    toast.style.color=diff>0?'#ffac80':'#83ffda';toast.hidden=false;until=d.time+1.5;
-   if(nextSector===3&&valid(reference)&&d.time<reference[0]+reference[1]+reference[2])byId('timer').style.color='#ffda78'
+   // Gold clock: on record pace going into the last sector.
+   if(nextSector===sectors-1&&valid(reference)&&d.time<reference.slice(0,-1).reduce((a,b)=>a+b))byId('timer').style.color='#ffda78'
   }
   nextSector++
  }

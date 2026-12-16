@@ -9,7 +9,7 @@ const metres=practiceEnd-practiceStart;
 const rollingStart=practice&&practiceStart>0?45:0;
 const clock=t=>{let n=Math.round(t*100);return [floor(n/6000),floor(n/100)%60,n%100].map(n=>String(n).padStart(2,'0')).join(':').replace(/:(\d\d)$/,'.$1')};
 $('length').textContent='/ '+(metres/1000).toFixed(2)+' KM';
-if(shortRide){$('switch').href='?lang';$('switch').textContent='Long ride · 7.8 km　⇄'}
+if(shortRide){$('switch').href='?lang';$('switch').textContent='Long ride · 11.0 km　⇄'}
 // A replay is purely visual. Keep ten quantized poses per second of ranked time.
 const replay=(()=>{
  const key='sora-ghost-v'+(typeof RANKED_VERSION==='undefined'?3:RANKED_VERSION)+'-'+total;
@@ -170,12 +170,13 @@ function score(){
  const a=audio;
  if(!music||muted||mode!=='drive')return;
  if(nextBeat<a.currentTime)nextBeat=a.currentTime+.04;
- // Four related progressions and alternating lead phrases by district.
+ // Related progressions, one per sector, and alternating lead phrases.
  const sections=[
   [[50,57,61,64],[45,52,59,61],[47,54,57,62],[43,50,54,59]],
   [[43,50,59,62],[45,52,61,64],[42,49,57,61],[47,54,62,66]],
   [[47,54,57,62],[43,50,54,59],[50,57,64,66],[45,52,59,64]],
-  [[43,50,59,62],[50,57,61,66],[45,52,59,61],[50,57,62,66]]
+  [[43,50,59,62],[50,57,61,66],[45,52,59,61],[50,57,62,66]],
+  [[40,47,55,59],[45,52,57,61],[38,45,54,57],[43,50,57,62]]
  ];
  const districtIndex=sectorStarts.filter(start=>run.s>=start).length-1;
  const chords=sections[districtIndex];
@@ -214,7 +215,7 @@ function volume(){
 
 // How much sea the road runs along: the open bay, a calm harbour, none in
 // tunnels, the woods or the last city.
-const shore=s=>tunnel(s)||inWoods(s)?0:!town(s)?1:s<finalCity?.4:0;
+const shore=s=>tunnel(s)||inWoods(s)||snowy(s)?0:!town(s)?1:s<finalCity?.4:0;
 // Gulls call where gulls fly (so never at LOW, which shows none): one to four
 // falling, raspy "kyow" notes from the sea side every few seconds, rarer by
 // night, nearer calls louder and brighter.
@@ -282,6 +283,23 @@ const plume=new T.Points(fogBuffer,new T.ShaderMaterial({
 }));
 let cloud=0,puffTimer=0;
 plume.frustumCulled=false;plume.renderOrder=2;scene.add(plume);
+// Snowfall in Snow Peak above LOW: flakes in a 60 m box that follows the
+// camera, falling and swaying with the clock at the camera-motion speed,
+// thinning toward the edge of the snow and out of tunnels. None with camera
+// motion off. They are drawn only while there is snow to show.
+const flakes=new T.Points(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(Array.from({length:4500},(_,i)=>dr()*(i%3===1?24:60)),3)),new T.ShaderMaterial({
+ uniforms:{clock:skyTime,motion:{get value(){return motionLevel}},pixels:heightPixels,amount:{value:0}},transparent:true,depthWrite:false,
+ vertexShader:`uniform float clock,motion,pixels,amount;varying float a;
+ void main(){
+  vec3 q=position+vec3(1.6*sin(position.y*.7+clock*.8),-2.4*clock,1.6*cos(position.x*.6+clock*.7))*motion;
+  vec3 p=cameraPosition+mod(q-cameraPosition+vec3(30,8,30),vec3(60,24,60))-vec3(30,8,30);
+  vec4 v=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*v;
+  gl_PointSize=clamp(pixels*projectionMatrix[1][1]*.07/max(.2,-v.z),1.,10.);
+  a=amount*smoothstep(1.5,4.,-v.z)*(1.-smoothstep(18.,30.,-v.z));
+ }`,
+ fragmentShader:`varying float a;void main(){vec2 p=gl_PointCoord*2.-1.;gl_FragColor=vec4(.92,.9,1.,a*max(0.,1.-dot(p,p)));}`
+}));
+flakes.frustumCulled=false;flakes.renderOrder=2;flakes.visible=false;scene.add(flakes);
 function tyres(dt,d){
  dust+=dt;puffTimer+=dt;
  if(abs(d.slip)<.19||d.speed<14){prev=[];return}
@@ -405,7 +423,7 @@ const rushPass=(()=>{
  const plane=new T.Mesh(new T.PlaneGeometry(2,2),mat);plane.frustumCulled=false;layer.add(plane);
  const zero=new T.Vector2();
  return function(amount,s){
-  renderer.render(scene,camera);graphics.bloom();
+  graphics.mirror();renderer.render(scene,camera);graphics.bloom();
   if(amount<.015)return;
   const w=renderer.domElement.width,h=renderer.domElement.height;
   let frame=uniforms.frame.value;
@@ -439,12 +457,15 @@ function hud(id,prop,value){
  else if(prop==='dash')e.setAttribute('stroke-dasharray',value);else e.style[prop]=value
 }
 // Dusk follows route progress, so the short ride also reaches night.
-const dusk=3000*total/7800;
+// Night falls over the same stretch on both rides: the long ride's last 3.2 km
+// (the Neon Freeway and Snow Peak) run in full night, and an aurora rises
+// over the first 900 m of the causeway.
+const nightSpan=shortRide?total/7800:1,dusk=3000*nightSpan;
 function draw(){
  const {speed,offset,slip,steer,time,bank,follow,surge,impact,accel}=run;
  const endEase=.5-.5*cos(PI*outro);
  const s=run.s+finishSpeed*.73*(1-(1-outro)**3);
- stream(s);traffic.draw(run);skyTime.value=time+2.19*outro+crashFX.age;night.value=clamp((s-dusk)/(4350*total/7800));
+ stream(s);traffic.draw(run);skyTime.value=time+2.19*outro+crashFX.age;night.value=clamp((s-dusk)/(4350*nightSpan));aurora.value=clamp((s-cityEnd)/900);
  const a=heading(s),pitch=Math.atan((at(s+2).y-at(s-2).y)/4);
  car.position.copy(at(s,offset,.027));car.rotation.set(pitch,-a,0,'YXZ');
  body.rotation.set(accel*.00096,-slip,-bank,'YXZ');
@@ -471,7 +492,7 @@ function draw(){
  camera.lookAt(target);if(!reduceMotion)camera.rotateZ(motionLevel*(-.35*bank-.012*turn(s)));
  camera.fov=54+5*punch+19*clamp((1.3-camera.aspect)*1.6)+fast*6.2+fast**4*3+rush*(camera.aspect<1?10:12.5);
  if(mode==='crash')crashFX.animate(run);
- camera.updateProjectionMatrix();sky.position.copy(camera.position);
+ camera.updateProjectionMatrix();sky.position.copy(camera.position);terrain.frame(camera.position);
  let inside=0;
  for(let [lo,hi] of tunnelRanges)
    inside+=clamp((s-lo+6)/12)*clamp((hi-s+6)/12);
@@ -485,6 +506,8 @@ function draw(){
    glow.rotation.z=-slip;glow.material.opacity=flareStrength*(.46+.32*night.value)
  }
  graphics.lighting(s,inside);
+ let snow=0;for(let d=-30;d<=30;d+=10)snow+=snowy(s+d)&&!tunnel(s+d);
+ flakes.material.uniforms.amount.value=snow/7;flakes.visible=snow>0&&graphics.level>0&&motionLevel>0;
  for(let part of parts)part.visible=part.userData.s<s+(renderer.getPixelRatio()<min(.7,maxRatio*.75)?270:395)&&part.userData.s>s-88;
  hud('pedalHint','hidden',run.time>0);
  hud('timer','text',clock(time));hud('speed','text',Math.round(speed*3.6));

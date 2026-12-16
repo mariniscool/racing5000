@@ -15,7 +15,7 @@ const graphics=(()=>{
  let chosen=graphicsLevel,level=chosen,look=looks[level?1:0],changed=false;
  // Set by play.js: adopts the new level's render size cap.
  let onLevel=null;
- const stats={bloomTargets:0,envBuilds:0,bloomFrames:0};
+ const stats={bloomTargets:0,envBuilds:0,bloomFrames:0,mirrorFrames:0};
  // Where the camera is, from lighting(), for the shafts and haze.
  const seen={s:0,inside:0};
  // Bloom, grade, vignette and shafts are static and ignore the motion slider; grain and heat haze follow it.
@@ -174,7 +174,7 @@ const graphics=(()=>{
    // The sky shader's sun, projected; shafts fade off screen, at night and inside.
    const fade=(1-n)*(1-seen.inside);let shafts=0;
    if(fade>.01){
-    spot.copy(sunWay).setY(.119-.088*n).normalize().multiplyScalar(900).add(camera.position);
+    spot.copy(sunWay).setY(.119-.2*n).normalize().multiplyScalar(900).add(camera.position);
     const ahead=probe.copy(spot).applyMatrix4(camera.matrixWorldInverse).z<0;
     spot.project(camera);
     const out=max(abs(spot.x),abs(spot.y))-1;
@@ -262,6 +262,42 @@ const graphics=(()=>{
   return {use,frame,catcher,contact}
  })();
 
+ // HIGH: the sea mirrors the world above it. A half-resolution pass from the
+ // camera mirrored in the water plane, with its near plane moved onto the
+ // water (Lengyel's oblique clip) and the sky and sea left out: the water
+ // shader adds the sky itself where nothing was drawn (alpha 0).
+ const mirror=(()=>{
+  const target=new T.WebGLRenderTarget(1,1,{type:T.UnsignedByteType});
+  // Tone mapped and encoded like the screen, so the pass reuses the screen's
+  // shader programs (three keys them on both) and the water reads display
+  // colours. RGBA8 keeps the GPU from encoding the colours a second time.
+  target.isXRRenderTarget=true;target.texture.colorSpace=renderer.outputColorSpace;target.texture.internalFormat='RGBA8';
+  const eye=new T.PerspectiveCamera(),look=V(),plane=new T.Plane(),clip=new T.Vector4(),q=new T.Vector4(),clear=new T.Color();
+  const u=water.material.uniforms;u.mirror.value=target.texture;
+  return function(){
+   camera.updateMatrixWorld();
+   u.mirrored.value=level>1&&seen.inside<.5&&terrain.seesWater(camera)?1:0;
+   if(!u.mirrored.value)return;
+   const w=max(1,renderer.domElement.width>>1),h=max(1,renderer.domElement.height>>1),y=water.position.y;
+   if(target.width!==w||target.height!==h)target.setSize(w,h);
+   eye.position.copy(camera.position).setY(2*y-camera.position.y);
+   look.set(0,0,-1).applyQuaternion(camera.quaternion).add(camera.position);look.y=2*y-look.y;
+   eye.up.set(0,1,0).applyQuaternion(camera.quaternion);eye.up.y*=-1;
+   eye.lookAt(look);eye.updateMatrixWorld();
+   const m=eye.projectionMatrix.copy(camera.projectionMatrix),e=m.elements;
+   u.textureMatrix.value.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(m).multiply(eye.matrixWorldInverse);
+   plane.set(V(0,1,0),-y).applyMatrix4(eye.matrixWorldInverse);
+   clip.set(plane.normal.x,plane.normal.y,plane.normal.z,plane.constant);
+   q.set((Math.sign(clip.x)+e[8])/e[0],(Math.sign(clip.y)+e[9])/e[5],-1,(1+e[10])/e[14]);
+   clip.multiplyScalar(2/clip.dot(q));e[2]=clip.x;e[6]=clip.y;e[10]=clip.z+1;e[14]=clip.w;
+   const shadows=renderer.shadowMap.autoUpdate,alpha=renderer.getClearAlpha();renderer.getClearColor(clear);
+   renderer.shadowMap.autoUpdate=water.visible=sky.visible=false;renderer.setClearColor(0,0);
+   renderer.setRenderTarget(target);renderer.render(scene,eye);renderer.setRenderTarget(null);
+   renderer.shadowMap.autoUpdate=shadows;water.visible=sky.visible=true;renderer.setClearColor(clear,alpha);
+   stats.mirrorFrames++
+  }
+ })();
+
  let warmCrash;
  function apply(){
   warmCrash=true;
@@ -278,6 +314,7 @@ const graphics=(()=>{
   // must be defined in game.js (or earlier) to see this first apply() at load.
   if(typeof worldDetail==='function')worldDetail(level);
   if(typeof nightLevel==='function')nightLevel(level);
+  if(typeof terrain==='object')terrain.level(level);
   if(onLevel)onLevel()
  }
  const fogDay=new T.Color(),fogNight=new T.Color();
@@ -312,6 +349,6 @@ const graphics=(()=>{
  // False once after a level change or env rebuild, for the frame that paid for it.
  function settled(){const c=changed;changed=false;return !c}
  apply();
- return {set onLevel(f){onLevel=f},looks,tune,choose,lower,restore,lighting,bloom,carMaterial,settled,stats,names,shade,
+ return {set onLevel(f){onLevel=f},looks,tune,choose,lower,restore,lighting,bloom,mirror,carMaterial,settled,stats,names,shade,
   get level(){return level},get look(){return look},get chosen(){return chosen},get envMap(){return env&&env.texture}}
 })();

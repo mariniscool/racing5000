@@ -147,7 +147,7 @@ body:not([data-state=finish]) #shareTime,#shareTime[hidden]{display:none}
 <body>
 <div id="shade"></div>
 <header><div><div id="brand"><i></i>SORA</div><small id="route">Sunset Pass</small></div>
-<div id="progress"><b id="km">0.00</b> <span id="length">/ 7.80 KM</span><div id="track"><div id="bar"></div></div><a id="switch" href="?kort">Short ride · 2.6 km　⇄</a> <button id="practiceBtn" aria-haspopup="dialog">Practice</button><small id="sectorLabel" hidden></small></div>
+<div id="progress"><b id="km">0.00</b> <span id="length">/ 11.00 KM</span><div id="track"><div id="bar"></div></div><a id="switch" href="?kort">Short ride · 2.6 km　⇄</a> <button id="practiceBtn" aria-haspopup="dialog">Practice</button><small id="sectorLabel" hidden></small></div>
 <nav><button id="options" aria-label="Driving aids and settings" title="Driving aids and settings" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><g fill="none"><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></g></svg></button><button id="podium" aria-label="Leaderboard" aria-haspopup="dialog" title="Leaderboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v1h4v3q0 6-6 7a7 7 0 0 1-4 2v3h5v2H6v-2h5v-3a7 7 0 0 1-4-2Q1 13 1 7V4h4zM5 6H3v1q0 3 2.8 4.4A13 13 0 0 1 5 6zm14 0a13 13 0 0 1-.8 5.4Q21 10 21 7V6z"/></svg></button><button id="music" aria-label="Music on or off" title="Music on/off (N)" aria-pressed="false">♫</button><button id="mute" title="Sound on/off (M)" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M2 9h5l6-5v16l-6-5H2z"/><g stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round"><path id="waves" d="M16 8Q20 12 16 16M19 5Q26 12 19 19"/><path id="cross" d="M16 9l6 6m0-6l-6 6"/></g></svg></button><button id="pause" aria-label="Pause" title="Pause (P)">Ⅱ</button></nav></header>
 <footer><div id="clock"><div id="record" hidden></div><small>Ride time</small><div id="timer">00:00.00</div></div>
 <div id="dial"><svg viewBox="0 0 200 200" fill="none"><g fill="none" transform="rotate(135 100 100)" stroke="#fff5">
@@ -161,7 +161,7 @@ body:not([data-state=finish]) #shareTime,#shareTime[hidden]{display:none}
 <dialog id="raceBoard" aria-labelledby="boardTitle">
 <button id="boardClose" aria-label="Close" autofocus>×</button>
 <small id="boardScope"></small><h2 id="boardTitle">Leaderboard</h2>
-<div class="pair" role="group" aria-label="Distance"><button data-length="2600">2.6 km</button><button data-length="7800">7.8 km</button></div>
+<div class="pair" role="group" aria-label="Distance"><button data-length="2600">2.6 km</button><button data-length="11000">11.0 km</button></div>
 <table aria-label="Ten fastest rides"><thead><tr><th>#</th><th>Driver</th><th>Boosts</th><th>Time</th></tr></thead><tbody id="rankRows"></tbody></table>
 <button id="archive" type="button">Earlier game versions</button><p id="boardHint"></p>
 <form id="nameForm"><label for="driverName" id="riderLabel"></label>
@@ -200,11 +200,11 @@ body:not([data-state=finish]) #shareTime,#shareTime[hidden]{display:none}
 <div id="loader">SUNSET PASS　 /　LOADING …</div>
 <script src="three.min.js"></script><script src="drive.js"></script><script src="props.js"></script><script>
 const routeParams=new URLSearchParams(location.search);
-const sectorStarts=routeParams.has('kort')?[0,560,1232,1824]:[0,1344,3296,5488];
+const sectorStarts=routeParams.has('kort')?[0,560,1232,1824]:[0,1344,3296,5488,7800];
 const practiceIndex=Number(routeParams.get('practice'))-1;
-const practice=Number.isInteger(practiceIndex)&&practiceIndex>=0&&practiceIndex<4;
+const practice=Number.isInteger(practiceIndex)&&practiceIndex>=0&&practiceIndex<sectorStarts.length;
 const practiceStart=practice?sectorStarts[practiceIndex]:0;
-const practiceEnd=(practice&&sectorStarts[practiceIndex+1])||(routeParams.has('kort')?2600:7800);
+const practiceEnd=(practice&&sectorStarts[practiceIndex+1])||(routeParams.has('kort')?2600:11000);
 let motionLevel=matchMedia('(prefers-reduced-motion: reduce)').matches?0:1;
 try{const savedMotion=localStorage.getItem('sora-motion');
  if(savedMotion!==null&&Number.isFinite(+savedMotion))motionLevel=Math.min(1,Math.max(0,+savedMotion));
@@ -216,4 +216,4 @@ try{const savedQuality=localStorage.getItem('sora-quality');
  if(['0','1','2'].includes(savedQuality))graphicsLevel=+savedQuality;
 }catch{}
 </script>
-<script src="game.js"></script><script src="leaderboard.js"></script><script src="effects.js"></script><script src="models.js"></script><script src="graphics.js"></script><script src="traffic.js"></script><script src="crash.js"></script><script src="play.js"></script><script src="controls.js"></script></body></html>
+<script src="game.js"></script><script src="terrain.js"></script><script src="leaderboard.js"></script><script src="effects.js"></script><script src="models.js"></script><script src="graphics.js"></script><script src="traffic.js"></script><script src="crash.js"></script><script src="play.js"></script><script src="controls.js"></script></body></html>
