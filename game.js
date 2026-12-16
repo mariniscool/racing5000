@@ -3,7 +3,7 @@ const T=THREE,$=s=>document.getElementById(s),{PI,sin,cos,abs,min,max,sqrt,exp,f
 const V=(...a)=>new T.Vector3(...a),clamp=(n,a=0,b=1)=>max(a,min(b,n)),mix=(a,b,t)=>a+(b-a)*t;
 let seed=7251;
 function rnd(){seed=(1664525*seed+1013904223)>>>0;return seed/4294967296}
-const scene=new T.Scene(),camera=new T.PerspectiveCamera(57,1,.08,1450);
+const scene=new T.Scene(),camera=new T.PerspectiveCamera(57,1,.08,2100);
 let renderer;
 try{renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})}
 catch(e){$('loader').remove();$('notice').innerHTML='WebGL unavailable<small>Open this file in a browser with hardware acceleration.</small>';throw e}
@@ -446,7 +446,8 @@ function roadSign(name,km){
  return new T.MeshBasicMaterial({map,side:T.DoubleSide,vertexColors:true})
 }
 const gantries=new Map((shortRide?[56,1592]:[56,696,3672,4216,5080]).map(s=>{
- const next=[[cityIn,'HARBOR CITY'],[cityOut,'PINE VALLEY'],[4500,'STAR BRIDGE'],[4750,'LIGHTHOUSE BAY'],[finalCity,'LIGHT CITY']].find(([x])=>x>s);
+ const next=[[cityIn,'HARBOR CITY'],[cityOut,'PINE VALLEY'],[4500,'STAR BRIDGE'],[4750,'LIGHTHOUSE BAY'],[finalCity,'LIGHT CITY']]
+  .filter(([x])=>x<=total).sort((a,b)=>a[0]-b[0]).find(([x])=>x>s);
  return [s,[next,next[0]<finalCity?[finalCity,'LIGHT CITY']:[total,'FINISH']].map(([x,name])=>roadSign(name,((x-s)/1000).toFixed(1)+' KM'))]
 }));
 function gantry(s){
@@ -981,8 +982,14 @@ if(bridge&&s%64===0){
  }
  }}
 if(s===4736)for(let d of [-1,1])box(s,d*7.89,6,.71,12,.87,0x512d4b);
-if(tunnel(s)!==tunnel(s-1)){box(s,0,9,38,5,2,0x643850);for(let d of [-1,1])box(s,13*d,3,10,7,2,0x784353);
-box(s-1.05,0,6.74,16,.22,.11,0xffc28a,lit)}
+// Portals: a headwall wide and tall enough to hide where the mountain over
+// the tunnel (terrain.js) meets the road's cutting.
+if(tunnel(s)!==tunnel(s-1)){
+ // Rock face set back round a pale concrete frame.
+ box(s+.6,0,12.4,64,11.8,2.4,0x4a2942);for(let d of [-1,1])box(s+.6,20*d,-4.5,24,22,2.4,0x55304a);
+ box(s-.4,0,7.35,19.4,1.5,1.4,0x9a7186);for(let d of [-1,1])box(s-.4,9*d,3.3,1.4,6.6,1.4,0x8a6478);
+ box(s-1.15,0,6.74,16,.22,.11,0xffc28a,lit);
+ for(const [l,w,h] of [[-27,10,8],[-14,9,6],[-1,11,7],[12,8,6],[25,11,9]])shape(stone,s+1.5,l,17.6,w,h,6,0x4a2942,solid,l*.3,.2)}
 if(s===6||s===total){
 for(let j=0;j<3;j++)for(let m=-14;m<14;m++)strip(s+j*.5,s+j*.5+.5,m*.5,m*.5+.5,.024,(j+m)%2?0x241a32:0xffe1c9);
 if(s===total){for(let d of [-1,1])box(s,6.9*d,4,.45,8,.45,0x241933);quad(finish,at(s,-7,5),at(s,7,5),at(s,7,8.5),at(s,-7,8.5),0xffffff)}}

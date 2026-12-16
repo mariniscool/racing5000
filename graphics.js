@@ -278,6 +278,7 @@ const graphics=(()=>{
   // must be defined in game.js (or earlier) to see this first apply() at load.
   if(typeof worldDetail==='function')worldDetail(level);
   if(typeof nightLevel==='function')nightLevel(level);
+  if(typeof terrain==='object')terrain.level(level);
   if(onLevel)onLevel()
  }
  const fogDay=new T.Color(),fogNight=new T.Color();

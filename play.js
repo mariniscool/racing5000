@@ -471,7 +471,7 @@ function draw(){
  camera.lookAt(target);if(!reduceMotion)camera.rotateZ(motionLevel*(-.35*bank-.012*turn(s)));
  camera.fov=54+5*punch+19*clamp((1.3-camera.aspect)*1.6)+fast*6.2+fast**4*3+rush*(camera.aspect<1?10:12.5);
  if(mode==='crash')crashFX.animate(run);
- camera.updateProjectionMatrix();sky.position.copy(camera.position);
+ camera.updateProjectionMatrix();sky.position.copy(camera.position);terrain.frame(camera.position);
  let inside=0;
  for(let [lo,hi] of tunnelRanges)
    inside+=clamp((s-lo+6)/12)*clamp((hi-s+6)/12);
