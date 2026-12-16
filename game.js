@@ -262,6 +262,7 @@ for(let j=0;j<4;j++)box(s+4.8,d*9,4.5+j*.8,.92,.16,.08,0xffd890,lit)}
 
 const [cityIn,cityOut,finalCity]=shortRide?[560,1232,1824]:[1344,3296,5488];
 const town=s=>(s>=cityIn&&s<cityOut)||s>=finalCity;
+const inWoods=s=>s>=cityOut&&s<(shortRide?1570:4250);
 const crossings=shortRide?[900,2220]:[1570,2640,6200,7100];
 const tunnelRanges=shortRide?[[288,400]]:[[288,400],[3328,3568]];
 const tunnel=s=>tunnelRanges.some(([a,b])=>s>=a&&s<b);
@@ -455,21 +456,74 @@ const tint=s=>new T.Color(tunnel(s)?0xff9f78:0xab789c).multiplyScalar((tunnel(s)
 // shared and built once; LOW builds none of this and the world is unchanged.
 // Its own copy of `solid`: sharing one material with plain meshes would
 // switch shader programs back and forth every frame.
-const detailGeo={},detailTint={},detailMat=solid.clone();
+const detailGeo={},detailTint={},detailMat=solid.clone(),detailMats={};
 for(const k in props){
  const g=new T.BufferGeometry();
  g.setAttribute('position',new T.Float32BufferAttribute(props[k].position,3));
  g.setAttribute('color',new T.Float32BufferAttribute(props[k].color,3));
  g.computeVertexNormals();g.computeBoundingSphere();detailGeo[k]=g
 }
+// Moving detail: a copy of a material whose vertex shader moves each instance
+// with the ride clock (frozen before the start, like the clouds) at the speed
+// of the camera-motion setting, so nothing moves with reduced motion; the
+// getter reads the setting at draw time. `code` works on the prop's own
+// coordinates (Y up, nose -Z) with `t`, the clock offset by the instance's
+// place. `rot` turns a pair of axes; `orbit` flies a circle of radius r round
+// the instance's origin, banked toward its centre.
+const leafy={value:0},animate={clock:skyTime,motion:{get value(){return motionLevel}},dusk:night,leafy};
+function moving(base,key,code){
+ const m=base.clone();
+ m.onBeforeCompile=shader=>{
+  base.onBeforeCompile(shader);Object.assign(shader.uniforms,animate);
+  shader.vertexShader=`uniform float clock,motion,dusk,leafy;
+mat2 rot(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
+vec3 orbit(vec3 p,float r,float a,float bank){p.xy=rot(bank)*p.xy;p.x+=r;p.xz=rot(-a)*p.xz;return p;}
+`+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+ float t=clock*motion+instanceMatrix[3].x*.37+instanceMatrix[3].z*.23;
+ ${code}`)
+ };
+ m.customProgramCacheKey=()=>key+base.customProgramCacheKey();
+ return m
+}
+// Trees bend in the wind by the square of their height. Turbine rotors turn
+// about their hub. Gulls circle, flapping in bursts between glides; paragliders
+// circle wider and slower. Boats rock and sail a slow circle, balloons rise,
+// sink and drift. The lighthouse beam turns and brightens with dusk.
+// Lights that ride along (masthead, burner) share their prop's motion.
+const hub=props.rotor.hub,sway=moving(detailMat,'sway',`float h=max(transformed.y,0.);
+ transformed.xz+=h*h*.005*vec2(sin(t*1.4)+.4*sin(t*3.1),.6*cos(t*1.1));`);
+const sail=`transformed.xy=rot(.07*sin(t*.9))*transformed.xy;transformed.zy=rot(.04*sin(t*1.3))*transformed.zy;
+ transformed=orbit(transformed+vec3(0,.25*sin(t*1.1),0),16.,t*.08,0.);`;
+const drift=`transformed.xz=rot(t*.03)*transformed.xz;transformed+=vec3(6.*sin(t*.04),3.*sin(t*.11),0);`;
+for(const k of ['round','pine','cypress'])detailMats[k]=sway;
+Object.assign(detailMats,{
+ rotor:moving(detailMat,'rotor',`vec2 hub=vec2(${hub[0]},${hub[1]});transformed.xy=rot(1.1*t)*(transformed.xy-hub)+hub;`),
+ gull:moving(detailMat,'gull',`transformed.y+=abs(transformed.x)*.55*sin(t*9.)*smoothstep(-.3,.5,sin(t*.7));
+ transformed=orbit(transformed,10.,t*.5,.45)+vec3(0,1.5*sin(t*.3),0);`),
+ glider:moving(detailMat,'glider',`transformed=orbit(transformed,18.,t*.16,.3)+vec3(0,2.*sin(t*.2),0);`),
+ boat:moving(detailMat,'boat',sail),mastlight:moving(lit,'mastlight',sail),
+ balloon:moving(detailMat,'balloon',drift),burner:moving(lit,'burner',drift),
+ beam:moving(new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,transparent:true,depthWrite:false,fog:false,blending:T.AdditiveBlending}),
+  'beam',`transformed.xz=rot(t*.8)*transformed.xz;vColor*=.25+.75*dusk;`)
+});
+nightMaterials.push([detailMats.mastlight],[detailMats.burner]);
+// Culling bounds that hold each moving kind's whole path.
+detailGeo.rotor.boundingSphere.set(V(...hub),12);
+for(const [k,y,r] of [['gull',0,15],['glider',4,28],['boat',4,24],['mastlight',4,24],['balloon',10,24],['burner',10,24],['beam',0,42]])
+ detailGeo[k].boundingSphere.set(V(0,y,0),r);
+// Lamp globes and village windows are unlit, like the town's windows: drawn
+// with `lit` in its window colours, they shine and glow up at night.
+for(const k of ['globe','windows'])detailMats[k]=lit;
 // Instance colours multiply the baked colours: ratios that shift a prop's
 // base colour toward the other palette entries of the existing world.
 for(const [k,base,...to] of [['round',0xa43e53,0x742956,0xd97565,0x4c2850,0xbe4a67],['pine',0x4c2854,0x32203f,0x72365b],
  ['cypress',0x742956,0x4c2854,0x9b495d],['rock',0x6a4056,0x563044,0x54384f,0x744359],
+ ['balloon',0xe47569,0x4fc9c4,0xffab68,0xb45cb0],['glider',0xff5d9e,0x4fc9c4,0xffab68],['leaf',0xe47569,0xd97565,0xa43e53,0xffab68,0xffd28a],
  ['lamp',0xffffff],['bollard',0xffffff]]){
  const b=new T.Color(base);
  detailTint[k]=[base,...to].map(h=>{const c=new T.Color(h);return c.setRGB(c.r/b.r,c.g/b.g,c.b/b.b)})
 }
+for(const k in detailGeo)detailTint[k]??=[new T.Color(1,1,1)];
 // Ground heights of the cliff (left) and the woods' right slope, from the strips in makeSection.
 const cliffGround=a=>max(.18+(a-8)*.4806,a<14?-9:a<18?.12+(a-14)*1.72:a<26?7+(a-18)*.5:11+(a-26)*.15);
 const woodsGround=a=>.18+(a-8)*.1377;
@@ -480,12 +534,15 @@ function detailItems(start){
  detailSeed=(start+977)*40503>>>0;
  const items={};
  // lv 1 items are the MEDIUM set, lv 2 only show at HIGH.
- const put=(k,lv,s,l,y,w,h=w,d=w,rot=0,tilt=0)=>
-  (items[k]??=[]).push([lv,s,l,y,w,h,d,rot,tilt,floor(dr()*detailTint[k].length),.86+.24*dr()]);
+ // An item may end in its own matrix (the wires); put returns the item.
+ const put=(k,lv,s,l,y,w,h=w,d=w,rot=0,tilt=0)=>{
+  const item=[lv,s,l,y,w,h,d,rot,tilt,floor(dr()*detailTint[k].length),.86+.24*dr()];
+  (items[k]??=[]).push(item);return item
+ };
  for(let s=start;s<start+64;s+=2){
   if(tunnel(s)||tunnel(s-8)||tunnel(s+8)||(s>=4530&&s<4750))continue;
   const city=town(s),quay=city&&s<finalCity,quiet=crossings.some(x=>abs(s-x)<26);
-  const woods=s>=cityOut&&s<(shortRide?1570:4250),pines=s>3000&&s<4500;
+  const woods=inWoods(s),pines=s>3000&&s<4500;
   const sign=[-4,-2,0,2,4].some(j=>arrows.has(s+j));
   if(city){
    if(quiet)continue;
@@ -513,6 +570,83 @@ function detailItems(start){
   }
   if(s%8===0&&dr()<.4){const k=.4+dr()*.5,a=8.7+dr()*1.2;put('rock',2,s,a,woodsGround(a)-.25*k,k,k,k,dr()*6,dr()*.3)}
  }
+ // Landmarks come after the loop so the trees keep their places. All sit on
+ // ground the sections build: the ridge step (to 46 m left) and the sea drop.
+ const j=(start+32)/64,mid=start+32,away=s=>!town(s)&&!tunnel(s-40)&&!tunnel(s+40)&&!(s>=4500&&s<4760)&&s>60;
+ const sea=s=>away(s)&&!inWoods(s),stops=shortRide?[1661]:[4983];
+ // Wind farms on the ridge of Sun Pass and Lighthouse Bay, turned to face the
+ // oncoming car; the rotor shares the mast's transform.
+ if(j%6===2||j%6===3)for(const s of [mid-16,mid+16])
+  if(away(s)&&away(s+40)&&/Sun|Lighthouse/.test(district(s))){
+   const k=.9+.2*dr();(items.rotor??=[]).push(put('mill',1,s,-45,13.6,k,k,k,.3))
+  }
+ // One diner per route on a deck over the sea, on a straight between two trees
+ // of the drop and clear of the bend arrows.
+ for(const s of stops)if(s>=start&&s<start+64)put('diner',1,s,9.5,.2,1);
+ // Pine Valley's power line on the ridge: a pylon every 128 m, sagging wires to the next.
+ const pylon=s=>s%128===0&&district(s)==='Pine Valley'&&!tunnel(s-144);
+ if(pylon(mid)){
+  put('pylon',1,mid,-44,13.4,1);
+  const frame=s=>new T.Matrix4().compose(at(s,-44,13.4),new T.Quaternion().setFromEuler(new T.Euler(0,-angles[s],0,'YXZ')),V(1,1,1));
+  const a=frame(mid),b=frame(mid+128),tips=props.pylon.tips,along=V(1,0,0);
+  for(let i=0;pylon(mid+128)&&i<tips.length;i+=3){
+   const A=V(...tips.slice(i,i+3)).applyMatrix4(a),B=V(...tips.slice(i,i+3)).applyMatrix4(b);
+   const P=t=>A.clone().lerp(B,t).add(V(0,-14*t*(1-t),0));
+   for(let n=0;n<8;n++){
+    const p=P(n/8),v=P(n/8+1/8).sub(p),len=v.length();
+    (items.wire??=[]).push([1,mid+16*n+8,-44,0,0,0,0,0,0,0,1,new T.Matrix4().compose(p.addScaledVector(v,.5),new T.Quaternion().setFromUnitVectors(along,v.normalize()),V(len,1,1))])
+   }
+  }
+ }
+ // The sea side. `light` puts an unlit light on another item's transform,
+ // untinted at full brightness, so `lit` still finds its window colour.
+ const light=(k,item)=>(items[k]??=[]).push(item.with(9,0).with(10,1));
+ const drop=a=>.2-(a-9)*4.4,water=s=>-8-at(s).y;
+ for(let s=start;s<start+64;s+=2){
+  if(!sea(s)||stops.some(x=>abs(x-s)<11))continue;
+  // Low lamps behind the rail, halfway between the ridge side's lamps (every
+  // 32 m), clear of the trees on the drop and of the bend arrows.
+  if(s%32===16&&s%22>3&&s%22<19&&![-4,-2,0,2,4].some(j=>arrows.has(s+j)))light('globe',put('lantern',1,s,8.1,.23,1));
+  // Cypresses and crowns rising from the edge of the drop between its trees
+  // (every 22 m), their tops 1.5-4 m above the road. Cypresses stay slim; gaps
+  // keep the sea in view.
+  if(s%6!==2||s%22<4||s%22>18||dr()>.5)continue;
+  const a=9.6+dr()*.6,y=drop(a)-.3,k=(1.5+dr()*2.5-y)/6.9,slim=dr()<.3;
+  put(slim?'cypress':'round',dr()<.5?1:2,s+dr()*2-1,a,y,slim?.6*k:k,k*(.95+dr()*.2),slim?.6*k:k,dr()*6,dr()*.08-.04)
+ }
+ // Out on the water an item keeps r metres from every road point, so no other
+ // bend runs through it: sea stacks (a low one carries a cypress), boats with
+ // a masthead light and, now and then, a village on an island.
+ const offshore=(s,l,r)=>{
+  const p=at(s,l);
+  for(let k=max(-44,floor(s)-700);k<min(total+650,s+700);k+=3){const c=centers[k];if((c.x-p.x)**2+(c.z-p.z)**2<r*r)return false}
+  return true
+ };
+ // Close enough to show through the fog; a village section keeps its island clear.
+ if(sea(mid)&&![174,4760].some(x=>abs(x-mid)<60)){
+  if(j%10===1){const l=95+dr()*30;if(offshore(mid,l,60))light('windows',put('village',1,mid,l,water(mid),1,1,1,dr()*.6-.3))}
+  else{
+   if(dr()<.5){
+    const s=mid+dr()*40-20,l=34+dr()*26,w=3+dr()*6,h=(5+dr()*14)/1.1;
+    if(offshore(s,l,30)){put('rock',1,s,l,water(s),w,h,w*(.8+dr()*.4),dr()*6,dr()*.2-.1);if(h<9)put('cypress',1,s,l,water(s)+h*.95,1.1,1.1,1.1,dr()*6)}
+   }
+   // Boats sail a 16 m circle round their place, beyond the stacks and clear
+   // of the next sections' islands.
+   if(j%10!==0&&j%10!==2&&dr()<.6){const s=mid+dr()*40-20,l=90+dr()*60;if(offshore(s,l,61))light('mastlight',put('boat',1,s,l,water(s),1,1,1,dr()*6))}
+  }
+ }
+ // Life in the air, circling or drifting round these points (see `moving`):
+ // gull flocks over the drop and the harbour, the lighthouse beams, and over
+ // the bay a balloon every third section with paragliders between, above the
+ // gulls. Both stay over their section's middle, so their paths never meet.
+ const harbor=town(mid)&&mid<finalCity&&!crossings.some(x=>abs(x-mid)<40);
+ if((sea(mid)||harbor)&&!tunnel(mid-40)&&!tunnel(mid+40)&&dr()<.6){
+  const s=mid+dr()*40-20,l=26+dr()*24,y=10+dr()*10,n=3+floor(dr()*4);
+  for(let i=0;i<n;i++){const k=1.2+dr()*.5;put('gull',i<3?1:2,s+dr()*12-6,l+dr()*12-6,y+dr()*5,k,k,k,dr()*6)}
+ }
+ if(sea(mid)&&j%3===1&&dr()<.8)light('burner',put('balloon',1,mid,70+dr()*90,16+dr()*30,1,1,1,dr()*6));
+ if(sea(mid)&&j%3!==1&&dr()<.35)put('glider',1,mid,40+dr()*30,33+dr()*12,1,1,1,dr()*6);
+ for(const s of [174,4760])if(s>=start&&s<start+64)put('beam',1,s,32,14,1);
  return items
 }
 const detailM=new T.Matrix4(),detailQ=new T.Quaternion(),detailE=new T.Euler(),detailS=V(),detailC=new T.Color();
@@ -520,10 +654,10 @@ const detailM=new T.Matrix4(),detailQ=new T.Quaternion(),detailE=new T.Euler(),d
 function addDetail(part,lv){
  const list=part.userData.detail=[],items=detailItems(part.userData.s);
  for(const k in items){
-  const set=items[k].sort((a,b)=>a[0]-b[0]),mesh=new T.InstancedMesh(detailGeo[k],detailMat,set.length);
-  set.forEach(([,s,l,y,w,h,d,rot,tilt,c,shade],i)=>{
+  const set=items[k].sort((a,b)=>a[0]-b[0]),mesh=new T.InstancedMesh(detailGeo[k],detailMats[k]||detailMat,set.length);
+  set.forEach(([,s,l,y,w,h,d,rot,tilt,c,shade,m],i)=>{
    detailQ.setFromEuler(detailE.set(0,-angles[floor(s)]+rot,tilt,'YXZ'));
-   mesh.setMatrixAt(i,detailM.compose(at(s,l,y),detailQ,detailS.set(w,h,d)));
+   mesh.setMatrixAt(i,m||detailM.compose(at(s,l,y),detailQ,detailS.set(w,h,d)));
    mesh.setColorAt(i,detailC.copy(detailTint[k][c]).multiplyScalar(shade))
   });
   mesh.computeBoundingSphere();
@@ -541,7 +675,24 @@ function worldDetail(lv){
   else if(!list)addDetail(part,lv);
   else for(const o of list){o.count=o.userData.counts[lv];o.visible=o.count>0}
  }
+ leaves.count=leaves.userData.counts[lv];if(!lv)scene.remove(leaves);else if(!leaves.parent)scene.add(leaves)
 }
+// Falling leaves round the camera above LOW: one mesh whose shader wraps each
+// leaf into a box that follows the camera (40 m wide, from 4 m below it to
+// 10 m above) as it drifts down with the clock. Leaves shrink away near the
+// lens and toward towns, tunnels and the bridge, and only fall once the clock
+// runs and camera motion is on.
+const leaves=new T.InstancedMesh(detailGeo.leaf,detailMats.leaf=moving(detailMat,'leaf',`
+ vec3 q=instanceMatrix[3].xyz,box=vec3(40,14,40),lo=vec3(20,4,20),p=cameraPosition+mod(q+vec3(1.3,-1.1,.7)*clock*motion-cameraPosition+lo,box)-lo;
+ transformed.xy=rot(t*3.1)*transformed.xy;transformed.yz=rot(t*2.3)*transformed.yz;
+ transformed=transformed*leafy*smoothstep(2.,5.,distance(p,cameraPosition))+p-q+.6*vec3(sin(t*1.7),0,cos(t*1.3));`),120);
+detailSeed=7;
+for(let i=0;i<120;i++){leaves.setMatrixAt(i,detailM.makeTranslation(dr()*40,dr()*14,dr()*40));leaves.setColorAt(i,detailTint.leaf[floor(dr()*5)])}
+leaves.frustumCulled=false;leaves.userData.counts=[0,60,120];
+leaves.onBeforeRender=()=>{
+ let n=0;for(let d=-30;d<=30;d+=10){const s=run.s+d;n+=!town(s)&&!tunnel(s)&&!(s>=4500&&s<4760)}
+ leafy.value=n/7*clamp(skyTime.value)*(motionLevel>0)
+};
 
 function makeSection(start){
 seed=(start+71)*21317;
@@ -616,7 +767,7 @@ let A=at(s+n*4,d*7.46,y-.7*sin(n*PI/8)),B=at(s+n*4+4,d*7.46,y-.7*sin((n+1)*PI/8)
 quad(lit,A,B,B.clone().add(V(0,.045,0)),A.clone().add(V(0,.045,0)),0x271e36)}
 }
 if(!bridge&&!city){
-let cliff=d<0,woods=(s>=cityOut&&s<(shortRide?1570:4250));
+let cliff=d<0,woods=inWoods(s);
 if(cliff||woods){
 strip(s,e,d*8,d*43,.18,0x40243d,cliff?17:5);
 if(!cliff&&s%4===0){

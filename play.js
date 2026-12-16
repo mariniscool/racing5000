@@ -124,7 +124,7 @@ function toggle(){
 function clearInput(){keys={}}
 // A low engine note, wind, tyre wash and an optional original ambient loop.
 let filter,finishBus,gear=0,shiftEnd=0;
-let audio,engine,hiss,osc,sub,wind,musicGain,echo,nextBeat=0,beat=0;
+let audio,engine,hiss,osc,sub,wind,musicGain,echo,sea,nextBeat=0,beat=0,nextCall=0;
 function sound(){
  if(!window.AudioContext)return;
  if(!audio){
@@ -142,6 +142,15 @@ function sound(){
   n.buffer=noise;n.loop=true;n.connect(wind).connect(hiss);n.start();
   const delay=a.createDelay();delay.delayTime.value=.135;
   echo=gain();engine.connect(delay);hiss.connect(delay);delay.connect(echo);
+  // The sea: the noise slowed to a low surf that swells with two slow waves,
+  // brighter at the crest, from the sea side. volume() follows the shore.
+  const surf=a.createBufferSource(),low=a.createBiquadFilter(),swell=a.createGain(),side=a.createStereoPanner();
+  surf.buffer=noise;surf.loop=true;surf.playbackRate.value=.37;low.type='lowpass';low.frequency.value=650;
+  swell.gain.value=.5;side.pan.value=.5;sea=a.createGain();sea.gain.value=0;
+  for(const [hz,depth,param] of [[.11,.12,swell.gain],[.173,.08,swell.gain],[.11,300,low.frequency]]){
+   const lfo=a.createOscillator(),g=a.createGain();lfo.frequency.value=hz;g.gain.value=depth;lfo.connect(g).connect(param);lfo.start()
+  }
+  surf.connect(low).connect(swell).connect(sea).connect(side).connect(fxBus);surf.start()
  }
  audio.resume()
 }
@@ -199,9 +208,33 @@ function volume(){
  wind.frequency.setTargetAtTime(480+d.speed*12+abs(d.slip)*1850,t,.1);
  hiss.gain.setTargetAtTime(active?nitroPull*.084+d.speed*.00073+abs(d.slip)*.24+d.impact*.14:0,t,.09);
  echo.gain.setTargetAtTime(active&&tunnel(d.s)?.38:0,t,.14);
+ sea.gain.setTargetAtTime(.24*shore(d.s),t,.7);gulls(t);
  musicGain.gain.setTargetAtTime(active&&music?1:0,t,.12);score()
 }
 
+// How much sea the road runs along: the open bay, a calm harbour, none in
+// tunnels, the woods or the last city.
+const shore=s=>tunnel(s)||inWoods(s)?0:!town(s)?1:s<finalCity?.4:0;
+// Gulls call where gulls fly (so never at LOW, which shows none): one to four
+// falling, raspy "kyow" notes from the sea side every few seconds, rarer by
+// night, nearer calls louder and brighter.
+function gulls(t){
+ if(!audio||muted||mode!=='drive'||t<nextCall)return;
+ const near=parts.some(p=>abs(p.userData.s+32-run.s)<96&&p.userData.detail?.some(o=>o.geometry===detailGeo.gull&&o.count));
+ nextCall=t+(near?2+5*Math.random()*(1+night.value):1);
+ if(!near)return;
+ const far=Math.random(),f=1+.15*Math.random(),side=audio.createStereoPanner();
+ side.pan.value=.3+.6*Math.random();side.connect(fxBus);
+ for(let i=0,n=1+floor(4*Math.random());i<n;i++){
+  const at=t+.05+.4*i,len=i?.24:.34,cry=audio.createOscillator(),rasp=audio.createOscillator(),depth=audio.createGain(),band=audio.createBiquadFilter(),gain=audio.createGain();
+  cry.type='sawtooth';cry.frequency.setValueAtTime(900*f,at);cry.frequency.linearRampToValueAtTime((i?1350:1600)*f,at+.06);cry.frequency.exponentialRampToValueAtTime(650*f,at+len);
+  rasp.frequency.value=63;depth.gain.value=70;rasp.connect(depth).connect(cry.frequency);
+  band.type='bandpass';band.frequency.value=(1800-600*far)*f;band.Q.value=1.4;
+  gain.gain.setValueAtTime(0,at);gain.gain.linearRampToValueAtTime(.07*(1-.6*far),at+.03);gain.gain.exponentialRampToValueAtTime(.0001,at+len);
+  cry.connect(band).connect(gain).connect(side);
+  for(const o of [cry,rasp]){o.start(at);o.stop(at+len+.02)}
+ }
+}
 
 // Continuous world-space tyre ribbons. Each segment shares its end points
 // with the following one. Expiry happens in the shader without extra draws.

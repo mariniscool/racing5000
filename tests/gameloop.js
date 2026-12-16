@@ -11,7 +11,9 @@ function gameloopFakeAudio(fn){
  const saved=[audio,muted],tones=[],param=()=>({value:0,setValueAtTime(v){this.value=v},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){},setTargetAtTime(){}});
  audio={currentTime:0,
   createOscillator:()=>{const o={type:'sine',frequency:param(),connect:x=>x,start(){},stop(){}};tones.push(o);return o},
-  createGain:()=>({gain:param(),connect:x=>x})};
+  createGain:()=>({gain:param(),connect:x=>x}),
+  createBiquadFilter:()=>({frequency:param(),Q:param(),connect:x=>x}),
+  createStereoPanner:()=>({pan:param(),connect:x=>x})};
  muted=false;
  try{fn()}finally{[audio,muted]=saved}
  return tones;
@@ -86,6 +88,26 @@ soraTest('hazard cue differs from the drift chime',({check})=>{
  check(tones.length===2&&tones.every(o=>o.type==='square'&&o.frequency.value<500),
   'hazard cue: '+tones.map(o=>o.type+' '+o.frequency.value));
  check(!gameloopFakeAudio(()=>{muted=true;warnDriver()}).length,'hazard cue while muted');
+});
+
+soraTest('surf follows the shore, gulls call only where gulls fly',({check})=>{
+ check(shore(100)===1&&shore(tunnelRanges[0][0]+50)===0&&shore(cityOut+20)===0&&shore(cityIn+40)===.4&&shore(finalCity+40)===0,'shore levels');
+ let s=null;
+ for(let j=floor((practiceStart+32)/64);j*64-32<practiceEnd&&s===null;j++)if(detailItems(j*64-32).gull)s=j*64;
+ if(s===null)return;
+ const calls=()=>gameloopFakeAudio(()=>{nextCall=0;gulls(1)}).filter(o=>o.type==='sawtooth');
+ // The flock's detail at HIGH and at LOW without a level change: a change
+ // rebuilds the sky on the next frame, and the frame loop excuses that frame
+ // from pausing, which would leak into the next test.
+ try{
+  toggle();run.s=s;draw();worldDetail(2);
+  const cry=calls();
+  check(cry.length>=1&&cry.length<=4&&cry.every(o=>o.frequency.value>500&&o.frequency.value<1100),'gull call: '+cry.map(o=>o.frequency.value));
+  check(!gameloopFakeAudio(()=>{muted=true;nextCall=0;gulls(1)}).length,'gulls while muted');
+  // LOW shows no gulls, so none call.
+  worldDetail(0);
+  check(!calls().length,'gulls at LOW');
+ }finally{nextCall=0;worldDetail(graphics.level);reset();draw();graphics.settled()}
 });
 
 soraTest('hazard banner hidden outside driving',({check})=>{
