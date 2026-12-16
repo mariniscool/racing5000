@@ -474,7 +474,8 @@ function draw(){
   w.position.x=w.userData.x*cos(slip)-sin(slip)*w.userData.z;
   w.position.z=w.userData.z*cos(slip)+sin(slip)*w.userData.x
  }
- shadow.rotation.z=low.rotation.z=-slip;
+ calipers.forEach((c,i)=>{c.position.copy(wheels[i].position);c.rotation.y=wheels[i].rotation.y});
+ shadow.rotation.z=low.rotation.z=underglow.rotation.z=-slip;
  const braking=pressed('ArrowDown')||pressed('KeyS');
  for(let f of tail)f.material.opacity=braking?1:.76;
  red.color.set(braking?0xff555a:0xff114c);
@@ -505,10 +506,11 @@ function draw(){
    glow.position.set(x*cos(slip)-2.54*sin(slip),.086,2.54*cos(slip)+x*sin(slip));
    glow.rotation.z=-slip;glow.material.opacity=flareStrength*(.46+.32*night.value)
  }
+ underglow.material.opacity=.5*night.value*(1-inside);
  graphics.lighting(s,inside);
  let snow=0;for(let d=-30;d<=30;d+=10)snow+=snowy(s+d)&&!tunnel(s+d);
  flakes.material.uniforms.amount.value=snow/7;flakes.visible=snow>0&&graphics.level>0&&motionLevel>0;
- for(let part of parts)part.visible=part.userData.s<s+(renderer.getPixelRatio()<min(.7,maxRatio*.75)?270:395)&&part.userData.s>s-88;
+ for(let part of parts)part.visible=part.userData.s<s+(renderer.getPixelRatio()<min(.7,maxRatio*.75)?270:395+further())&&part.userData.s>s-88;
  hud('pedalHint','hidden',run.time>0);
  hud('timer','text',clock(time));hud('speed','text',Math.round(speed*3.6));
  hud('km','text',((run.s-practiceStart)/1000).toFixed(2));hud('bar','width',(run.s-practiceStart)/metres*100+'%');
