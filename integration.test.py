@@ -77,7 +77,7 @@ function testSession(){
   toggle();drive();
   check(mode==='finish','ranked drive ended at '+run.s);
   const t=run.time;
-  check(soraBoard.best()===t&&$('notice').querySelectorAll('.sectors span').length===4,'result and splits');
+  check(soraBoard.best()===t&&$('notice').querySelectorAll('.sectors span').length===sectorStarts.length,'result and splits');
   toggle();drive();
   check(mode==='finish'&&run.time===t,'ranked replay diverged');
   check($('notice').textContent.includes('matched'),'record comparison');
@@ -96,13 +96,13 @@ testSession()
 with tempfile.TemporaryDirectory() as work:
     path=Path(work)/'test.html'
     path.write_text(page+checks,encoding='utf-8')
-    for query in ('?kort','?lang','?kort&practice=2','?practice=4'):
+    for query in ('?kort','?lang','?kort&practice=2','?practice=5'):
         args=[browser,'--headless','--disable-background-networking','--no-first-run',
               '--enable-logging=stderr','--user-data-dir='+work+'/profile',
               '--use-angle=swiftshader','--enable-unsafe-swiftshader',
               '--window-size=760,480','--screenshot='+work+'/check.png',
               path.as_uri()+query]
-        run=subprocess.run(args,capture_output=True,text=True,timeout=120)
+        run=subprocess.run(args,capture_output=True,text=True,timeout=180)
         output=[line for line in run.stderr.splitlines() if 'CONSOLE' in line]
         if run.returncode or not any('SORA_TEST_OK' in line for line in output):
             raise SystemExit(query+' failed\n'+run.stderr[-2000:])

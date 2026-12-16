@@ -28,7 +28,7 @@ const traffic=(()=>{
    if(!random)return (all?options:options.slice(0,1)).filter(ok);
    const c=options.filter(ok);return c.length?[c[floor(Math.random()*c.length)]]:[]
   };
-  passes=(shortRide?[[400,1200]]:[[338],[3450],[4910]])
+  passes=(shortRide?[[400,1200]]:[[338],[3450],[4910],[8420]])
     .flatMap(o=>pick(o.map(n=>n+(random?Math.random()*70-35:0)),n=>n>=start&&n+180<=end));
   walks=(shortRide?[[0,1,-1,168]]:[[0,1,-1,168],[2,3,1,310]])
     .flatMap(([i,j,side,lead])=>pick([crossings[i],crossings[j]],s=>s-start>=145&&s<end,true)

@@ -91,7 +91,7 @@ soraTest('sky reflection rebuild is not a hitch or a slow frame',({check})=>{
   gameloopFrames(gameloopSteady(1000,5,1000/60));
   const builds=graphics.stats.envBuilds;
   // Jump to dusk so the next frame rebuilds the env map, then a 400 ms gap.
-  run.s=dusk+700*total/7800;gameloopFrames([last+16]);
+  run.s=dusk+700*nightSpan;gameloopFrames([last+16]);
   check(graphics.stats.envBuilds===builds+1,'no env rebuild at dusk');
   gameloopFrames([last+400]);
   check(mode==='drive','env rebuild paused the ride');
@@ -121,12 +121,13 @@ soraTest('car shadow: none at LOW, contact on MEDIUM, shadow map on HIGH',({chec
   check(sun.shadow.map===map,'shadow map reallocated');
   let casters=0;scene.traverse(o=>{if(o.isMesh&&o.castShadow&&o.visible){let c=o;while(c&&c!==car)c=c.parent;if(!c)casters++}});
   check(!casters,casters+' casters outside the car');
-  const open=catcher.material.opacity;
+  // Measured by day, also for practice sectors that start at night.
+  run.s=min(practiceStart,dusk);draw();const open=catcher.material.opacity;
   run.s=(tunnelRanges[0][0]+tunnelRanges[0][1])/2;draw();
   check(catcher.material.opacity<open*.1&&!catcher.visible&&!renderer.shadowMap.autoUpdate,'shadow and its depth pass off in tunnels');
   // Practice sectors that end before full night skip the night check.
   run.s=practiceEnd-5;draw();
-  check(practiceEnd<dusk+2000*total/7800||catcher.material.opacity<open*.5,'shadow fades at night');
+  check(practiceEnd<dusk+2000*nightSpan||catcher.material.opacity<open*.5,'shadow fades at night');
  }finally{graphics.choose(was);reset()}
 });
 

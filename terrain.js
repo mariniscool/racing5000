@@ -43,7 +43,7 @@ const terrain=(()=>{
   near.s=bi;near.d=sqrt(best);near.side=(x-c.x)*cos(a)+(z-c.z)*sin(a)<0?-1:1;near.z=sz;
   return near
  }
- const woodsEnd=shortRide?1570:4250,cityEnd=total+700;
+ const woodsEnd=shortRide?1570:4250;
  // Mountains over the tunnels: extra height over the middle of each, and how
  // fast it falls toward the sea on the right (the first one is a headland).
  const hills=tunnelRanges.map(([a,b],i)=>[a,b,i?64:48,i?.45:.7]);
@@ -51,24 +51,28 @@ const terrain=(()=>{
  // strips, 2 over a tunnel. Triangles that mix 1 and 2 are left out.
  function ground(x,z,out){
   const {s,d,side,z:sz}=nearest(x,z),yr=mix(centers[s].y,centers[Math.round(sz)].y,smooth(40,220,d)),M=ridges(x,z);
-  let y;
-  if(side<0){
-   const city=ramp(sz,cityIn,cityOut,60)+ramp(sz,finalCity,cityEnd,60),bay=shortRide?0:ramp(sz,4500,4760,60);
-   // The road runs along the foot of the range: rising faster than the line
-   // of sight over the ridge and its trees, so the slopes show above them, to
-   // snowy peaks of 500-700 m some 700 m away.
-   const cliff=yr+(d<43?.48*(d-8)-2.3:14.5+(d-43)*.56)+400*M*smooth(43,650,d);
-   const town=yr-.5+max(0,d-260)*.5+400*M*smooth(260,900,d);
-   const sea=max(-34,yr-3-(d-8)*.9)+max(0,d-240)*.42+400*M*smooth(240,900,d);
-   y=mix(mix(cliff,town,city),sea,bay)
-  }else{
+  // The left side. The road runs along the foot of the range: rising faster
+  // than the line of sight over the ridge and its trees, so the slopes show
+  // above them, to snowy peaks of 500-700 m some 700 m away.
+  const city=ramp(sz,cityIn,cityOut,60)+ramp(sz,finalCity,cityEnd,60),bay=shortRide?0:ramp(sz,4500,4760,60)+ramp(sz,cityEnd,snowIn,60);
+  const cliff=yr+(d<43?.48*(d-8)-2.3:14.5+(d-43)*.56)+400*M*smooth(43,650,d);
+  const town=yr-.5+max(0,d-260)*.5+400*M*smooth(260,900,d);
+  const sea=max(-34,yr-3-(d-8)*.9)+max(0,d-240)*.42+400*M*smooth(240,900,d);
+  let y=mix(mix(cliff,town,city),sea,bay);
+  if(side>0){
    const woods=ramp(sz,cityOut,woodsEnd,70),lights=ramp(sz,finalCity,cityEnd,60);
    const isle=max(0,ridges(x+5e3,z,1/600)*170-96)*smooth(260,600,d);
    const sea=max(-34,yr-13-(d-12)*1.2)+isle;
    // Low hills: higher ones would hide the low sun ahead to the right.
    const slope=yr+(d<43?.137*(d-8)-2.5:2.3+(d-43)*.12)+110*M*smooth(43,600,d);
-   y=mix(mix(sea,slope,woods),max(-34,yr-.5-max(0,d-300)*.25),lights)
+   // Toward the end of the route the right side takes the left side's land,
+   // so past the end, where the sides meet, there is no seam.
+   y=mix(mix(mix(sea,slope,woods),max(-34,yr-.5-max(0,d-300)*.25),lights),y,smooth(last-400,last-100,sz))
   }
+  // Past the Snow Peak finish the land falls away on both sides and ahead,
+  // so the summit looks out over a valley under the night sky.
+  const top=shortRide?0:smooth(total-300,total+200,sz)*smooth(40,160,d);
+  if(top>0)y=mix(y,max(yr-12-(d-40)*.3,8)+170*M*smooth(500,1500,d),top);
   let flag=0;
   for(const [a,b,h,fall] of hills){
    const bell=smooth(a+10,a+70,sz)*(1-smooth(b-70,b-10,sz));
@@ -90,6 +94,8 @@ const terrain=(()=>{
  // and the mist at the foot of its ranges), less so higher up, and fully
  // before the tiles end; it is mixed after the tone mapping, like the sky.
  const sink=`p.y-=pow(max(0.,distance(p.xz,cameraPosition.xz)-1e3),2.)*4e-4;`;
+ // Past the foot of Snow Peak (the route runs toward -z) snow lies down to the shore.
+ const snowZ=shortRide?null:centers[snowIn].z,snowFrom=w=>snowZ===null?'0.':`1.-smoothstep(${(snowZ-250).toFixed(1)},${(snowZ+150).toFixed(1)},${w}.z)`;
  const common=`uniform vec3 sunColor,skyColor,groundColor;uniform float dusk,sunPower,skyPower;
 varying vec3 world,ray;varying float depth;${graded}
 vec3 facet(){vec3 n=normalize(cross(dFdx(world),dFdy(world)));return n.y<0.?-n:n;}
@@ -117,13 +123,13 @@ void main(){vec3 p=position;world=p;${sink}ray=p-cameraPosition;vec4 v=viewMatri
   fragmentShader:`${common}
 void main(){
  // r varies from facet to facet but is smooth in the normal, so it stays steady across one.
- vec3 n=facet();float r=.5+.5*sin(n.x*29.+n.z*23.),steep=1.-n.y,h=world.y+50.*(r-.5);
+ vec3 n=facet();float r=.5+.5*sin(n.x*29.+n.z*23.),steep=1.-n.y,h=world.y+50.*(r-.5),snowy=${snowFrom('world')};
  // Meadow and forest floor, rock on steep faces, pale rock up high, snow
  // on the tops where it can lie, wet sand along the water.
  vec3 c=mix(${lin(0x3a1f3c)},${lin(0x502a4a)},r);
  c=mix(c,mix(${lin(0x5c3652)},${lin(0x744a66)},r),smoothstep(.3,.5,steep));
  c=mix(c,mix(${lin(0x6e5476)},${lin(0x82688a)},r),smoothstep(150.,230.,h)*(1.-smoothstep(.55,.75,steep)));
- c=mix(c,mix(${lin(0xf0d8dc)},${lin(0xfff0ea)},r),smoothstep(265.,300.,h)*(1.-smoothstep(.45,.62,steep)));
+ c=mix(c,mix(${lin(0xf0d8dc)},${lin(0xfff0ea)},r),smoothstep(mix(265.,-6.,snowy),mix(300.,8.,snowy),h)*(1.-smoothstep(.45,.62,steep)));
  c=mix(${lin(0x8a5260)},c,smoothstep(-7.5,-5.,world.y));
  gl_FragColor=vec4(shade(c,n),1.);
  #include <tonemapping_fragment>
@@ -138,7 +144,7 @@ void main(){
  const treeMat=new T.ShaderMaterial({uniforms,extensions:{derivatives:true},
   vertexShader:`attribute vec4 spot;attribute vec3 tint;varying vec3 world,ray,paint;varying float depth;
 void main(){float a=fract(spot.x*.137+spot.z*.71)*6.283;vec3 p=position*spot.w;p.xz=mat2(cos(a),sin(a),-sin(a),cos(a))*p.xz;
-p+=spot.xyz;world=p;paint=tint*(.75+.5*position.y);${sink}ray=p-cameraPosition;vec4 v=viewMatrix*vec4(p,1.);depth=-v.z;gl_Position=projectionMatrix*v;}`,
+p+=spot.xyz;world=p;paint=mix(tint,vec3(.78,.74,.9),smoothstep(.55,.8,position.y)*(${snowFrom('spot')}))*(.75+.5*position.y);${sink}ray=p-cameraPosition;vec4 v=viewMatrix*vec4(p,1.);depth=-v.z;gl_Position=projectionMatrix*v;}`,
   fragmentShader:`${common}varying vec3 paint;
 void main(){gl_FragColor=vec4(shade(paint,facet()),1.);
  #include <tonemapping_fragment>

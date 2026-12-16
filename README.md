@@ -1,6 +1,6 @@
 # SORA — Sunset Pass
 
-Open index.html in a browser with WebGL. Or open Sora.html to play the game as a single file. The game works offline. At the top, choose the short ride (2.6 km) or the long ride (7.8 km). Your best time is saved per distance in your browser when local storage is available.
+Open index.html in a browser with WebGL. Or open Sora.html to play the game as a single file. The game works offline. At the top, choose the short ride (2.6 km) or the long ride (11.0 km). Your best time is saved per distance in your browser when local storage is available.
 
 ## Driving
 
@@ -10,17 +10,17 @@ P pauses, R restarts, M toggles the sound and N controls the optional music.
 
 ## Practice and settings
 
-Choose Practice and pick Sun Pass, Harbor City, Mountain Road or Light City. Only that sector is driven. Practice rides have changing traffic and don't count for the leaderboard. On a full ride the traffic pattern is fixed per distance. After the finish you see your sector times. Times from the previous game version are kept separately in the archive.
+Choose Practice and pick Sun Pass, Harbor City, Mountain Road, Light City or, on the long ride, Summit Road. Only that sector is driven. Practice rides have changing traffic and don't count for the leaderboard. On a full ride the traffic pattern is fixed per distance. After the finish you see your sector times. Times from the previous game version are kept separately in the archive.
 
 In the settings you can adjust the camera motion and read how drifting works.
 
 ## Project
 
-drive.js calculates the driving behavior. game.js builds the world and the car. controls.js handles the keys. play.js runs the clock, camera, sound and game flow. With Python 3, `python3 build.py` rebuilds the offline HTML and the source zip. Three.js r160 is under the MIT license. See THREE-LICENSE.txt.
+drive.js calculates the driving behavior. game.js builds the world and the car, and terrain.js the land around the route. controls.js handles the keys. play.js runs the clock, camera, sound and game flow. With Python 3, `python3 build.py` rebuilds the offline HTML and the source zip. Three.js r160 is under the MIT license. See THREE-LICENSE.txt.
 
 ## Traffic
 
-Both rides go from the mountains through the first city, back into the mountains, and end in the second city. Keep right for oncoming cars. Watch for crosswalks. When a pedestrian is crossing, brake below 90 km/h with the down arrow and they wait for you. Keep your speed and they step into your lane. After a crash with an oncoming car or a pedestrian you have to start again. The ride then doesn't count for the leaderboard.
+Both rides go from the mountains through the first city, back into the mountains, and into the second city. The short ride ends there; the long ride crosses the bay at night on the Neon Freeway and climbs Snow Peak to the finish. Keep right for oncoming cars. Watch for crosswalks. When a pedestrian is crossing, brake below 90 km/h with the down arrow and they wait for you. Keep your speed and they step into your lane. After a crash with an oncoming car or a pedestrian you have to start again. The ride then doesn't count for the leaderboard.
 
 ## Drifting and boost
 
