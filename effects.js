@@ -49,16 +49,17 @@ function resetSparks(){
 resetSparks();
 function shower(d,dt){
  const turbo=d.boost>0;
- if(!turbo&&(!d.drifting||abs(d.slip)<.2||d.speed<15))return;
+ const yaw=pose.yaw;
+ if(!turbo&&(!d.drifting||abs(yaw)<.2||d.speed<15))return;
  emitTimer+=dt;
  if(emitTimer<.012)return;
  emitTimer=0;
- const a=heading(d.s)+d.slip;
+ const a=heading(d.s)+yaw;
  const count=reduceMotion?1:turbo?4:d.ready?9:6;
  for(let sign of [-1,1]){
   const rear=turbo?2.24:1.45,track=turbo?.68:1;
-  const p=at(d.s-rear*cos(d.slip)-sign*track*sin(d.slip),
-    d.offset+sign*track*cos(d.slip)-rear*sin(d.slip),turbo?.27:.14);
+  const p=at(d.s-rear*cos(yaw)-sign*track*sin(yaw),
+    d.offset+sign*track*cos(yaw)-rear*sin(yaw),turbo?.27:.14);
   for(let n=0;n<count;n++){
    const j=particle++%sparkCount;
    const lateral=sign*(turbo?rnd()*1.7:.6+rnd()*7);
