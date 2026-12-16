@@ -95,16 +95,19 @@ soraTest('surf follows the shore, gulls call only where gulls fly',({check})=>{
  let s=null;
  for(let j=floor((practiceStart+32)/64);j*64-32<practiceEnd&&s===null;j++)if(detailItems(j*64-32).gull)s=j*64;
  if(s===null)return;
- const was=graphics.chosen,calls=()=>gameloopFakeAudio(()=>{nextCall=0;gulls(1)}).filter(o=>o.type==='sawtooth');
+ const calls=()=>gameloopFakeAudio(()=>{nextCall=0;gulls(1)}).filter(o=>o.type==='sawtooth');
+ // The flock's detail at HIGH and at LOW without a level change: a change
+ // rebuilds the sky on the next frame, and the frame loop excuses that frame
+ // from pausing, which would leak into the next test.
  try{
-  graphics.choose(2);worldDetail(2);toggle();run.s=s;draw();
+  toggle();run.s=s;draw();worldDetail(2);
   const cry=calls();
   check(cry.length>=1&&cry.length<=4&&cry.every(o=>o.frequency.value>500&&o.frequency.value<1100),'gull call: '+cry.map(o=>o.frequency.value));
   check(!gameloopFakeAudio(()=>{muted=true;nextCall=0;gulls(1)}).length,'gulls while muted');
   // LOW shows no gulls, so none call.
-  graphics.choose(0);worldDetail(0);
+  worldDetail(0);
   check(!calls().length,'gulls at LOW');
- }finally{nextCall=0;graphics.choose(was);worldDetail(graphics.level);reset()}
+ }finally{nextCall=0;worldDetail(graphics.level);reset();draw();graphics.settled()}
 });
 
 soraTest('hazard banner hidden outside driving',({check})=>{
