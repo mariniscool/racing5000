@@ -235,7 +235,7 @@ lines.frustumCulled=false;
 const smokeCount=320,smoke=new T.InstancedBufferGeometry();
 smoke.setIndex([0,1,2,0,2,3]);
 smoke.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));
-for(const [name,n] of [['from',4],['move',4],['look',2]])
+for(const [name,n] of [['from',4],['move',4],['look',3]])
  smoke.setAttribute(name,new T.InstancedBufferAttribute(new Float32Array(smokeCount*n),n).setUsage(T.DynamicDrawUsage));
 smoke.instanceCount=smokeCount;
 // A puff: lumpy coverage in alpha and the lumps' normals in RGB, so the shader
@@ -264,8 +264,8 @@ const plume=new T.Mesh(smoke,new T.ShaderMaterial({transparent:true,depthWrite:f
   fogColor:{value:scene.fog.color},fogDensity:{get value(){return scene.fog.density}},
   sunColor:{value:sun.color},sunPower:{get value(){return sun.intensity}},carAt:{value:V()},
   skyColor:{value:ambient.color},groundColor:{value:ambient.groundColor},skyPower:{get value(){return ambient.intensity}}},
- vertexShader:`attribute vec4 from,move;attribute vec2 look;uniform float seconds,motion,dusk;uniform vec3 carAt;
- varying vec2 uv0,corner,spin,screen,hero;varying vec3 eye,sunView,glowView;varying float alpha,front;
+ vertexShader:`attribute vec4 from,move;attribute vec3 look;uniform float seconds,motion,dusk;uniform vec3 carAt;
+ varying vec2 uv0,corner,spin,screen,hero;varying vec3 eye,sunView,glowView;varying float alpha,front,lift;
  void main(){
   float life=1.5+1.3*fract(move.w*7.31),t=seconds-from.w,age=t/life;
   if(t<0.||age>=1.){gl_Position=vec4(0.,0.,2.,1.);return;}
@@ -275,6 +275,9 @@ const plume=new T.Mesh(smoke,new T.ShaderMaterial({transparent:true,depthWrite:f
   spin=vec2(cos(a),sin(a));corner=mat2(spin,-spin.y,spin.x)*position.xy;
   vec4 v=viewMatrix*vec4(p,1.);v.xy+=corner*r;
   uv0=position.xy*.5+.5;eye=v.xyz;
+  // Height above the road (its slope look.z where the puff left the tyre), so
+  // the quad fades out where it would cut into the asphalt with a hard edge.
+  lift=p.y+r*(corner.x*viewMatrix[1][0]+corner.y*viewMatrix[1][1])-from.y+.155-look.z*length(move.xz)*(1.-exp(-1.5*t))/1.5;
   sunView=normalize((viewMatrix*vec4(.597,.717,-.358,0.)).xyz);
   glowView=normalize((viewMatrix*vec4(normalize(vec3(.39,.119-.2*dusk,-1.)),0.)).xyz);
   // Puffs fade in, thin out as they swell, and never fill the lens.
@@ -288,9 +291,9 @@ const plume=new T.Mesh(smoke,new T.ShaderMaterial({transparent:true,depthWrite:f
   front=smoothstep(-.5,1.5,v.z-c.z);
  }`,
  fragmentShader:`uniform sampler2D puff;uniform vec3 fogColor,sunColor,skyColor,groundColor;uniform float fogDensity,sunPower,skyPower,dusk;
- varying vec2 uv0,corner,spin,screen,hero;varying vec3 eye,sunView,glowView;varying float alpha,front;
+ varying vec2 uv0,corner,spin,screen,hero;varying vec3 eye,sunView,glowView;varying float alpha,front,lift;
  void main(){
-  vec4 tex=texture2D(puff,uv0);float a=tex.a*alpha*mix(1.,.28+.72*smoothstep(.16,.46,distance(screen,hero)),front);
+  vec4 tex=texture2D(puff,uv0);float a=tex.a*alpha*smoothstep(0.,.45,lift)*mix(1.,.28+.72*smoothstep(.16,.46,distance(screen,hero)),front);
   if(a<.004)discard;
   // The lumps' normals turn with the quad; light wraps round them (light
   // passes through smoke), thin edges glow toward the low sun.
@@ -339,7 +342,7 @@ flakes.frustumCulled=false;flakes.renderOrder=2;flakes.visible=false;scene.add(f
 function tyres(dt,d){
  const yaw=pose.yaw,h=heading(d.s),slide=d.speed>12?clamp((abs(yaw)-.14)/.38)*(d.drifting?1:.45):0;
  const amount=max(slide,d.speed<10&&d.time<2.5&&(pressed('KeyW')||pressed('ArrowUp'))?.5:0);
- const f=Math.random,out=yaw>0?-1:1,fx=sin(h),fz=-cos(h),rx=cos(h),rz=sin(h);
+ const f=Math.random,out=yaw>0?-1:1,fx=sin(h),fz=-cos(h),rx=cos(h),rz=sin(h),i0=floor(d.s),slope=(centers[i0+2].y-centers[i0-2].y)/4;
  for(let j=0;j<2;j++){
   const side=j?1:-1,p=at(d.s-side*.94*sin(yaw)-1.38*cos(yaw),d.offset+side*.94*cos(yaw)-1.38*sin(yaw),.035);
   const e=markEdge[j],w=.13+.11*abs(sin(yaw));
@@ -361,7 +364,7 @@ function tyres(dt,d){
    const i=puffIndex++%smokeCount,a=smoke.attributes,forward=d.speed*(.7+.15*f()),spray=out*(1.5+3.5*f());
    a.from.setXYZW(i,p.x+(f()-.5)*.3,p.y+.12,p.z+(f()-.5)*.3,d.time);
    a.move.setXYZW(i,fx*forward+rx*spray,.4+.9*f(),fz*forward+rz*spray,f());
-   a.look.setXY(i,(2.1+1.9*f())*(.6+.4*amount),(.55+.4*amount)*(.6+.4*f()))
+   a.look.setXYZ(i,(2.1+1.9*f())*(.6+.4*amount),(.55+.4*amount)*(.6+.4*f()),slope)
   }
  }
 }
@@ -499,12 +502,13 @@ function draw(){
  stream(s);traffic.draw(run);skyTime.value=time+2.19*outro+crashFX.age;night.value=clamp((s-dusk)/(4350*nightSpan));aurora.value=clamp((s-cityEnd)/900);
  const a=heading(s),pitch=Math.atan((at(s+2).y-at(s-2).y)/4);
  car.position.copy(at(s,offset,.027));car.rotation.set(pitch,-a,0,'YXZ');
- const yaw=pose.yaw;
+ const yaw=pose.yaw,spin=graphics.level?clamp((speed-6)/6):0;
  body.rotation.set(pose.pitch,-yaw,pose.roll,'YXZ');
  for(let w of wheels){
   w.rotation.order="YXZ";w.rotation.y=-yaw-(w.userData.z<0?pose.wheel:0);
   w.position.x=w.userData.x*cos(yaw)-sin(yaw)*w.userData.z;
-  w.position.z=w.userData.z*cos(yaw)+sin(yaw)*w.userData.x
+  w.position.z=w.userData.z*cos(yaw)+sin(yaw)*w.userData.x;
+  w.userData.spokes.visible=spin<1;w.userData.blur.visible=spin>0;w.userData.blur.material.opacity=.55*spin
  }
  shadow.rotation.z=low.rotation.z=-yaw;
  const braking=pressed('ArrowDown')||pressed('KeyS');

@@ -60,7 +60,8 @@ col=mix(col,vec3(.13,.055,.265),smoothstep(.14,.49,h));
 // The sun sinks behind the notch as night falls, and a moon rises ahead-left.
 vec3 sun=normalize(vec3(.39,.119-dusk*.2,-1.)),mo=normalize(vec3(-.3,.24+.06*dusk,-1.));
 float q=distance(d,sun),mq=distance(d,mo);
-col+=vec3(.32,.33,.13)*exp(-4.*q)+vec3(.19,.42,.3)*(1.-smoothstep(.054,.055,q));
+// Above LOW the disc is a low sun's: pale gold, darker and redder at the limb.
+col+=vec3(.32,.33,.13)*exp(-4.*q)+(grade>0.?mix(vec3(1.,.72,0.),vec3(.55,.15,0.),q*q/.003)*(1.-smoothstep(.051,.056,q)):vec3(.19,.42,.3)*(1.-smoothstep(.054,.055,q)));
 p.x+=seconds*.0016;float cloud=noise(p*vec2(6.,55.))+.26*noise(p*vec2(22.,135.));
 col+=vec3(.26,.11,.08)*smoothstep(.77,1.1,cloud)*smoothstep(.04,.2,h)*(1.-smoothstep(.2,.48,h));
 p.x-=seconds*.0016;col=mix(col,col*vec3(.41,.44,.74),dusk);vec3 base=col;
@@ -167,6 +168,8 @@ for(let i=0;i<180;i++){c.fillStyle='#220e2511';c.fillRect(rnd()*512,0,rnd()*4,51
 });asphalt.wrapT=T.RepeatWrapping;
 const pavement=new T.MeshBasicMaterial({map:asphalt,vertexColors:true,side:T.DoubleSide});
 // Localised pools of light run down the road, locked to the lamp spacing.
+// Above LOW the tunnel light fades out over the portals' last 8 m and the
+// shop neon blends between its colours (LOW keeps the hard original edges).
 pavement.onBeforeCompile=shader=>{
 shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>', `
 #include <map_fragment>
@@ -181,13 +184,13 @@ float city=smoothstep(${cityIn-24}.,${cityIn+20}.,distAlong)
  - smoothstep(${cityOut-20}.,${cityOut+24}.,distAlong)
  + smoothstep(${finalCity-24}.,${finalCity+20}.,distAlong)
  - smoothstep(${cityEnd-20}.,${cityEnd+24}.,distAlong);
-float underpass=${tunnelRanges.map(([a,b])=>`step(${a}.,distAlong)-step(${b}.,distAlong)`).join('+')};
+float underpass=${tunnelRanges.map(([a,b])=>nightQuality?`smoothstep(${a}.,${a+8}.,distAlong)-smoothstep(${b-8}.,${b}.,distAlong)`:`step(${a}.,distAlong)-step(${b}.,distAlong)`).join('+')};
 float lane=abs(lateral)-3.;
 float streak=exp(-lane*lane*1.52)*(.46+.49*cos(distAlong*.7854));
 float shop=abs(lateral)-5.25;
 float neon=exp(-shop*shop*.72)*(.65+.29*sin(distAlong*.37));
 float grain=.83+.17*sin(lateral*71.+sin(distAlong*5.));
-vec3 reflected=mix(vec3(.94,.16,.29),vec3(.17,.55,.72),step(0.,sin(distAlong*.19+lateral*.33)));
+vec3 reflected=mix(vec3(.94,.16,.29),vec3(.17,.55,.72),${nightQuality?'smoothstep(-.4,.4,':'step(0.,'}sin(distAlong*.19+lateral*.33)));
 diffuseColor.rgb*=1.-city*.49;
 diffuseColor.rgb+=vec3(.23,.075,.038)*lamp;
 diffuseColor.rgb+=textureLuma*grain*(underpass*vec3(.44,.19,.085)*streak+city*neon*reflected*.54);
@@ -846,7 +849,7 @@ function worldDetail(lv){
 const leaves=new T.InstancedMesh(detailGeo.leaf,detailMats.leaf=moving(detailMat,'leaf',`
  vec3 q=instanceMatrix[3].xyz,box=vec3(40,14,40),lo=vec3(20,4,20),p=cameraPosition+mod(q+vec3(1.3,-1.1,.7)*clock*motion-cameraPosition+lo,box)-lo;
  transformed.xy=rot(t*3.1)*transformed.xy;transformed.yz=rot(t*2.3)*transformed.yz;
- transformed=transformed*leafy*smoothstep(2.,5.,distance(p,cameraPosition))+p-q+.6*vec3(sin(t*1.7),0,cos(t*1.3));`),120);
+ transformed=transformed*leafy*smoothstep(3.,7.,distance(p,cameraPosition))+p-q+.6*vec3(sin(t*1.7),0,cos(t*1.3));`),120);
 detailSeed=7;
 for(let i=0;i<120;i++){leaves.setMatrixAt(i,detailM.makeTranslation(dr()*40,dr()*14,dr()*40));leaves.setColorAt(i,detailTint.leaf[floor(dr()*5)])}
 leaves.frustumCulled=false;leaves.userData.counts=[0,60,120];
@@ -1182,9 +1185,13 @@ for(let z of [-1.4,1.37]){
 let wheel=new T.Group();wheel.position.set(d*.948,.36,z);car.add(wheel);wheel.userData={x:d*.948,z};wheels.push(wheel);
 for(let [r,w,m] of [[.363,.294,rubber],[.274,.303,rim],[.235,.31,rubber],[.083,.34,metal]]){
 let part=mesh(new T.CylinderGeometry(r,r,w,26),m,wheel);part.rotation.z=PI/2}
+// The spokes have their own group: above LOW, play.js blurs them into a
+// translucent disc at speed, where seven spokes would strobe.
+const spokes=new T.Group(),blur=mesh(new T.CylinderGeometry(.25,.25,.01,26),new T.MeshLambertMaterial({color:rim.color,transparent:true,depthWrite:false}),wheel,d*.162);
+blur.rotation.z=PI/2;blur.visible=false;wheel.add(spokes);Object.assign(wheel.userData,{spokes,blur});
 for(let j=0;j<7;j++){
 let a=j*PI*2/7;
-block(d*.164,.147*sin(a),.147*cos(a),.034,.046,.2,rim,wheel).rotation.x=-a+.18}
+block(d*.164,.147*sin(a),.147*cos(a),.034,.046,.2,rim,spokes).rotation.x=-a+.18}
 let arch=mesh(new T.TorusGeometry(.396,.037,5,24,PI),dark,body,d*1.045,.355,z);arch.rotation.y=PI/2}
 }
 panel(glass,[-.89,.83,-1.03],[.89,.83,-1.03],[.68,1.346,-.35],[-.68,1.346,-.35]);
@@ -1245,5 +1252,5 @@ function batchRigid(parent){
    parent.add(new T.Mesh(g,m))
  }
 }
-batchRigid(body);wheels.forEach(batchRigid);
+batchRigid(body);wheels.forEach(w=>{batchRigid(w);batchRigid(w.userData.spokes)});
 

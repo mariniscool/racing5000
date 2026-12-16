@@ -186,3 +186,13 @@ soraTest('sea mirror: HIGH only, by the sea, none in tunnels, no extra shaders',
   check(!u.mirrored.value,'mirror in a tunnel');
  }finally{graphics.choose(was);reset()}
 });
+
+// Above LOW the rim spokes blur into a disc at speed instead of strobing.
+soraTest('wheel spokes blur at speed above LOW only',({check})=>{
+ const was=graphics.chosen,w=wheels[0].userData;
+ try{
+  graphics.choose(2);run.speed=30;draw();check(!w.spokes.visible&&w.blur.visible,'spokes at speed on HIGH');
+  run.speed=2;draw();check(w.spokes.visible&&!w.blur.visible,'blur when slow');
+  graphics.choose(0);run.speed=30;draw();check(w.spokes.visible&&!w.blur.visible,'blur at LOW');
+ }finally{graphics.choose(was);reset()}
+});

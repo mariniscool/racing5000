@@ -116,8 +116,9 @@ const graphics=(()=>{
    vignette:{value:0},aspect:{value:1}},`
    uniform sampler2D frame,near,far,rays;uniform vec2 strength;uniform vec3 lift,gamma,gain;uniform vec4 haze,flare;
    uniform float vignette,aspect,shafts;varying vec2 coord;
-   // A soft ghost of the sun on the line from it through the centre of the lens.
-   vec3 ghost(float at,float r,vec3 tint){vec2 d=(coord-mix(flare.xy,vec2(.5),at))*vec2(aspect,1.);return tint*smoothstep(r,.5*r,length(d));}
+   // A ghost of the sun on the line from it through the centre of the lens: a
+   // small disc with a brighter rim, like a reflection between lens elements.
+   vec3 ghost(float at,float r,vec3 tint){float l=length((coord-mix(flare.xy,vec2(.5),at))*vec2(aspect,1.));return tint*smoothstep(r,.88*r,l)*(.35+.65*smoothstep(.45*r,.92*r,l));}
    void main(){
     // Heat haze: a faint shimmer in a band just above the road's vanishing
     // point (haze.xy), amplitude haze.z, time haze.w.
@@ -139,8 +140,7 @@ const graphics=(()=>{
      if(shown>0.){
       vec2 d=(coord-flare.xy)*vec2(aspect,1.);
       c+=shown*(vec3(1.,.48,.4)*.5*exp(-abs(d.y)*100.-abs(d.x)*2.2)
-       +ghost(.55,.03,vec3(.9,.45,.25)*.2)+ghost(1.3,.055,vec3(.2,.75,.9)*.14)
-       +ghost(1.75,.13,vec3(.75,.3,.85)*.08)+ghost(2.3,.08,vec3(.3,.9,.65)*.12));
+       +ghost(.55,.022,vec3(1.,.5,.25)*.2)+ghost(1.3,.04,vec3(.2,.8,1.)*.13)+ghost(2.2,.048,vec3(.9,.3,.9)*.08));
      }
     }
     c=pow(clamp(c*gain+lift*(1.-c),0.,1.),1./gamma);
