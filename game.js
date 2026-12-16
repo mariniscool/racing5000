@@ -1085,27 +1085,31 @@ for(let j=0;j<3;j++)for(let m=-14;m<14;m++)strip(s+j*.5,s+j*.5+.5,m*.5,m*.5+.5,.
 if(s===total){for(let d of [-1,1])box(s,6.9*d,4,.45,8,.45,0x241933);quad(finish,at(s,-7,5),at(s,7,5),at(s,7,8.5),at(s,-7,8.5),0xffffff)}}
 }flush()}
 let lastSection=null;
+// HIGH builds and shows sections 256 m further ahead: by the time one appears
+// the fog has swallowed its lights. None start more than 500 m past the finish,
+// where the route's data ends.
+const further=()=>graphics.level>1?256:0;
 function stream(distance){
  // Keep only nearby geometry and release GPU buffers when a section leaves view.
- const cell=floor((distance+32)/64);
+ const cell=floor((distance+32)/64),more=further()/64;
  if(lastSection===cell)return;
  lastSection=cell;
  for(let i=parts.length-1;i>=0;i--){
   const chunk=parts[i],start=chunk.userData.s;
-  if(start>=distance-148&&start<=distance+510)continue;
+  if(start>=distance-148&&start<=distance+510+64*more)continue;
   scene.remove(chunk);
   // Instanced detail shares its geometry: free only the instance buffers.
   chunk.traverse(o=>{if(o.isInstancedMesh)o.dispose();else if(o.isMesh)o.geometry.dispose();if(o.isSprite)o.material.dispose()});
   parts.splice(i,1)
  }
- for(let j=max(0,cell-1);j<=cell+6;j++){
+ for(let j=max(0,cell-1);j<=cell+6+more;j++){
   const start=j*64-32;
-  if(!parts.some(g=>g.userData.s===start))makeSection(start)
+  if(start<=total+500&&!parts.some(g=>g.userData.s===start))makeSection(start)
  }
  // Build one more section during spare frame time. A reset invalidates queued work.
- const upcoming=(cell+7)*64-32;
+ const upcoming=(cell+7+more)*64-32;
  function prepare(){
-  if(lastSection!==cell||parts.some(g=>g.userData.s===upcoming))return;
+  if(lastSection!==cell||upcoming>total+500||parts.some(g=>g.userData.s===upcoming))return;
   makeSection(upcoming);
   group.visible=false
  }
