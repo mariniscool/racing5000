@@ -352,6 +352,13 @@ const inWoods=s=>s>=cityOut&&s<(shortRide?1570:4250);
 const crossings=shortRide?[900,2220]:[1570,2640,6200,7100];
 const tunnelRanges=shortRide?[[288,400]]:[[288,400],[3328,3568],[9632,9792]];
 const tunnel=s=>tunnelRanges.some(([a,b])=>s>=a&&s<b);
+// Stunts on straight road clear of crossings, tunnels, gantries and the
+// oncoming passes: boost pads and jump ramps as [s, lane offset] (a ramp's s
+// is its lip; 1.65 is the inner lane, 4.7 the outer), and the bus jump's lip.
+const pads=shortRide?[[1265,1.65],[1445,4.7],[1860,1.65]]:
+ [[1035,1.65],[1865,4.7],[3850,1.65],[4370,4.7],[5265,1.65],[7365,4.7],[8920,1.65],[9815,4.7]];
+const ramps=shortRide?[[625,1.65],[1045,4.7]]:[[2240,1.65],[4640,4.7],[6720,1.65],[8160,4.7],[10810,1.65]];
+const busJump=shortRide?2290:7640;
 const district=s=>town(s)?(s<finalCity?'Harbor City':'Light City'):tunnel(s)?'Mountain Tunnel':
  s<cityIn?'Sun Pass':s<4500?'Pine Valley':s<4750?'Star Bridge':s<cityEnd?'Lighthouse Bay':s<snowIn?'Aurora Freeway':'Snow Peak';
 const pedestrianSign=new T.MeshBasicMaterial({side:T.DoubleSide,map:texture(192,192,c=>{
