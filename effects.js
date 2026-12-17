@@ -50,9 +50,9 @@ function resetSparks(){
 }
 resetSparks();
 function shower(d,dt){
- const turbo=d.boost>0;
+ const turbo=max(d.boost,d.pad)>0;
  const yaw=pose.yaw;
- if(!turbo&&(!d.drifting||abs(yaw)<.2||d.speed<15))return;
+ if(d.air||!turbo&&(!d.drifting||abs(yaw)<.2||d.speed<15))return;
  emitTimer+=dt;
  if(emitTimer<.012)return;
  emitTimer=0;
@@ -61,7 +61,7 @@ function shower(d,dt){
  for(let sign of [-1,1]){
   const rear=turbo?2.24:1.45,track=turbo?.68:1;
   const p=at(d.s-rear*cos(yaw)-sign*track*sin(yaw),
-    d.offset+sign*track*cos(yaw)-rear*sin(yaw),turbo?.27:.14);
+    d.offset+sign*track*cos(yaw)-rear*sin(yaw),(turbo?.27:.14)+d.y);
   for(let n=0;n<count;n++){
    const j=particle++%sparkCount;
    const lateral=sign*(turbo?rnd()*1.7:.6+rnd()*7);
@@ -113,8 +113,8 @@ function crack(){
  src.connect(low).connect(gain).connect(fxBus);src.start(t,1.5*Math.random());src.stop(t+.08)
 }
 function boostVisual(d){
- const power=mode==='drive'?clamp(d.boost/.35):0,pop=mode==='drive'?popLight:0;
- roadY.value=car.position.y;
+ const power=mode==='drive'?clamp(max(d.boost,d.pad)/.35):0,pop=mode==='drive'?popLight:0;
+ roadY.value=car.position.y-d.y;
  for(const p of pops){p.visible=pop>0;p.material.opacity=pop}
  for(const {jet,glow} of jets){
   glow.visible=jet.visible=power>0;
@@ -133,6 +133,25 @@ function initFX(a,noise){
  const source=a.createBufferSource();source.buffer=noise;source.loop=true;
  whistle=a.createBiquadFilter();whistle.type='bandpass';whistle.Q.value=5;
  source.connect(whistle).connect(skidBus);source.start()
+}
+// Jumps: an airy rush on take-off and a heavy thump (strength 0..1) on landing.
+function liftoff(){
+ if(!audio||muted||mode!=='drive')return;
+ const t=audio.currentTime,src=audio.createBufferSource(),band=audio.createBiquadFilter(),gain=audio.createGain();
+ src.buffer=fxNoise;band.type='bandpass';band.Q.value=.7;
+ band.frequency.setValueAtTime(350,t);band.frequency.exponentialRampToValueAtTime(1700,t+.3);band.frequency.exponentialRampToValueAtTime(420,t+1.3);
+ gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(.32,t+.1);gain.gain.exponentialRampToValueAtTime(.001,t+1.4);
+ src.connect(band).connect(gain).connect(fxBus);src.start(t,.5*Math.random());src.stop(t+1.42)
+}
+function thump(k){
+ if(!audio||muted||mode!=='drive')return;
+ const t=audio.currentTime,tone=audio.createOscillator(),body=audio.createGain(),src=audio.createBufferSource(),low=audio.createBiquadFilter(),crunch=audio.createGain();
+ tone.frequency.setValueAtTime(110,t);tone.frequency.exponentialRampToValueAtTime(36,t+.32);
+ body.gain.setValueAtTime(0,t);body.gain.linearRampToValueAtTime(.55*k,t+.008);body.gain.exponentialRampToValueAtTime(.001,t+.5);
+ tone.connect(body).connect(fxBus);tone.start(t);tone.stop(t+.52);
+ src.buffer=fxNoise;low.type='lowpass';low.frequency.value=700+500*k;
+ crunch.gain.setValueAtTime(.45*k,t);crunch.gain.exponentialRampToValueAtTime(.001,t+.22);
+ src.connect(low).connect(crunch).connect(fxBus);src.start(t,Math.random());src.stop(t+.24)
 }
 function effectSound(boost){
  if(!audio||muted||mode!=='drive')return;

@@ -359,6 +359,19 @@ const pads=shortRide?[[1265,1.65],[1445,4.7],[1860,1.65]]:
  [[1035,1.65],[1865,4.7],[3850,1.65],[4370,4.7],[5265,1.65],[7365,4.7],[8920,1.65],[9815,4.7]];
 const ramps=shortRide?[[625,1.65],[1045,4.7]]:[[2240,1.65],[4640,4.7],[6720,1.65],[8160,4.7],[10810,1.65]];
 const busJump=shortRide?2290:7640;
+// A ramp deck rises over x from its foot to a lip of height top at len: a
+// curve into a 3 m straight lip, so a launch is the same at any frame rate.
+const deck=(x,len,top)=>{const c=len-3,m=top/(c/2+3);return x<=0||x>len?0:x<c?m*x*x/(2*c):m*(x-c/2)};
+// The drivable surface's height above the road: lane ramps 2.8 m wide, 15 m
+// to a 1.25 m lip, and the bus jump over both own lanes, 22 m to a 2 m lip.
+// The car rides a deck with its centre up to half a metre past the edge.
+function stunt(s,o){
+ let h=0;
+ for(const [lip,lane] of ramps)if(abs(o-lane)<1.9)h=max(h,deck(s-lip+15,15,1.25));
+ return o>-.3&&o<6.7?max(h,deck(s-busJump+22,22,2)):h
+}
+// A pad is 5.6 m long round its s and 2.6 m wide.
+const onPad=(s,o)=>pads.some(([p,lane])=>abs(s-p)<2.8&&abs(o-lane)<1.4);
 const district=s=>town(s)?(s<finalCity?'Harbor City':'Light City'):tunnel(s)?'Mountain Tunnel':
  s<cityIn?'Sun Pass':s<4500?'Pine Valley':s<4750?'Star Bridge':s<cityEnd?'Lighthouse Bay':s<snowIn?'Aurora Freeway':'Snow Peak';
 const pedestrianSign=new T.MeshBasicMaterial({side:T.DoubleSide,map:texture(192,192,c=>{
@@ -908,6 +921,64 @@ void main(){
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }`});
+// Glowing chevrons on pads and ramp decks: uv.y numbers the chevrons, and a
+// light runs along them toward the front with the clock (still with camera
+// motion off).
+const chevronMat=new T.ShaderMaterial({vertexColors:true,side:T.DoubleSide,
+ uniforms:{seconds:skyTime,motion:animate.motion,fogColor:{value:scene.fog.color},fogDensity:skylineMat.uniforms.fogDensity},
+ vertexShader:`varying vec3 tint;varying float k,depth;
+void main(){vec4 v=modelViewMatrix*vec4(position,1.);tint=color;k=uv.y;depth=-v.z;gl_Position=projectionMatrix*v;}`,
+ fragmentShader:`uniform float seconds,motion,fogDensity;uniform vec3 fogColor;varying vec3 tint;varying float k,depth;
+void main(){
+ float run=motion>0.?smoothstep(.55,1.,fract(k*.25-seconds*1.8)):0.,d=fogDensity*depth;
+ gl_FragColor=vec4(mix(tint*(.8+.7*run),fogColor,1.-exp(-d*d)),1.);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+}`});
+// V-shaped bands b long along x from 0 to len, swept back v at the edges
+// (half-width w), cycling through [material, colour] pairs; p(x, u) places a
+// point x along and u across.
+function chevrons(p,len,w,b,v,looks){
+ for(let k=0;k*b<len+v;k++){
+  const [m,c]=looks[k%looks.length],q=(x,u)=>p(clamp(x-v*abs(u)/w,0,len),u),x=k*b;
+  quad(m,q(x,-w),q(x,0),q(x+b,0),q(x+b,-w),c,k,k);quad(m,q(x,0),q(x,w),q(x+b,w),q(x+b,0),c,k,k)
+ }
+}
+// Boost pads: cyan chevrons on a dark glassy plate with lit edges.
+function boostPad(s,lane){
+ const p=(x,u)=>at(s-2.8+x,lane+u,.03);
+ chevrons(p,5.6,1.15,.7,.8,[[lit,0x17132e],[chevronMat,0x3fe9ff]]);
+ for(const d of [-1,1])quad(lit,p(0,d*1.15),p(0,d*1.3),p(5.6,d*1.3),p(5.6,d*1.15),0x9cfbff);
+ flare(group,at(s,lane,.4),4.5,0x37dcff,.32)
+}
+// Jump ramps: a chevron deck rising to the lip on solid sides, lit strips
+// along the top edges and lamps at the lip. The bus jump spans both own
+// lanes with two-tone chevrons, striped sides, a row of lamps along its lip,
+// arrow boards on the approach and flags.
+function jumpRamp(lip,lane,w,len,top,bus){
+ const foot=lip-len,p=(x,u,y=0)=>at(foot+x,lane+u,deck(x,len,top)+y),n=Math.ceil(len);
+ chevrons(p,len,w,bus?1.3:1,bus?2:.9,bus?[[solid,0x2b2040],[chevronMat,0xffa23a],[solid,0x2b2040],[chevronMat,0xff4f9b]]:[[solid,0x2b2040],[chevronMat,0xffa23a]]);
+ for(const d of [-1,1]){
+  for(let i=0;i<n;i++){
+   const x0=i*len/n,x1=(i+1)*len/n,u=d*w,r=(x,y)=>at(foot+x,lane+u,y);
+   quad(solid,r(x0,0),r(x1,0),p(x1,u),p(x0,u),bus&&i%2?0xffa23a:0x3a2a50);
+   quad(lit,p(x0,u+d*.015,-.16),p(x1,u+d*.015,-.16),p(x1,u+d*.015,-.04),p(x0,u+d*.015,-.04),bus?0xff6aa8:0x6ff3ff)
+  }
+  box(lip-.1,lane+d*(w-.12),top+.1,.2,.2,.2,0xfff0c4,lit);flare(group,at(lip-.1,lane+d*(w-.12),top+.12),2.6,0xffb054,.85)
+ }
+ quad(solid,at(lip,lane-w,0),at(lip,lane+w,0),at(lip,lane+w,top),at(lip,lane-w,top),0x2a2038);
+ quad(lit,at(lip+.015,lane-w,top-.2),at(lip+.015,lane+w,top-.2),at(lip+.015,lane+w,top-.06),at(lip+.015,lane-w,top-.06),0xffd28a);
+ if(!bus)return;
+ for(let u=-w+.75;u<w;u+=1.5){box(lip-.1,lane+u,top+.08,.16,.16,.16,0xfff6d8,lit);flare(group,at(lip-.1,lane+u,top+.1),1.8,0xffc070,.7)}
+ for(const d of [-1,1]){
+  // Flags on poles at the lip, arrow boards facing the approach.
+  const l=d*7.7,a=(x,u,y)=>at(foot-24,l+u,y);
+  box(lip,l,3.1,.12,6.2,.12,0x2a1b37);quad(lit,at(lip,l,6.1),at(lip,l,4.8),at(lip,l+d*1.7,5.45),at(lip,l+d*1.7,5.45),d<0?0x5ff3ff:0xff4f9b);
+  box(foot-24,l,1.1,.12,2.2,.12,0x2a1b37);quad(lit,a(-1,1.6),a(1,1.6),a(1,3.4),a(-1,3.4),0x241634);
+  for(const y of [2.05,2.75])quad(lit,a(-.75,y-.2),a(0,y+.25),a(.75,y-.2),a(0,y+.08),0xffa23a);
+  flare(group,a(0,2.5),5,0xff8a3a,.45)
+ }
+}
 function skyline(from,to,sides){
  const pos=[],col=[],uv=[],sunWay=V(.39,0,-1).normalize(),towers=[],tint=new T.Color();
  detailSeed=from*7919>>>0;
@@ -1101,7 +1172,11 @@ if(tunnel(s)!==tunnel(s-1)){
 if(s===6||s===total){
 for(let j=0;j<3;j++)for(let m=-14;m<14;m++)strip(s+j*.5,s+j*.5+.5,m*.5,m*.5+.5,.024,(j+m)%2?0x241a32:0xffe1c9);
 if(s===total){for(let d of [-1,1])box(s,6.9*d,4,.45,8,.45,0x241933);quad(finish,at(s,-7,5),at(s,7,5),at(s,7,8.5),at(s,-7,8.5),0xffffff)}}
-}flush()}
+}
+for(const [lip,lane] of ramps)if(lip>=start&&lip<start+64)jumpRamp(lip,lane,1.4,15,1.25);
+if(busJump>=start&&busJump<start+64)jumpRamp(busJump,3.2,3,22,2,true);
+for(const [p,lane] of pads)if(p>=start&&p<start+64)boostPad(p,lane);
+flush()}
 let lastSection=null;
 // HIGH builds and shows sections 256 m further ahead: by the time one appears
 // the fog has swallowed its lights. None start more than 500 m past the finish,
