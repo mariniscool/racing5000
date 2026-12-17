@@ -69,6 +69,7 @@ check = r"""
  $('hazard').hidden=false;$('hazard').textContent='← Crossing left · brake below 90　120 m';
  items('drift');
  $('hazard').hidden=true;
+ run.feedbackTime=0;run.airTime=1.4;landedAt=run.time;draw();items('air');
  toggle();settle();items('pause');
  crashing=true;change('crash');items('crash');crashing=false;
  const drive=()=>{

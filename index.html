@@ -4,7 +4,8 @@
 <title>Sora — Sunset Pass</title>
 <style>
 *{box-sizing:border-box;user-select:none}body{margin:0;overflow:hidden;background:#1a102a;color:white;font:700 14px Arial,sans-serif}
-canvas,#shade{position:fixed;inset:0;width:100%;height:100%;z-index:-2}
+canvas,#shade,#cinema{position:fixed;inset:0;width:100%;height:100%;z-index:-2}
+#cinema{z-index:-1;pointer-events:none}
 #shade{z-index:-1;background:radial-gradient(ellipse at 50% 49%,transparent 42%,#15042242 100%),linear-gradient(#130b3080,transparent 23%,transparent 72%,#10072399);pointer-events:none}
 header,footer{position:absolute;left:3.3vw;right:3.3vw;display:flex;align-items:center;justify-content:space-between}
 header{top:4.5vh}footer{bottom:4vh;align-items:flex-end;pointer-events:none}
@@ -145,7 +146,7 @@ body:not([data-state=finish]) #shareTime,#shareTime[hidden]{display:none}
 .window #quality{display:flex;margin-bottom:14px}#qualityText{color:#94ffe6;font-size:13px}
 </style></head>
 <body>
-<div id="shade"></div>
+<div id="shade"></div><div id="cinema"></div>
 <header><div><div id="brand"><i></i>SORA</div><small id="route">Sunset Pass</small></div>
 <div id="progress"><b id="km">0.00</b> <span id="length">/ 11.00 KM</span><div id="track"><div id="bar"></div></div><a id="switch" href="?kort">Short ride · 2.6 km　⇄</a> <button id="practiceBtn" aria-haspopup="dialog">Practice</button><small id="sectorLabel" hidden></small></div>
 <nav><button id="options" aria-label="Driving aids and settings" title="Driving aids and settings" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><g fill="none"><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></g></svg></button><button id="podium" aria-label="Leaderboard" aria-haspopup="dialog" title="Leaderboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v1h4v3q0 6-6 7a7 7 0 0 1-4 2v3h5v2H6v-2h5v-3a7 7 0 0 1-4-2Q1 13 1 7V4h4zM5 6H3v1q0 3 2.8 4.4A13 13 0 0 1 5 6zm14 0a13 13 0 0 1-.8 5.4Q21 10 21 7V6z"/></svg></button><button id="music" aria-label="Music on or off" title="Music on/off (N)" aria-pressed="false">♫</button><button id="mute" title="Sound on/off (M)" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M2 9h5l6-5v16l-6-5H2z"/><g stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round"><path id="waves" d="M16 8Q20 12 16 16M19 5Q26 12 19 19"/><path id="cross" d="M16 9l6 6m0-6l-6 6"/></g></svg></button><button id="pause" aria-label="Pause" title="Pause (P)">Ⅱ</button></nav></header>

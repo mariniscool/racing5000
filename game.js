@@ -962,9 +962,9 @@ function jumpRamp(lip,lane,w,len,top,bus){
   for(let i=0;i<n;i++){
    const x0=i*len/n,x1=(i+1)*len/n,u=d*w,r=(x,y)=>at(foot+x,lane+u,y);
    quad(solid,r(x0,0),r(x1,0),p(x1,u),p(x0,u),bus&&i%2?0xffa23a:0x3a2a50);
-   quad(lit,p(x0,u+d*.015,-.16),p(x1,u+d*.015,-.16),p(x1,u+d*.015,-.04),p(x0,u+d*.015,-.04),bus?0xff6aa8:0x6ff3ff)
+   quad(lit,p(x0,u+d*.015,-.28),p(x1,u+d*.015,-.28),p(x1,u+d*.015,-.04),p(x0,u+d*.015,-.04),bus?0xff6aa8:0x6ff3ff)
   }
-  box(lip-.1,lane+d*(w-.12),top+.1,.2,.2,.2,0xfff0c4,lit);flare(group,at(lip-.1,lane+d*(w-.12),top+.12),2.6,0xffb054,.85)
+  box(lip-.1,lane+d*(w-.12),top+.1,.2,.2,.2,0xfff0c4,lit);flare(group,at(lip-.1,lane+d*(w-.12),top+.12),4,0xffb054,1)
  }
  quad(solid,at(lip,lane-w,0),at(lip,lane+w,0),at(lip,lane+w,top),at(lip,lane-w,top),0x2a2038);
  quad(lit,at(lip+.015,lane-w,top-.2),at(lip+.015,lane+w,top-.2),at(lip+.015,lane+w,top-.06),at(lip+.015,lane-w,top-.06),0xffd28a);
@@ -1183,13 +1183,14 @@ let lastSection=null;
 // where the route's data ends.
 const further=()=>graphics.level>1?256:0;
 function stream(distance){
- // Keep only nearby geometry and release GPU buffers when a section leaves view.
+ // Keep only nearby geometry (behind, as far back as a jump shot looks) and
+ // release GPU buffers when a section leaves view.
  const cell=floor((distance+32)/64),more=further()/64;
  if(lastSection===cell)return;
  lastSection=cell;
  for(let i=parts.length-1;i>=0;i--){
   const chunk=parts[i],start=chunk.userData.s;
-  if(start>=distance-148&&start<=distance+510+64*more)continue;
+  if(start>=distance-276&&start<=distance+510+64*more)continue;
   scene.remove(chunk);
   // Instanced detail shares its geometry: free only the instance buffers.
   chunk.traverse(o=>{if(o.isInstancedMesh)o.dispose();else if(o.isMesh)o.geometry.dispose();if(o.isSprite)o.material.dispose()});
