@@ -201,6 +201,104 @@ function testDrift() {
       advance(spam, .04, 1, false);
     }
     check(!spam.boosts, 'button spam');
+
+    // Jumps over a test ramp like the game's lane ramps: 15 m long, a 1.25 m
+    // lip at s 100 after a 3 m straight, full width, on flat road.
+    const lip=(x,len,top)=>{const c=len-3,m=top/(c/2+3);return x<=0||x>len?0:x<c?m*x*x/(2*c):m*(x-c/2)};
+    const ramp=s=>lip(s-85,15,1.25);
+    // Drives from s 60 until it lands (gas, 55 m/s; pad keeps nitro speed).
+    function jump(speed,rate=hz,keys=()=>[0,false,false,0]){
+      const d={...createDrive(),speed,s:60,pad:speed>60?9:0},step=1/rate;
+      let from=null,apex=0;
+      for(let i=0;i<8*rate;i++){
+        const was=d.air,[steer,brake,hand,k]=keys(d);
+        driveStep(d,step,steer,brake,hand,k,1e9,!brake,ramp);
+        if(d.air&&!was)from=d.s;
+        apex=Math.max(apex,d.y);
+        if(was&&!d.air)return {d,from,apex,time:d.airTime,length:d.s-100};
+      }
+      return {d,from,apex,time:Infinity,length:Infinity};
+    }
+    for(const [speed,time,height,length] of [[55,[1.25,1.5],[3,4.2],[65,85]],[73,[1.5,1.8],[4.2,5.2],[100,130]]]){
+      const j=jump(speed),ref=jump(speed,240);
+      check(j.from>100&&j.from<=100+speed/hz+1e-9,'ramp launches at the lip '+speed);
+      check(j.time>time[0]&&j.time<time[1]&&j.apex>height[0]&&j.apex<height[1]&&j.length>length[0]&&j.length<length[1],
+        'flight at '+speed+': '+j.time.toFixed(2)+' s, '+j.apex.toFixed(2)+' m up, '+j.length.toFixed(1)+' m');
+      check(Math.abs(j.time-ref.time)<=2.2/hz&&Math.abs(j.length-ref.length)<=speed*2.2/hz&&Math.abs(j.apex-ref.apex)<.1,'flight independent of frame rate '+speed);
+      check(!j.d.air&&j.d.y===0&&j.d.vy===0&&j.d.landing>.6&&j.d.speed===speed,'landing resets the air state '+speed);
+      for(let i=0;i<hz;i++)driveStep(j.d,dt,0,false,false,0,1e9,true,ramp);
+      check(j.d.landing===0&&j.d.y===0&&!j.d.air&&Math.abs(j.d.airTime-j.time)<1e-9,'landing impulse fades, air time kept '+speed);
+    }
+    // A drift held over the lip ends quietly; none starts or charges in the air.
+    {
+      let flying=0,quiet=true,charging=false;
+      const j=jump(55,hz,d=>{
+        if(d.air){flying++;quiet=quiet&&!d.drifting&&!d.charge&&!d.ready&&!d.miss&&!d.feedbackTime}
+        else charging=d.drifting&&d.charge>0;
+        // Hold the drift into a bend up to and over the lip, release mid-air.
+        return [.4,false,!d.air||flying<.4*hz,.18]
+      });
+      check(charging&&quiet&&flying>hz&&!j.d.boosts&&!j.d.boost,'no drift, charge, cue or boost in the air');
+    }
+    // In the air only the steering trims (no assist, no bend push, no
+    // throttle or brake); the rails hold without contact.
+    {
+      const lateral=(air,steer,k=0)=>{
+        const d={...createDrive(),speed:50,offset:0,air,y:air?50:0,vy:0};
+        for(let i=0;i<Math.round(.5*hz);i++)driveStep(d,dt,steer,false,false,k,1e9,true,air?ramp:undefined);
+        return d
+      };
+      const up=lateral(true,1),down=lateral(false,1);
+      check(up.offset>.1&&up.offset<.45*down.offset,'reduced steering in the air '+up.offset.toFixed(2)+' / '+down.offset.toFixed(2));
+      check(lateral(true,0,.3).offset===0,'no bend push or assist in the air');
+      const coast={...createDrive(),speed:50,air:true,y:50,pad:1};
+      for(let i=0;i<Math.round(.5*hz);i++)driveStep(coast,dt,0,i%2===0,false,0,1e9,false,ramp);
+      check(coast.speed===50&&Math.abs(coast.pad-(1-Math.round(.5*hz)*dt))<1e-9,'air keeps speed, pad counts down');
+      const rail={...createDrive(),speed:40,offset:5.3,lateral:12,air:true,y:50};
+      driveStep(rail,dt,1,false,false,0,1e9,true,ramp);
+      check(rail.offset<=5.48&&!rail.contact&&!rail.impact&&rail.time===dt,'rails hold in the air without contact');
+    }
+    // Pads: nitro-like speed, apart from drift nitro.
+    {
+      const pad={...createDrive(),speed:55,pad:1.4},control={...createDrive(),speed:55};
+      for(let i=0;i<hz;i++){driveStep(pad,dt,0,false,false,0,1e9,true);driveStep(control,dt,0,false,false,0,1e9,true)}
+      check(pad.speed>control.speed+8&&!pad.boost&&!pad.boosts,'pad boost raises speed, not a drift boost');
+      const during=advance({...fresh(),pad:1.4},.8);
+      advance(during,dt,0,false,0);
+      check(during.boosts===1&&during.boost>0,'pad does not spoil a drift');
+      const mid=advance(fresh(),.4);mid.pad=1.4;advance(mid,.4);advance(mid,dt,0,false,0);
+      check(mid.boosts===1,'pad mid-drift does not spoil it');
+      const stop={...createDrive(),speed:55,pad:1.4};
+      driveStep(stop,dt,0,true,false,0,1e9,false);
+      check(stop.pad===0,'brake cancels a pad boost');
+    }
+    // Walls: a 3.2 m box (a bus roof) is landed on only from above.
+    {
+      const roof=(s,o)=>s>=100&&s<112&&Math.abs(o-2.15)<1.3?3.2:0;
+      const ride=d=>{let max=0,landed=false;for(let i=0;i<2*hz;i++){const was=d.air;driveStep(d,dt,0,false,false,0,1e9,true,roof);if(was&&!d.air&&d.y===3.2)landed=true;max=Math.max(max,d.y)}return {max,landed}};
+      check(ride({...createDrive(),speed:40,s:80}).max===0,'no snapping up a wall');
+      check(ride({...createDrive(),speed:20,s:96,air:true,y:5}).landed,'lands on a roof from above');
+      const low=ride({...createDrive(),speed:30,s:95,air:true,y:2.5,vy:2});
+      check(!low.landed&&low.max<3.2,'no landing on a roof from below');
+      const side={...createDrive(),speed:20,s:100,offset:3.7};let inside=false;
+      for(let i=0;i<.5*hz;i++){driveStep(side,dt,-1,false,false,0,1e9,true,roof);if(side.s<112&&side.offset<3.45)inside=true}
+      check(!inside&&side.y===0,'side wall keeps the car out');
+    }
+    // Without a ground the car never leaves the road, and a flat ground
+    // changes nothing.
+    {
+      const script=(d,ground)=>{
+        for(let i=0;i<Math.round(6*hz);i++){
+          const t=i/hz;
+          driveStep(d,dt,t<2?1:t<3?-1:0,t>4.5&&t<4.7,t>.5&&t<1.3||t>3&&t<3.2,t<2?.2:-.1,1e9,t<5,ground);
+          if(i===Math.round(2.5*hz))d.offset=5.6;
+        }
+        return d
+      };
+      const plain=script({...createDrive(),speed:30}),flat=script({...createDrive(),speed:30},()=>0);
+      check(JSON.stringify(plain)===JSON.stringify(flat)&&plain.boosts===1,'flat ground changes nothing');
+      check(plain.y===0&&plain.vy===0&&!plain.air&&!plain.airTime&&!plain.landing,'no ground, no flight');
+    }
   }
   return passed;
 }
