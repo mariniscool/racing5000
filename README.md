@@ -20,7 +20,7 @@ drive.js calculates the driving behavior. game.js builds the world and the car, 
 
 ## Traffic
 
-Both rides go from the mountains through the first city, back into the mountains, and into the second city. The short ride ends there; the long ride crosses the bay at night on the Neon Freeway and climbs Snow Peak to the finish. Keep right for oncoming cars. Watch for crosswalks. When a pedestrian is crossing, brake below 90 km/h with the down arrow and they wait for you. Keep your speed and they step into your lane. After a crash with an oncoming car or a pedestrian you have to start again. The ride then doesn't count for the leaderboard.
+Both rides go from the mountains through the first city, back into the mountains, and into the second city. The short ride ends there; the long ride crosses the bay at night on the Aurora Freeway and climbs Snow Peak to the finish. Keep right for oncoming cars. Watch for crosswalks. When a pedestrian is crossing, brake below 90 km/h with the down arrow and they wait for you. Keep your speed and they step into your lane. After a crash with an oncoming car or a pedestrian you have to start again. The ride then doesn't count for the leaderboard.
 
 ## Drifting and boost
 

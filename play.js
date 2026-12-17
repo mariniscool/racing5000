@@ -492,7 +492,7 @@ function hud(id,prop,value){
 }
 // Dusk follows route progress, so the short ride also reaches night.
 // Night falls over the same stretch on both rides: the long ride's last 3.2 km
-// (the Neon Freeway and Snow Peak) run in full night, and an aurora rises
+// (the Aurora Freeway and Snow Peak) run in full night, and an aurora rises
 // over the first 900 m of the causeway.
 const nightSpan=shortRide?total/7800:1,dusk=3000*nightSpan;
 function draw(){
