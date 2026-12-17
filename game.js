@@ -143,7 +143,7 @@ if(!shortRide)bends.push(
  [4720,270,.47],[5030,220,-1.03],[5310,155,.78],[5490,152,-.89],
  [5690,226,.96],[5950,252,-.85],[6260,210,.76],[6500,205,-.68],
  [6880,280,.84],[7190,160,-.68],[7410,210,.43],
- // The Neon Freeway's long sweeps over the bay, then the hairpins of Snow Peak.
+ // The Aurora Freeway's long sweeps over the bay, then the hairpins of Snow Peak.
  [7850,300,-.55],[8250,320,.85],[8650,260,-.6],
  [8960,160,.85],[9180,200,-1.2],[9440,160,.9],[9650,150,-.45],
  [9850,180,-.6],[10080,215,1.3],[10350,190,-1.1],[10590,200,.75]);
@@ -343,7 +343,7 @@ box(s+5,d*9,5.7,1.4,4,.32,accent,lit);
 for(let j=0;j<4;j++)box(s+4.8,d*9,4.5+j*.8,.92,.16,.08,0xffd890,lit)}
 
 
-// The long ride leaves Light City on a causeway over the bay, the Neon
+// The long ride leaves Light City on a causeway over the bay, the Aurora
 // Freeway, and climbs Snow Peak to the finish.
 const [cityIn,cityOut,finalCity,cityEnd,snowIn]=shortRide?[560,1232,1824,1e5,1e5]:[1344,3296,5488,7800,8950];
 const town=s=>(s>=cityIn&&s<cityOut)||(s>=finalCity&&s<cityEnd);
@@ -352,8 +352,15 @@ const inWoods=s=>s>=cityOut&&s<(shortRide?1570:4250);
 const crossings=shortRide?[900,2220]:[1570,2640,6200,7100];
 const tunnelRanges=shortRide?[[288,400]]:[[288,400],[3328,3568],[9632,9792]];
 const tunnel=s=>tunnelRanges.some(([a,b])=>s>=a&&s<b);
+// Stunts on straight road clear of crossings, tunnels, gantries and the
+// oncoming passes: boost pads and jump ramps as [s, lane offset] (a ramp's s
+// is its lip; 1.65 is the inner lane, 4.7 the outer), and the bus jump's lip.
+const pads=shortRide?[[1265,1.65],[1445,4.7],[1860,1.65]]:
+ [[1035,1.65],[1865,4.7],[3850,1.65],[4370,4.7],[5265,1.65],[7365,4.7],[8920,1.65],[9815,4.7]];
+const ramps=shortRide?[[625,1.65],[1045,4.7]]:[[2240,1.65],[4640,4.7],[6720,1.65],[8160,4.7],[10810,1.65]];
+const busJump=shortRide?2290:7640;
 const district=s=>town(s)?(s<finalCity?'Harbor City':'Light City'):tunnel(s)?'Mountain Tunnel':
- s<cityIn?'Sun Pass':s<4500?'Pine Valley':s<4750?'Star Bridge':s<cityEnd?'Lighthouse Bay':s<snowIn?'Neon Freeway':'Snow Peak';
+ s<cityIn?'Sun Pass':s<4500?'Pine Valley':s<4750?'Star Bridge':s<cityEnd?'Lighthouse Bay':s<snowIn?'Aurora Freeway':'Snow Peak';
 const pedestrianSign=new T.MeshBasicMaterial({side:T.DoubleSide,map:texture(192,192,c=>{
  c.fillStyle='#ffcb48';c.fillRect(0,0,192,192);
  c.fillStyle='#13234b';c.fillRect(9,9,174,174);
@@ -489,7 +496,7 @@ function tower(s,d){
 // Freeways on piers over the bay, from lateral offset m at s to n at e, deck
 // height y, on either side (the sign of m): their near side, lamps and lanes
 // face the road. Harbor City's runs just below the road so its traffic shows
-// over the low barrier; the Neon Freeway's two decks stand above it. Both
+// over the low barrier; the Aurora Freeway's two decks stand above it. Both
 // swing out across the water at their ends. Light ribbons (`trails`) stand for
 // the traffic: white head lights come toward the player on the near lanes,
 // red tail lights run ahead on the far ones.
@@ -1007,8 +1014,6 @@ if(!quay&&!nearZebra&&s%32===8){
 for(let y of [.53,.95]){
 strip(s,e,d*7.28,d*7.28,y,0x422a49,y+.18);
 strip(s,e,d*7.17,d*7.35,y+.18,0xcf8691)}
-// The Neon Freeway's rails carry a neon line, cyan left and pink right.
-if(causeway(s))strip(s,e,d*7.26,d*7.26,.76,d<0?0x4ff5ff:0xff4fa8,.84);
 if(s%4===0){box(s,d*7.37,.67,.2,1.34,.2,0x392340);box(s,d*7.23,1.14,.16,.13,.22,0xffbd66,lit)}
 }
 if(city&&!(quay&&d>0)&&!nearZebra&&s%32===0){
