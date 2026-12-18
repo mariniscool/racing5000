@@ -9,7 +9,7 @@ const GRAVITY=12.5,LAUNCH=9.5;
 // landing the last touchdown's impact (0..1), fading out.
 function createDrive() {
   return {s:0,speed:0,time:0,offset:2.15,lateral:0,slip:0,steer:0,
-    hold:0,slide:0,impact:0,charge:0,boost:0,boosts:0,ready:false,spoiled:false,drifting:false,bank:0,follow:1.57,surge:0,accel:0,
+    hold:0,slide:0,impact:0,bumps:0,charge:0,boost:0,boosts:0,ready:false,spoiled:false,drifting:false,bank:0,follow:1.57,surge:0,accel:0,
     feedback:"",feedbackTime:0,handDown:false,miss:"",carved:false,peak:0,boostLength:1.65,
     pad:0,y:0,vy:0,air:false,airTime:0,landing:0};
 }

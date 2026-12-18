@@ -422,7 +422,7 @@ function step(dt){
  if(run.time===0&&!pressed('KeyW')&&!pressed('ArrowUp'))return;
  const input=Number(pressed('KeyD')||pressed('ArrowRight'))-Number(pressed('KeyA')||pressed('ArrowLeft'));
  const brake=pressed('KeyS')||pressed('ArrowDown');
- const wasReady=run.ready,boosts=run.boosts,feedback=run.feedbackTime,parked=run.time===0,gas=pressed('KeyW')||pressed('ArrowUp');
+ const wasReady=run.ready,boosts=run.boosts,bumps=run.bumps,feedback=run.feedbackTime,parked=run.time===0,gas=pressed('KeyW')||pressed('ArrowUp');
  const air=run.air,s0=run.s,o0=run.offset;
  if(parked&&rollingStart&&run.s===practiceStart&&gas&&!brake)run.speed=max(run.speed,rollingStart);
  driveStep(run,dt,input,brake,pressed('Space'),turn(run.s),practiceEnd,gas,stunt);exhaust(run,dt,gas);
@@ -453,11 +453,22 @@ function step(dt){
  const padded=!run.air&&onPad(run.s,run.offset)&&!onPad(s0,o0);
  if(padded)run.pad=padTime;
  if(run.boosts>boosts||padded){kick=1;pose.pitchRate+=.35;effectSound(true)}
- if(run.impact===1){burst(false);bonk(.12)}
+ if(run.bumps>bumps)bump();
+ else if(run.impact===1){burst(false);bonk(.12)}
  else if(run.feedbackTime>feedback)bonk();
  tyres(dt,run);shower(run,dt);
  soraBoard.progress(run);
  if(run.s>=practiceEnd){finishSpeed=run.speed;change('finish')}
+}
+// A bump into a car: a thump and sparks where the two met, and a jolt.
+function bump(){
+ const b=traffic.bumped(),a=heading(b.s),n=reduceMotion?0:Math.round(12*motionLevel);
+ thump(.45);pose.rollRate+=.8*b.side;pose.heaveRate-=.6;
+ for(let i=0;i<n;i++){
+  const v=-b.side*(2+i%5)*motionLevel,up=(2+i%4)*motionLevel,ahead=run.speed*(.5+.05*(i%6));
+  spark(at(b.s,b.offset,.45),cos(a)*v+sin(a)*ahead,up,sin(a)*v-cos(a)*ahead)
+ }
+ if(n)for(const attr of Object.values(particleData))attr.needsUpdate=true
 }
 // Jumps. At take-off the flight is foreseen to its landing on the same
 // surface: that picks the shot, the same for each ramp on every ride, and how
