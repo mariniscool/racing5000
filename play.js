@@ -78,7 +78,7 @@ function toggle(){
 }
 function clearInput(){keys={}}
 // A recorded engine, wind, tyre wash and an optional original ambient loop.
-let filter,finishBus,gear=0,shiftEnd=0,layers=[];
+let filter,finishBus,gear=0,shiftEnd=0,layers=[],busEngine,busLoop;
 let audio,engine,hiss,wind,musicGain,echo,sea,nextBeat=0,beat=0,nextCall=0;
 function sound(){
  if(!window.AudioContext)return;
@@ -101,6 +101,9 @@ function sound(){
   let n=a.createBufferSource();wind=a.createBiquadFilter();wind.type='lowpass';
   initFX(a,noise);
   n.buffer=noise;n.loop=true;n.connect(wind).connect(hiss);n.start();
+  // The bus's recorded engine, by how near it is.
+  busEngine=a.createGain();busEngine.gain.value=0;busEngine.connect(fxBus);
+  recording(a,recordings.bus,b=>{const s=busLoop=a.createBufferSource();s.buffer=b;s.loop=true;s.connect(busEngine);s.start()});
   const delay=a.createDelay();delay.delayTime.value=.135;
   echo=gain();engine.connect(delay);hiss.connect(delay);delay.connect(echo);
   // The sea: the noise slowed to a low surf that swells with two slow waves,
@@ -176,6 +179,9 @@ function volume(){
  });
  filter.frequency.setTargetAtTime((gas||nitroPull>.1?9000:1500)*cinema.slow,t,.07);
  engine.gain.setTargetAtTime(active?(t<shiftEnd?.35:1)*(gas?.45:.34):0,t,.016);
+ const bus=traffic.bus(),near=bus?clamp(1-abs(bus.s-d.s)/90):0;
+ busEngine.gain.setTargetAtTime(active?.5*near*near:0,t,.1);
+ busLoop?.playbackRate.setTargetAtTime((.8+.2*(bus?bus.v:BUS)/BUS)*tape,t,.1);
  finishBus.gain.setTargetAtTime(mode==='finish'&&!muted?1:0,t,.01);
  wind.frequency.setTargetAtTime(480+d.speed*12+abs(d.slip)*1850,t,.1);
  hiss.gain.setTargetAtTime(active?nitroPull*.084+d.speed*.00073+abs(d.slip)*.24+d.impact*.14:0,t,.09);
@@ -366,7 +372,7 @@ flakes.frustumCulled=false;flakes.renderOrder=2;flakes.visible=false;scene.add(f
 // The rear tyres' contact points follow the body's pose; they lay the marks
 // and smoke, and a short burnout as the car pulls away.
 function tyres(dt,d){
- if(d.air){markLive.fill(false);return}
+ if(d.air||d.y>ROOF-.5){markLive.fill(false);return}
  const yaw=pose.yaw,h=heading(d.s),slide=d.speed>12?clamp((abs(yaw)-.14)/.38)*(d.drifting?1:.25):0;
  const amount=max(slide,d.speed<10&&d.time<2.5&&(pressed('KeyW')||pressed('ArrowUp'))?.5:0);
  const f=Math.random,out=yaw>0?-1:1,fx=sin(h),fz=-cos(h),rx=cos(h),rz=sin(h),i0=floor(d.s),slope=(centers[i0+2].y-centers[i0-2].y)/4;
@@ -418,17 +424,24 @@ function bonk(length=.2){
  gain.gain.exponentialRampToValueAtTime(.0001,t+length);
  tone.connect(gain).connect(fxBus);tone.start(t);tone.stop(t+length+.02)
 }
+// The surface under the car: the road, a ramp or the bus's roof.
+const ground=(s,o)=>max(stunt(s,o),traffic.roof(s,o));
 function step(dt){
  if(run.time===0&&!pressed('KeyW')&&!pressed('ArrowUp'))return;
- const input=Number(pressed('KeyD')||pressed('ArrowRight'))-Number(pressed('KeyA')||pressed('ArrowLeft'));
- const brake=pressed('KeyS')||pressed('ArrowDown');
- const wasReady=run.ready,boosts=run.boosts,bumps=run.bumps,feedback=run.feedbackTime,parked=run.time===0,gas=pressed('KeyW')||pressed('ArrowUp');
+ // On the bus's roof the car just goes along. Space held through the ride
+ // needs a fresh press to drift, as after a pause.
+ const riding=traffic.bus()?.ride>=0&&traffic.bus().ride<RIDE;
+ if(riding)keys.Space=false;
+ const input=riding?0:Number(pressed('KeyD')||pressed('ArrowRight'))-Number(pressed('KeyA')||pressed('ArrowLeft'));
+ const brake=!riding&&(pressed('KeyS')||pressed('ArrowDown'));
+ const wasReady=run.ready,boosts=run.boosts,bumps=run.bumps,pad=run.pad,feedback=run.feedbackTime,parked=run.time===0,gas=!riding&&(pressed('KeyW')||pressed('ArrowUp'));
  const air=run.air,s0=run.s,o0=run.offset;
  if(parked&&rollingStart&&run.s===practiceStart&&gas&&!brake)run.speed=max(run.speed,rollingStart);
- driveStep(run,dt,input,brake,pressed('Space'),turn(run.s),practiceEnd,gas,stunt);exhaust(run,dt,gas);
+ driveStep(run,dt,input,brake,pressed('Space'),turn(run.s),practiceEnd,gas,ground);exhaust(run,dt,gas);
  if(run.air&&!air)takeoff();else if(air&&!run.air)touchdown();
+ // A flight onto the bus keeps its shot into the ride, which has its own.
  const p=run.air&&flight?run.airTime/flight.time:1,sig=run.air&&flight?flight.sig:0;
- cinema.amount=run.air?sig*smoothstep(0,.25,p)*(1-smoothstep(.75,1,p)):max(0,cinema.amount-dt*4);
+ cinema.amount=riding?min(1,cinema.amount+dt*2):sig?sig*smoothstep(0,.25,p)*(flight.bus?1:1-smoothstep(.75,1,p)):max(0,cinema.amount-dt*2);
  cinema.slow=run.air?1-.65*motionLevel*sig*smoothstep(.03,.38,p)*(1-smoothstep(.62,.97,p)):min(1,cinema.slow+dt*3);
  // The clock starts when the car leaves its start, also for later sectors.
  if(parked&&run.s===practiceStart&&!run.speed)run.time=0;
@@ -450,9 +463,9 @@ function step(dt){
  kick=max(0,kick-dt*4);
  // A boost pad fires as the car rolls onto it: a burst of its own that
  // neither counts as a drift boost nor spoils a drift.
- const padded=!run.air&&onPad(run.s,run.offset)&&!onPad(s0,o0);
+ const padded=!run.air&&run.y<.5&&onPad(run.s,run.offset)&&!onPad(s0,o0);
  if(padded)run.pad=padTime;
- if(run.boosts>boosts||padded){kick=1;pose.pitchRate+=.35;effectSound(true)}
+ if(run.boosts>boosts||run.pad>pad){kick=1;pose.pitchRate+=.35;effectSound(true)}
  if(run.bumps>bumps)bump();
  else if(run.impact===1){burst(false);bonk(.12)}
  else if(run.feedbackTime>feedback)bonk();
@@ -481,13 +494,22 @@ const cinema={amount:0,slow:1},padTime=1.4;
 let flight=null,landedAt=-9;
 const smoothstep=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)};
 function takeoff(){
- let s=run.s,y=run.y,vy=run.vy,t=0;
- for(let last=y;t<4;last=y){
-  t+=.01;s+=run.speed*.01;y+=vy*.01-GRAVITY*5e-5;vy-=GRAVITY*.01;
-  const h=stunt(s,run.offset);if(y<=h&&last>=h-.3||y<=0)break
- }
- const i=ramps.findIndex(([lip])=>abs(run.s-lip)<9);
- flight={time:run.airTime+t,land:s,offset:run.offset,shot:i<0?2:i%3,sig:clamp((t-.45)/.5)};
+ // Where the car comes down (s) and after how long (t); onto the bus's roof
+ // height on the way down if roof.
+ const foresee=roof=>{
+  let s=run.s,y=run.y,vy=run.vy,t=0;
+  for(let last=y;t<4;last=y){
+   t+=.01;s+=run.speed*.01;y+=vy*.01-GRAVITY*5e-5;vy-=GRAVITY*.01;
+   const h=roof&&vy<0?ROOF:stunt(s,run.offset);if(y<=h&&last>=h-.3||y<=0)break
+  }
+  return [s,t]
+ };
+ // Off the bus ramp with 0.6 m to spare over the roof, the bus is aimed at
+ // the landing and the crane behind keeps it in view. Leaving the roof is no
+ // moment of its own: the ride's shot plays out.
+ const onto=abs(run.s-busJump)<9&&run.y+run.vy**2/2/GRAVITY>ROOF+.6&&foresee(true),bus=onto&&traffic.aim(...onto);
+ const [s,t]=bus?onto:foresee(false),i=ramps.findIndex(([lip])=>abs(run.s-lip)<9);
+ flight={time:run.airTime+t,land:s,offset:run.offset,shot:i<0?2:i%3,sig:run.y>ROOF-.5?0:clamp((t-.45)/.5),bus};
  if(flight.sig>0)liftoff()
 }
 // Landing: a thump, sparks off the underbody and dust at the wheels by how
@@ -514,7 +536,13 @@ function touchdown(){
 // from the front; 1 waits low beside the landing for the car to fly at it and
 // past; 2 cranes up behind.
 function jumpShot(s,offset){
- const f=flight,p=run.air?clamp(run.airTime/f.time):1,y=run.y;
+ const f=flight,p=run.air?clamp(run.airTime/f.time):1,y=run.y,ride=traffic.bus()?.ride;
+ // On the bus the camera comes down from the crane that filmed the jump,
+ // swings out round the car's left and back behind it as the ride ends.
+ if(ride>=0&&ride<RIDE+1){
+  const q=clamp(ride/RIDE),u=smoothstep(0,.3,q),w=sin(PI*q),a=-2.19-.35*q+1.3*w,r=8.6+2.9*q-2.5*w;
+  return [r*cos(a),r*sin(a),y+3.7-1.5*u,at(s+3-3*u,offset,mix(.5*y,y+.6,u)),54-4*u]
+ }
  if(f.shot===0)return [4-8*p,-9,1.4+.3*y,at(s,offset,y+.5),46];
  if(f.shot===1){const a=s+14,b=f.land-8;return [(a+b-Math.hypot(a-b,12))/2-s,f.offset-6.5-offset,1.1,at(s,offset,y+.5),40]}
  return [-8+3*p,-7,1.2+y+2.5*p,at(s+3,offset,.5*y),54]
@@ -614,7 +642,7 @@ function draw(){
  // Shadows and the tail-light glows lie on the surface under the car (a ramp
  // deck or the road), the headlight pool on the road; with height they shrink
  // and fade, but a soft shadow stays to show the height.
- const under=stunt(run.s,offset),lift=run.y-under,slope=under>0?2*(under-stunt(run.s-.5,offset)):0,tilt=Math.atan(slope)-PI/2,fade=1/(1+.3*lift);
+ const under=ground(run.s,offset),lift=run.y-under,slope=under>0?2*(under-ground(run.s-.5,offset)):0,tilt=Math.atan(slope)-PI/2,fade=1/(1+.3*lift);
  for(const [o,y,shrink] of shadowPlanes){o.position.y=y-lift;o.rotation.x=tilt;o.scale.setScalar(1-shrink*.35*(1-fade))}
  shadow.material.opacity=.99*fade;low.material.opacity=.81*fade;lightMap.material.opacity=.52*fade;lightMap.position.y=.092-run.y;
  const braking=pressed('ArrowDown')||pressed('KeyS');
@@ -669,20 +697,20 @@ function draw(){
  hud('km','text',((run.s-practiceStart)/1000).toFixed(2));hud('bar','width',(run.s-practiceStart)/metres*100+'%');
  hud('needle','dash',(speed*2.45)+' 240');
  hud('route','text',mode==='ready'?'Sunset Pass':district(s));
- const warn=abs(offset)>4.85,boosting=max(run.boost,run.pad)>0,miss=run.feedbackTime>0;
+ const warn=abs(offset)>4.85,boosting=max(run.boost,run.pad)>0,miss=run.feedbackTime>0,ride=traffic.bus()?.ride,riding=ride>=0&&ride<RIDE;
  // A flight's air time shows for 1.6 s after landing, unless a drift needs the coach.
  const aired=!run.air&&run.airTime>.3&&run.time-landedAt<1.6&&!run.drifting;
- const show=mode==='drive'&&(run.drifting||boosting||warn||miss||aired);
+ const show=mode==='drive'&&(run.drifting||boosting||warn||miss||aired||riding);
  hud('drift','opacity',show?1:0);
  const remaining=max(0,1.45-run.hold);
- hud('coach','text',miss?'✕ '+run.feedback:warn?'STEER BACK':aired?'AIR '+run.airTime.toFixed(1)+' s':boosting?(run.boost>0?'NITRO  ×'+run.boosts:'BOOST PAD'):run.ready?'RELEASE · '+remaining.toFixed(1)+' s':run.charge?'DRIFT':'STEER IN');
- const accent=miss||warn?'#ff8b76':aired?'#ffd36e':boosting?'#77dcff':run.ready?'#71ffda':'#ffb857';
+ hud('coach','text',miss?'✕ '+run.feedback:warn?'STEER BACK':riding?'BUS RIDE':aired?'AIR '+run.airTime.toFixed(1)+' s':boosting?(run.boost>0?'NITRO  ×'+run.boosts:'BOOST PAD'):run.ready?'RELEASE · '+remaining.toFixed(1)+' s':run.charge?'DRIFT':'STEER IN');
+ const accent=miss||warn?'#ff8b76':aired||riding?'#ffd36e':boosting?'#77dcff':run.ready?'#71ffda':'#ffb857';
  // A miss flashes the full bar in the accent colour, then fades it.
- hud('slip','width',100*(miss?1:aired?min(1,run.airTime/2):boosting?(run.boost>0?run.boost/(run.boostLength||1.65):run.pad/padTime):run.ready?clamp(remaining/.91):run.charge)+'%');
+ hud('slip','width',100*(miss?1:riding?1-ride/RIDE:aired?min(1,run.airTime/2):boosting?(run.boost>0?run.boost/(run.boostLength||1.65):run.pad/padTime):run.ready?clamp(remaining/.91):run.charge)+'%');
  hud('slip','opacity',miss?clamp(run.feedbackTime/.8):1);
  hud('slip','background',accent);
  hud('slip','boxShadow','0 0 15px '+accent);
- hud('coach','color',miss?'#ff9d8a':run.ready||boosting||aired?accent:'#fff');
+ hud('coach','color',miss?'#ff9d8a':run.ready||boosting||aired||riding?accent:'#fff');
  hud('speed','color',boosting?'#83edff':'');
  hud('shade','boxShadow',boostPower?'inset 0 0 9vw rgba(31,195,255,'+.42*boostPower+')':'');
  // Letterbox bars and a darker edge while a jump is filmed.
@@ -723,6 +751,9 @@ function tick(now){
  if(mode==='finish'&&outro<1){
   outro=reduceMotion?1:min(1,outro+dt/2.19);
   run.speed=finishSpeed*(1-outro)**2;
+  // A ride that ends in the air comes down, and the jump's shot lets go.
+  if(run.air){run.vy-=GRAVITY*dt;run.y=outro<1?max(0,run.y+run.vy*dt):0;run.air=run.y>0}
+  cinema.amount=outro<1?max(0,cinema.amount-dt*2):0;cinema.slow=1;
   for(let name of ['slip','steer','bank','accel','offset','follow','surge'])run[name]*=exp(-dt*3.2);
   for(let t=dt;t>1e-6;t-=.01)settle(min(.01,t),run,0);
   for(let w of wheels)w.rotation.x-=run.speed*dt/.36;

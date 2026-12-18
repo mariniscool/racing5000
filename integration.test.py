@@ -25,7 +25,7 @@ function soraTest(name,fn){soraTests.push([name,fn])}
 // Bots keep clear of same-direction traffic: with a car under 70 m ahead they
 // steer for the other lane until past it. The steering keys to hold, or null.
 function soraDodge(){
- const c=traffic.flow().filter(c=>c.s-run.s>-4&&c.s-run.s<70).sort((a,b)=>a.s-b.s)[0];
+ const c=traffic.flow().filter(c=>!c.bus&&c.s-run.s>-4&&c.s-run.s<70).sort((a,b)=>a.s-b.s)[0];
  if(!c)return null;
  const target=(c.move?c.to:c.offset)<3.2?4.7:1.65;
  return {KeyD:run.offset<target-.35,KeyA:run.offset>target+.35}

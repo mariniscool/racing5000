@@ -28,7 +28,11 @@ The engine, the tyre squeal and the bus are real recordings. `python3 tools/soun
 
 ## Traffic
 
-Both rides go from the mountains through the first city, back into the mountains, and into the second city. The short ride ends there; the long ride crosses the bay at night on the Aurora Freeway and climbs Snow Peak to the finish. Keep right for oncoming cars. Watch for crosswalks. When a pedestrian is crossing, brake below 90 km/h with the down arrow and they wait for you. Keep your speed and they step into your lane. After a crash with an oncoming car or a pedestrian you have to start again. The ride then doesn't count for the leaderboard.
+Both rides go from the mountains through the first city, back into the mountains, and into the second city. The short ride ends there; the long ride crosses the bay at night on the Aurora Freeway and climbs Snow Peak to the finish. Keep right for oncoming cars. Slower cars, taxis, vans and trucks share your two lanes; some signal and change lanes as you close in. Bumping one costs 0.5 seconds but never ends the ride. Watch for crosswalks. When a pedestrian is crossing, brake below 90 km/h with the down arrow and they wait for you. Keep your speed and they step into your lane. After a crash with an oncoming car or a pedestrian you have to start again. The ride then doesn't count for the leaderboard.
+
+## Ramps, boost pads and the bus
+
+Boost pads on the road give a short boost. Ramps launch the car; with camera motion on, the jump plays in slow motion with its own camera. On a full ride a bus drives ahead of one big ramp: take the ramp at 151 km/h or more and the bus pulls in under you. You ride its roof for three seconds, then drive off its nose with a boost.
 
 ## Drifting and boost
 

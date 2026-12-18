@@ -141,12 +141,12 @@ soraTest('same-direction traffic plan',({check})=>{
  if(!practice){
   traffic.reset();
   check(JSON.stringify(traffic.plan())===JSON.stringify(plan),'ranked plan changes between rides');
-  check(count>=(shortRide?3:12)&&plan.some(p=>p.swerve),count+' cars, '+plan.filter(p=>p.swerve).length+' change lanes');
+  check(count>=(shortRide?2:12)&&plan.some(p=>p.swerve),count+' cars, '+plan.filter(p=>p.swerve).length+' change lanes');
  }
  plan.forEach((p,i)=>{
   const end=p.from+420,label='car at '+p.from;
   check(p.from>=practiceStart+380&&end<=practiceEnd-150,label+' outside the ride');
-  check(crossings.every(c=>end<c-95||p.from>c+60)&&(end<busJump-40||p.from>busJump+250),label+' meets a crossing or the bus ramp');
+  check(crossings.every(c=>end<c-95||p.from>c+60)&&(end<busJump-90||p.from>busJump+260),label+' meets a crossing or the bus ramp');
   check(!i||p.from-plan[i-1].from>=430&&p.kind!==plan[i-1].kind,label+' too close to or like the one before');
   for(const [lip,lane] of ramps)if(lip>p.from-20&&lip<end+20)check(p.lane!==lane&&!p.swerve,label+' in the lane of the ramp at '+lip);
  });
@@ -162,7 +162,7 @@ function flowCar(){
 soraTest('bumping a car costs half a second, never the ride',({check})=>{
  const c=flowCar(),time=run.time;
  if(!c)return check(practice,'no car on a ranked ride');
- run.s=c.s-12;run.speed=50;keys.KeyW=true;
+ const v=c.v;run.s=c.s-12;run.speed=50;keys.KeyW=true;
  let bumped=0;
  for(let i=0;i<120&&mode==='drive';i++){step(.01);if(run.bumps)bumped++}
  check(mode==='drive'&&run.bumps===1,'bumps '+run.bumps+' mode '+mode);
@@ -171,6 +171,8 @@ soraTest('bumping a car costs half a second, never the ride',({check})=>{
  // Followed closely it moves over.
  for(let i=0;i<300&&!c.move;i++)step(.01);
  check(c.move>0&&c.to!==c.lane,'car never moved over');
+ // Held up behind it the whole time: one bump, and it never slowed down.
+ check(run.bumps===1&&c.v>=v-.01,'bumps '+run.bumps+', car '+v.toFixed(1)+' to '+c.v.toFixed(1)+' m/s');
  change('ready');clearInput();
 });
 soraTest('cars signal and turn the way they change lanes',({check})=>{

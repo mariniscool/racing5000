@@ -354,21 +354,24 @@ const tunnelRanges=shortRide?[[288,400]]:[[288,400],[3328,3568],[9632,9792]];
 const tunnel=s=>tunnelRanges.some(([a,b])=>s>=a&&s<b);
 // Stunts on straight road clear of crossings, tunnels, gantries and the
 // oncoming passes: boost pads and jump ramps as [s, lane offset] (a ramp's s
-// is its lip; 1.65 is the inner lane, 4.7 the outer), and the bus jump's lip.
+// is its lip; 1.65 is the inner lane, 4.7 the outer), and the lip of the bus
+// jump in the inner lane, 450 m or more after a crossing with no ramp in the
+// outer lane for the bus to come by (traffic.js).
 const pads=shortRide?[[1265,1.65],[1445,4.7],[1860,1.65]]:
  [[1035,1.65],[1865,4.7],[3850,1.65],[4370,4.7],[5265,1.65],[7365,4.7],[8920,1.65],[9815,4.7]];
 const ramps=shortRide?[[625,1.65],[1045,4.7]]:[[2240,1.65],[4640,4.7],[6720,1.65],[8160,4.7],[10810,1.65]];
-const busJump=shortRide?2290:7640;
+const busJump=shortRide?1650:7700;
 // A ramp deck rises over x from its foot to a lip of height top at len: a
 // curve into a 3 m straight lip, so a launch is the same at any frame rate.
 const deck=(x,len,top)=>{const c=len-3,m=top/(c/2+3);return x<=0||x>len?0:x<c?m*x*x/(2*c):m*(x-c/2)};
 // The drivable surface's height above the road: lane ramps 2.8 m wide, 15 m
-// to a 1.25 m lip, and the bus jump over both own lanes, 22 m to a 2 m lip.
-// The car rides a deck with its centre up to half a metre past the edge.
+// to a 1.25 m lip, and the bus jump 3.5 m wide from just over the centre
+// line, 22 m to a 2 m lip, leaving the outer lane to the bus. The car rides
+// a deck with its centre up to half a metre past the edge.
 function stunt(s,o){
  let h=0;
  for(const [lip,lane] of ramps)if(abs(o-lane)<1.9)h=max(h,deck(s-lip+15,15,1.25));
- return o>-.3&&o<6.7?max(h,deck(s-busJump+22,22,2)):h
+ return abs(o-1.3)<2.25?max(h,deck(s-busJump+22,22,2)):h
 }
 // A pad is 5.6 m long round its s and 2.6 m wide.
 const onPad=(s,o)=>pads.some(([p,lane])=>abs(s-p)<2.8&&abs(o-lane)<1.4);
@@ -1174,7 +1177,7 @@ for(let j=0;j<3;j++)for(let m=-14;m<14;m++)strip(s+j*.5,s+j*.5+.5,m*.5,m*.5+.5,.
 if(s===total){for(let d of [-1,1])box(s,6.9*d,4,.45,8,.45,0x241933);quad(finish,at(s,-7,5),at(s,7,5),at(s,7,8.5),at(s,-7,8.5),0xffffff)}}
 }
 for(const [lip,lane] of ramps)if(lip>=start&&lip<start+64)jumpRamp(lip,lane,1.4,15,1.25);
-if(busJump>=start&&busJump<start+64)jumpRamp(busJump,3.2,3,22,2,true);
+if(busJump>=start&&busJump<start+64)jumpRamp(busJump,1.3,1.75,22,2,true);
 for(const [p,lane] of pads)if(p>=start&&p<start+64)boostPad(p,lane);
 flush()}
 let lastSection=null;

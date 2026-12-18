@@ -58,3 +58,54 @@ soraTest('a boost pad gives its own boost, not a drift boost',({check})=>{
  keys.KeyS=false;keys.KeyW=true;step(.01);
  check(!run.pad,'pad fired again while standing on it');
 });
+// The bus jump (traffic.js, play.js): off its ramp fast enough the car lands
+// on the bus's roof, rides it RIDE s and drives off its nose onto the road;
+// too slow for the roof it comes down on the road. Never a bump, from either
+// side of the ramp, and Space held on the roof starts no drift. Rides and
+// sectors without the bus skip.
+function busRun(speed,motion,lane){
+ if(busJump<practiceStart||busJump+250>practiceEnd)return null;
+ const saved=[motionLevel,reduceMotion],out={ride:-1,cine:0,coach:'',bars:'',slid:false};
+ motionLevel=motion;reduceMotion=!motion;
+ try{
+  toggle();run.s=busJump-480;run.offset=lane;keys.KeyW=true;
+  for(let i=0;i<1500&&mode==='drive'&&run.s<busJump+300;i++){
+   if(!run.air&&run.s<busJump)run.speed=speed;
+   keys.KeyD=run.offset<lane-.3;keys.KeyA=run.offset>lane+.3;
+   if(!out.held&&traffic.bus()?.ride>=0)keys.Space=out.held=true;
+   step(.01);
+   const b=traffic.bus();out.slid||=run.drifting&&run.y>1;
+   if(b.ride>=0&&b.ride<RIDE){
+    out.ride=b.ride;out.cine=max(out.cine,cinema.amount);
+    if(b.ride>1&&!out.coach){draw();out.coach=$('coach').textContent;out.bars=$('cinema').style.boxShadow}
+   }
+  }
+  Object.assign(out,{mode,bumps:run.bumps,road:!run.air&&run.y===0,ahead:run.s-traffic.bus().s})
+ }finally{[motionLevel,reduceMotion]=saved}
+ return out
+}
+soraTest('a fast car rides the bus, a slow one never touches it',({check})=>{
+ const j=busRun(55,1,1.65);
+ if(!j)return;
+ check(!j.slid,'drifted on the roof');
+ check(j.ride>RIDE-.02&&j.coach==='BUS RIDE'&&j.cine>.95&&j.bars.includes('vh'),'ride '+j.ride.toFixed(2)+' s, '+j.coach+', camera '+j.cine.toFixed(2));
+ check(j.mode==='drive'&&!j.bumps&&j.road&&j.ahead>6,j.mode+', bumps '+j.bumps+', '+j.ahead.toFixed(1)+' m ahead of the bus');
+ reset();change('ready');clearInput();
+ const k=busRun(38,1,2.7);
+ check(k.ride<0&&k.mode==='drive'&&!k.bumps&&k.road,'slow: ride '+k.ride+', '+k.mode+', bumps '+k.bumps);
+});
+soraTest('no letterbox on the bus with camera motion off',({check})=>{
+ const j=busRun(55,0,2.7);
+ if(!j)return;
+ check(j.ride>RIDE-.02&&!j.bars&&!j.bumps,'ride '+j.ride.toFixed(2)+' s, letterbox '+j.bars);
+});
+soraTest('a ride that ends in the air comes down in the finish',({check})=>{
+ const save=saveResult,raf=window.requestAnimationFrame;saveResult=()=>{};window.requestAnimationFrame=()=>0;
+ try{
+  toggle();run.s=practiceEnd-.3;run.speed=50;run.air=true;run.y=4;run.vy=2;keys.KeyW=true;
+  flight={time:2,land:practiceEnd+40,offset:run.offset,shot:2,sig:1,bus:false};cinema.amount=1;step(.01);
+  check(mode==='finish','mode '+mode);
+  last=1000;for(let t=1000;t<4000;)tick(t+=1000/60);
+  check(!run.air&&run.y===0&&!cinema.amount&&!$('cinema').style.boxShadow,'y '+run.y.toFixed(2)+', cinema '+cinema.amount);
+ }finally{saveResult=save;window.requestAnimationFrame=raf}
+});
