@@ -174,7 +174,7 @@ soraTest('rolling start for later practice sectors only',({check})=>{
 soraTest('engine gears and longer tyre trails',({check})=>{
  for(const threshold of [13,24,35,46]){
   const a=enginePitch(threshold-.1),b=enginePitch(threshold);
-  check(b.gear===a.gear+1&&b.hz<a.hz&&enginePitch(threshold+1).hz>b.hz,'shift '+threshold)
+  check(b.gear===a.gear+1&&b.rpm<a.rpm&&enginePitch(threshold+1).rpm>b.rpm&&a.rpm<7100,'shift '+threshold)
  }
  check(marks.attributes.position.count===markCount*6&&smoke.instanceCount===smokeCount,'trail capacity');
  run.speed=40;run.drifting=true;pose.yaw=.5;

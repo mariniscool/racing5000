@@ -125,14 +125,13 @@ function boostVisual(d){
  return power
 }
 // Independent effects bus lets mute and pause cut off pending sounds.
-let fxBus,skidBus,whistle,fxNoise;
+let fxBus,skidBus,squeal,fxNoise;
+// The skid is a recorded tyre squeal, looped; volume() sets its level and pitch.
 function initFX(a,noise){
  fxBus=a.createGain();fxBus.gain.value=0;fxBus.connect(a.destination);
  fxNoise=noise;
  skidBus=a.createGain();skidBus.gain.value=0;skidBus.connect(fxBus);
- const source=a.createBufferSource();source.buffer=noise;source.loop=true;
- whistle=a.createBiquadFilter();whistle.type='bandpass';whistle.Q.value=5;
- source.connect(whistle).connect(skidBus);source.start()
+ recording(a,recordings.skid,b=>{squeal=a.createBufferSource();squeal.buffer=b;squeal.loop=true;squeal.connect(skidBus);squeal.start()})
 }
 // Jumps: an airy rush on take-off and a heavy thump (strength 0..1) on landing.
 function liftoff(){

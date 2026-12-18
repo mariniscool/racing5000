@@ -77,19 +77,25 @@ function toggle(){
  else{change('drive');last=performance.now();if(!muted)sound()}
 }
 function clearInput(){keys={}}
-// A low engine note, wind, tyre wash and an optional original ambient loop.
-let filter,finishBus,gear=0,shiftEnd=0;
-let audio,engine,hiss,osc,sub,wind,musicGain,echo,sea,nextBeat=0,beat=0,nextCall=0;
+// A recorded engine, wind, tyre wash and an optional original ambient loop.
+let filter,finishBus,gear=0,shiftEnd=0,layers=[];
+let audio,engine,hiss,wind,musicGain,echo,sea,nextBeat=0,beat=0,nextCall=0;
 function sound(){
  if(!window.AudioContext)return;
  if(!audio){
   const a=audio=new AudioContext();
   const gain=()=>{let g=a.createGain();g.gain.value=0;g.connect(a.destination);return g};
-  engine=gain();hiss=gain();musicGain=gain();
-  osc=a.createOscillator();osc.type='sawtooth';
-  filter=a.createBiquadFilter();filter.type='lowpass';osc.connect(filter).connect(engine);
-  finishBus=gain();osc.start();
-  sub=a.createOscillator();sub.type='sine';sub.connect(engine);sub.start();
+  engine=gain();hiss=gain();musicGain=gain();finishBus=gain();
+  // The engine is recorded: loops of a real engine held at known rpm, which
+  // volume() cross-fades and re-pitches to the car's rpm. A low-pass filter
+  // closes when the throttle lifts.
+  filter=a.createBiquadFilter();filter.type='lowpass';filter.connect(engine);
+  layers=Object.values(recordings).filter(r=>r.rpm).sort((p,q)=>p.rpm-q.rpm).map(r=>{
+   const layer={gain:a.createGain(),rpm:r.rpm,source:null};
+   layer.gain.gain.value=0;layer.gain.connect(filter);
+   recording(a,r,b=>{const s=layer.source=a.createBufferSource();s.buffer=b;s.loop=true;s.connect(layer.gain);s.start()});
+   return layer
+  });
   let noise=a.createBuffer(1,a.sampleRate*2,a.sampleRate),arr=noise.getChannelData(0);
   for(let i=0;i<arr.length;i++)arr[i]=Math.random()-.5;
   let n=a.createBufferSource();wind=a.createBiquadFilter();wind.type='lowpass';
@@ -117,9 +123,11 @@ function note(key,length,amp,t,bus){
    gain.gain.exponentialRampToValueAtTime(.0001,t+length);
    tone.connect(gain).connect(bus);tone.start(t);tone.stop(t+length+.03)
   }
+// Five gears: each revs to 7000 rpm before the next one drops it, and the
+// top gear holds about 5400 rpm at the 198 km/h cruise.
 function enginePitch(speed){
  const gear=speed>=46?4:speed>=35?3:speed>=24?2:speed>=13?1:0;
- return {gear,hz:85+speed*6-gear*48}
+ return {gear,rpm:900+6100*speed/[13,24,35,46,75][gear]}
 }
 function score(){
  const a=audio;
@@ -152,14 +160,22 @@ function volume(){
  if(!audio)return;
  const t=audio.currentTime,active=mode==='drive'&&!muted,d=run;
  fxBus.gain.setTargetAtTime(active?1:0,t,.017);
- skidBus.gain.setTargetAtTime(d.drifting?clamp(abs(d.slip)*.76,0,.49):0,t,.044);
- whistle.frequency.setTargetAtTime(810+abs(d.slip)*760+70*sin(d.time*36),t,.037);
- const pitch=enginePitch(d.speed),rpm=pitch.hz+nitroPull*20;
+ // Slow motion plays the car's sounds like a slowed tape, lower and duller.
+ const tape=.55+.45*cinema.slow;
+ skidBus.gain.setTargetAtTime(d.drifting?clamp(abs(d.slip)*.3,0,.19):0,t,.044);
+ squeal?.playbackRate.setTargetAtTime((.9+abs(d.slip)*.3)*tape,t,.05);
+ // Off the ground the wheels spin free and the engine flares under throttle.
+ const pitch=enginePitch(d.speed),gas=pressed('KeyW')||pressed('ArrowUp'),rpm=pitch.rpm*(1+nitroPull*.06+(d.air&&gas?.12:0));
  if(active&&pitch.gear>gear)shiftEnd=t+.07;
  gear=pitch.gear;
- filter.frequency.setTargetAtTime(420+(pressed('KeyW')||pressed('ArrowUp')?1300:0)+rpm*2,t,.04);
- osc.frequency.setTargetAtTime(rpm,t,.025);sub.frequency.setTargetAtTime(rpm*.5,t,.06);
- engine.gain.setTargetAtTime(active?(t<shiftEnd?.018:.05):0,t,.016);
+ // Each loop plays at rpm/its rpm; the two nearest the rpm share the sound.
+ layers.forEach((layer,i)=>{
+  const next=layers[rpm>layer.rpm?i+1:i-1],x=next?Math.log(rpm/layer.rpm)/Math.log(next.rpm/layer.rpm):0;
+  layer.gain.gain.setTargetAtTime(cos(clamp(x)*PI/2),t,.04);
+  layer.source?.playbackRate.setTargetAtTime(rpm/layer.rpm*tape,t,.03)
+ });
+ filter.frequency.setTargetAtTime((gas||nitroPull>.1?9000:1500)*cinema.slow,t,.07);
+ engine.gain.setTargetAtTime(active?(t<shiftEnd?.35:1)*(gas?.45:.34):0,t,.016);
  finishBus.gain.setTargetAtTime(mode==='finish'&&!muted?1:0,t,.01);
  wind.frequency.setTargetAtTime(480+d.speed*12+abs(d.slip)*1850,t,.1);
  hiss.gain.setTargetAtTime(active?nitroPull*.084+d.speed*.00073+abs(d.slip)*.24+d.impact*.14:0,t,.09);

@@ -18,6 +18,14 @@ In the settings you can adjust the camera motion and the graphics quality, and r
 
 drive.js calculates the driving behavior. game.js builds the world and the car, and terrain.js the land around the route. controls.js handles the keys. play.js runs the clock, camera, sound and game flow. With Python 3, `python3 build.py` rebuilds the offline HTML and the source zip. Three.js r160 is under the MIT license. See THREE-LICENSE.txt.
 
+## Sounds
+
+The engine, the tyre squeal and the bus are real recordings. `python3 tools/sounds.py <folder>` cuts, loops and levels them into sounds.js.
+
+- Engine: "Car Engine Contact Recording-Mini Cooper S 2019_Gunning_it" by TheLittleCrow, freesound.org sound 669622, CC0.
+- Tyre squeal: "Car tire squeal skid loop" by audible-edge (Tom Haigh), freesound.org sound 71739, shared on OpenGameArt by qubodup, CC BY 3.0 (creativecommons.org/licenses/by/3.0). Cut to one loop and levelled.
+- Bus: "Bus Motor/Engine Sound Loop" by qubodup, freesound.org sound 54909, CC0.
+
 ## Traffic
 
 Both rides go from the mountains through the first city, back into the mountains, and into the second city. The short ride ends there; the long ride crosses the bay at night on the Aurora Freeway and climbs Snow Peak to the finish. Keep right for oncoming cars. Watch for crosswalks. When a pedestrian is crossing, brake below 90 km/h with the down arrow and they wait for you. Keep your speed and they step into your lane. After a crash with an oncoming car or a pedestrian you have to start again. The ride then doesn't count for the leaderboard.
