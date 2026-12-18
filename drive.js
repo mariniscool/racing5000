@@ -1,13 +1,21 @@
 // Ranked times are not comparable across versions; bump on any change that
 // alters ranked finish times.
-const RANKED_VERSION=7;
-// Distances in metres, steering in [-1, 1], angles in radians.
+const RANKED_VERSION=8;
+// Arcade gravity in the air (m/s²) and the steepest climb off a lip (m/s).
+const GRAVITY=12.5,LAUNCH=9.5;
+// Distances in metres, steering in [-1, 1], angles in radians. pad is the
+// boost a pad gives (s left), apart from drift nitro (boost). y is the height
+// above the road, vy its rate; airTime the current or last flight (s);
+// landing the last touchdown's impact (0..1), fading out.
 function createDrive() {
   return {s:0,speed:0,time:0,offset:2.15,lateral:0,slip:0,steer:0,
-    hold:0,slide:0,impact:0,charge:0,boost:0,boosts:0,ready:false,spoiled:false,drifting:false,bank:0,follow:1.57,surge:0,accel:0,
-    feedback:"",feedbackTime:0,handDown:false,miss:"",carved:false,peak:0,boostLength:1.65};
+    hold:0,slide:0,impact:0,bumps:0,charge:0,boost:0,boosts:0,ready:false,spoiled:false,drifting:false,bank:0,follow:1.57,surge:0,accel:0,
+    feedback:"",feedbackTime:0,handDown:false,miss:"",carved:false,peak:0,boostLength:1.65,
+    pad:0,y:0,vy:0,air:false,airTime:0,landing:0};
 }
-function driveStep(d,dt,input,brake,hand,k,total,gas=false) {
+// ground(s, offset), optional, gives the height above the road of the
+// surface there (0 off ramps). Without it the car never leaves the road.
+function driveStep(d,dt,input,brake,hand,k,total,gas=false,ground) {
   const follow=(v,target,rate)=>v+(target-v)*(1-Math.exp(-rate*dt));
   const unit=x=>Math.min(1,Math.max(0,x));
   const limit=(v,m)=>Math.max(-m,Math.min(m,v));
@@ -15,6 +23,8 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false) {
   d.steer=follow(d.steer,input,9);
   const alignment=d.steer*Math.sign(k);
   const grip=unit((d.speed-9)/15);
+  // Off the ground: no drift, no tyre forces, and the steering only trims.
+  const air=d.air,s0=d.s,o0=d.offset;
   d.feedbackTime=Math.max(0,d.feedbackTime-dt);
   const miss=reason=>{
     d.feedback=reason;
@@ -24,11 +34,11 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false) {
     d.feedbackTime=0;
     d.miss='';
     d.carved=false;
-    if(brake)miss('RELEASE THE BRAKE');
-    else if(d.speed<19)miss('AT LEAST 69 KM/H');
+    if(brake&&!air)miss('RELEASE THE BRAKE');
+    else if(d.speed<19&&!air)miss('AT LEAST 69 KM/H');
   }
   d.handDown=hand;
-  const entry=hand&&!brake&&grip>.2;
+  const entry=hand&&!brake&&grip>.2&&!air;
   const released=d.drifting&&!hand;
   if(entry&&!d.drifting){
     d.charge=0;
@@ -42,22 +52,24 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false) {
   d.slide=follow(d.slide,entry?grip:0,entry?7:4);
   const excess=unit((d.hold-1.05)/.85);
   d.impact=Math.max(0,d.impact-dt*2.7);
+  d.landing=Math.max(0,d.landing-dt*2.5);
   if(Math.abs(d.offset)<4.56)d.contact=false;
   d.boost=Math.max(0,d.boost-dt);
+  d.pad=brake&&!air?0:Math.max(0,d.pad-dt);
   const edge=unit((Math.abs(d.offset)-3.85)/1.58);
   // Side velocity follows the steering. With less rear grip the car carries
   // its sideways momentum longer. Countersteering helps settle it.
   const counter=d.lateral*d.steer<0;
   const damping=3.1-d.slide*1.52+(counter?1.6:0);
-  const assist=(input===0?1.42:.78)+edge*3.4;
-  const drive=d.steer*14.8-k*35*(.38+.62*pace);
+  const assist=air?0:(input===0?1.42:.78)+edge*3.4;
+  const drive=air?d.steer*4.4:d.steer*14.8-k*35*(.38+.62*pace);
   // Bias the released steering gently to the right, with less correction
   // on curves. Active steering can still use the full width of the road.
   const bias=input===0?2.15-.95*bend:0;
   const push=drive*(1-.18*d.slide)-(d.offset-bias)*assist;
   d.lateral+=(push*pace-d.lateral*damping)*dt;
   d.offset+=d.lateral*pace*dt;
-  const targetYaw=(.18*k+.09*d.steer+.012*d.lateral+
+  const targetYaw=air?.03*d.steer*pace:(.18*k+.09*d.steer+.012*d.lateral+
     d.slide*(d.steer*.38+k*.54))*pace;
   d.slip=follow(d.slip,limit(targetYaw,.72),entry?5.8:8);
   // Project the whole body (including overhang and roll allowance)
@@ -65,14 +77,15 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false) {
   const halfWidth=1.13*Math.cos(d.slip)+2.25*Math.abs(Math.sin(d.slip));
   let hit=false;
   const railLimit=Math.min(5.48,7.10-halfWidth);
+  // In the air the rails only hold the car on the road, without contact.
   if(Math.abs(d.offset)>railLimit){
     d.offset=Math.sign(d.offset)*railLimit;
-    if(d.lateral*d.offset>0)d.lateral*=-.36;
-    if(!d.contact){d.speed*=.91;d.impact=1;d.contact=true;d.time+=.5;hit=true}
+    if(d.lateral*d.offset>0)d.lateral*=air?0:-.36;
+    if(!d.contact&&!air){d.speed*=.91;d.impact=1;d.contact=true;d.time+=.5;hit=true}
   }
   // Charge only for sustained steering into a real corner. The release
   // is a single event, even when both fingers lift in the same frame.
-  if(brake||d.impact>0||Math.abs(d.offset)>5.12||d.speed<19){
+  if(!air&&(brake||d.impact>0||Math.abs(d.offset)>5.12||d.speed<19)){
     if((d.drifting||released||hand)&&!d.spoiled){
       d.miss=brake?'BRAKE PRESSED':d.impact>0?'HIT THE RAIL':
         Math.abs(d.offset)>5.12?'TOO CLOSE TO RAIL':'AT LEAST 69 KM/H';
@@ -108,7 +121,7 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false) {
     d.boosts++;
   }
   if(!entry||d.spoiled){d.charge=0;d.ready=false}
-  const power=unit(d.boost/.4);
+  const power=unit(Math.max(d.boost,d.pad)/.4);
   // On the throttle the car holds its top speed through bends: only the
   // player (brake, lifting, drifting), nitro, rail hits and running wide
   // (over 3.5 m to the outside of a bend), so steering into bends pays.
@@ -120,11 +133,12 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false) {
   // Above the target (after nitro or while drifting), lifting the throttle
   // must never be faster than staying on it. Only braking exceeds coasting.
   const engine=limit((target-d.speed)*1.75,15+power*7);
-  const a=brake?limit(-d.speed*3.5,23):
+  // In the air nothing changes the speed.
+  const a=air?0:brake?limit(-d.speed*3.5,23):
     (gas||power>0?Math.max(coast,engine):coast);
   d.accel=follow(d.accel,a,5);
   d.speed=Math.max(0,d.speed+a*dt);
-  if(brake&&d.speed<.18)d.speed=0;
+  if(brake&&!air&&d.speed<.18)d.speed=0;
   d.bank=follow(d.bank,limit((d.steer*.028+k*.09)*pace,.054),6);
   d.follow=follow(d.follow,d.offset*.73-d.slip*1.55,5);
   d.surge=follow(d.surge,d.speed/56,3.8);
@@ -132,4 +146,45 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false) {
   // k is the heading change over about 31 m of road (positive turns right,
   // positive offset is right), so the inside line covers the bend sooner.
   d.s=Math.min(total,d.s+d.speed*dt*Math.min(1.1,Math.max(.9,1+d.offset*k/31)));
+  if(ground)fly(d,dt,ground,s0,o0);
+}
+// Height over the surface. On it the car follows it and takes off where it
+// falls away faster than gravity pulls; in the air it flies a parabola and
+// lands only coming down onto a surface. A rise of more than 0.3 m beyond a
+// 1:2 slope in one step is a wall, never climbed: from the side the car is
+// kept out, like at a rail; head-on it is the caller's to handle.
+function fly(d,dt,ground,s0,o0){
+  const climb=d.y+.3+.5*(d.s-s0);
+  let h=ground(d.s,d.offset);
+  if(h>climb&&d.offset!==o0){
+    const back=ground(d.s,o0);
+    if(back<=climb){d.offset=o0;d.lateral*=-.3;h=back}
+  }
+  if(d.air){
+    const top=d.y;
+    d.airTime+=dt;
+    d.y+=d.vy*dt-GRAVITY/2*dt*dt;d.vy-=GRAVITY*dt;
+    const onto=d.y<=h&&top>=h-.3;
+    if(onto||d.y<=0){
+      d.landing=Math.min(1,Math.max(0,-d.vy/10));
+      d.air=false;d.y=onto?h:0;d.vy=0;
+    }
+    return;
+  }
+  if(h>climb){d.vy=0;return}
+  // The surface's rise rate from its slope just behind s.
+  const ds=dt>0?(d.s-s0)/dt:0,rise=(s,o)=>(ground(s,o)-ground(s-.1,o))/.1*ds;
+  const y=d.y,vy=Math.min(d.vy,LAUNCH),fall=f=>y+vy*f*dt-GRAVITY/2*(f*dt)**2;
+  if(h<fall(1)){
+    // Take off where the surface ends within the step (found by halving),
+    // so the flight is the same at any frame rate.
+    let lo=0,hi=1;
+    for(let i=0;i<9;i++){const f=(lo+hi)/2;if(ground(s0+f*(d.s-s0),o0+f*(d.offset-o0))>=fall(f))lo=f;else hi=f}
+    const s=s0+lo*(d.s-s0),o=o0+lo*(d.offset-o0),t=(1-lo)*dt,up=Math.min(LAUNCH,rise(s,o));
+    d.air=true;d.airTime=t;d.y=ground(s,o)+up*t-GRAVITY/2*t*t;d.vy=up-GRAVITY*t;
+    // A drift held over the lip ends quietly.
+    d.drifting=d.ready=false;d.charge=d.hold=0;d.miss='';
+    return;
+  }
+  d.vy=rise(d.s,d.offset);d.y=h;
 }

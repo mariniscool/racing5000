@@ -10,10 +10,10 @@ function trafficRide({thr=.1,hold=.75,delay=0,ignore=false,react=null,until=prac
  reset();change('ready');clearInput();muted=true;toggle();
  let h=0,armed=true,since=0;
  for(let i=0;i<30000&&mode==='drive'&&run.s<until;i++){
-  const k=turn(run.s),walker=traffic.crossS()!==null;
+  const k=turn(run.s),walker=traffic.crossS()!==null,dodge=soraDodge();
   if(walker&&armed&&traffic.hazard()){armed=false;since=0}
   if(!walker)armed=true;
-  keys.KeyD=k>thr;keys.KeyA=k<-thr;h=Math.abs(k)>thr?h+.01:0;
+  keys.KeyD=dodge?dodge.KeyD:k>thr;keys.KeyA=dodge?dodge.KeyA:k<-thr;h=Math.abs(k)>thr?h+.01:0;
   keys.Space=h>0&&h<hold;keys.KeyS=walker&&!ignore&&!traffic.calm()&&since>=delay;keys.KeyW=!keys.KeyS;
   if(react&&!armed)react(since);since+=.01;
   step(.01);each();
@@ -133,4 +133,57 @@ soraTest('one left whoosh per pass',({check})=>{
   }
   check(pan.value<0&&tones.join()==='1800,300','sweep and direction')
  }finally{[audio,muted,fxNoise]=saved}
+});
+
+// Same-direction traffic.
+soraTest('same-direction traffic plan',({check})=>{
+ const plan=traffic.plan(),count=plan.length;
+ if(!practice){
+  traffic.reset();
+  check(JSON.stringify(traffic.plan())===JSON.stringify(plan),'ranked plan changes between rides');
+  check(count>=(shortRide?2:12)&&plan.some(p=>p.swerve),count+' cars, '+plan.filter(p=>p.swerve).length+' change lanes');
+ }
+ plan.forEach((p,i)=>{
+  const end=p.from+420,label='car at '+p.from;
+  check(p.from>=practiceStart+380&&end<=practiceEnd-150,label+' outside the ride');
+  check(crossings.every(c=>end<c-95||p.from>c+60)&&(end<busJump-90||p.from>busJump+260),label+' meets a crossing or the bus ramp');
+  check(!i||p.from-plan[i-1].from>=430&&p.kind!==plan[i-1].kind,label+' too close to or like the one before');
+  for(const [lip,lane] of ramps)if(lip>p.from-20&&lip<end+20)check(p.lane!==lane&&!p.swerve,label+' in the lane of the ramp at '+lip);
+ });
+});
+// A car ahead in the player's lane after a few seconds behind it.
+function flowCar(){
+ toggle();keys.KeyW=true;
+ for(let i=0;i<9000&&!traffic.flow().length;i++){run.speed=50;step(.01)}
+ const c=traffic.flow()[0];
+ if(c){run.offset=c.offset;run.lateral=0}
+ return c
+}
+soraTest('bumping a car costs half a second, never the ride',({check})=>{
+ const c=flowCar(),time=run.time;
+ if(!c)return check(practice,'no car on a ranked ride');
+ const v=c.v;run.s=c.s-12;run.speed=50;keys.KeyW=true;
+ let bumped=0;
+ for(let i=0;i<120&&mode==='drive';i++){step(.01);if(run.bumps)bumped++}
+ check(mode==='drive'&&run.bumps===1,'bumps '+run.bumps+' mode '+mode);
+ check(run.time-time>=.5+1.19&&run.time-time<.5+1.21,'clock '+(run.time-time).toFixed(2));
+ check(run.speed<=c.v+.01&&c.s-run.s>=vehicleSizes[['hatch','sedan','taxi','van','pickup','truck','sports'][c.kind]][0]/2+2.14,'drove through the car');
+ // Followed closely it moves over.
+ for(let i=0;i<300&&!c.move;i++)step(.01);
+ check(c.move>0&&c.to!==c.lane,'car never moved over');
+ // Held up behind it the whole time: one bump, and it never slowed down.
+ check(run.bumps===1&&c.v>=v-.01,'bumps '+run.bumps+', car '+v.toFixed(1)+' to '+c.v.toFixed(1)+' m/s');
+ change('ready');clearInput();
+});
+soraTest('cars signal and turn the way they change lanes',({check})=>{
+ const c=flowCar();
+ if(!c)return check(practice,'no car on a ranked ride');
+ c.move=1e-6;c.to=c.lane<3?4.7:1.65;
+ for(let i=0;i<190;i++){run.s=c.s-30;traffic.tick(run,.01)}
+ traffic.draw(run);
+ const a=heading(c.s),right=V(cos(a),0,sin(a)),side=Math.sign(c.to-c.lane),centre=c.mesh.getWorldPosition(V());
+ const lit=c.mesh.children.filter(o=>o.isSprite&&o.visible&&o.material.color.getHex()===0xffa424);
+ check(lit.length===1&&Math.sign(lit[0].getWorldPosition(V()).sub(centre).dot(right))===side,'blinker on the wrong side');
+ check(Math.sign(V(0,0,-1).applyQuaternion(c.mesh.quaternion).dot(right))===side,'turns the wrong way');
+ change('ready');clearInput();
 });

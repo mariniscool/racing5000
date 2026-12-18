@@ -110,11 +110,11 @@ const soraBoard=(()=>{
   write(key(total),JSON.stringify(scores.slice(0,10)),durable)
  }
  // Centiseconds. Steering alone earns silver, the 0.75 s bot earns SORA.
- // Calibrated for RANKED_VERSION 7, bots braking below 90 km/h for walkers
- // (steering 51.13 / 205.61 s,drifting 48.16 / 195.70 s),with the same
- // margins as before except short silver (.40 s,was .53) so gas only
- // (51.62 / 209.42 s) still earns bronze.
- const targets=shortRide?[5516,5153,4971,4836]:[23668,20736,19942,19620];
+ // Calibrated for RANKED_VERSION 8 (traffic in the player's lanes, the bus
+ // ride), bots braking below 90 km/h for walkers and steering round cars
+ // (steering 51.10 / 205.60 s, drifting 48.62 / 197.47 s), with the
+ // RANKED_VERSION 7 margins; gas only (52.10 / 219.60 s) still earns bronze.
+ const targets=shortRide?[5513,5150,5017,4882]:[23667,20735,20119,19797];
  const medals=['BRONZE','SILVER','GOLD','SORA'];
  const seconds=n=>(Math.abs(n)/100).toFixed(2);
  function medal(time){

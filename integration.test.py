@@ -22,6 +22,14 @@ prelude = r"""
 // after the core session from a fresh ready state, in every query below.
 const soraTests=[];
 function soraTest(name,fn){soraTests.push([name,fn])}
+// Bots keep clear of same-direction traffic: with a car under 70 m ahead they
+// steer for the other lane until past it. The steering keys to hold, or null.
+function soraDodge(){
+ const c=traffic.flow().filter(c=>!c.bus&&c.s-run.s>-4&&c.s-run.s<70).sort((a,b)=>a.s-b.s)[0];
+ if(!c)return null;
+ const target=(c.move?c.to:c.offset)<3.2?4.7:1.65;
+ return {KeyD:run.offset<target-.35,KeyA:run.offset>target+.35}
+}
 </script>
 """
 area_tests=''
@@ -38,8 +46,8 @@ function testSession(){
  const drive=()=>{
   let h=0;
   for(let i=0;i<26000&&mode==='drive';i++){
-   const k=turn(run.s);
-   keys.KeyD=k>.1;keys.KeyA=k<-.1;keys.KeyW=true;
+   const k=turn(run.s),dodge=soraDodge();
+   keys.KeyD=dodge?dodge.KeyD:k>.1;keys.KeyA=dodge?dodge.KeyA:k<-.1;keys.KeyW=true;
    // Brake for a walker until below 90 km/h, as the warning asks.
    if(traffic.crossS()!==null&&!traffic.calm()){keys.KeyS=true;keys.KeyW=false}else keys.KeyS=false;
    h=Math.abs(k)>.1?h+.01:0;

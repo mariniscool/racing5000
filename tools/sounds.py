@@ -1,0 +1,146 @@
+"""Pack the recorded sounds into sounds.js: python3 tools/sounds.py <folder>
+
+<folder> holds the recordings named in CLIPS, as downloaded from the pages
+credited in README.md. Each clip is cut from its recording, levelled to the
+same loudness and stored as mono MP3 in base64. An engine clip is first held
+at one pitch, as a tape played at varying speed, so it loops cleanly and the
+game knows its rpm. A looping clip ends on the point that best matches its
+start and keeps `fade` seconds past its loop, which the game cross-fades into
+the loop's start, plus a short margin either side for the MP3 decoder.
+Needs ffmpeg and numpy.
+"""
+import base64
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parent.parent
+MARGIN = .06
+RATE = 32000
+LOUDNESS = -20
+MINI = '669622_5672786-hq.mp3'  # TheLittleCrow, Mini Cooper S 2019 contact recording, CC0; channel 1 is the engine block
+# name: (file, channel or None for a mono mix, start s, loop s, fade s, firing-frequency band (Hz) of an engine clip)
+CLIPS = {
+    'engineIdle': (MINI, 1, .12, .8, .12, (24, 36)),
+    'engineMid': (MINI, 1, 25.7, 4.5, .2, (100, 140)),
+    'engineHigh': (MINI, 1, 12.2, .92, .14, (150, 200)),
+    'skid': ('tires_squal_loop.wav', None, .2, 1.5, 0, None),  # already a seamless 1.5 s loop, twice
+    'bus': ('54909_71257-hq.mp3', None, 3, 4, .25, None),
+}
+
+
+def decode(path, channel, start, length):
+    mix = ['-ac', '1'] if channel is None else ['-af', f'pan=mono|c0=c{channel}']
+    raw = subprocess.run(['ffmpeg', '-v', 'error', '-ss', str(max(0, start)), '-t', str(length), '-i', str(path), *mix,
+                          '-ar', str(RATE), '-f', 'f32le', '-'], capture_output=True, check=True).stdout
+    return np.frombuffer(raw, np.float32).astype(float)
+
+
+def steady(x, band, span):
+    """Track the firing frequency (the strongest peak in band) and resample so
+    it holds still at its median over span (s). Return the signal, the map from
+    input to output seconds and the frequency held."""
+    n = int(max(.2, 6 / band[0]) * RATE)
+    hop, size = RATE // 40, 16 * n
+    freqs = np.fft.rfftfreq(size, 1 / RATE)
+    lo, hi = np.searchsorted(freqs, band)
+    times, peaks = [], []
+    for i in range(0, len(x) - n, hop):
+        level = np.log(np.abs(np.fft.rfft(x[i:i + n] * np.hanning(n), size)) + 1e-12)
+        k = lo + int(np.argmax(level[lo:hi]))
+        a, b, c = level[k - 1:k + 2]
+        peaks.append((k + .5 * (a - c) / (a - 2 * b + c)) * RATE / size)
+        times.append((i + n / 2) / RATE)
+    peaks = np.median(np.lib.stride_tricks.sliding_window_view(np.pad(peaks, 2, mode='edge'), 5), axis=1)
+    inside = peaks[(np.array(times) >= span[0]) & (np.array(times) <= span[1])]
+    held = float(np.median(inside))
+    print(f'  firing {inside.min():.1f}..{inside.max():.1f} Hz, held at {held:.1f}')
+    # A sample played while the engine ran above `held` lasts longer once slowed to it.
+    clock = np.cumsum(np.interp(np.arange(len(x)) / RATE, times, peaks) / held) / RATE
+    out = np.interp(np.arange(int(clock[-1] * RATE)) / RATE, clock, x)
+    return out, lambda t: float(np.interp(t, np.arange(len(x)) / RATE, clock)), held
+
+
+def best_loop(x, start, loop, fade):
+    """The loop length within 30 ms of `loop` whose end best continues into its start."""
+    head = x[start:start + max(fade, RATE // 100)]
+    def match(n):
+        tail = x[start + n:start + n + len(head)]
+        return np.dot(head, tail) / np.sqrt(np.dot(head, head) * np.dot(tail, tail) + 1e-12)
+    return max(range(loop - RATE * 3 // 100, loop + RATE * 3 // 100), key=match)
+
+
+def clip(path, channel, start, loop, fade, band):
+    """Return the clip's MP3 bytes and its fields for sounds.js."""
+    pad = .4 if band else MARGIN
+    x = decode(path, channel, start - pad, loop + fade + 2 * pad)
+    first = min(pad, start)
+    to_out = lambda t: t
+    fields = {}
+    if band:
+        x, to_out, held = steady(x, band, (first, first + loop + fade))
+        fields['rpm'] = round(30 * held)  # four-stroke four-cylinder: two firings a turn
+    a = round(to_out(first) * RATE)
+    n = round((to_out(first + loop) - to_out(first)) * RATE)
+    f = round((to_out(first + loop + fade) - to_out(first + loop)) * RATE)
+    if fade:
+        n = best_loop(x, a, n, f)
+    body = x[a:a + n + f]
+    x = x * 10 ** ((LOUDNESS - 10 * np.log10(np.mean(body ** 2))) / 20)
+    m = round(MARGIN * RATE)
+    cut = x[max(0, a - m):a + n + f + m]
+    print(f'{path.name} {start}s: loop {n / RATE:.3f}s, peak {20 * np.log10(np.abs(cut).max()):.1f} dBFS', fields)
+    mp3 = subprocess.run(['ffmpeg', '-v', 'error', '-f', 'f32le', '-ar', str(RATE), '-ac', '1', '-i', '-',
+                          '-af', 'highpass=f=20', '-c:a', 'libmp3lame', '-b:a', '96k', '-f', 'mp3', '-'],
+                         input=cut.astype(np.float32).tobytes(), capture_output=True, check=True).stdout
+    return mp3, {'from': round(min(a, m) / RATE, 4), 'loop': round(n / RATE, 4), 'fade': round(f / RATE, 4), **fields}
+
+
+def check(name, mp3, fields, band):
+    """Decode the clip again, loop it as recording() does and check the seam
+    and, for an engine, that the pitch holds."""
+    x = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-f', 'mp3', '-i', '-', '-f', 'f32le', '-'], input=mp3,
+                                     capture_output=True, check=True).stdout, np.float32).astype(float)
+    a, n, f = (round(fields[k] * RATE) for k in ('from', 'loop', 'fade'))
+    y = x[a:a + n].copy()
+    y[:f] = x[a:a + f] * np.arange(f) / f + x[a + n:a + n + f] * (1 - np.arange(f) / f)
+    loop = np.tile(y, 3)
+    step = np.abs(np.diff(loop))
+    assert step[n - 1] < np.percentile(step, 99.9), f'{name}: click at the seam'
+    if band:
+        held = steady(loop, band, (0, len(loop) / RATE))[2]
+        assert abs(held * 30 / fields['rpm'] - 1) < .01, f'{name}: pitch moved'
+
+
+def main():
+    folder = Path(sys.argv[1])
+    lines = ['// Recorded sounds, generated by tools/sounds.py from the recordings credited',
+             '// in README.md. Don\'t edit by hand. A looping clip holds its loop plus',
+             '// `fade` seconds, which recording() cross-fades into the loop\'s start; an',
+             '// engine clip also holds the rpm it was recorded at.',
+             'const recordings={']
+    for name, (file, *rest) in CLIPS.items():
+        mp3, fields = clip(folder / file, *rest)
+        check(name, mp3, fields, rest[-1])
+        meta = ','.join(f'{k}:{v}' for k, v in fields.items())
+        lines.append(f" {name}:{{{meta},mp3:'{base64.b64encode(mp3).decode()}'}},")
+    lines.append('};')
+    lines.append(r"""// Decode a clip; a loop gets its last `fade` seconds cross-faded into its start.
+function recording(a,r,ready){
+ const bytes=Uint8Array.from(atob(r.mp3),c=>c.charCodeAt(0));
+ a.decodeAudioData(bytes.buffer).then(b=>{
+  const rate=b.sampleRate,n=Math.round(r.loop*rate),f=Math.round(r.fade*rate),from=Math.round(r.from*rate);
+  const out=a.createBuffer(1,n,rate),x=b.getChannelData(0),y=out.getChannelData(0);
+  for(let i=0;i<n;i++)y[i]=x[from+i];
+  for(let i=0;i<f;i++)y[i]=x[from+i]*i/f+x[from+n+i]*(1-i/f);
+  ready(out)
+ },()=>{})
+}""")
+    (ROOT / 'sounds.js').write_text('\n'.join(lines) + '\n', encoding='utf-8')
+    print('sounds.js:', (ROOT / 'sounds.js').stat().st_size, 'bytes')
+
+
+if __name__ == '__main__':
+    main()
