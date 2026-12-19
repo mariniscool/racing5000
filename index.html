@@ -18,7 +18,7 @@ button{color:white;background:#21143280;border:1px solid #ffffff50;cursor:pointe
 button:hover{background:#ffffff33}button:active{scale:.96}nav{display:flex;gap:10px}nav button{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;backdrop-filter:blur(8px)}
 svg{width:20px;fill:currentColor}#mute.off #waves{display:none}#mute:not(.off) #cross{display:none}
 #timer{font:italic bold clamp(22px,2.5vw,39px) Arial;font-variant-numeric:tabular-nums;letter-spacing:-1px}
-#clock{margin-bottom:1vh}#clock small,#dial small{color:#8bffeb}
+#lineDelta[hidden]{display:none}#clock{margin-bottom:1vh}#clock small,#dial small{color:#8bffeb}
 #dial{position:relative;width:clamp(128px,16vw,242px);aspect-ratio:1;text-align:center;display:grid;place-content:center;margin-bottom:-2vh}
 #dial svg{position:absolute;width:100%;inset:0;overflow:visible}
 #speed{font:italic 1000 clamp(43px,5.4vw,85px)/1 Arial;letter-spacing:-.07em;padding-right:.09em}
@@ -87,7 +87,7 @@ body:not([data-state=drive]) #pedalHint{display:none}
 @media(max-height:500px){#pedalHint{bottom:9%}#drift{bottom:6%}}
 [hidden]{display:none!important}
 :focus-visible{outline:3px solid #ffdc94;outline-offset:3px}
-#progress{width:max(29vw,245px)}
+#progress{width:max(29vw,260px);white-space:nowrap}
 #practiceBtn,#fastRetry{background:#1a102ac9;padding:8px 14px;border:1px solid #fff4;border-radius:20px;font:bold 12px Arial}
 #practiceBtn:hover,#fastRetry:hover{background:#463359}
 #fastRetry{position:absolute;bottom:6%;left:50%;transform:translateX(-50%);padding:11px 22px}
@@ -119,9 +119,9 @@ body:not([data-state=drive]) #pedalHint{display:none}
 #help{font-size:clamp(11px,1.1vw,14px)}
 #pause[hidden]{display:none}
 #pedalHint{line-height:1.45}
-@media(max-width:940px){nav{gap:5px}nav button{width:36px;height:36px}}
+@media(max-width:940px){#switch,#practiceBtn{padding-inline:9px}nav{gap:5px}nav button{width:36px;height:36px}}
 @media(max-height:500px){
- #progress{width:220px;top:0}
+ #progress{width:246px;top:0}
  #notice,#notice small{line-height:1.1}
  #notice .sectors{margin-top:5px}
  .sectors span{padding:4px 8px}
@@ -150,7 +150,7 @@ body:not([data-state=finish]) #shareTime,#shareTime[hidden]{display:none}
 <header><div><div id="brand"><i></i>SORA</div><small id="route">Sunset Pass</small></div>
 <div id="progress"><b id="km">0.00</b> <span id="length">/ 11.00 KM</span><div id="track"><div id="bar"></div></div><a id="switch" href="?kort">Short ride · 2.6 km　⇄</a> <button id="practiceBtn" aria-haspopup="dialog">Practice</button><small id="sectorLabel" hidden></small></div>
 <nav><button id="options" aria-label="Driving aids and settings" title="Driving aids and settings" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><g fill="none"><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></g></svg></button><button id="podium" aria-label="Leaderboard" aria-haspopup="dialog" title="Leaderboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v1h4v3q0 6-6 7a7 7 0 0 1-4 2v3h5v2H6v-2h5v-3a7 7 0 0 1-4-2Q1 13 1 7V4h4zM5 6H3v1q0 3 2.8 4.4A13 13 0 0 1 5 6zm14 0a13 13 0 0 1-.8 5.4Q21 10 21 7V6z"/></svg></button><button id="music" aria-label="Music on or off" title="Music on/off (N)" aria-pressed="false">♫</button><button id="mute" title="Sound on/off (M)" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M2 9h5l6-5v16l-6-5H2z"/><g stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round"><path id="waves" d="M16 8Q20 12 16 16M19 5Q26 12 19 19"/><path id="cross" d="M16 9l6 6m0-6l-6 6"/></g></svg></button><button id="pause" aria-label="Pause" title="Pause (P)">Ⅱ</button></nav></header>
-<footer><div id="clock"><div id="record" hidden></div><small>Ride time</small><div id="timer">00:00.00</div></div>
+<footer><div id="clock"><small id="lineDelta" hidden></small><div id="record" hidden></div><small>Ride time</small><div id="timer">00:00.00</div></div>
 <div id="dial"><svg viewBox="0 0 200 200" fill="none"><g fill="none" transform="rotate(135 100 100)" stroke="#fff5">
 <circle cx="100" cy="100" r="90" pathLength="240" stroke-width="2" stroke-dasharray="180 60"/>
 <circle cx="100" cy="100" r="81" pathLength="240" stroke-width="8" stroke-dasharray="1 3" stroke="#fff9"/>
@@ -186,12 +186,13 @@ body:not([data-state=finish]) #shareTime,#shareTime[hidden]{display:none}
 <div class="rangeLabel"><span id="qualityLabel">Graphics quality</span><output id="qualityText"></output></div>
 <div class="pair" id="quality" role="group" aria-labelledby="qualityLabel"><button data-quality="0" aria-pressed="false">LOW</button><button data-quality="1" aria-pressed="false">MEDIUM</button><button data-quality="2" aria-pressed="false">HIGH</button></div>
 <div class="pair" role="group" aria-label="Sound"><button id="soundSetting" aria-pressed="true">Sound</button><button id="musicSetting" aria-pressed="false">Music</button></div>
+<label><input id="lineSetting" type="checkbox"> Show personal best line and gap on full rides</label>
 <details id="lesson">
 <summary>Learn to drift with nitro</summary>
 <ol>
 <li>Hold W. Reach at least 69 km/h.</li>
 <li>Steer into the bend and hold Space.</li>
-<li>At RELEASE, let go of Space. You get 1.65 seconds of nitro.</li>
+<li>Release at GOOD for 1.2+ s of nitro. As the bend opens, aim for GREAT (1.6+ s) or PERFECT (2 s) before time runs out.</li>
 </ol>
 <a id="tryDrift">Practice the first sector →</a>
 </details>
@@ -217,4 +218,4 @@ try{const savedQuality=localStorage.getItem('sora-quality');
  if(['0','1','2'].includes(savedQuality))graphicsLevel=+savedQuality;
 }catch{}
 </script>
-<script src="game.js"></script><script src="terrain.js"></script><script src="leaderboard.js"></script><script src="sounds.js"></script><script src="effects.js"></script><script src="models.js"></script><script src="graphics.js"></script><script src="traffic.js"></script><script src="crash.js"></script><script src="play.js"></script><script src="controls.js"></script></body></html>
+<script src="game.js"></script><script src="terrain.js"></script><script src="leaderboard.js"></script><script src="trail.js"></script><script src="sounds.js"></script><script src="effects.js"></script><script src="models.js"></script><script src="graphics.js"></script><script src="traffic.js"></script><script src="crash.js"></script><script src="weather.js"></script><script src="play.js"></script><script src="controls.js"></script></body></html>

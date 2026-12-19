@@ -185,7 +185,7 @@ const soraBoard=(()=>{
    const note=diff===null?'':'<em class="'+(diff>0?'lost':'')+'">'+(diff>0?'+':'')+(diff/100).toFixed(2)+' s</em>';
    return '<span><i>S'+(i+1)+'</i>'+clock(sec)+note+'</span>'
   }).join('');
-  return headline+'<small>'+clock(d.time)+' · '+(rank?'Place '+rank:'Outside top 10')+' · '+d.boosts+' BOOSTS<br>'+progressText+'<br>'+medal(d.time)+'</small><div class="sectors">'+tiles+'</div>'
+  return headline+'<small>'+clock(d.time)+' · '+(rank?'Place '+rank:'Outside top 10')+' · '+d.boosts+' BOOSTS'+(d.perfect?' · '+d.perfect+' PERFECT':'')+(d.longest>1?' · CHAIN ×'+d.longest:'')+'<br>'+progressText+'<br>'+medal(d.time)+'</small><div class="sectors">'+tiles+'</div>'
  }
  function state(m){
   if(m!=='drive'){
@@ -207,7 +207,7 @@ const soraBoard=(()=>{
   }
   if(m==='drive')document.activeElement?.blur()
  }
- return {medal,goalText,record,best,reset,progress,summary,state,key,load,isOpen:()=>modal.open}
+ return {latestId:()=>lastResult?.id,medal,goalText,record,best,reset,progress,summary,state,key,load,isOpen:()=>modal.open}
 })();
 function boardOpen(){return soraBoard.isOpen()}
 function saveResult(d){soraBoard.record(d)}

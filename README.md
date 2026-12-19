@@ -47,3 +47,11 @@ Open the trophy at the top right to choose a name and see the ten fastest times 
 With Node.js on Linux or macOS, run the checks with `cat drive.js drift.test.js | node`. It then prints the number of passed checks. If a check fails, it prints the name of the scenario.
 
 Build first with `python3 build.py`. Then run `python3 integration.test.py` with Edge, Chrome or Chromium installed. The test uses a temporary browser profile and checks both distances, crashes, restarting, pausing, times and practice sectors.
+
+## Personal best line and drift chains
+
+In Driving aids, turn on the personal best line to see the path of your fastest full ride and a live gap in seconds. A minus sign means you are ahead. Each route needs a new personal best recorded with this build before a line appears. Existing scores are kept. Practice ignores the line. The line follows jumps but has no collisions, steering or effect on times.
+
+During a charged drift, RELEASE previews the reward if you let go now. GOOD starts at 1.2 seconds, GREAT at 1.6 and PERFECT at 2. Wait for the bend to open without holding past the countdown. Chain GREAT and PERFECT exits together. A weaker exit, failed drift, rail hit or bump breaks the chain. Your best chain and perfect exits appear with the result.
+
+Light City has rain and tyre spray on MEDIUM and HIGH. Set camera motion to zero to hide both. After a temporary graphics downgrade the game retries the chosen quality once the frame rate has been stable at full resolution.

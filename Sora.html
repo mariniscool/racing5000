@@ -18,7 +18,7 @@ button{color:white;background:#21143280;border:1px solid #ffffff50;cursor:pointe
 button:hover{background:#ffffff33}button:active{scale:.96}nav{display:flex;gap:10px}nav button{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;backdrop-filter:blur(8px)}
 svg{width:20px;fill:currentColor}#mute.off #waves{display:none}#mute:not(.off) #cross{display:none}
 #timer{font:italic bold clamp(22px,2.5vw,39px) Arial;font-variant-numeric:tabular-nums;letter-spacing:-1px}
-#clock{margin-bottom:1vh}#clock small,#dial small{color:#8bffeb}
+#lineDelta[hidden]{display:none}#clock{margin-bottom:1vh}#clock small,#dial small{color:#8bffeb}
 #dial{position:relative;width:clamp(128px,16vw,242px);aspect-ratio:1;text-align:center;display:grid;place-content:center;margin-bottom:-2vh}
 #dial svg{position:absolute;width:100%;inset:0;overflow:visible}
 #speed{font:italic 1000 clamp(43px,5.4vw,85px)/1 Arial;letter-spacing:-.07em;padding-right:.09em}
@@ -87,7 +87,7 @@ body:not([data-state=drive]) #pedalHint{display:none}
 @media(max-height:500px){#pedalHint{bottom:9%}#drift{bottom:6%}}
 [hidden]{display:none!important}
 :focus-visible{outline:3px solid #ffdc94;outline-offset:3px}
-#progress{width:max(29vw,245px)}
+#progress{width:max(29vw,260px);white-space:nowrap}
 #practiceBtn,#fastRetry{background:#1a102ac9;padding:8px 14px;border:1px solid #fff4;border-radius:20px;font:bold 12px Arial}
 #practiceBtn:hover,#fastRetry:hover{background:#463359}
 #fastRetry{position:absolute;bottom:6%;left:50%;transform:translateX(-50%);padding:11px 22px}
@@ -119,9 +119,9 @@ body:not([data-state=drive]) #pedalHint{display:none}
 #help{font-size:clamp(11px,1.1vw,14px)}
 #pause[hidden]{display:none}
 #pedalHint{line-height:1.45}
-@media(max-width:940px){nav{gap:5px}nav button{width:36px;height:36px}}
+@media(max-width:940px){#switch,#practiceBtn{padding-inline:9px}nav{gap:5px}nav button{width:36px;height:36px}}
 @media(max-height:500px){
- #progress{width:220px;top:0}
+ #progress{width:246px;top:0}
  #notice,#notice small{line-height:1.1}
  #notice .sectors{margin-top:5px}
  .sectors span{padding:4px 8px}
@@ -150,7 +150,7 @@ body:not([data-state=finish]) #shareTime,#shareTime[hidden]{display:none}
 <header><div><div id="brand"><i></i>SORA</div><small id="route">Sunset Pass</small></div>
 <div id="progress"><b id="km">0.00</b> <span id="length">/ 11.00 KM</span><div id="track"><div id="bar"></div></div><a id="switch" href="?kort">Short ride · 2.6 km　⇄</a> <button id="practiceBtn" aria-haspopup="dialog">Practice</button><small id="sectorLabel" hidden></small></div>
 <nav><button id="options" aria-label="Driving aids and settings" title="Driving aids and settings" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><g fill="none"><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></g></svg></button><button id="podium" aria-label="Leaderboard" aria-haspopup="dialog" title="Leaderboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v1h4v3q0 6-6 7a7 7 0 0 1-4 2v3h5v2H6v-2h5v-3a7 7 0 0 1-4-2Q1 13 1 7V4h4zM5 6H3v1q0 3 2.8 4.4A13 13 0 0 1 5 6zm14 0a13 13 0 0 1-.8 5.4Q21 10 21 7V6z"/></svg></button><button id="music" aria-label="Music on or off" title="Music on/off (N)" aria-pressed="false">♫</button><button id="mute" title="Sound on/off (M)" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M2 9h5l6-5v16l-6-5H2z"/><g stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round"><path id="waves" d="M16 8Q20 12 16 16M19 5Q26 12 19 19"/><path id="cross" d="M16 9l6 6m0-6l-6 6"/></g></svg></button><button id="pause" aria-label="Pause" title="Pause (P)">Ⅱ</button></nav></header>
-<footer><div id="clock"><div id="record" hidden></div><small>Ride time</small><div id="timer">00:00.00</div></div>
+<footer><div id="clock"><small id="lineDelta" hidden></small><div id="record" hidden></div><small>Ride time</small><div id="timer">00:00.00</div></div>
 <div id="dial"><svg viewBox="0 0 200 200" fill="none"><g fill="none" transform="rotate(135 100 100)" stroke="#fff5">
 <circle cx="100" cy="100" r="90" pathLength="240" stroke-width="2" stroke-dasharray="180 60"/>
 <circle cx="100" cy="100" r="81" pathLength="240" stroke-width="8" stroke-dasharray="1 3" stroke="#fff9"/>
@@ -186,12 +186,13 @@ body:not([data-state=finish]) #shareTime,#shareTime[hidden]{display:none}
 <div class="rangeLabel"><span id="qualityLabel">Graphics quality</span><output id="qualityText"></output></div>
 <div class="pair" id="quality" role="group" aria-labelledby="qualityLabel"><button data-quality="0" aria-pressed="false">LOW</button><button data-quality="1" aria-pressed="false">MEDIUM</button><button data-quality="2" aria-pressed="false">HIGH</button></div>
 <div class="pair" role="group" aria-label="Sound"><button id="soundSetting" aria-pressed="true">Sound</button><button id="musicSetting" aria-pressed="false">Music</button></div>
+<label><input id="lineSetting" type="checkbox"> Show personal best line and gap on full rides</label>
 <details id="lesson">
 <summary>Learn to drift with nitro</summary>
 <ol>
 <li>Hold W. Reach at least 69 km/h.</li>
 <li>Steer into the bend and hold Space.</li>
-<li>At RELEASE, let go of Space. You get 1.65 seconds of nitro.</li>
+<li>Release at GOOD for 1.2+ s of nitro. As the bend opens, aim for GREAT (1.6+ s) or PERFECT (2 s) before time runs out.</li>
 </ol>
 <a id="tryDrift">Practice the first sector →</a>
 </details>
@@ -242,10 +243,17 @@ const GRAVITY=12.5,LAUNCH=9.5;
 // boost a pad gives (s left), apart from drift nitro (boost). y is the height
 // above the road, vy its rate; airTime the current or last flight (s);
 // landing the last touchdown's impact (0..1), fading out.
+function exitGrade(seconds){
+  return seconds>=2?'PERFECT':seconds>=1.6?'GREAT':'GOOD';
+}
+function exitBoost(peak,k){
+  const opening=Math.sign(k)!==Math.sign(peak)?1:1-Math.abs(k)/Math.max(.01,Math.abs(peak));
+  return 1.2+.8*Math.min(1,Math.max(0,opening/.5));
+}
 function createDrive() {
   return {s:0,speed:0,time:0,offset:2.15,lateral:0,slip:0,steer:0,
     hold:0,slide:0,impact:0,bumps:0,charge:0,boost:0,boosts:0,ready:false,spoiled:false,drifting:false,bank:0,follow:1.57,surge:0,accel:0,
-    feedback:"",feedbackTime:0,handDown:false,miss:"",carved:false,peak:0,boostLength:1.65,
+    feedback:"",feedbackTime:0,handDown:false,miss:"",carved:false,peak:0,boostLength:1.65,grade:"",perfect:0,chain:0,longest:0,
     pad:0,y:0,vy:0,air:false,airTime:0,landing:0};
 }
 // ground(s, offset), optional, gives the height above the road of the
@@ -350,11 +358,15 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false,ground) {
   if(released&&d.ready){
     d.feedbackTime=0;
     // Releasing as the bend opens up gives a longer boost (1.2 to 2 s).
-    const opening=Math.sign(k)!==Math.sign(d.peak)?1:1-Math.abs(k)/Math.max(.01,Math.abs(d.peak));
-    d.boostLength=1.2+.8*unit(opening/.5);
+    d.boostLength=exitBoost(d.peak,k);
+    d.grade=exitGrade(d.boostLength);
+    if(d.grade==='PERFECT')d.perfect++;
+    d.chain=d.grade==='GOOD'?0:d.chain+1;
+    d.longest=Math.max(d.longest,d.chain);
     d.boost=d.boostLength;
     d.boosts++;
   }
+  if(hit||released&&!d.ready)d.chain=0;
   if(!entry||d.spoiled){d.charge=0;d.ready=false}
   const power=unit(Math.max(d.boost,d.pad)/.4);
   // On the throttle the car holds its top speed through bends: only the
@@ -606,7 +618,7 @@ void main(){gl_FragColor=finish(skyColor(normalize(ray),1.));}`
 }));
 // Drawn last of the solid objects, at the far plane, so only pixels that show
 // sky run its shader.
-sky.renderOrder=1;scene.add(sky);
+sky.renderOrder=2;scene.add(sky);
 // The sea. LOW keeps the original painted water. Above LOW, travelling waves
 // tilt the surface, which reflects the sky's own colour (Fresnel: more toward
 // the horizon) over a deep body colour; on HIGH it also mirrors the world
@@ -628,7 +640,7 @@ vec3 col=skyColor(r,.35);
 if(mirrored>0.){vec4 m=texture2D(mirror,mirrorUv.xy/mirrorUv.w+g*vec2(.35,.5));col=col*(1.-m.a)+m.rgb;}
 float f=.02+.98*pow(1.-max(dot(-v,n),0.),5.);
 gl_FragColor=finish(mix(mix(vec3(.2,.085,.24),vec3(.05,.045,.13),dusk),col,f));}`
-}));water.rotation.x=-PI/2;water.position.set(0,-8,-6300);scene.add(water);
+}));water.rotation.x=-PI/2;water.position.set(0,-8,-6300);water.renderOrder=1;scene.add(water);
 const ambient=new T.HemisphereLight(0xffe6f4,0xc086b5,1.63),sun=new T.DirectionalLight(0xffc19b,2.15);
 sun.position.set(5,6,-3);scene.add(ambient,sun);
 const roadLight=new T.PointLight(0xffc68c,19,12);scene.add(roadLight);
@@ -793,6 +805,13 @@ if(quiet){
  // A shaded pedestrian plaza behind the zebra keeps its silhouette readable.
  box(s,d*16,2.9,8,7.3,16,0x362b4a);
  box(s,d*12,6.6,.37,.11,15,0x976378);
+ if(!quay){
+  box(s,d*11.74,6.3,.14,.12,15,accent,lit);
+  for(let j of [-4,0,4]){
+   box(s+j,d*11.91,4.4,.15,1.9,3.2,0x51436c);
+   box(s+j,d*11.8,5.48,.21,.08,3.2,0xffcb98,lit)
+  }
+ }
  for(let j of [-6,-2,2,6])box(s+j,d*11.8,3,.6,6,.45,0x39314b);
  return
 }
@@ -947,6 +966,10 @@ if(wet>0.){
  vec3 glow=${nightQuality>1?'mirror(q,az,side*5.81,6.9,8.3,.02,false)+':''}mirror(q,az,side*8.15,.5,7.1,.012,true);
  // Fades in 10-22 m ahead of the car (keeps the car and HUD clear) and out into the distance.
  diffuseColor.rgb*=1.-.3*wet;
+ // Scattered neon and two broken tail-light reflections on wet aggregate.
+ float film=wet*clamp(.65+2.*(sampledDiffuseColor.g-.2),.2,1.);
+ float gap=abs(hw)-.74;
+ light+=film*(.24*reflected*neon+vec3(.55,.018,.052)*exp(-gap*gap*9.)*smoothstep(1.7,2.6,-f)*(1.-smoothstep(2.6,6.,-f)));
  light+=wet*smoothstep(10.,22.,hq.x)*(1.-smoothstep(90.,260.,q.x))*glow*(.3+1.5*sampledDiffuseColor.g);
 }
 // Capped at .5 on the brightest channel: keeps the light's colour and never clips to white.
@@ -2032,6 +2055,7 @@ void main(){gl_FragColor=vec4(shade(paint,facet()),1.);
    }
   }
   const tile=new T.Group();
+  tile.userData.x=(i+.5)*TILE;tile.userData.z=(j+.5)*TILE;
   // Where the sea shows: graphics.js mirrors it only while such a tile is in view.
   tile.userData.wet=wet&&new T.Sphere(V(i*TILE+TILE/2,water.position.y,j*TILE+TILE/2),TILE*.72);
   if(index.length){
@@ -2046,7 +2070,18 @@ void main(){gl_FragColor=vec4(shade(paint,facet()),1.);
    g.setAttribute('position',new T.Float32BufferAttribute(conifer,3));
    g.setAttribute('spot',new T.InstancedBufferAttribute(spot,4));g.setAttribute('tint',new T.InstancedBufferAttribute(tint,3));
    g.userData.trees=trees.length;g.instanceCount=Math.round(trees.length*share[level]);
-   g.boundingSphere=new T.Sphere(V(i*TILE+TILE/2,0,j*TILE+TILE/2),TILE*.75+200);
+   // Include the full canopy and the maximum horizon sink for visible trees.
+   const bounds=new T.Box3(),point=V();
+   for(const [,x,y,z,h] of trees){
+    bounds.expandByPoint(point.set(x-h*.37,y,z-h*.37));
+    bounds.expandByPoint(point.set(x+h*.37,y+h,z+h*.37))
+   }
+   g.boundingSphere=bounds.getBoundingSphere(new T.Sphere());
+   tile.userData.forest=g;
+   const box=bounds.getSize(point);
+   g.userData.halfHeight=box.y*.5;
+   g.userData.mid=g.boundingSphere.center.y;
+   g.userData.reach=Math.hypot(box.x,box.z)*.5;
    tile.add(new T.Mesh(g,treeMat))
   }
   root.add(tile);tiles.set(i+','+j,tile)
@@ -2061,19 +2096,30 @@ void main(){gl_FragColor=vec4(shade(paint,facet()),1.);
  function frame(p,all=false,budget=2){
   if(seen.distanceTo(p)>150)all=true;seen.copy(p);
   const ci=floor(p.x/TILE),cj=floor(p.z/TILE),reach=Math.ceil(RANGE/TILE)+1,want=[];
-  for(const [key,tile] of tiles){const [i,j]=key.split(',').map(Number);
-   if(Math.hypot((i+.5)*TILE-p.x,(j+.5)*TILE-p.z)>RANGE+TILE*1.2)drop(key,tile)}
+  for(const [key,tile] of tiles){
+   const {x,z}=tile.userData;
+   if(Math.hypot(x-p.x,z-p.z)>RANGE+TILE*1.2)drop(key,tile)
+  }
   for(let j=cj-reach;j<=cj+reach;j++)for(let i=ci-reach;i<=ci+reach;i++){
-   const r=Math.hypot(max(0,abs((i+.5)*TILE-p.x)-TILE/2),max(0,abs((j+.5)*TILE-p.z)-TILE/2));
-   if(r<RANGE&&!tiles.has(i+','+j))want.push([r,i,j])
+   const r=max(0,abs((i+.5)*TILE-p.x)-TILE/2)**2+max(0,abs((j+.5)*TILE-p.z)-TILE/2)**2;
+   if(r<RANGE*RANGE&&!tiles.has(i+','+j))want.push([r,i,j])
   }
   want.sort((a,b)=>a[0]-b[0]);
   for(const [,i,j] of all?want:want.slice(0,budget))build(i,j)
+  // Keep the entire forest at the original density. A tight conservative
+  // sphere lets Three skip only off-screen trees. Account for the shader's
+  // horizon dip at both distance extremes, also for the sea mirror (same xz).
+  for(const {userData:{forest:g}} of tiles.values())if(g){
+   const sphere=g.boundingSphere,{reach,mid,halfHeight}=g.userData;
+   const d=Math.hypot(p.x-sphere.center.x,p.z-sphere.center.z);
+   const near=.0004*max(0,d-reach-1000)**2,far=.0004*max(0,d+reach-1000)**2;
+   sphere.center.y=mid-(near+far)*.5;
+   sphere.radius=Math.hypot(reach,halfHeight+(far-near)*.5)+.1
+  }
  }
- // Called by graphics.js on load and on every level change.
  function setLevel(lv){
   level=lv;
-  root.traverse(o=>{if(o.isMesh&&o.geometry.userData.trees)o.geometry.instanceCount=Math.round(o.geometry.userData.trees*share[lv])})
+  for(const {userData:{forest:g}} of tiles.values())if(g)g.instanceCount=Math.round(g.userData.trees*share[lv])
  }
  // Whether the camera sees sea close by: a tile with sea in view that comes
  // within 50 m. Far sea alone hides behind the hills and towers.
@@ -2274,7 +2320,7 @@ const soraBoard=(()=>{
    const note=diff===null?'':'<em class="'+(diff>0?'lost':'')+'">'+(diff>0?'+':'')+(diff/100).toFixed(2)+' s</em>';
    return '<span><i>S'+(i+1)+'</i>'+clock(sec)+note+'</span>'
   }).join('');
-  return headline+'<small>'+clock(d.time)+' · '+(rank?'Place '+rank:'Outside top 10')+' · '+d.boosts+' BOOSTS<br>'+progressText+'<br>'+medal(d.time)+'</small><div class="sectors">'+tiles+'</div>'
+  return headline+'<small>'+clock(d.time)+' · '+(rank?'Place '+rank:'Outside top 10')+' · '+d.boosts+' BOOSTS'+(d.perfect?' · '+d.perfect+' PERFECT':'')+(d.longest>1?' · CHAIN ×'+d.longest:'')+'<br>'+progressText+'<br>'+medal(d.time)+'</small><div class="sectors">'+tiles+'</div>'
  }
  function state(m){
   if(m!=='drive'){
@@ -2296,10 +2342,85 @@ const soraBoard=(()=>{
   }
   if(m==='drive')document.activeElement?.blur()
  }
- return {medal,goalText,record,best,reset,progress,summary,state,key,load,isOpen:()=>modal.open}
+ return {latestId:()=>lastResult?.id,medal,goalText,record,best,reset,progress,summary,state,key,load,isOpen:()=>modal.open}
 })();
 function boardOpen(){return soraBoard.isOpen()}
 function saveResult(d){soraBoard.record(d)}
+
+</script><script>
+'use strict';
+// Sample by distance, after traffic penalties. No physics objects or times
+// from the trace are ever fed back into a ride.
+const bestLine=(()=>{
+ const key=soraBoard.key(total)+'-line',option=$('lineSetting'),delta=$('lineDelta');
+ const stride=4,count=total/stride+1;
+ let trace=[],reference=null,pending=null;
+ const geo=new T.BufferGeometry(),vertices=new Float32Array(18*20);
+ const pos=new T.BufferAttribute(vertices,3).setUsage(T.DynamicDrawUsage);
+ geo.setAttribute('position',pos);
+ const road=new T.Mesh(geo,new T.MeshBasicMaterial({color:0x68ffea,side:T.DoubleSide,
+  transparent:true,opacity:.68,depthWrite:false,toneMapped:false}));
+ road.material.forceSinglePass=true;road.frustumCulled=false;road.visible=false;scene.add(road);
+ try{option.checked=localStorage.getItem('sora-line')==='1'}catch{}
+ option.disabled=practice;
+ option.onchange=()=>{try{localStorage.setItem('sora-line',option.checked?'1':'0')}catch{}};
+ function reset(){
+  reference=null;trace=[0,215,0];road.visible=false;delta.hidden=true;
+  if(practice)return;
+  const score=soraBoard.load(total)[0];
+  if(!score)return;
+  let data=pending;
+  if(!data||data.id!==score.id)try{data=JSON.parse(localStorage.getItem(key))}catch{return}
+  const a=data?.samples;
+  if(!data||data.id!==score.id||data.time!==score.time||!Array.isArray(a)||a.length!==3*count)return;
+  for(let i=0;i<a.length;i+=3){
+   if(!Number.isSafeInteger(a[i])||a[i]<0||a[i]>Math.round(score.time*100)||i&&a[i]<a[i-3]||
+      !Number.isInteger(a[i+1])||abs(a[i+1])>700||!Number.isInteger(a[i+2])||abs(a[i+2])>2000)return
+  }
+  reference=a
+ }
+ function sample(d){
+  if(practice)return;
+  if(d.s>=trace.length/3*stride)trace.push(Math.round(d.time*100),Math.round(d.offset*100),Math.round(d.y*100))
+ }
+ function finish(d){
+  if(practice||trace.length!==count*3)return;
+  const score=soraBoard.load(total)[0];
+  if(!score||score.time!==d.time||score.id!==soraBoard.latestId())return;
+  pending={id:score.id,time:d.time,samples:trace};
+  try{localStorage.setItem(key,JSON.stringify(pending));pending=null}catch{}
+ }
+ // Only rebuild the visible 80 m when passing a sample. Taper each dash
+ // toward the next point and follow the recorded height over jumps.
+ let last=-1,source=null;
+ function frame(d,driving){
+  road.visible=!!(driving&&reference&&option.checked);
+  const a=reference;
+  const hide=!road.visible||d.s<stride||!$('record').hidden&&$('record').textContent.startsWith('S');
+  if(delta.hidden!==hide)delta.hidden=hide;
+  if(!road.visible)return;
+  const j=min(count-2,floor(d.s/stride)),i=j*3;
+  if(!hide){
+   const diff=Math.round(d.time*100-mix(a[i],a[i+3],d.s/stride-j));
+   hud('lineDelta','text','PB '+(diff<0?'−':'+')+(abs(diff)/100).toFixed(2)+' S');
+   hud('lineDelta','color',diff>0?'#ffb797':'#84ffec')
+  }
+  if(j===last&&a===source)return;
+  last=j;source=a;
+  let n=0;
+  for(let k=j+1;k<min(count-1,j+21);k++){
+   const m=3*k;
+   for(const [t,w] of corners){
+    const p=at((k+t)*stride,mix(a[m+1],a[m+4],t)/100+w,.095+mix(a[m+2],a[m+5],t)/100);
+    pos.setXYZ(n++,p.x,p.y,p.z)
+   }
+  }
+  geo.setDrawRange(0,n);pos.clearUpdateRanges();if(n)pos.addUpdateRange(0,3*n);
+  pos.needsUpdate=true
+ }
+ const corners=[[0,-.13],[0,.13],[.78,.05],[0,-.13],[.78,.05],[.78,-.05]];
+ return {reset,sample,finish,frame,road}
+})();
 
 </script><script>
 // Recorded sounds, generated by tools/sounds.py from the recordings credited
@@ -3672,6 +3793,57 @@ const crashFX=(()=>{
 
 </script><script>
 'use strict';
+// A coastal shower over Light City. Rain wraps in world space so it sweeps
+// past the lens in corners. Rear wheel spray uses the same draw and clock.
+const showerFX=(()=>{
+ const drops=1800,spray=340,points=new Float32Array((drops+spray)*6);
+ for(let i=0;i<drops+spray;i++){
+  const u=(i*.61803399)%1,v=(i*.75487766)%1,w=(i*.56984029)%1;
+  points.set([u,v,w,u,v,w],6*i)
+ }
+ const geo=new T.BufferGeometry();
+ geo.setAttribute('position',new T.BufferAttribute(points,3));
+ geo.setAttribute('particle',new T.Float32BufferAttribute(Array.from({length:points.length/3},(_,i)=>i),1));
+ const u={clock:skyTime,amount:{value:0},speed:{value:0},rear:{value:body.matrixWorld}};
+ const rain=new T.LineSegments(geo,new T.ShaderMaterial({
+  uniforms:u,transparent:true,depthWrite:false,
+  vertexShader:`attribute float particle;uniform float clock,amount,speed;
+   uniform mat4 rear;
+   varying vec4 tint;
+   void main(){
+    float end=mod(particle,2.);
+    vec3 p;
+    if(particle<${2*drops}.){
+     vec3 box=vec3(42.,18.,42.);
+     vec3 q=position*box+clock*vec3(2.,-19.,0.);
+     p=cameraPosition+mod(q-cameraPosition+box*.5,box)-box*.5;
+     float d=distance(p,cameraPosition);
+     tint=vec4(.74,.85,1.,amount*.58*smoothstep(2.,6.,d)*(1.-smoothstep(14.,21.,d))*(1.-end));
+     p+=vec3(-.082,.65,0.)*end;
+    }else{
+     float age=fract(position.z+clock*4.);
+     float side=sign(position.x-.5);
+     float t=age+end*.092;
+     vec3 local=vec3(1.03*side+(position.y-.5)*t*1.8,.09+t*(1.-t)*abs(position.x-.5)*4.,1.62+t*speed*6.);
+     p=(rear*vec4(local,1.)).xyz;
+     tint=vec4(.87,.80,1.,amount*speed*.72*(1.-age)*(1.-end));
+    }
+    gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
+   }`,
+  fragmentShader:`varying vec4 tint;void main(){gl_FragColor=tint;}`
+ }));
+ rain.visible=false;rain.frustumCulled=false;rain.renderOrder=2;scene.add(rain);
+ function frame(s,d){
+  u.amount.value=graphics.level?motionLevel*smoothstep(finalCity-20,finalCity+90,s)*(1-smoothstep(cityEnd-90,cityEnd+20,s)):0;
+  u.speed.value=d.air||d.y>.2?0:clamp((d.speed-8)/42);
+  rain.visible=u.amount.value>0;
+  geo.setDrawRange(0,2*(drops+(u.speed.value?spray:0)))
+ }
+ return {rain,frame}
+})();
+
+</script><script>
+'use strict';
 let mode='ready',run=createDrive(),keys={},held={},last=0,muted=false,music=false;
 let crashing=false,crashReason='',accumulator=0,hazardActive=false;
 let best=soraBoard.best(),outro=0,finishSpeed=0;
@@ -3710,7 +3882,7 @@ function change(m){
  if(finishing)celebrate(record);
  $('notice').style.color=record?'#ffda78':'';
  if(m==='finish'&&mode!=='finish'){
-  saveResult(run);best=soraBoard.best()
+  saveResult(run);bestLine.finish(run);best=soraBoard.best()
  }
  if(m==='pause'){
   run.drifting=run.ready=run.handDown=false;run.charge=run.hold=run.slide=0;
@@ -3737,8 +3909,8 @@ function change(m){
  soraBoard.state(m);volume();
 }
 function reset(){
- crashFX.stop();crashing=false;nitroPull=0;traffic.reset(practiceStart);resetSparks();run=createDrive();run.s=practiceStart;soraBoard.reset();
- gear=shiftEnd=kick=0;graphics.restore();
+ crashFX.stop();crashing=false;nitroPull=0;traffic.reset(practiceStart);resetSparks();run=createDrive();run.s=practiceStart;soraBoard.reset();bestLine.reset();
+ gear=shiftEnd=kick=0;headroom=retryDelay=0;graphics.restore();
  accumulator=beat=nextBeat=0;hazardActive=false;outro=finishSpeed=0;clearInput();
  cinema.amount=0;cinema.slow=1;flight=null;landedAt=-9;
 
@@ -4139,11 +4311,11 @@ function step(dt){
  const padded=!run.air&&run.y<.5&&onPad(run.s,run.offset)&&!onPad(s0,o0);
  if(padded)run.pad=padTime;
  if(run.boosts>boosts||run.pad>pad){kick=1;pose.pitchRate+=.35;effectSound(true)}
- if(run.bumps>bumps)bump();
+ if(run.bumps>bumps){run.chain=0;bump()}
  else if(run.impact===1){burst(false);bonk(.12)}
  else if(run.feedbackTime>feedback)bonk();
  tyres(dt,run);shower(run,dt);
- soraBoard.progress(run);
+ soraBoard.progress(run);bestLine.sample(run);
  if(run.s>=practiceEnd){finishSpeed=run.speed;change('finish')}
 }
 // A bump into a car: a thump and sparks where the two met, and a jolt.
@@ -4299,7 +4471,7 @@ function draw(){
  const {speed,offset,time,bank,follow,surge,impact}=run;
  const endEase=.5-.5*cos(PI*outro);
  const s=run.s+finishSpeed*.73*(1-(1-outro)**3);
- stream(s);traffic.draw(run);skyTime.value=time+2.19*outro+crashFX.age;night.value=clamp((s-dusk)/(4350*nightSpan));aurora.value=clamp((s-cityEnd)/900);
+ stream(s);traffic.draw(run);bestLine.frame(run,mode==='drive');skyTime.value=time+2.19*outro+crashFX.age;night.value=clamp((s-dusk)/(4350*nightSpan));aurora.value=clamp((s-cityEnd)/900);
  const a=heading(s),pitch=Math.atan((at(s+2).y-at(s-2).y)/4);
  car.position.copy(at(s,offset,.027+run.y));car.rotation.set(pitch,-a,0,'YXZ');
  const yaw=pose.yaw,spin=graphics.level?clamp((speed-6)/6):0;
@@ -4363,6 +4535,7 @@ function draw(){
  if(catcher.visible)catcher.material.opacity*=.5+.5*fade;
  nightLights.nightBeam.value*=fade;
  let snow=0;for(let d=-30;d<=30;d+=10)snow+=snowy(s+d)&&!tunnel(s+d);
+ showerFX.frame(s,run);
  flakes.material.uniforms.amount.value=snow/7;flakes.visible=snow>0&&graphics.level>0&&motionLevel>0;
  for(let part of parts)part.visible=part.userData.s<s+(renderer.getPixelRatio()<min(.7,maxRatio*.75)?270:395+further())&&part.userData.s>s-88-170*cine;
  hud('pedalHint','hidden',run.time>0);
@@ -4376,8 +4549,11 @@ function draw(){
  const show=mode==='drive'&&(run.drifting||boosting||warn||miss||aired||riding);
  hud('drift','opacity',show?1:0);
  const remaining=max(0,1.45-run.hold);
- hud('coach','text',miss?'✕ '+run.feedback:warn?'STEER BACK':riding?'BUS RIDE':aired?'AIR '+run.airTime.toFixed(1)+' s':boosting?(run.boost>0?'NITRO  ×'+run.boosts:'BOOST PAD'):run.ready?'RELEASE · '+remaining.toFixed(1)+' s':run.charge?'DRIFT':'STEER IN');
- const accent=miss||warn?'#ff8b76':aired||riding?'#ffd36e':boosting?'#77dcff':run.ready?'#71ffda':'#ffb857';
+ const grade=run.ready?exitGrade(exitBoost(run.peak,turn(run.s))):run.boost>0?run.grade:'';
+ const chain=run.chain>1?' ×'+run.chain:'';
+ const reward=run.boost>0?grade+' · '+run.boostLength.toFixed(2)+' S'+chain:'';
+ hud('coach','text',miss?'✕ '+run.feedback:warn?'STEER BACK':riding?'BUS RIDE':aired?'AIR '+run.airTime.toFixed(1)+' s':boosting?(run.boost>0?reward:'BOOST PAD'):run.ready?'RELEASE · '+grade+' · '+remaining.toFixed(1)+' s':run.charge?'DRIFT':'STEER IN');
+ const accent=miss||warn?'#ff8b76':aired||riding||grade==='PERFECT'?'#ffd36e':grade==='GREAT'?'#85ffe4':boosting?'#77dcff':run.ready?'#71ffda':'#ffb857';
  // A miss flashes the full bar in the accent colour, then fades it.
  hud('slip','width',100*(miss?1:riding?1-ride/RIDE:aired?min(1,run.airTime/2):boosting?(run.boost>0?run.boost/(run.boostLength||1.65):run.pad/padTime):run.ready?clamp(remaining/.91):run.charge)+'%');
  hud('slip','opacity',miss?clamp(run.feedbackTime/.8):1);
@@ -4398,12 +4574,20 @@ function draw(){
 let frames=0,budget=0,refresh=1/30,maxRatio=renderer.getPixelRatio();
 // Below 28 fps, first drop one graphics level, then lower the pixel ratio.
 // Raise the ratio again above 36 fps, or when frames come as fast as the
-// screen's measured refresh rate allows. The level returns on the next ride.
+// screen's measured refresh rate allows. Only retry the chosen level after
+// sustained headroom at the size cap. Back off if that proves too expensive.
+let headroom=0,retryDelay=0;
 function adapt(raw){
  refresh=max(1/240,min(refresh,raw||1));
  frames++;budget+=min(raw,.1);
  if(frames>=60||frames>=8&&budget>.64){
   const ratio=renderer.getPixelRatio(),average=budget/frames;let next=ratio;
+  if(graphics.level<graphics.chosen&&ratio>=maxRatio-.01&&average<1/50){
+   headroom+=budget;
+   if(headroom>=5+retryDelay){
+    graphics.restore();headroom=0;retryDelay=min(60,10+retryDelay*2)
+   }
+  }else headroom=0;
   if(average>1/28){if(!graphics.lower())next=max(min(.56,maxRatio),ratio*(average>.08?.68:.84))}
   else if(average<min(.9/28,max(1/36,refresh*1.2)))next=min(maxRatio,ratio*1.07);
   if(abs(next-ratio)>.01)renderer.setPixelRatio(next);

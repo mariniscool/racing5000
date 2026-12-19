@@ -191,6 +191,7 @@ void main(){gl_FragColor=vec4(shade(paint,facet()),1.);
    }
   }
   const tile=new T.Group();
+  tile.userData.x=(i+.5)*TILE;tile.userData.z=(j+.5)*TILE;
   // Where the sea shows: graphics.js mirrors it only while such a tile is in view.
   tile.userData.wet=wet&&new T.Sphere(V(i*TILE+TILE/2,water.position.y,j*TILE+TILE/2),TILE*.72);
   if(index.length){
@@ -205,7 +206,18 @@ void main(){gl_FragColor=vec4(shade(paint,facet()),1.);
    g.setAttribute('position',new T.Float32BufferAttribute(conifer,3));
    g.setAttribute('spot',new T.InstancedBufferAttribute(spot,4));g.setAttribute('tint',new T.InstancedBufferAttribute(tint,3));
    g.userData.trees=trees.length;g.instanceCount=Math.round(trees.length*share[level]);
-   g.boundingSphere=new T.Sphere(V(i*TILE+TILE/2,0,j*TILE+TILE/2),TILE*.75+200);
+   // Include the full canopy and the maximum horizon sink for visible trees.
+   const bounds=new T.Box3(),point=V();
+   for(const [,x,y,z,h] of trees){
+    bounds.expandByPoint(point.set(x-h*.37,y,z-h*.37));
+    bounds.expandByPoint(point.set(x+h*.37,y+h,z+h*.37))
+   }
+   g.boundingSphere=bounds.getBoundingSphere(new T.Sphere());
+   tile.userData.forest=g;
+   const box=bounds.getSize(point);
+   g.userData.halfHeight=box.y*.5;
+   g.userData.mid=g.boundingSphere.center.y;
+   g.userData.reach=Math.hypot(box.x,box.z)*.5;
    tile.add(new T.Mesh(g,treeMat))
   }
   root.add(tile);tiles.set(i+','+j,tile)
@@ -220,19 +232,30 @@ void main(){gl_FragColor=vec4(shade(paint,facet()),1.);
  function frame(p,all=false,budget=2){
   if(seen.distanceTo(p)>150)all=true;seen.copy(p);
   const ci=floor(p.x/TILE),cj=floor(p.z/TILE),reach=Math.ceil(RANGE/TILE)+1,want=[];
-  for(const [key,tile] of tiles){const [i,j]=key.split(',').map(Number);
-   if(Math.hypot((i+.5)*TILE-p.x,(j+.5)*TILE-p.z)>RANGE+TILE*1.2)drop(key,tile)}
+  for(const [key,tile] of tiles){
+   const {x,z}=tile.userData;
+   if(Math.hypot(x-p.x,z-p.z)>RANGE+TILE*1.2)drop(key,tile)
+  }
   for(let j=cj-reach;j<=cj+reach;j++)for(let i=ci-reach;i<=ci+reach;i++){
-   const r=Math.hypot(max(0,abs((i+.5)*TILE-p.x)-TILE/2),max(0,abs((j+.5)*TILE-p.z)-TILE/2));
-   if(r<RANGE&&!tiles.has(i+','+j))want.push([r,i,j])
+   const r=max(0,abs((i+.5)*TILE-p.x)-TILE/2)**2+max(0,abs((j+.5)*TILE-p.z)-TILE/2)**2;
+   if(r<RANGE*RANGE&&!tiles.has(i+','+j))want.push([r,i,j])
   }
   want.sort((a,b)=>a[0]-b[0]);
   for(const [,i,j] of all?want:want.slice(0,budget))build(i,j)
+  // Keep the entire forest at the original density. A tight conservative
+  // sphere lets Three skip only off-screen trees. Account for the shader's
+  // horizon dip at both distance extremes, also for the sea mirror (same xz).
+  for(const {userData:{forest:g}} of tiles.values())if(g){
+   const sphere=g.boundingSphere,{reach,mid,halfHeight}=g.userData;
+   const d=Math.hypot(p.x-sphere.center.x,p.z-sphere.center.z);
+   const near=.0004*max(0,d-reach-1000)**2,far=.0004*max(0,d+reach-1000)**2;
+   sphere.center.y=mid-(near+far)*.5;
+   sphere.radius=Math.hypot(reach,halfHeight+(far-near)*.5)+.1
+  }
  }
- // Called by graphics.js on load and on every level change.
  function setLevel(lv){
   level=lv;
-  root.traverse(o=>{if(o.isMesh&&o.geometry.userData.trees)o.geometry.instanceCount=Math.round(o.geometry.userData.trees*share[lv])})
+  for(const {userData:{forest:g}} of tiles.values())if(g)g.instanceCount=Math.round(g.userData.trees*share[lv])
  }
  // Whether the camera sees sea close by: a tile with sea in view that comes
  // within 50 m. Far sea alone hides behind the hills and towers.
