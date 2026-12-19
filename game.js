@@ -270,10 +270,10 @@ const shop=[
  signTex('GALAXY','#192361','#85efff'),signTex('NIGHT','#242047','#ff75a1')
 ],finish=signTex('FINISH','#191834','#adffe4');
 
-function tree(s,l,y,r){
+function tree(s,l,y,r,root=0){
 const tall=(s>3000&&s<4500)||s>=snowIn||rnd()<.17;
 if(tall){
- shape(trunk,s,l,y+2*r,.24*r,5.3*r,.24*r,0x382037);
+ shape(trunk,s,l,y+2*r-root/2,.24*r,5.3*r+root,.24*r,0x382037);
  let w=1.5+rnd()*.9;
  for(let j=0;j<4;j++){
   const radius=(w-j*.3)*r;
@@ -282,7 +282,7 @@ if(tall){
  return;
 }
 r*=.83+.33*rnd();
-shape(trunk,s,l,y+2.6*r,.22*r,5.6*r,.22*r,0x422039,solid,0,rnd()*.23-.11);
+shape(trunk,s,l,y+2.6*r-root/2,.22*r,5.6*r+root,.22*r,0x422039,solid,0,rnd()*.23-.11);
 let colors=[[0x562040,0xa43e53,0xe47569],[0x3c1b42,0x742956,0xbe4a67],[0x914454,0xd97565,0xffac76],[0x292242,0x4c2850,0x7d385d]][floor(rnd()*4)];
 for(let j=0;j<6;j++){
 let k=2.1*r*(.72+rnd()*.36);shape(leaf,s+r*cos(j*2.4),l+r*sin(j*2.4),y+(4.2+j*.45)*r,k,k*.93,k,colors[floor(j/2)],solid,rnd()*4,rnd()*2)}}
@@ -1044,6 +1044,7 @@ seed=(start+71)*21317;
 group=new T.Group();group.userData.s=start;buffers=new Map();
 for(let s=start;s<start+64;s+=2){
 let e=s+2,t=tunnel(s),bridge=s>=4544&&s<4736;
+if(snowy(s))summit.build(s);
 const city=town(s),quay=city&&s<finalCity,nearZebra=crossings.some(x=>abs(s-x)<=12);
 const onZebra=crossings.some(x=>abs(s+1-x)<2);
 if(crossings.includes(s))zebra(s);
@@ -1139,7 +1140,7 @@ let r=.65+rnd()*.51;
 tree(s,d*((cliff?18:11)+rnd()*4),cliff?5.7:-.2,r);
 if(woods||s>140)tree(s,d*((cliff?25:18)+rnd()*4),cliff?9:1,r*1.3)}
 }else{strip(s,e,9*d,12*d,.2,ice?0x8a81ad:0x38243e,-13);
-if(s%22===0&&!causeway(s))tree(s,d*10,-1,.7)}
+if(s%22===0&&!causeway(s))tree(s,d*10,-1,.7,3.8)}
 if((woods||cliff)&&!ice&&s%12===0){
  for(let f=0;f<3;f++){
   let h=.2+rnd()*.55;

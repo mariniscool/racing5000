@@ -183,9 +183,12 @@ void main(){gl_FragColor=vec4(shade(paint,facet()),1.);
    for(let t=0;t<3;t++){
     if(hash(i*N+a+t*7919,j*N+b-t*104729)>smooth(.42,.72,patch)*.9)continue;
     const u=hash(i*N+a+t*31,j*N+b+57),w=hash(i*N+a-t*13,j*N+b+91);
-    // Bilinear over the cell's corners is close enough to the facets at these slopes.
-    const px=mix(mix(pos[q[0]*3],pos[q[1]*3],u),mix(pos[q[3]*3],pos[q[2]*3],u),w),pz=mix(mix(pos[q[0]*3+2],pos[q[1]*3+2],u),mix(pos[q[3]*3+2],pos[q[2]*3+2],u),w);
-    const py=mix(mix(hs[0],hs[1],u),mix(hs[3],hs[2],u),w)-.6;
+    // Use the rendered triangle for all three coordinates. Bilinear
+    // interpolation can leave a root suspended over a concave facet.
+    const t2=flip?max(0,u+w-1):min(u,w),t0=1-u-w+t2,t1=u-t2,t3=w-t2;
+    const px=pos[3*k]*t0+pos[3*q[1]]*t1+pos[3*q[2]]*t2+pos[3*q[3]]*t3;
+    const pz=pos[3*k+2]*t0+pos[3*q[1]+2]*t1+pos[3*q[2]+2]*t2+pos[3*q[3]+2]*t3;
+    const py=hs[0]*t0+hs[1]*t1+hs[2]*t2+hs[3]*t3-.6;
     // Random order, so a lower level draws an even share of the trees.
     trees.push([hash(i*N+a+t,j*N+b+t*3),px,py,pz,(9+9*hash(i*N+a*3+t,j*N+b*5))*(1-.4*smooth(120,200,py)),treeTints[floor(hash(i*N+a+t*5,j*N+b*3)*5)]])
    }

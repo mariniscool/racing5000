@@ -780,10 +780,10 @@ const shop=[
  signTex('GALAXY','#192361','#85efff'),signTex('NIGHT','#242047','#ff75a1')
 ],finish=signTex('FINISH','#191834','#adffe4');
 
-function tree(s,l,y,r){
+function tree(s,l,y,r,root=0){
 const tall=(s>3000&&s<4500)||s>=snowIn||rnd()<.17;
 if(tall){
- shape(trunk,s,l,y+2*r,.24*r,5.3*r,.24*r,0x382037);
+ shape(trunk,s,l,y+2*r-root/2,.24*r,5.3*r+root,.24*r,0x382037);
  let w=1.5+rnd()*.9;
  for(let j=0;j<4;j++){
   const radius=(w-j*.3)*r;
@@ -792,7 +792,7 @@ if(tall){
  return;
 }
 r*=.83+.33*rnd();
-shape(trunk,s,l,y+2.6*r,.22*r,5.6*r,.22*r,0x422039,solid,0,rnd()*.23-.11);
+shape(trunk,s,l,y+2.6*r-root/2,.22*r,5.6*r+root,.22*r,0x422039,solid,0,rnd()*.23-.11);
 let colors=[[0x562040,0xa43e53,0xe47569],[0x3c1b42,0x742956,0xbe4a67],[0x914454,0xd97565,0xffac76],[0x292242,0x4c2850,0x7d385d]][floor(rnd()*4)];
 for(let j=0;j<6;j++){
 let k=2.1*r*(.72+rnd()*.36);shape(leaf,s+r*cos(j*2.4),l+r*sin(j*2.4),y+(4.2+j*.45)*r,k,k*.93,k,colors[floor(j/2)],solid,rnd()*4,rnd()*2)}}
@@ -1554,6 +1554,7 @@ seed=(start+71)*21317;
 group=new T.Group();group.userData.s=start;buffers=new Map();
 for(let s=start;s<start+64;s+=2){
 let e=s+2,t=tunnel(s),bridge=s>=4544&&s<4736;
+if(snowy(s))summit.build(s);
 const city=town(s),quay=city&&s<finalCity,nearZebra=crossings.some(x=>abs(s-x)<=12);
 const onZebra=crossings.some(x=>abs(s+1-x)<2);
 if(crossings.includes(s))zebra(s);
@@ -1649,7 +1650,7 @@ let r=.65+rnd()*.51;
 tree(s,d*((cliff?18:11)+rnd()*4),cliff?5.7:-.2,r);
 if(woods||s>140)tree(s,d*((cliff?25:18)+rnd()*4),cliff?9:1,r*1.3)}
 }else{strip(s,e,9*d,12*d,.2,ice?0x8a81ad:0x38243e,-13);
-if(s%22===0&&!causeway(s))tree(s,d*10,-1,.7)}
+if(s%22===0&&!causeway(s))tree(s,d*10,-1,.7,3.8)}
 if((woods||cliff)&&!ice&&s%12===0){
  for(let f=0;f<3;f++){
   let h=.2+rnd()*.55;
@@ -1863,6 +1864,147 @@ batchRigid(body);wheels.forEach(w=>{batchRigid(w);batchRigid(w.userData.spokes)}
 
 </script><script>
 'use strict';
+// Snow Peak. Build in a rigid frame at the centre of each landmark so roofs,
+// windows and wires stay joined even on the two tightest hairpins.
+const summit=(()=>{
+ const lift=9264;
+ const lodges=new Map([[9910,0],[9932,1],[10112,2],[10492,1],[10514,2],[10748,0]]);
+ function frame(s){
+  const origin=at(s),a=angles[s],c=cos(a),b=sin(a);
+  return (x,y,z)=>V(origin.x+c*x-b*z,origin.y+y,origin.z+b*x+c*z)
+ }
+ // Box faces batched with the existing section. Positive z faces approaching cars.
+ function block(p,x,y,z,w,h,d,color,mat=solid,face=quad){
+  const corners=[];
+  for(const k of [-1,1])for(const j of [-1,1])for(const i of [-1,1])
+   corners.push(p(x+i*w/2,y+j*h/2,z+k*d/2));
+  for(const [a,b,c,e] of [[4,5,7,6],[1,0,2,3],[0,4,6,2],[5,1,3,7],[6,7,3,2],[0,1,5,4]])
+   face(mat,corners[a],corners[b],corners[c],corners[e],color)
+ }
+ function lodge(s,kind){
+  const point=frame(s),base=[.5,-1.2,.1][kind],x=[17,19,17.5][kind];
+  const p=(u,v,w)=>point(x+u,base+v,w);
+  const wood=[0x633443,0x483451,0x663643][kind],snow=0xd9d3f6,rail=0x291e3c;
+  const h=kind===1?4.7:7.1,z=kind===2?6:5;
+  // Retaining wall down to the sea floor, snow shelf, exposed timber.
+  block(p,0,-21,0,11,42,2*z+2,0x39314e);
+  block(p,0,0,0,11.4,.48,2*z+2.3,snow);
+  block(p,0,h/2,0,8,h,2*z,wood);
+  for(const side of [-1,1]){
+   const g=(v,w)=>p(side*v,h+w,z);
+   quad(solid,g(0,0),g(4,0),g(4,0),g(0,2.9),wood);
+   quad(solid,p(0,h,-z),p(side*4,h,-z),p(side*4,h,-z),p(0,h+2.9,-z),wood);
+   const roof=(u,v,t)=>p(side*u,h+3-.7*u+v,t*(z+.95));
+   quad(solid,roof(0,.35,-1),roof(5.2,.35,-1),roof(5.2,.35,1),roof(0,.35,1),snow);
+   quad(solid,roof(5.2,0,-1),roof(5.2,.35,-1),roof(5.2,.35,1),roof(5.2,0,1),snow);
+   for(const t of [-1,1])quad(solid,roof(0,0,t),roof(5.2,0,t),roof(5.2,.35,t),roof(0,.35,t),snow);
+   block(p,side*4.05,h-.68,0,.24,.22,2*z+1.6,rail)
+  }
+  // Warm attic light, eaves and a contrasting floor beam.
+  const diamond=(r,d,c)=>quad(lit,p(-r,h+1,d),p(0,h+1+r,d),p(r,h+1,d),p(0,h+1-r,d),c);
+  diamond(.88,z+.04,rail);diamond(.66,z+.06,0xffab79);
+  block(p,0,h-.12,z+.14,8.5,.19,.3,rail);
+  if(kind!==1)block(p,0,3.35,z+.13,8.5,.29,.26,rail);
+  block(p,2.55,h+1.6,-2,1.15,3.8,1.18,rail);
+  block(p,2.55,h+3.55,-2,1.4,.28,1.45,snow);
+  for(let y=1.92;y<h-1;y+=2.87){
+   for(const u of [-2.5,0,2.5]){
+    block(p,u,y,z+.03,1.57,1.64,.18,rail);
+    for(const dx of [-.35,.35])block(p,u+dx,y,z+.14,.6,1.33,.04,u===0?0xffab79:0xfa886b,lit)
+   }
+   for(let j=-3;j<=3;j+=2){
+    block(p,-4.05,y,j, .16,1.5,1.55,rail);
+    block(p,-4.15,y,j,.05,1.18,1.24,j===1&&kind===2?0x4c446a:0xffab79,lit)
+   }
+   block(p,-4.6,y-1.11,0,1.42,.19,2*z,rail);
+   block(p,-5.22,y-.3,0,.11,.11,2*z,snow);
+   for(let j=-z;j<=z;j+=2)block(p,-5.22,y-.7,j,.09,.85,.09,rail)
+  }
+  flare(group,p(-4.3,2,3),4,0xff8844,.48);
+  flare(group,p(0,h-2,z+.32),5,0xff9a52,.55)
+ }
+ // A pair of counterbalanced cars. Endpoints share the same parabola as
+ // the cable segments. Only the two cabins move, no per-frame mesh rebuild.
+ const height=t=>14+11*t-4*t*(1-t)*2.1;
+ function cableway(s){
+  const p=frame(s);
+  for(const end of [0,1]){
+   const x=end?-32:18,y=height(end);
+   if(end)block(p,x,y-13,0,10,18,11,0x362944);
+   else{
+    // Open trestle over the drop with a glazed lift shaft to street level.
+    block(p,x,-16,0,9.7,34,10.7,0x3e354f);
+    block(p,x,1,0,11,.5,12,0xd1c7ec);
+    block(p,x,5.35,0,3.4,8.7,3.8,0x402c4b);
+    for(const k of [-1,1]){
+     for(const j of [-1,1])block(p,x+k*4,5.35,j*4.5,.57,8.7,.57,0x653c52);
+     block(p,x+1.73*k,5.4,0,.08,7.8,1.8,0xfa886b,lit);
+     block(p,x+k*.7,5.4,1.95,.58,7.8,.08,0xffab79,lit);
+     for(const z of [-4.6,4.6]){
+      quad(solid,p(x-4*k,5.6,z),p(x-4*k,6.25,z),p(x+4*k,9.9,z),p(x+4*k,9.25,z),0x6a4561)
+     }
+    }
+    for(const h of [3.8,6.5])block(p,x,h,0,3.75,.28,4.1,0x262039);
+    block(p,x,5.7,0,9.6,.38,10,0xa8a0cc);
+    block(p,x,1.8,5.45,10,.12,.1,0xffc28a,lit)
+   }
+   block(p,x,y-4,0,10.8,.65,12,0xcac0ee);
+   for(const z of [-5,0,5])block(p,x,y-1.6,z,9,5.5,.4,0x43263e);
+   block(p,x,y-1.45,5.22,8,2.5,.12,0xffab79,lit);
+   for(let i=-3;i<=3;i+=2)block(p,x+i,y-1.45,5.33,.18,2.6,.15,0x2d233b);
+   block(p,x,y+.55,0,11,1.35,12.3,0x722e43);
+   block(p,x,y+1.32,0,11.4,.44,12.6,0xcfc9ec);
+   block(p,x,y+.34,6.17,10.7,.12,.1,0xffc28a,lit);
+   flare(group,p(x,y-1,5.55),6,0xff8844,.55)
+  }
+  const cars=[];
+  for(const side of [-1,1]){
+   const z=side*2.7;
+   const cable=(t,h)=>p(18-50*t,height(t)+h,z);
+   for(let i=0;i<32;i++){
+    const a=i/32,b=(i+1)/32;
+    quad(lit,cable(a,-.048),cable(b,-.048),cable(b,.048),cable(a,.048),0x241d38)
+   }
+   // Build each cabin in local coordinates for its moving transform.
+   const data={p:[],c:[]};
+   const face=(mat,a,b,c,d,hex)=>{
+    const tint=new T.Color(hex);
+    for(const v of [a,b,c,c,d,a]){data.p.push(v.x,v.y,v.z);data.c.push(tint.r,tint.g,tint.b)}
+   };
+   const panel=(...args)=>block(V,...args,face);
+   panel(0,-.7,0,.15,1.55,.17,0x28213e,lit);
+   panel(0,-1.45,0,3.25,.33,2.6,0xffe6ee,lit);
+   panel(0,-2.36,0,2.94,1.56,2.3,0x2d2448,lit);
+   for(const k of [-1,1]){
+    for(const x of [-.68,.68])panel(x,-2.24,k*1.17,1.16,1.04,.04,0xffab79,lit);
+    panel(k*1.49,-2.24,0,.04,1.04,1.87,0xfa886b,lit)
+   }
+   panel(0,-3.22,0,3.02,.92,2.37,side>0?0xde395b:0x249ab0,lit);
+   panel(0,-3.74,0,2.65,.18,2.04,0x241e36,lit);
+   const geo=new T.BufferGeometry();
+   geo.setAttribute('position',new T.Float32BufferAttribute(data.p,3));
+   geo.setAttribute('color',new T.Float32BufferAttribute(data.c,3));
+   const car=new T.Mesh(geo,lit);car.rotation.y=-angles[s];group.add(car);cars.push(car)
+  }
+  const left=p(-32,0,0),right=p(18,0,0),normal=V(-sin(angles[s]),0,cos(angles[s]));
+  group.userData.lift={cars,update(time,motion){
+   const u=.5+.46*sin(time*.27*motion+.4);
+   for(let i=0;i<2;i++){
+    const t=i?u:1-u;
+    cars[i].position.lerpVectors(right,left,t).addScaledVector(normal,i?2.7:-2.7);
+    cars[i].position.y+=height(t)
+   }
+  }}
+ }
+ function build(s){
+  if(s===lift)cableway(s);
+  else if(lodges.has(s))lodge(s,lodges.get(s))
+ }
+ return {build,lift,lodges}
+})();
+
+</script><script>
+'use strict';
 // The land round the route: mountains behind the ridge, hills beyond the
 // woods, city ground, a mountain over each tunnel and, on the sea side, the
 // sea floor with far islands. A height field in 256 m tiles of 16 m facets,
@@ -2047,9 +2189,12 @@ void main(){gl_FragColor=vec4(shade(paint,facet()),1.);
    for(let t=0;t<3;t++){
     if(hash(i*N+a+t*7919,j*N+b-t*104729)>smooth(.42,.72,patch)*.9)continue;
     const u=hash(i*N+a+t*31,j*N+b+57),w=hash(i*N+a-t*13,j*N+b+91);
-    // Bilinear over the cell's corners is close enough to the facets at these slopes.
-    const px=mix(mix(pos[q[0]*3],pos[q[1]*3],u),mix(pos[q[3]*3],pos[q[2]*3],u),w),pz=mix(mix(pos[q[0]*3+2],pos[q[1]*3+2],u),mix(pos[q[3]*3+2],pos[q[2]*3+2],u),w);
-    const py=mix(mix(hs[0],hs[1],u),mix(hs[3],hs[2],u),w)-.6;
+    // Use the rendered triangle for all three coordinates. Bilinear
+    // interpolation can leave a root suspended over a concave facet.
+    const t2=flip?max(0,u+w-1):min(u,w),t0=1-u-w+t2,t1=u-t2,t3=w-t2;
+    const px=pos[3*k]*t0+pos[3*q[1]]*t1+pos[3*q[2]]*t2+pos[3*q[3]]*t3;
+    const pz=pos[3*k+2]*t0+pos[3*q[1]+2]*t1+pos[3*q[2]+2]*t2+pos[3*q[3]+2]*t3;
+    const py=hs[0]*t0+hs[1]*t1+hs[2]*t2+hs[3]*t3-.6;
     // Random order, so a lower level draws an even share of the trees.
     trees.push([hash(i*N+a+t,j*N+b+t*3),px,py,pz,(9+9*hash(i*N+a*3+t,j*N+b*5))*(1-.4*smooth(120,200,py)),treeTints[floor(hash(i*N+a+t*5,j*N+b*3)*5)]])
    }
@@ -2342,7 +2487,7 @@ const soraBoard=(()=>{
   }
   if(m==='drive')document.activeElement?.blur()
  }
- return {latestId:()=>lastResult?.id,medal,goalText,record,best,reset,progress,summary,state,key,load,isOpen:()=>modal.open}
+ return {showingSplit:()=>until>0,latestId:()=>lastResult?.id,medal,goalText,record,best,reset,progress,summary,state,key,load,isOpen:()=>modal.open}
 })();
 function boardOpen(){return soraBoard.isOpen()}
 function saveResult(d){soraBoard.record(d)}
@@ -2354,18 +2499,17 @@ function saveResult(d){soraBoard.record(d)}
 const bestLine=(()=>{
  const key=soraBoard.key(total)+'-line',option=$('lineSetting'),delta=$('lineDelta');
  const stride=4,count=total/stride+1;
- let trace=[],reference=null,pending=null;
- const geo=new T.BufferGeometry(),vertices=new Float32Array(18*20);
- const pos=new T.BufferAttribute(vertices,3).setUsage(T.DynamicDrawUsage);
- geo.setAttribute('position',pos);
- const road=new T.Mesh(geo,new T.MeshBasicMaterial({color:0x68ffea,side:T.DoubleSide,
+ let trace=[],exits=[],reference=null,markers=null,pending=null;
+ const geo=new T.BufferGeometry();
+ let pos,colors;
+ const road=new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,
   transparent:true,opacity:.68,depthWrite:false,toneMapped:false}));
  road.material.forceSinglePass=true;road.frustumCulled=false;road.visible=false;scene.add(road);
  try{option.checked=localStorage.getItem('sora-line')==='1'}catch{}
  option.disabled=practice;
  option.onchange=()=>{try{localStorage.setItem('sora-line',option.checked?'1':'0')}catch{}};
  function reset(){
-  reference=null;trace=[0,215,0];road.visible=false;delta.hidden=true;
+  reference=markers=null;trace=[0,215,0];exits=[];road.visible=false;delta.hidden=true;
   if(practice)return;
   const score=soraBoard.load(total)[0];
   if(!score)return;
@@ -2374,29 +2518,57 @@ const bestLine=(()=>{
   const a=data?.samples;
   if(!data||data.id!==score.id||data.time!==score.time||!Array.isArray(a)||a.length!==3*count)return;
   for(let i=0;i<a.length;i+=3){
-   if(!Number.isSafeInteger(a[i])||a[i]<0||a[i]>Math.round(score.time*100)||i&&a[i]<a[i-3]||
+   if(!Number.isFinite(a[i])||a[i]<0||a[i]>Math.round(score.time*100)||i&&a[i]<a[i-3]||
       !Number.isInteger(a[i+1])||abs(a[i+1])>700||!Number.isInteger(a[i+2])||abs(a[i+2])>2000)return
   }
-  reference=a
+  reference=a;
+  markers=new Set(Array.isArray(data.exits)?data.exits.filter(i=>Number.isInteger(i)&&i>=0&&i<count):[])
  }
- function sample(d){
+ function sample(d,s0,o0,y0,dt,boosts){
   if(practice)return;
-  if(d.s>=trace.length/3*stride)trace.push(Math.round(d.time*100),Math.round(d.offset*100),Math.round(d.y*100))
+  if(d.boosts>boosts)exits.push(floor(d.s/stride));
+  // Interpolate at the distance crossing. Charge any penalty in full,
+  // and preserve the official finish time at the last sample.
+  for(let s=trace.length/3*stride;s<=d.s&&s<=total;s+=stride){
+   const f=d.s>s0?clamp((s-s0)/(d.s-s0)):1;
+   trace.push(Math.round((d.time-dt*(1-f))*1000)/10,
+    Math.round(mix(o0,d.offset,f)*100),Math.round(mix(y0,d.y,f)*100))
+  }
  }
  function finish(d){
   if(practice||trace.length!==count*3)return;
   const score=soraBoard.load(total)[0];
   if(!score||score.time!==d.time||score.id!==soraBoard.latestId())return;
-  pending={id:score.id,time:d.time,samples:trace};
+  pending={id:score.id,time:d.time,samples:trace,exits};
   try{localStorage.setItem(key,JSON.stringify(pending));pending=null}catch{}
  }
- // Only rebuild the visible 80 m when passing a sample. Taper each dash
- // toward the next point and follow the recorded height over jumps.
- let last=-1,source=null;
+ // Build once on first use, then move the draw range. Gold arrowheads
+ // mark actual drift releases. No per-frame vertex allocations or uploads.
+ const mint=new T.Color(0x68ffea),gold=new T.Color(0xffcf54);
+ let source=null;
+ function build(a){
+  if(!pos){
+   pos=new T.BufferAttribute(new Float32Array(18*(count-1)),3);
+   colors=new T.BufferAttribute(new Float32Array(pos.array.length),3);
+   geo.setAttribute('position',pos);geo.setAttribute('color',colors)
+  }
+  let n=0;
+  for(let k=0;k<count-1;k++){
+   const m=3*k,exit=markers.has(k),tint=exit?gold:mint;
+   for(const [t,w] of exit?arrow:corners){
+    const s=(k+t)*stride,i=floor(s),f=s-i,h=mix(angles[i],angles[i+1],f);
+    const x=mix(a[m+1],a[m+4],t)/100+w,y=.095+mix(a[m+2],a[m+5],t)/100;
+    const c=centers[i],d=centers[i+1];
+    pos.setXYZ(n,mix(c.x,d.x,f)+x*cos(h),mix(c.y,d.y,f)+y,mix(c.z,d.z,f)+x*sin(h));
+    colors.setXYZ(n++,tint.r,tint.g,tint.b)
+   }
+  }
+  colors.needsUpdate=pos.needsUpdate=true;source=a
+ }
  function frame(d,driving){
   road.visible=!!(driving&&reference&&option.checked);
   const a=reference;
-  const hide=!road.visible||d.s<stride||!$('record').hidden&&$('record').textContent.startsWith('S');
+  const hide=!road.visible||d.s<stride||soraBoard.showingSplit();
   if(delta.hidden!==hide)delta.hidden=hide;
   if(!road.visible)return;
   const j=min(count-2,floor(d.s/stride)),i=j*3;
@@ -2405,19 +2577,10 @@ const bestLine=(()=>{
    hud('lineDelta','text','PB '+(diff<0?'−':'+')+(abs(diff)/100).toFixed(2)+' S');
    hud('lineDelta','color',diff>0?'#ffb797':'#84ffec')
   }
-  if(j===last&&a===source)return;
-  last=j;source=a;
-  let n=0;
-  for(let k=j+1;k<min(count-1,j+21);k++){
-   const m=3*k;
-   for(const [t,w] of corners){
-    const p=at((k+t)*stride,mix(a[m+1],a[m+4],t)/100+w,.095+mix(a[m+2],a[m+5],t)/100);
-    pos.setXYZ(n++,p.x,p.y,p.z)
-   }
-  }
-  geo.setDrawRange(0,n);pos.clearUpdateRanges();if(n)pos.addUpdateRange(0,3*n);
-  pos.needsUpdate=true
+  if(source!==a)build(a);
+  geo.setDrawRange((j+1)*6,6*min(count-2-j,20))
  }
+ const arrow=[[0,-.58],[.24,0],[.88,0],[0,.58],[.24,0],[.88,0]];
  const corners=[[0,-.13],[0,.13],[.78,.05],[0,-.13],[.78,.05],[.78,-.05]];
  return {reset,sample,finish,frame,road}
 })();
@@ -4280,7 +4443,7 @@ function step(dt){
  const input=riding?0:Number(pressed('KeyD')||pressed('ArrowRight'))-Number(pressed('KeyA')||pressed('ArrowLeft'));
  const brake=!riding&&(pressed('KeyS')||pressed('ArrowDown'));
  const wasReady=run.ready,boosts=run.boosts,bumps=run.bumps,pad=run.pad,feedback=run.feedbackTime,parked=run.time===0,gas=!riding&&(pressed('KeyW')||pressed('ArrowUp'));
- const air=run.air,s0=run.s,o0=run.offset;
+ const air=run.air,s0=run.s,o0=run.offset,y0=run.y;
  if(parked&&rollingStart&&run.s===practiceStart&&gas&&!brake)run.speed=max(run.speed,rollingStart);
  driveStep(run,dt,input,brake,pressed('Space'),turn(run.s),practiceEnd,gas,ground);exhaust(run,dt,gas);
  if(run.air&&!air)takeoff();else if(air&&!run.air)touchdown();
@@ -4315,7 +4478,7 @@ function step(dt){
  else if(run.impact===1){burst(false);bonk(.12)}
  else if(run.feedbackTime>feedback)bonk();
  tyres(dt,run);shower(run,dt);
- soraBoard.progress(run);bestLine.sample(run);
+ soraBoard.progress(run);bestLine.sample(run,s0,o0,y0,dt,boosts);
  if(run.s>=practiceEnd){finishSpeed=run.speed;change('finish')}
 }
 // A bump into a car: a thump and sparks where the two met, and a jolt.
@@ -4467,6 +4630,23 @@ const nightSpan=shortRide?total/7800:1,dusk=3000*nightSpan;
 // The shadow planes, at their heights over the surface under the car; all
 // but the shadow-map catcher shrink as the car rises.
 const shadowPlanes=[[shadow,.045,1],[low,.055,1],[graphics.shade.catcher,.035,0],[graphics.shade.contact,.05,1]];
+// The ranked car follows its centre. Render the four contact patches
+// separately, without feeding suspension or camera data back into driveStep.
+function chassisAngle(d,under,slope){
+ // Ease out of the dive as the surface approaches. The bus roof is flat.
+ const deckAngle=Math.atan(slope),travel=d.air&&d.vy>0?1:smoothstep(0,.8,d.y-under);
+ return mix(deckAngle+clamp(pose.air-deckAngle,-.035,.035),pose.air,travel)
+}
+function wheelHeight(d,x,z,localZ,angle,under,slope){
+ const free=-pose.droop-localZ*sin(angle);
+ if(d.air&&d.y-under>.8)return .36+free;
+ // The leading wheel can pass the lip before the centre takes off.
+ // Keep the lip tangent there instead of snapping to the lower road.
+ const deck=stunt(d.s-z,d.offset+x),plane=under-z*slope;
+ const surface=under===ROOF||abs(deck-plane)>.33?plane:deck;
+ const contact=surface-d.y;
+ return .36+(d.air?max(contact,free):clamp(contact,free-.13,free+.13))
+}
 function draw(){
  const {speed,offset,time,bank,follow,surge,impact}=run;
  const endEase=.5-.5*cos(PI*outro);
@@ -4475,19 +4655,21 @@ function draw(){
  const a=heading(s),pitch=Math.atan((at(s+2).y-at(s-2).y)/4);
  car.position.copy(at(s,offset,.027+run.y));car.rotation.set(pitch,-a,0,'YXZ');
  const yaw=pose.yaw,spin=graphics.level?clamp((speed-6)/6):0;
- body.rotation.set(pose.pitch+pose.air,-yaw,pose.roll,'YXZ');body.position.y=pose.heave;
+ const surface=ground(run.s,offset),under=surface>run.y+.05?0:surface,lift=run.y-under,slope=under>0&&under!==ROOF?2*(under-stunt(run.s-.5,offset)):0;
+ const angle=chassisAngle(run,under,slope);
+ body.rotation.set(pose.pitch+angle,-yaw,pose.roll,'YXZ');body.position.y=pose.heave;
  for(let w of wheels){
   w.rotation.order="YXZ";w.rotation.y=-yaw-(w.userData.z<0?pose.wheel:0);
   w.position.x=w.userData.x*cos(yaw)-sin(yaw)*w.userData.z;
   w.position.z=w.userData.z*cos(yaw)+sin(yaw)*w.userData.x;
-  w.position.y=.36-pose.droop-w.userData.z*sin(pose.air);
+  w.position.y=wheelHeight(run,w.position.x,w.position.z,w.userData.z,angle,under,slope);
   w.userData.spokes.visible=spin<1;w.userData.blur.visible=spin>0;w.userData.blur.material.opacity=.55*spin
  }
  shadow.rotation.z=low.rotation.z=-yaw;
  // Shadows and the tail-light glows lie on the surface under the car (a ramp
  // deck or the road), the headlight pool on the road; with height they shrink
  // and fade, but a soft shadow stays to show the height.
- const under=ground(run.s,offset),lift=run.y-under,slope=under>0?2*(under-ground(run.s-.5,offset)):0,tilt=Math.atan(slope)-PI/2,fade=1/(1+.3*lift);
+ const tilt=Math.atan(slope)-PI/2,fade=1/(1+.3*lift);
  for(const [o,y,shrink] of shadowPlanes){o.position.y=y-lift;o.rotation.x=tilt;o.scale.setScalar(1-shrink*.35*(1-fade))}
  shadow.material.opacity=.99*fade;low.material.opacity=.81*fade;lightMap.material.opacity=.52*fade;lightMap.position.y=.092-run.y;
  const braking=pressed('ArrowDown')||pressed('KeyS');
@@ -4538,6 +4720,7 @@ function draw(){
  showerFX.frame(s,run);
  flakes.material.uniforms.amount.value=snow/7;flakes.visible=snow>0&&graphics.level>0&&motionLevel>0;
  for(let part of parts)part.visible=part.userData.s<s+(renderer.getPixelRatio()<min(.7,maxRatio*.75)?270:395+further())&&part.userData.s>s-88-170*cine;
+ for(const part of parts)if(part.visible&&part.userData.lift)part.userData.lift.update(skyTime.value,motionLevel);
  hud('pedalHint','hidden',run.time>0);
  hud('timer','text',clock(time));hud('speed','text',Math.round(speed*3.6));
  hud('km','text',((run.s-practiceStart)/1000).toFixed(2));hud('bar','width',(run.s-practiceStart)/metres*100+'%');
