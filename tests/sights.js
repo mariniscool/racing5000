@@ -1,0 +1,36 @@
+// What a world promises to show from afar (`sights` in worlds.js).
+// Builds the sections and the land round s and returns what can stand in the way.
+function sightsFrom(s){
+ run.s=s;run.offset=1.65;run.speed=0;draw();scene.updateMatrixWorld(true);
+ const marks=scene.children.filter(o=>o.name),things=[...terrain.tiles.values()].map(t=>t.children[0]).filter(o=>o?.material===terrain.landMat);
+ for(const g of parts)g.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&o.material===solid)things.push(o)});
+ return {marks,things}
+}
+// The plan's yardstick: 50 pixels tall on a 1080p screen, inside the picture and at
+// least half of it free of hills and walls. After a tunnel at once, otherwise some
+// 800 m ahead, less where the way there is shorter.
+soraTest('every highlight shows in time',({check})=>{
+ const ray=new T.Raycaster(),eye=new T.PerspectiveCamera(57,16/9,.1,3e3);
+ try{
+  for(const [name,s,place] of world.sights){
+   const {marks,things}=sightsFrom(s),mark=marks.find(m=>m.name===name);check(mark,'no landmark '+name);
+   const box=new T.Box3().setFromObject(mark),size=box.getSize(V()),middle=box.getCenter(V());
+   eye.position.copy(at(s-7.5,1.65,2.9));eye.lookAt(at(s+13,1.65,.1));eye.updateMatrixWorld();
+   const near=max(1,eye.position.distanceTo(middle)-Math.hypot(size.x,size.z)/2),tall=1080*size.y/(2*near*Math.tan(57/2*PI/180));
+   check(tall>=50,name+' is '+tall.toFixed(0)+' pixels tall from '+s);
+   // Points all over what rises above the road there; outside the picture is hidden.
+   let free=0,points=0;const p=V(),view=V(),low=min(centers[place].y,box.max.y-size.y*.6);
+   for(const mesh of mark.children){
+    const a=mesh.geometry.attributes.position;
+    for(let i=0;i<a.count;i+=max(1,floor(a.count/40))){
+     if(p.fromBufferAttribute(a,i).y<low)continue;
+     points++;view.copy(p).project(eye);
+     if(abs(view.x)>1||abs(view.y)>1)continue;
+     ray.set(eye.position,p.clone().sub(eye.position).normalize());ray.far=eye.position.distanceTo(p)-8;
+     free+=!ray.intersectObjects(things,false).length
+    }
+   }
+   check(free>=points*.5,name+' shows only '+free+' of '+points+' points from '+s)
+  }
+ }finally{reset();draw()}
+});

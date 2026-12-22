@@ -74,7 +74,8 @@ soraTest('HUD text clears adjacent rows',({check})=>{
  const dial=$('dial').getBoundingClientRect(),coach=glyph('coach');
  check(coach.right<=dial.left||coach.top>=dial.bottom||coach.bottom<=dial.top,'coach overlaps speed');
 });
-soraTest('single key retry and ranked share',({check})=>{
+// Its result isn't driven: the board forgets it, so the ride before stays the best.
+soraTest('single key retry and ranked share',({check})=>keepStorage([boardKey(),boardKey()+'-daily',boardKey()+'-sectors'],()=>{
  toggle();run.time=50;change('finish');
  keyDown('KeyW');check(mode==='finish','skipped outro');
  check($('shareTime').checkVisibility()===!practice,'share eligibility');
@@ -91,4 +92,4 @@ soraTest('single key retry and ranked share',({check})=>{
  keyDown('ArrowUp');check(mode==='crash','skipped crash');
  crashFX.advance(.31);keyDown('ArrowUp');
  check(mode==='drive'&&keys.ArrowUp&&!crashing,'crash retry');keyUp('ArrowUp')
-});
+}));
