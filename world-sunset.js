@@ -61,10 +61,19 @@ const h=old?7+floor(2*rnd())*3:10+floor(4*rnd())*3;
 const wall=old?[0x874855,0xb36a60,0x36616b][floor(rnd()*3)]:[0x392c59,0x432249,0x422f54][floor(rnd()*3)];
 const accent=old?0xffcb77:(rnd()>.5?0x76ecff:0xf0469b);
 if(quiet){
- // A shaded pedestrian plaza behind the zebra keeps its silhouette readable.
- boxOut(s,d*16,2.9,8,7.3,16,0x362b4a);
+ // A plain dark wall behind the zebra keeps the walker readable; what shines on it
+ // starts above their head. In Harbor City it's a warehouse with tall windows.
+ boxOut(s,d*16,2.9,8,7.3,16,old?0x4a3040:0x362b4a);
  boxOut(s,d*12,6.6,.37,.11,15,0x976378);
- if(!old){
+ if(old){
+  boxOut(s,d*16,8,8,3,16,wall);boxOut(s,d*16,9.7,8.6,.4,16,0x3a2734);
+  boxOut(s,d*11.9,2.9,.3,.25,16,0xb98a78);
+  for(const j of [-4,0,4]){
+   boxOut(s+j,d*11.95,4.7,.12,2.7,2.7,0xffbf74,lit);
+   for(const k of [-.45,.45])boxOut(s+j+k,d*11.86,4.7,.1,2.7,.12,0x4a3040);
+   boxOut(s+j,d*11.86,5,.1,.12,2.7,0x4a3040);boxOut(s+j,d*11.9,6.25,.3,.35,3.2,0xb98a78)
+  }
+ }else{
   boxOut(s,d*11.74,6.3,.14,.12,15,accent,lit);
   for(let j of [-4,0,4]){
    boxOut(s+j,d*11.91,4.4,.15,1.9,3.2,0x51436c);
