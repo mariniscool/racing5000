@@ -85,8 +85,10 @@ soraTest('single key retry and ranked share',({check})=>{
   try{$('shareTime').click();check(sent.includes('00:50.00'),'shared time')}
   finally{if(before)Object.defineProperty(navigator,'share',before);else delete navigator.share}
  }
- outro=.2;keyDown('KeyW');
- check(mode==='drive'&&keys.KeyW&&run.time===0,'finish retry');keyUp('KeyW');
+ // A last tap on the gas leaves the result alone, also without the roll-out.
+ const start=performance.now(),later=ms=>{performance.now=()=>start+ms;keyDown('KeyW');keyUp('KeyW');delete performance.now};
+ outro=1;later(2000);check(mode==='finish','a tap on the gas wiped the result');
+ later(3000);check(mode==='drive'&&run.time===0,'finish retry');
  crashing=true;crashFX.begin('car',40);change('crash');
  keyDown('ArrowUp');check(mode==='crash','skipped crash');
  crashFX.advance(.31);keyDown('ArrowUp');
