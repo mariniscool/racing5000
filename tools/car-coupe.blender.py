@@ -1,4 +1,4 @@
-﻿# SORA fastback. blender -b --factory-startup -t 4 --python tools/car-coupe.blender.py
+# SORA fastback. blender -b --factory-startup -t 4 --python tools/car-coupe.blender.py
 # Append -- --preview scratch/preview to inspect the actual packed meshes.
 import bpy, sys, base64, re
 from math import sin, cos, pi, sqrt, exp, radians, atan, tan, acos
@@ -337,11 +337,16 @@ def body():
     middle = doors()
     furniture()
     def sill(s):
+        # Both ends turn up and in to the body, clear of the wheels.
+        k = smooth(min(s-middle[0],middle[-1]-s)/.17)
         x = side(s,.047/(belt(s)-.166)).x
-        return [(x-.03,.216,s),(x+.017,.213,s),(x+.021,.19,s),
-                (x+.024,.154,s),(x+.012,.132,s),(x-.22,.132,s)]
+        return [(x+mix(a,b,k),mix(h,y,k),s) for a,h,b,y in
+                [(-.03,.216,-.03,.216),(-.005,.213,.017,.213),(-.004,.205,.021,.19),
+                 (-.006,.188,.024,.154),(-.016,.174,.012,.132),(-.22,.16,-.22,.132)]]
+    length = [mix(middle[0],middle[-1],t) for t in
+              (0,.013,.028,.045,.063,.085,.11,.2,.3,.4,.5,.6,.7,.8,.89,.915,.937,.955,.972,.987,1)]
     for i in range(5):
-        patch('paint' if i<2 else 'gloss',[sill(s)[i:i+2] for s in middle], -1, WHITE if i<2 else BLACK)
+        patch('paint' if i<2 else 'gloss',[sill(s)[i:i+2] for s in length], -1, WHITE if i<2 else BLACK)
     for s,k in [(middle[0],-1),(middle[-1],1)]:
         p = sill(s)
         patch('gloss',[p[:3],p[5:2:-1]],Z*k,BLACK)
