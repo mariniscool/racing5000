@@ -135,7 +135,7 @@ const crashFX=(()=>{
    o.material.rotation=x*3+z*a;
    o.material.opacity=clamp((1-a)*1.58)*(smoke?.44:.42);
    o.material.color.set(smoke?0x241e30:0xfff7a9).lerp(smoke?ash:flame,clamp(a*(1.15+.62*lift)-.16*size));
-   if(!smoke)o.material.color.multiplyScalar(mix(graphics.look.fire,1,min(1,1.5*a)))
+   if(!smoke)o.material.color.multiplyScalar(1+(graphics.look.fire-1)*motionLevel*(1-min(1,1.5*a)))
   }
   for(const {o,x,y,z} of bits){
    const h=.68+y*t-8.6*t*t;
