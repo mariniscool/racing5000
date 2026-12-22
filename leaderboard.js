@@ -9,8 +9,12 @@ const soraBoard=(()=>{
  // Times only compare on the same road under the same rules: other rules change
  // RANKED_VERSION, another road its world's board.
  const key=n=>'sora-ranked-v'+RANKED_VERSION+'-'+n;
- // Everything before version 8 was a test. The owner had it thrown away.
- try{for(const k of Object.keys(localStorage))if(/^sora-(top10|v2|ranked-v[3-7])-/.test(k))localStorage.removeItem(k)}catch{}
+ // Times from before the overhaul, up to version 8, were tests: the owner had them
+ // thrown away. Version 8 goes once the rules are newer. Later times always stay.
+ try{
+  for(const k of Object.keys(localStorage))
+   if(/^sora-(top10|v2)-/.test(k)||k.match(/^sora-ranked-v(\d+)-/)?.[1]<Math.min(RANKED_VERSION,9))localStorage.removeItem(k)
+ }catch{}
  // Whole hundredths, as on screen. The clock adds up 0.01 s at a time, so two
  // equal rides differ by a hair and one of them would take the record.
  const cs=t=>Math.round(t*100)/100;

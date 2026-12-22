@@ -24,7 +24,7 @@ LEVELS={'?kort':None,'?lang':0,'?kort&practice=2':1,'?practice=5':2,'?world=test
 visit = r"""<script>
 const soraSavedLevel=%s;
 if(soraSavedLevel!==null)localStorage.setItem('sora-quality',soraSavedLevel);
-// Times of earlier versions, and two that must stay (tests/leaderboard.js).
+// Times of earlier and later versions (tests/leaderboard.js).
 for(const k of ['top10-2600','v2-11000','ranked-v3-11000','ranked-v7-2600-sectors','ranked-v8-other','ranked-v9-later'])localStorage.setItem('sora-'+k,'[{"time":1}]');
 </script>"""
 prelude = r"""

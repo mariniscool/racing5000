@@ -63,11 +63,11 @@ soraTest('leaderboard tie keeps holder',({check})=>{
   }
  });
 });
-soraTest('times from before version 8 are gone',({check})=>{
+soraTest('times from before the overhaul are gone',({check})=>{
  // integration.test.py stores these before the page loads.
  const left=['sora-top10-2600','sora-v2-11000','sora-ranked-v3-11000','sora-ranked-v7-2600-sectors'].filter(k=>localStorage.getItem(k)!==null);
  check(!left.length,'left: '+left);
- check(['v8-other','v9-later'].every(k=>localStorage.getItem('sora-ranked-'+k)),'removed times that still count');
+ check(!!localStorage.getItem('sora-ranked-v8-other')===RANKED_VERSION<9&&localStorage.getItem('sora-ranked-v9-later'),'version 8 goes with version 9, later times stay');
 });
 soraTest('medal boundaries, live splits and daily bests',({check})=>{
  if(practice){check(!soraBoard.goalText(),'practice target');return}
