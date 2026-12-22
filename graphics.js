@@ -389,8 +389,6 @@ const graphics=(()=>{
  function settled(){const c=changed;changed=false;return !c}
  // Meshes that existed before graphics.js cast by what they are: solid parts do.
  car.traverse(o=>{if(o.isMesh&&!o.material.transparent&&!o.material.isMeshBasicMaterial)o.castShadow=true});
- // The car's painted shadows and pool of light: real ones took their place.
- car.remove(shadow,low,lightMap);
  apply();
  return {set onLevel(f){onLevel=f},tune,choose,lower,restore,lighting,render,settled,stats,names,shade,post,places,
   // crash.js: the paint of a car part, and how much brighter than white fire is.
