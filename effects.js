@@ -38,7 +38,8 @@ const sparks=new T.Mesh(particleGeo,new T.ShaderMaterial({
  void main(){
    float core=1.-abs(side);
    vec3 c=kind>1.5?vec3(.11,.76,1.):kind>.5?vec3(.07,1.,.75):vec3(1.,.43,.055);
-   gl_FragColor=vec4(c+core*core*vec3(.63,.44,.28),fade*core);
+   gl_FragColor=vec4(pow(c+core*core*vec3(.63,.44,.28),vec3(2.2))*2.5,fade*core);
+   #include <colorspace_fragment>
  }`
 }));
 sparks.frustumCulled=false;sparks.renderOrder=3;scene.add(sparks);

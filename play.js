@@ -253,15 +253,15 @@ const lines=mesh(marks,new T.ShaderMaterial({
  gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
  fragmentShader:`varying vec3 m;
  void main(){
-  float edge=smoothstep(0.,.2,m.y)*smoothstep(1.,.8,m.y),tread=.8+.2*sin(m.y*37.7),wear=.74+.26*sin(m.x*1.9+3.*sin(m.x*.37));
-  gl_FragColor=vec4(.05,.032,.07,.64*m.z*edge*tread*wear);
+  float edge=smoothstep(0.,.2,m.y)*(1.-smoothstep(.8,1.,m.y)),tread=.8+.2*sin(m.y*37.7),wear=.74+.26*sin(m.x*1.9+3.*sin(m.x*.37));
+  gl_FragColor=vec4(.006,.005,.007,.72*m.z*edge*tread*wear);
  }`
 }),scene);
 lines.frustumCulled=false;
 // Tyre smoke: soft puffs that leave the sliding tyres with a share of the car's
-// speed, slow down, swell and rise, lit like the world by the sky and the sun
-// (wrapped: light passes through smoke) and glowing where they stand in front
-// of the low sun. One instanced quad per puff; dead puffs leave the view in
+// speed, slow down, swell and rise, lit like the world by the sky, the lamps and
+// the sun (wrapped: light passes through smoke) and glowing where they stand in
+// front of it. One instanced quad per puff; dead puffs leave the view in
 // the vertex shader. Rise and swirl follow the camera-motion setting.
 const smokeCount=320,smoke=new T.InstancedBufferGeometry();
 smoke.setIndex([0,1,2,0,2,3]);
@@ -291,12 +291,10 @@ const puffMap=(()=>{
  return t
 })();
 const plume=new T.Mesh(smoke,new T.ShaderMaterial({transparent:true,depthWrite:false,
- uniforms:{seconds:skyTime,puff:{value:puffMap},motion:{get value(){return motionLevel}},dusk:night,
-  fogColor:{value:scene.fog.color},fogDensity:{get value(){return scene.fog.density}},
-  sunColor:{value:sun.color},sunPower:{get value(){return sun.intensity}},carAt:{value:V()},
-  skyColor:{value:ambient.color},groundColor:{value:ambient.groundColor},skyPower:{get value(){return ambient.intensity}}},
- vertexShader:`attribute vec4 from,move;attribute vec3 look;uniform float seconds,motion,dusk;uniform vec3 carAt;
- varying vec2 uv0,corner,spin,screen,hero;varying vec3 eye,sunView,glowView;varying float alpha,front,lift;
+ uniforms:{seconds:skyTime,puff:{value:puffMap},motion:{get value(){return motionLevel}},carAt:{value:V()}},
+ vertexShader:`#include <air>
+ attribute vec4 from,move;attribute vec3 look;uniform float seconds,motion;uniform vec3 carAt;
+ varying vec2 uv0,corner,spin,screen,hero;varying vec3 ray,sunView,upView,shine,glow;varying float alpha,front,lift;
  void main(){
   float life=1.1+.9*fract(move.w*7.31),t=seconds-from.w,age=t/life;
   if(t<0.||age>=1.){gl_Position=vec4(0.,0.,2.,1.);return;}
@@ -305,12 +303,12 @@ const plume=new T.Mesh(smoke,new T.ShaderMaterial({transparent:true,depthWrite:f
   vec3 p=from.xyz+move.xyz*(1.-exp(-1.5*t))/1.5+vec3(.5*sin(move.w*40.+t),.9,.5*cos(move.w*29.+t))*.5*t*t/(1.+.5*t)*calm;
   spin=vec2(cos(a),sin(a));corner=mat2(spin,-spin.y,spin.x)*position.xy;
   vec4 v=viewMatrix*vec4(p,1.);v.xy+=corner*r;
-  uv0=position.xy*.5+.5;eye=v.xyz;
+  uv0=position.xy*.5+.5;ray=p-cameraPosition;
   // Height above the road (its slope look.z where the puff left the tyre), so
   // the quad fades out where it would cut into the asphalt with a hard edge.
   lift=p.y+r*(corner.x*viewMatrix[1][0]+corner.y*viewMatrix[1][1])-from.y+.155-look.z*length(move.xz)*(1.-exp(-1.5*t))/1.5;
-  sunView=normalize((viewMatrix*vec4(.597,.717,-.358,0.)).xyz);
-  glowView=normalize((viewMatrix*vec4(normalize(vec3(.39,.119-.2*dusk,-1.)),0.)).xyz);
+  sunView=(viewMatrix*vec4(sunWay,0.)).xyz;upView=viewMatrix[1].xyz;
+  shine=sunTint*sunShade(ray,vec3(0.,1.,0.))*(1.-airState.x);glow=glowLight(ray,vec3(0.,1.,0.));
   // Puffs fade in, thin out as they swell, and never fill the lens.
   alpha=look.y*smoothstep(0.,.08,age)*pow(1.-age,1.5)*smoothstep(.4,2.6,-v.z);
   // An invisible puff at the lens would still shade the whole screen.
@@ -321,18 +319,18 @@ const plume=new T.Mesh(smoke,new T.ShaderMaterial({transparent:true,depthWrite:f
   screen=gl_Position.xy/gl_Position.w*vec2(projectionMatrix[1][1]/projectionMatrix[0][0],1.3);hero=cc.xy/cc.w*vec2(projectionMatrix[1][1]/projectionMatrix[0][0],1.3);
   front=smoothstep(-.5,1.5,v.z-c.z);
  }`,
- fragmentShader:`uniform sampler2D puff;uniform vec3 fogColor,sunColor,skyColor,groundColor;uniform float fogDensity,sunPower,skyPower,dusk;
- varying vec2 uv0,corner,spin,screen,hero;varying vec3 eye,sunView,glowView;varying float alpha,front,lift;
+ fragmentShader:`#include <air>
+ uniform sampler2D puff;
+ varying vec2 uv0,corner,spin,screen,hero;varying vec3 ray,sunView,upView,shine,glow;varying float alpha,front,lift;
  void main(){
   vec4 tex=texture2D(puff,uv0);float a=tex.a*alpha*smoothstep(0.,.45,lift)*mix(1.,.28+.72*smoothstep(.16,.46,distance(screen,hero)),front);
   if(a<.004)discard;
   // The lumps' normals turn with the quad; light wraps round them (light
-  // passes through smoke), thin edges glow toward the low sun.
+  // passes through smoke), thin edges glow toward it.
   vec2 q=tex.xy*2.-1.;vec3 n=normalize(vec3(spin.x*q.x-spin.y*q.y,spin.y*q.x+spin.x*q.y,tex.z*2.-1.)+vec3(corner*.35,0.));
-  vec3 c=vec3(.86,.82,.92)*(mix(groundColor,skyColor,.5+.5*n.y)*skyPower+sunColor*sunPower*max(.4+.6*dot(n,sunView),0.))*.318;
-  c+=sunColor*(1.-dusk)*sunPower*(.05+.12*(1.-tex.a))*pow(max(dot(normalize(eye),glowView),0.),5.);
-  float d=fogDensity*length(eye);
-  gl_FragColor=vec4(mix(c,fogColor,1.-exp(-d*d)),a);
+  vec3 c=vec3(.84,.82,.86)*(mix(groundLight,skyLight,.5+.5*dot(n,upView))*(1.-.88*airState.x)+shine*max(.4+.6*dot(n,sunView),0.)+glow)*.318;
+  c+=shine*(.05+.12*(1.-tex.a))*pow(max(dot(normalize(ray),sunWay),0.),5.);
+  gl_FragColor=vec4(haze(c,ray),a);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
  }`}));
@@ -365,7 +363,8 @@ const flakes=new T.Points(new T.BufferGeometry().setAttribute('position',new T.F
   gl_PointSize=clamp(pixels*projectionMatrix[1][1]*.07/max(.2,-v.z),1.,10.);
   a=amount*smoothstep(1.5,4.,-v.z)*(1.-smoothstep(18.,30.,-v.z));
  }`,
- fragmentShader:`varying float a;void main(){vec2 p=gl_PointCoord*2.-1.;gl_FragColor=vec4(.92,.9,1.,a*max(0.,1.-dot(p,p)));}`
+ fragmentShader:`#include <air>
+ varying float a;void main(){vec2 p=gl_PointCoord*2.-1.;gl_FragColor=vec4(skyLight*.7+sunTint*.12+.05,a*max(0.,1.-dot(p,p)));}`
 }));
 flakes.frustumCulled=false;flakes.renderOrder=2;flakes.visible=false;scene.add(flakes);
 // The rear tyres' contact points follow the body's pose; they lay the marks
@@ -580,7 +579,7 @@ const rushPass=(()=>{
  const plane=new T.Mesh(new T.PlaneGeometry(2,2),mat);plane.frustumCulled=false;layer.add(plane);
  const zero=new T.Vector2();
  return function(amount,s){
-  graphics.mirror();renderer.render(scene,camera);graphics.bloom();
+  graphics.render();
   if(amount<.015)return;
   const w=renderer.domElement.width,h=renderer.domElement.height;
   let frame=uniforms.frame.value;
@@ -615,9 +614,6 @@ function hud(id,prop,value){
 }
 // Dusk follows route progress.
 const [dusk,nightfall]=world.dusk||[1e5,1],polar=world.aurora;
-// The shadow planes, at their heights over the surface under the car; all
-// but the shadow-map catcher shrink as the car rises.
-const shadowPlanes=[[shadow,.045,1],[low,.055,1],[graphics.shade.catcher,.035,0],[graphics.shade.contact,.05,1]];
 // The ranked car follows its centre. Render the four contact patches
 // separately, without feeding suspension or camera data back into driveStep.
 function chassisAngle(d,under,slope){
@@ -654,17 +650,12 @@ function draw(){
   w.position.y=wheelHeight(run,w.position.x,w.position.z,w.userData.z,angle,under,slope);
   w.userData.spokes.visible=spin<1;w.userData.blur.visible=spin>0;w.userData.blur.material.opacity=.55*spin
  }
- shadow.rotation.z=low.rotation.z=-yaw;
- // Shadows and the tail-light glows lie on the surface under the car (a ramp
- // deck or the road), the headlight pool on the road; with height they shrink
- // and fade, but a soft shadow stays to show the height.
+ // The dark under the car and the glow of its tail lights lie on the surface
+ // below it (a ramp deck or the road); with height they shrink and fade, but a
+ // soft shadow stays to show the height.
  const tilt=Math.atan(slope)-PI/2,fade=1/(1+.3*lift);
- for(const [o,y,shrink] of shadowPlanes){o.position.y=y-lift;o.rotation.x=tilt;o.scale.setScalar(1-shrink*.35*(1-fade))}
- shadow.material.opacity=.99*fade;low.material.opacity=.81*fade;lightMap.material.opacity=.52*fade;
- // Where the road ahead bends up or leans further than under the car, the pool
- // of light goes along, or the road would cut it off.
- const rise=max(0,Math.atan((at(s+18,offset).y-at(s,offset).y)/18)-pitch-.005);
- lightMap.rotation.set(rise-PI/2,lean(s+9)-roll,0);lightMap.position.y=.092-run.y+7.8*Math.tan(rise);
+ const {contact}=graphics.shade;
+ contact.position.y=.05-lift;contact.rotation.set(tilt,0,-yaw);contact.scale.setScalar(1-.35*(1-fade));contact.material.uniforms.core.value=fade;
  const braking=pressed('ArrowDown')||pressed('KeyS');
  for(let f of tail)f.material.opacity=braking?1:.76;
  red.color.set(braking?0xff555a:0xff114c);
@@ -695,8 +686,6 @@ function draw(){
  let inside=0;
  for(let [lo,hi] of tunnelRanges)
    inside+=clamp((s-lo+6)/12)*clamp((hi-s+6)/12);
- const lampStep=inside>.5?8:32,near=Math.round(s/lampStep)*lampStep;
- roadLight.position.copy(at(near,inside>.5?offset*.7:-3.3,inside>.5?5.7:6));
   const flareStrength=braking?1:.42;
  for(let j=0;j<2;j++){
    let x=(j?1:-1)*.71;
@@ -704,15 +693,13 @@ function draw(){
    glow.position.set(x*cos(yaw)-2.54*sin(yaw),.086-lift-2.54*slope,2.54*cos(yaw)+x*sin(yaw));
    glow.rotation.x=tilt;glow.rotation.z=-yaw;glow.material.opacity=flareStrength*(.46+.32*night.value)*fade
  }
+ // How far the road shows, and where it dissolves (materials.js).
+ const sight=renderer.getPixelRatio()<min(.7,maxRatio*.75)?270:395+further();air.airState.value.y=sight;
  graphics.lighting(s,inside);
- const {catcher,contact}=graphics.shade;
- if(contact.visible){contact.material.uniforms.core.value*=fade;contact.material.uniforms.drop.value*=fade}
- if(catcher.visible)catcher.material.opacity*=.5+.5*fade;
- nightLights.nightBeam.value*=fade;
  let snow=0;for(let d=-30;d<=30;d+=10)snow+=snowy(s+d)&&!tunnel(s+d);
  showerFX.frame(s,run);
  flakes.material.uniforms.amount.value=snow/7;flakes.visible=snow>0&&graphics.level>0&&motionLevel>0;
- for(let part of parts)part.visible=part.userData.s<s+(renderer.getPixelRatio()<min(.7,maxRatio*.75)?270:395+further())&&part.userData.s>s-88-170*cine;
+ for(let part of parts)part.visible=part.userData.s<s+sight&&part.userData.s>s-88-170*cine;
  for(const part of parts)if(part.visible&&part.userData.lift)part.userData.lift.update(skyTime.value,motionLevel);
  hud('pedalHint','hidden',run.time>0);
  hud('timer','text',clock(time));hud('speed','text',Math.round(speed*3.6));

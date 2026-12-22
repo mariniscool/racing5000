@@ -1,4 +1,4 @@
-// Instanced roadside detail (game.js, graphics item 7). Worlds without any skip.
+// Instanced roadside detail (scenery.js). Worlds without any skip.
 const hasDetail=Array.from({length:Math.ceil(total/64)},(_,j)=>detailItems(j*64+32)).some(items=>Object.keys(items).length);
 // graphics.js calls worldDetail on a level change; calling it again is harmless.
 function worldLevel(q){graphics.choose(q);worldDetail(q)}

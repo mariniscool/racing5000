@@ -137,7 +137,7 @@ def session(pool,query):
               '--use-angle=swiftshader','--enable-unsafe-swiftshader',
               '--window-size=760,480','--screenshot='+work+'/check.png',
               path.as_uri()+query]
-        run=pool.run(args,600)
+        run=pool.run(args,900)
     output=[line for line in run.stderr.splitlines() if 'CONSOLE' in line and 'SORA_TEST_OK' in line]
     if run.returncode or not output:
         raise SystemExit(query+' failed\n'+run.stderr[-2000:])

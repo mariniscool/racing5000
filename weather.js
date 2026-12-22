@@ -13,9 +13,12 @@ const showerFX=(()=>{
  const u={clock:skyTime,amount:{value:0},speed:{value:0},rear:{value:body.matrixWorld}};
  const rain=new T.LineSegments(geo,new T.ShaderMaterial({
   uniforms:u,transparent:true,depthWrite:false,
-  vertexShader:`attribute float particle;uniform float clock,amount,speed;
+  vertexShader:`#include <air>
+   attribute float particle;uniform float clock,amount,speed;
    uniform mat4 rear;
    varying vec4 tint;
+   // Drops catch the light of the sky and of the lamps they fall past.
+   vec3 shine(vec3 p){return .35*(skyLight+groundLight)+.05*sunTint+.09*glowLight(p-cameraPosition,vec3(0.,1.,0.));}
    void main(){
     float end=mod(particle,2.);
     vec3 p;
@@ -24,7 +27,7 @@ const showerFX=(()=>{
      vec3 q=position*box+clock*vec3(2.,-19.,0.);
      p=cameraPosition+mod(q-cameraPosition+box*.5,box)-box*.5;
      float d=distance(p,cameraPosition);
-     tint=vec4(.74,.85,1.,amount*.58*smoothstep(2.,6.,d)*(1.-smoothstep(14.,21.,d))*(1.-end));
+     tint=vec4(shine(p),amount*.58*smoothstep(2.,6.,d)*(1.-smoothstep(14.,21.,d))*(1.-end));
      p+=vec3(-.082,.65,0.)*end;
     }else{
      float age=fract(position.z+clock*4.);
@@ -32,11 +35,13 @@ const showerFX=(()=>{
      float t=age+end*.092;
      vec3 local=vec3(1.03*side+(position.y-.5)*t*1.8,.09+t*(1.-t)*abs(position.x-.5)*4.,1.62+t*speed*6.);
      p=(rear*vec4(local,1.)).xyz;
-     tint=vec4(.87,.80,1.,amount*speed*.72*(1.-age)*(1.-end));
+     tint=vec4(shine(p),amount*speed*.72*(1.-age)*(1.-end));
     }
     gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
    }`,
-  fragmentShader:`varying vec4 tint;void main(){gl_FragColor=tint;}`
+  fragmentShader:`varying vec4 tint;void main(){gl_FragColor=tint;
+#include <colorspace_fragment>
+}`
  }));
  rain.visible=false;rain.frustumCulled=false;rain.renderOrder=2;scene.add(rain);
  function frame(s,d){
