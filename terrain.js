@@ -163,7 +163,7 @@ void main(){gl_Position=projectionMatrix*viewMatrix*vec4(planted(),1.);}`,fragme
   // Both ends closed, just inside the portals and leaning back, but for the road.
   for(const [s,to] of [[a,1],[b,-1]]){
    const k=pos.length/3;
-   [[-8.6,-30,-3],[-9.4,7,1],[8.2,8.4],[3.2],[-7.8],[-18.8],[-31],[-38,3]].forEach(([l,y,n=3],i)=>
+   [[-8.6,-30,-3],[-9.4,7,1],[8.2,6.7],[3.2],[-7.8],[-18.8],[-31],[-38,3]].forEach(([l,y,n=3],i)=>
     pos.push(...at(s+n*to,d*(i<2?l-out(s,-d):i<3?l+out(s,d):l),y??brow(t,s,l)-.3).toArray()));
    for(const [p,q] of [[2,3],[3,4],[4,5],[5,6],[6,7],[7,0]])index.push(...(d*to<0?[k+1,k+q,k+p]:[k+1,k+p,k+q]))
   }
