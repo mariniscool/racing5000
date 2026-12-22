@@ -608,7 +608,7 @@ function hud(id,prop,value){
  if(shown[prop]===value)return;
  shown[prop]=value;const e=$(id);
  if(prop==='text')e.textContent=value;else if(prop==='hidden')e.hidden=value;
- else if(prop==='dash')e.setAttribute('stroke-dasharray',value);else e.style[prop]=value
+ else e.style[prop]=value
 }
 // Dusk follows route progress.
 const [dusk,nightfall]=world.dusk||[1e5,1],polar=world.aurora;
@@ -662,7 +662,6 @@ function draw(){
  const rush=mode==='drive'?nitroPull*motionLevel*(hazardActive?.16:1):0;
  const fast=mix(.55,clamp(surge),motionLevel),wide=clamp(camera.aspect-.55);
  const punch=mode==='drive'&&!reduceMotion?kick*kick*motionLevel:0;
- hud('speed','scale',1+.18*punch);
  const back=7.49-.6*punch+fast*1.66+1.54*rush+max(0,1-camera.aspect)*4-1.11*endEase;
  // Jumps: the chase camera rises with the car and swings round the car's
  // left into the jump's shot (in polar terms, so it never passes through
@@ -700,9 +699,8 @@ function draw(){
  for(let part of parts)part.visible=part.userData.s<s+sight&&part.userData.s>s-88-170*cine;
  for(const part of parts)if(part.visible&&part.userData.lift)part.userData.lift.update(skyTime.value,motionLevel);
  hud('pedalHint','hidden',run.time>0);
- hud('timer','text',clock(time));hud('speed','text',Math.round(speed*3.6));
+ hud('timer','text',clock(time));
  hud('km','text',((run.s-practiceStart)/1000).toFixed(2));hud('bar','width',(run.s-practiceStart)/metres*100+'%');
- hud('needle','dash',(speed*2.45)+' 240');
  hud('route','text',mode==='ready'?world.name:world.district(s));
  const warn=abs(offset)>4.85+out(s,offset),boosting=max(run.boost,run.pad)>0,miss=run.feedbackTime>0,ride=traffic.bus()?.ride,riding=ride>=0&&ride<RIDE;
  // A flight's air time shows for 1.6 s after landing, unless a drift needs the coach.
@@ -721,7 +719,7 @@ function draw(){
  hud('slip','background',accent);
  hud('slip','boxShadow','0 0 15px '+accent);
  hud('coach','color',miss?'#ff9d8a':run.ready||boosting||aired||riding?accent:'#fff');
- hud('speed','color',boosting?'#83edff':'');
+ drawDial(run,boosting);
  hud('shade','boxShadow',boostPower?'inset 0 0 9vw rgba(31,195,255,'+.42*boostPower+')':'');
  // Letterbox bars and a darker edge while a jump is filmed.
  const bars=(11*cine).toFixed(2);

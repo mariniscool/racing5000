@@ -199,7 +199,7 @@ soraTest('kick, rail hit and finish effects',({check})=>{
  try{
   toggle();motionLevel=1;reduceMotion=false;
   kick=0;draw();const f=camera.fov;
-  kick=1;draw();check(camera.fov===f+5&&Number($('speed').style.scale)===1.18,'boost kick');
+  kick=1;draw();check(camera.fov===f+5,'boost kick');
   reduceMotion=true;draw();check(camera.fov===f,'reduced kick');
   resetSparks();burst(false);check(particle===0,'reduced sparks');
   reduceMotion=false;run.offset=5.6;keys.KeyW=true;step(.01);

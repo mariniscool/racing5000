@@ -30,21 +30,29 @@ soraTest('personal best trace',({check})=>{
  }finally{box.checked=saved;bestLine.reset()}
 });
 
-soraTest('showers follow the district, surface and motion setting',({check})=>{
+soraTest('showers and spray follow the district and the surface',({check})=>{
  if(!sunset)return;
- const q=graphics.chosen,m=motionLevel,r=showerFX.rain;
+ const q=graphics.chosen,{rain,spray,frame}=showerFX,clock=skyTime.value;
+ // Drives 40 m from s in so many frames and returns the drops thrown up.
+ const roll=(s,frames)=>{
+  frame(s-1,run);const before=showerFX.thrown;
+  for(let i=0;i<=frames;i++){skyTime.value+=40/43/frames;frame(s+40*i/frames,run)}
+  return showerFX.thrown-before
+ };
  try{
-  run.speed=43;motionLevel=1;
+  run.speed=43;
   for(const level of [0,1,2]){
    graphics.choose(level);
-   showerFX.frame(120,run);check(!r.visible,'rain on Sun Pass');
-   showerFX.frame(finalCity+150,run);check(r.visible===(level>0),'wrong rain level');
-   const count=r.geometry.drawRange.count;
-   run.air=true;showerFX.frame(finalCity+150,run);run.air=false;
-   check(r.geometry.drawRange.count<count,'spray in air')
+   check(!roll(120,40)&&!rain.visible&&!spray.visible,'rain on Sun Pass');
+   const slow=roll(finalCity+150,20),fast=roll(finalCity+150,80);
+   check(rain.visible===(level>0)&&spray.visible===(level>0),'wrong rain level');
+   check(level?slow>500&&abs(slow/fast-1)<.05:!slow,'spray depends on the frame rate: '+slow+' and '+fast);
+   run.air=true;check(!roll(finalCity+150,40),'spray in air');run.air=false
   }
-  motionLevel=0;showerFX.frame(finalCity+150,run);check(!r.visible,'reduced motion rain')
- }finally{graphics.choose(q);motionLevel=m}
+  // A new ride starts the clock again: old drops must not come back with it.
+  skyTime.value=0;frame(finalCity+150,run);
+  check(!showerFX.thrown&&spray.geometry.attributes.from.array.every(v=>v===-1e4),'old spray left')
+ }finally{graphics.choose(q);skyTime.value=clock}
 });
 
 soraTest('quality recovery has hysteresis',({check})=>{

@@ -18,6 +18,7 @@ const flatSky=o=>{
   skyLight:rgb(o.ambient[0],o.ambient[2]),groundLight:rgb(o.ambient[1],o.ambient[2]),
   sunAt:o.sun.slice(0,2),moonAt:o.moon.slice(0,2),
   lift:o.lift,gamma:o.gamma,gain:o.gain,look:[o.exposure,o.saturation],
+  stripes:o.stripes.flatMap(c=>rgb(c)),
   // Not mixed: the sun goes down before the moon takes over.
   from:toward(az,el),tint:rgb(o.light[2],o.light[3])}
 };

@@ -62,7 +62,8 @@ Reading, editing, building and running the tests need no go-ahead, so carry the 
 | `summit.js` | Snow Peak: the cableway and the lodges |
 | `terrain.js` | The land round the route: mountains, hills, forests, the sea floor and islands, streamed as tiles round the camera. Visual only |
 | `trail.js` | Personal best line and the live gap to it. Never feeds back into a ride |
-| `weather.js` | Rain and tyre spray in Light City |
+| `weather.js` | Rain and the water the tyres throw up, where a world has `rain` |
+| `dial.js` | The speedometer: its figures, and three stripes that follow the revs in the colours of the sky (`stripes` in `worlds.js`) |
 | `play.js` | Race clock, camera, sound, game flow, practice sectors |
 | `controls.js` | Keyboard input |
 | `traffic.js` | Oncoming cars, pedestrians at crossings, slower cars in the player's lanes and the bus at the bus jump |

@@ -54,7 +54,7 @@ In Driving aids, turn on the personal best line to see the path of your fastest 
 
 During a charged drift, RELEASE previews the reward if you let go now. GOOD starts at 1.2 seconds, GREAT at 1.6 and PERFECT at 2. Wait for the bend to open without holding past the countdown. Chain GREAT and PERFECT exits together. A weaker exit, failed drift, rail hit or bump breaks the chain. Your best chain and perfect exits appear with the result.
 
-Light City has rain and tyre spray on MEDIUM and HIGH. Set camera motion to zero to hide both. After a temporary graphics downgrade the game retries the chosen quality once the frame rate has been stable at full resolution.
+Light City has rain and tyre spray on MEDIUM and HIGH. After a temporary graphics downgrade the game retries the chosen quality once the frame rate has been stable at full resolution.
 
 ## Snow Peak and suspension
 
