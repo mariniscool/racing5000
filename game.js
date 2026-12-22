@@ -233,7 +233,7 @@ const box=(...args)=>shape(cube,...args);
 function quad(m,a,b,c,d,col,from=0,to=1,endCol=col){
 let t=new T.Color(col),e=new T.Color(endCol);
 emit(m,a,t,0,from);emit(m,b,t,1,from);emit(m,c,e,1,to);emit(m,c,e,1,to);emit(m,d,e,0,to);emit(m,a,t,0,from)}
-function strip(s,e,l,r,y,col,h=y,m=lit){quad(m,at(s,l,y),at(s,r,h),at(e,r,h),at(e,l,y),col)}
+function strip(s,e,l,r,y,col,h=y,m=lit,l2=l,r2=r){quad(m,at(s,l,y),at(s,r,h),at(e,r2,h),at(e,l2,y),col)}
 function signTex(label,bg,fg){
 let map=texture(512,128,c=>{c.fillStyle=bg;c.fillRect(0,0,512,128);c.fillStyle=fg;c.font='italic 1000 80px Arial';c.textAlign='center';c.fillText(label,256,92,478)});
 return new T.MeshBasicMaterial({map,side:T.DoubleSide,vertexColors:true})}

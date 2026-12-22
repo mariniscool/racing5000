@@ -18,23 +18,36 @@ const plainWorld={
  length:0,            // start to finish, a multiple of 4
  // The road turns `turn` radians (right is positive) over `length` metres:
  // [start, length, turn]. Together they stay within 1.4 of straight ahead
- // (-z), as the land looks up the road by its z.
+ // (-z), as the land looks up the road by its z. A fourth number banks the
+ // road into the bend, in radians at its middle, up to .2: a banked bend pushes
+ // the car out less, so it can be sharper. By steering in, the car holds its
+ // top speed where 49*turn/length stays below .55, or .85 with .2 of bank.
+ // Above .7 the inside is too tight for the default side(), 43 m wide.
  bends:[],
- height:()=>0,        // the road's y at s, from -45 to length + 660
- // Road width and sideways tilt. Nothing reads these yet: the driving and the
- // road are 14 m wide and level until overhaul package 4.
- width:14,bank:0,
+ // The road's y at s, from -45 to length + 660, climbing up to .2 a metre. Unless
+ // hills is false, climbs slow the car down and descents speed it up.
+ height:()=>0,hills:true,
+ // Metres of asphalt: 9 to 18, a number or s => metres that changes by 1 m or
+ // less over 10 m. From 11 m up there are two lanes each way, below that one,
+ // and no slower cars. Exactly 14 m from 90 m before the bus jump to 260 m after.
+ width:14,
+ // (s, side) => metres of soft gravel between the asphalt and the edge, 0 to 3,
+ // not at crossings. Wheels on it slow the car down, but cost no time penalty.
+ // A builder finds the edge with out(s, side): the metres it lies further out
+ // than on a 14 m road, so what stood at 9.5 m comes to 9.5+out(s,side).
+ shoulder:()=>0,
  sectors:null,        // [start, name] for split times and practice; one by default
  district:null,       // s => the name on the HUD; the sector's by default
  tunnels:[],          // [from, to, height of the hill on top, its fall per metre to the right]
  // Zebra crossings with a pedestrian who walks to `side` (-1: from the right
- // kerb to the left) and sets out when the car is `lead` metres away. Practice
- // uses one place of each group.
+ // kerb to the left) and sets out when the car is `lead` metres away: on a 14 m
+ // road about 170 from the right and 310 from the left, more on a wider one, or
+ // they aren't in the car's lane in time. Practice uses one place of each group.
  crossings:[],        // {at:[s, ...], side, lead}
- // On straight road clear of crossings, tunnels, signs and oncoming cars, as
- // [s, lane]: 1.65 is the inner lane, 4.7 the outer. A ramp's s is its lip. The
- // bus jump is a lip in the inner lane, 450 m or more after a crossing, with no
- // ramp in the outer lane for the bus to come by (traffic.js).
+ // On straight road, 11 m wide or more, clear of crossings, tunnels, signs and
+ // oncoming cars, as [s, lane]: 1.65 is the inner lane, 4.7 the outer. A ramp's s
+ // is its lip. The bus jump is a lip in the inner lane, 450 m or more after a
+ // crossing, with no ramp in the outer lane for the bus to come by (traffic.js).
  pads:[],ramps:[],busJump:null,
  // seed: the plan of slower cars, above 0. bus: its paint. oncoming: where the
  // car is when one sets out 215 m ahead, in order; they meet some 160 m on,
@@ -50,7 +63,7 @@ const plainWorld={
  dusk:null,aurora:null, // [from, metres until full]; never by default
  leaves:()=>false,    // s => whether leaves fall
  surf:()=>0,          // s => how much sea there is to hear, 0 to 1
- rail:()=>true,       // (s, side) => whether the guard rail stands there
+ rail:()=>true,       // (s, side) => true for a guard rail, 'wall' for a low stone wall
  lamp:(s,side)=>side<0, // (s, side) => whether a lamp may stand there, every 32 m
  medals:null,         // centiseconds: [bronze, silver, gold, SORA]
  query:null,          // the link that opens it; ?world=<id> by default
@@ -66,7 +79,7 @@ const plainWorld={
  build(s){},          // what stands at s or spans the road
  // One side of the open road (d is -1 or 1), not in tunnels. By default a grass
  // slope, which meets the default land.
- side(s,d){strip(s,s+2,d*9.5,d*43,.2,world.colors.slope,5)},
+ side(s,d){strip(s,s+2,d*(9.5+out(s,d)),d*43,.2,world.colors.slope,5,undefined,d*(9.5+out(s+2,d)))},
  detail(){},          // (start, tools) places a section's instanced props (detailItems in game.js)
  // The height of the land at x, z (terrain.js), from its nearest road point
  // p={s,d,side,z}: metres d from the road, z the road distance at the same z.
@@ -91,6 +104,8 @@ const plainWorld={
   line:[0xf2f0e6,0xf2f0e6,0xd0cec6],             // centre, edges, lane dashes
   zebra:0xf4f2ea,
   verge:[0x77777c,0x55565a,0x8a8a8e],            // kerb, shoulder, the two lowered at a crossing
+  gravel:[0x8a7c68,0x7d705e],                    // the soft shoulder, by turns
+  wall:[0xa39c90,0x989185,0xc4bdb0],             // a wall's stones, by turns, and its coping
   rail:[0x6c7178,0xb4b9be,0x4a4e55,0xffbd66],    // beam, its top edge, posts, reflectors
   lamp:[0x34373d,0x30333a,0xfff0c4,0xffb070],    // post, arm, bulb, glow
   bend:[0x26282e,0xffbd5a,0xff5d19],             // arrow boards: board, arrow, glow

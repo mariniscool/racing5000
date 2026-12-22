@@ -18,6 +18,10 @@ const traffic=(()=>{
  walker.add(marker);
  const warning=$('hazard');
  let passes,walks,carAt=null,road=null,side=1,across=0;
+ // Lanes are named by their place on a 14 m road: 1.65, 4.7 and the oncoming
+ // car's. Everyone drives where that lane runs on the road they are on, and a
+ // walker crosses it from kerb to kerb.
+ const oncomingX=()=>lane*spread(carAt),kerb=()=>half(road)-7;
  let warned=false,passed=false,calm=false,last=0;
  // Same-direction traffic: a few cars, vans and trucks in the player's two
  // lanes, slower than the player. Each shows up 320 m ahead on road it never
@@ -26,7 +30,8 @@ const traffic=(()=>{
  // signal and change lanes as the player closes in, and a car followed
  // closely for a while moves over. Below twice their speed they ease off to
  // half the player's pace, so a slow player still meets them on that clear
- // road. None drives into the back of another. Ranked rides use one plan per
+ // road. None appears where the road has one lane each way. None drives into
+ // the back of another. Ranked rides use one plan per
  // route, practice a new one each ride.
  const kinds=['hatch','sedan','taxi','van','pickup','truck','sports'],AHEAD=320;
  const fleet=kinds.map((kind,i)=>[0,1].map(v=>{const m=makeVehicle(kind,i+3*v);m.visible=false;scene.add(m);return m}));
@@ -72,7 +77,7 @@ const traffic=(()=>{
   if(aim&&!d.air)aim=false;
   if(c.ride<0&&!d.air&&d.y>ROOF-.1&&roof(d.s,d.offset)){c.ride=0;c.rel=d.s-c.s;c.shove=1}
   if(c.ride>=0&&c.ride<RIDE)c.to+=((c.to<3.2?1.65:4.7)-c.to)*min(1,dt);
-  c.lat+=(36*(c.to-c.offset)-12*c.lat)*dt;c.offset+=c.lat*dt;
+  c.lat+=(36*(c.to*spread(c.s)-c.offset)-12*c.lat)*dt;c.offset+=c.lat*dt;
   if(c.move)c.move+=dt;
   if(c.ride<0)return;
   if(c.ride<RIDE){
@@ -85,11 +90,13 @@ const traffic=(()=>{
  // The roof as ground for drive.js: its height over the 12 m bus less 0.4 m
  // at each end, within 1.2 m of its middle.
  function roof(s,o){const c=cars.find(c=>c.bus);return c&&abs(s-c.s)<5.6&&abs(o-c.offset)<1.2?ROOF:0}
+ const narrow=[];
+ for(let s=0;s<total;s+=2)if(half(s)<5.5){if(narrow.at(-1)?.[1]===s)narrow.at(-1)[1]=s+2;else narrow.push([s,s+2])}
  function lay(random,start,end){
   let seed=world.traffic.seed;
   const rand=random?Math.random:()=>(seed=seed*16807%2147483647)/2147483647,order=[0,1,2,3,4,5,6];
   for(let i=6;i>0;i--){const j=floor(rand()*(i+1));[order[i],order[j]]=[order[j],order[i]]}
-  const busy=[...crossings.map(c=>[c-95,c+60]),[busJump-90,busJump+260]];
+  const busy=[...crossings.map(c=>[c-95,c+60]),[busJump-90,busJump+260],...narrow];
   plan=[];
   for(let from=start+380,next=from;from+420<=end-150;from+=10){
    if(from<next||busy.some(([a,b])=>from+420>=a&&from<=b))continue;
@@ -106,9 +113,9 @@ const traffic=(()=>{
  // Lane changes: signal for 1.1 s, then move over in 1.6 s. Never into a
  // ramp's lane short of it, nor next to another car.
  function laneChange(c){
-  const to=swap(c.lane);
+  const to=swap(c.lane),x=to*spread(c.s);
   if(ramps.some(([lip,lane])=>lane===to&&lip>c.s-30&&lip<c.s+150)||
-   cars.some(o=>o!==c&&abs(o.s-c.s)<25&&abs(o.offset-to)<1.6))return;
+   cars.some(o=>o!==c&&abs(o.s-c.s)<25&&abs(o.offset-x)<1.6))return;
   c.swerve=false;c.move=1e-6;c.to=to;c.behind=0
  }
  function flow(d,dt){
@@ -117,7 +124,7 @@ const traffic=(()=>{
   if(!cars.some(c=>c.touch))pace+=(d.speed-pace)*min(1,dt/1.5);
   while(plan.length&&d.s>=plan[0].from-AHEAD){
    const p=plan.shift(),mesh=fleet[p.kind].find(m=>!cars.some(c=>c.mesh===m));
-   if(mesh&&d.s<p.from-AHEAD+50)cars.push({...p,s:p.from,offset:p.lane,mesh,to:p.lane,move:0,behind:0,shove:0,yaw:0,gap:AHEAD,touch:false,v:p.speed});
+   if(mesh&&d.s<p.from-AHEAD+50)cars.push({...p,s:p.from,place:p.lane,offset:p.lane*spread(p.from),mesh,to:p.lane,move:0,behind:0,shove:0,yaw:0,gap:AHEAD,touch:false,v:p.speed});
   }
   if(busDue&&busJump-d.s<=765){
    busDue=false;
@@ -135,9 +142,10 @@ const traffic=(()=>{
     if(c.swerve&&gap>0&&gap<max(40,(d.speed-c.v)*c.warn)||c.behind>1.2)laneChange(c);
    }else{
     c.move+=dt;const u=clamp((c.move-1.1)/1.6);
-    c.offset=mix(c.lane,c.to,u*u*(3-2*u));
+    c.place=mix(c.lane,c.to,u*u*(3-2*u));
     if(u===1){c.move=0;c.lane=c.to}
    }
+   if(!c.bus)c.offset=c.place*spread(c.s);
    c.yaw=Math.atan((c.offset-before)/max(.01,c.v*dt));
    // A bump costs half a second like the rail, once until they are clear of
    // each other. Nose to tail the player can't pass through; side by side
@@ -165,7 +173,7 @@ const traffic=(()=>{
   for(const c of cars){
    const m=c.mesh,blink=c.move>0&&c.move<2.7&&c.move*2.8%1<.55;
    m.visible=true;m.position.copy(at(c.s,c.offset,.028));
-   m.rotation.set(Math.atan((at(c.s+1).y-at(c.s-1).y)/2),-heading(c.s)-c.yaw+.06*c.shove*sin(c.shove*19),0,'YXZ');
+   m.rotation.set(Math.atan((at(c.s+1,c.offset).y-at(c.s-1,c.offset).y)/2),-heading(c.s)-c.yaw+.06*c.shove*sin(c.shove*19),-lean(c.s),'YXZ');
    m.userData.lights(c.shove>.1,blink&&c.to<c.lane,blink&&c.to>c.lane,night.value);
   }
  }
@@ -218,16 +226,16 @@ const traffic=(()=>{
   if(carAt!==null){
    carAt-=16*dt;
    const gap=carAt-d.s;
-   if(overlap(d,lane-d.offset,gap,.96,2.1))return 'car';
+   if(overlap(d,oncomingX()-d.offset,gap,.96,2.1))return 'car';
    if(!passed&&gap<9){passed=true;whoosh()}
    if(gap< -16)carAt=null;
   }
   if(road===null&&walks.length&&walks[0].s-d.s<=walks[0].lead){
    const event=walks.shift();
-   road=event.s;side=event.side;across=-7.55;calm=false;last=d.offset;
+   road=event.s;side=event.side;across=-7.55-kerb();calm=false;last=d.offset;
   }
   warned=(carAt!==null&&carAt>d.s&&carAt-d.s<200)||
-    (road!==null&&road>d.s&&across<7.7);
+    (road!==null&&road>d.s&&across<7.7+kerb());
   if(road===null)return;
   const gap=road-d.s;
   // Until the car has slowed below 90 km/h the walker steps into its lane and
@@ -240,24 +248,25 @@ const traffic=(()=>{
   // Judge the car's line half a second ahead, so a swerving car isn't chased.
   const ahead=across-side*(d.offset+(d.offset-last)/max(dt,.001)*.5);last=d.offset;
   const yieldTo=gap>-3&&calm&&(d.speed>0||gap<6);
-  across=yieldTo?(ahead<0?max(-7.55,across-6*dt):across+6*dt):
+  across=yieldTo?(ahead<0?max(-7.55-kerb(),across-6*dt):across+6*dt):
    calm||gap<=-3?across+1.65*dt:clamp(side*d.offset,across-2.5*dt,across+2.5*dt);
   if(overlap(d,side*across-d.offset,gap,.29,.29))return 'walker';
-  if(gap< -14||across>7.7)road=null;
+  if(gap< -14||across>7.7+kerb())road=null;
  }
  function draw(d){
   let label='',distance=0,shout=false;
   drawFlow();
   other.visible=carAt!==null;walker.visible=road!==null;
   if(other.visible){
-   other.position.copy(at(carAt,lane,.028));
-   other.rotation.set(Math.atan((at(carAt+1).y-at(carAt-1).y)/2),-heading(carAt),0,'YXZ');
+   other.position.copy(at(carAt,oncomingX(),.028));
+   other.rotation.set(Math.atan((at(carAt+1,oncomingX()).y-at(carAt-1,oncomingX()).y)/2),-heading(carAt),-lean(carAt),'YXZ');
    distance=carAt-d.s;
-   // Shout when the player is left of the centre line.
-   if(distance>0&&distance<200){shout=d.offset< -.3;label=shout?'Oncoming car · KEEP RIGHT':'Oncoming car · keep right'}
+   // Shout when less than 1.1 m is left between the two, on a 14 m road left of
+   // the centre line.
+   if(distance>0&&distance<200){shout=d.offset<oncomingX()+3.22;label=shout?'Oncoming car · KEEP RIGHT':'Oncoming car · keep right'}
   }
   if(walker.visible){
-   walker.position.copy(at(road,side*across,abs(across)>7.13?.24:.034));
+   walker.position.copy(at(road,side*across,abs(across)>7.13+kerb()?.24:.034));
    marker.visible=mode!=='crash';
    walker.rotation.set(0,-heading(road)+(side<0?PI:0),0,'YXZ');
    for(const part of walker.children)if(part.isMesh&&part.material.transparent)part.visible=true;

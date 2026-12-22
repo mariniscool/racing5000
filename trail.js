@@ -24,7 +24,7 @@ const bestLine=(()=>{
   if(!data||data.id!==score.id||data.time!==score.time||!Array.isArray(a)||a.length!==3*count)return;
   for(let i=0;i<a.length;i+=3){
    if(!Number.isFinite(a[i])||a[i]<0||a[i]>Math.round(score.time*100)||i&&a[i]<a[i-3]||
-      !Number.isInteger(a[i+1])||abs(a[i+1])>700||!Number.isInteger(a[i+2])||abs(a[i+2])>2000)return
+      !Number.isInteger(a[i+1])||abs(a[i+1])>1200||!Number.isInteger(a[i+2])||abs(a[i+2])>2000)return
   }
   reference=a;
   markers=new Set(Array.isArray(data.exits)?data.exits.filter(i=>Number.isInteger(i)&&i>=0&&i<count):[])
@@ -64,7 +64,7 @@ const bestLine=(()=>{
     const s=(k+t)*stride,i=floor(s),f=s-i,h=mix(angles[i],angles[i+1],f);
     const x=mix(a[m+1],a[m+4],t)/100+w,y=.095+mix(a[m+2],a[m+5],t)/100;
     const c=centers[i],d=centers[i+1];
-    pos.setXYZ(n,mix(c.x,d.x,f)+x*cos(h),mix(c.y,d.y,f)+y,mix(c.z,d.z,f)+x*sin(h));
+    pos.setXYZ(n,mix(c.x,d.x,f)+x*cos(h),mix(c.y,d.y,f)+y-drop(s,x),mix(c.z,d.z,f)+x*sin(h));
     colors.setXYZ(n++,tint.r,tint.g,tint.b)
    }
   }
