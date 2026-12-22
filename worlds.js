@@ -79,7 +79,10 @@ const plainWorld={
  sectors:null,        // [start, name] for split times and practice; one by default
  district:null,       // s => the name on the HUD; the sector's by default
  // [from, to, height of the hill on top, its fall per metre to the right]. No
- // bank at the mouths, nor at crossings and signs.
+ // bank at the mouths, nor at crossings and signs. A fifth, -1 or 1, opens it on
+ // that side: from 16 m inside each mouth there are pillars 16 m apart with the
+ // view between them. side() draws the ground out there as beside the open road,
+ // and land() has to fall away on that side. At least 64 m long.
  tunnels:[],
  // Zebra crossings with a pedestrian who walks to `side` (-1: from the right
  // kerb to the left) and sets out when the car is `lead` metres away: on a 14 m
@@ -126,7 +129,7 @@ const plainWorld={
  build(s){},          // what stands at s or spans the road
  // One side of the open road (d is -1 or 1), not in tunnels. By default a grass
  // slope, which meets the default land.
- side(s,d){strip(s,s+2,d*(9.5+out(s,d)),d*43,.2,world.colors.slope,5,undefined,d*(9.5+out(s+2,d)))},
+ side(s,d){strip(s,s+2,d*(9.5+out(s,d)),d*43,.23,world.colors.slope,5,undefined,d*(9.5+out(s+2,d)))},
  detail(){},          // (start, tools) places a section's instanced props (detailItems in scenery.js)
  // The height of the land at x, z (terrain.js), from its nearest road point
  // p={s,d,side,z}: metres d from the road, z the road distance at the same z.

@@ -8,8 +8,8 @@ const pine=new T.ConeGeometry(1,1,7).toNonIndexed(),drum=new T.CylinderGeometry(
 // What each shape is made of when it is just `solid` (materials.js).
 stone.made=surface.rock;leaf.made=pine.made=surface.leaf;trunk.made=surface.wood;drum.made=dome.made=surface.plaster;
 let group,buffers,indoor=0;
-// Surfaces share the buffer of `solid`: their uv says which it is and whether
-// it stands in a tunnel. half: half the width of the road, for the pavement.
+// Surfaces share the buffer of `solid`: their uv says which it is and how
+// deep it stands in a tunnel. half: half the width of the road, for the pavement.
 function emit(mat,p,color,u=0,v=0,half=7){
 if(mat.kind!==undefined||mat===solid||mat===lit){u=mat.kind??0;v=indoor;if(mat!==lit)mat=solid}
 let b=buffers.get(mat);if(!b){b={p:[],c:[],uv:[],half:[]};buffers.set(mat,b)}
@@ -65,7 +65,7 @@ let m=new T.Matrix4().compose(point,new T.Quaternion().setFromEuler(new T.Euler(
 const v=V(),was=indoor;
 if(mat===solid)mat=snowed(geo.made||(min(w,h,d)>1.9?surface.plaster:surface.plain),s,color);
 // A portal's headwall stands outside, whatever is above or beside the tube.
-if(abs(l)>8.1||y>7)indoor=0;
+if(abs(l)>8.1+out(s,l)||y>7)indoor=0;
 for(let j=0;j<p.count;j++)emit(mat,v.fromBufferAttribute(p,j).applyMatrix4(m),color);
 indoor=was}
 const box=(...args)=>shape(cube,...args);
@@ -223,7 +223,7 @@ leaves.onBeforeRender=()=>{
 function makeSection(start){
 seed=(start+71)*21317;
 group=new T.Group();group.userData.s=start;buffers=new Map();
-for(let s=start;s<start+64;s+=2){indoor=+tunnel(s);world.build(s);roadStep(s)}
+for(let s=start;s<start+64;s+=2){indoor=gloom(s);world.build(s);roadStep(s)}
 indoor=0;stunts(start);
 flush()}
 // The section the car is in when sections were last built, and how far ahead.

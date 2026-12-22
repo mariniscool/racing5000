@@ -50,10 +50,13 @@ const terrain=(()=>{
   let y=world.land(p,yr,ridges(x,z),x,z),flag=0;
   // Mountains over the tunnels: extra height over the middle of each, and how
   // fast it falls to the right.
-  for(const [a,b,h=48,fall=.5] of tunnelRanges){
-   const bell=smooth(a+10,a+70,sz)*(1-smooth(b-70,b-10,sz));
-   if(d<31){if(s>a+6&&s<b-6){y=max(y,yr+13+h*bell);flag=2}}
-   else y+=ramp(sz,a,b,25)*max(0,yr+13+h*bell-(side>0)*(d-31)*fall-y)
+  // Over an open one the land keeps to the side without the view, and near the
+  // road follows it below the rock that road.js draws there.
+  for(const t of tunnelRanges){
+   const [a,b,,fall=.5,open]=t,q=open?mix(s,sz,smooth(40,220,d)):sz,rise=bulk(t,q);
+   if(side===open)continue;
+   if(d<31){if(s>a+6&&s<b-6){y=open?yr+brow(t,q,-d)-6*(1-smooth(16,31,d)):max(y,yr+13+rise);flag=2}}
+   else y+=ramp(q,a,b,25)*max(0,yr+13+rise-(side>0)*(d-31)*fall-y)
   }
   // Under the road, and as much lower where a banked one falls away.
   if(d<31&&!flag){y=min(y,yr-3-max(0,side*tilts[s]*9.5));flag=1}
