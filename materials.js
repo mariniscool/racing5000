@@ -246,4 +246,4 @@ if(wet>0.){
 }`)
 };
 pavement.customProgramCacheKey=()=>'road';
-function tunnelStretch(){return world.tunnels.map(([a,b])=>`smoothstep(${a}.,${a+5}.,along)-smoothstep(${b-5}.,${b}.,along)`).join('+')||'0.'}
+function tunnelStretch(){return world.tunnels.map(([a,b,,,open])=>(open?'.45*':'')+`(smoothstep(${a}.,${a+5}.,along)-smoothstep(${b-5}.,${b}.,along))`).join('+')||'0.'}

@@ -13,6 +13,7 @@ soraTest('every road keeps to shapes that drive well',({check})=>{
   for(const [s] of [...w.pads,...w.ramps])check(width(s)>=11,name(s)+'a pad or ramp on one lane');
   for(const [s] of w.ramps)for(let x=s-20;x<=s+5;x++)check(width(x)>=12.5&&width(x)===width(s),name(x)+'no room beside the ramp');
   for(const s of w.tunnels.flatMap(t=>t.slice(0,2)))check(flat(s-3,s+3),name(s)+'a tunnel mouth on a banked road');
+  for(const [a,b,,,open] of w.tunnels)check(open===undefined||abs(open)===1&&b-a>=64,name(a)+'an open tunnel of '+(b-a)+' m on side '+open);
   for(const s of w.crossings.flatMap(c=>c.at))check(flat(s-10,s+5),name(s)+'a crossing on a banked road');
   for(const [s] of w.signs)check(flat(s-1,s+1),name(s)+'a sign over a banked road');
   if(w.busJump)for(let s=w.busJump-90;s<=w.busJump+260;s++)check(width(s)===14,name(s)+'the bus needs 14 m');
@@ -34,8 +35,9 @@ soraTest('the land stays under the road, its shoulders and its verges',({check})
  try{
   for(let s=0,from=-1e3;s<total;s+=6){
    if(s-from>600){from=s;terrain.frame(at(s+300),true);terrain.root.updateMatrixWorld(true)}
-   if(within(tunnelRanges,s-8)||within(tunnelRanges,s+8))continue;
-   for(const d of [-1,1])for(const l of [0,half(s),7+out(s,d),9.5+out(s,d)]){
+   // Mountains lie over a tunnel, but not over the side with a view.
+   const at8=[s-8,s,s+8].filter(tunnel);
+   for(const d of [-1,1])if(at8.every(x=>openSide(x)===d))for(const l of [0,half(s),7+out(s,d),9.5+out(s,d)]){
     const p=at(s,d*l);ray.set(p.clone().setY(p.y+60),down);
     const hit=ray.intersectObjects([...terrain.tiles.values()].map(t=>t.children[0]).filter(o=>o?.material===terrain.landMat))[0];
     land+=!!hit;check(!hit||hit.point.y<p.y-.05,'land '+(hit?.point.y-p.y).toFixed(2)+' m over the road at '+s+'/'+(d*l).toFixed(1))
@@ -43,6 +45,59 @@ soraTest('the land stays under the road, its shoulders and its verges',({check})
   }
   check(land>1000,'the land was seen '+land+' times')
  }finally{draw()}
+});
+// Rays from the road and from the sea at a tunnel with a view: free between the
+// pillars, rock on the other side and no hole into the mountain above.
+soraTest('an open tunnel has a view on one side only and a whole mountain',({check})=>{
+ const open=tunnelRanges.filter(t=>t[4]);if(shaped)check(open.length,'no open tunnel to look at');
+ const ray=new T.Raycaster();
+ try{
+  for(const t of open){
+   const [a,b,,,d]=t,middle=(a+b)/2;
+   check(gloom(middle)<1&&shore(middle)===world.surf(middle),'closed off from sun or sea');
+   run.s=a;stream(a);while(!parts.some(g=>g.userData.s+64>=b+16))makeSection(max(...parts.map(g=>g.userData.s))+64);
+   terrain.frame(at(middle),true);terrain.root.updateMatrixWorld(true);for(const g of parts)g.updateMatrixWorld(true);
+   const solidOnes=[];for(const g of [terrain.root,...parts])g.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&(o.material===solid||o.material===terrain.landMat))solidOnes.push(o)});
+   // How far from the road the first thing between two places at s is.
+   const first=(s,l,y,l2,y2)=>{const p=at(s,l,y),way=at(s,l2,y2).sub(p);ray.far=way.length();ray.set(p,way.normalize());return ray.intersectObjects(solidOnes,false)[0]};
+   for(let s=a+24;s<b-16;s+=16){
+    // Along the leaning road to the opening, then straight out.
+    for(const y of [1.3,2.5,4]){const l=d*(9.4+out(s,d)),hit=first(s,0,y,l,y)||first(s,l,y,d*60,y);check(!hit,'the view is blocked at '+s+', '+y+' m high')}
+    check(first(s,0,2.5,-d*60,2.5)?.distance<9+out(s,-d),'the closed side is open at '+s)
+   }
+   for(let s=a+1.5;s<b;s+=3){
+    // Stones lie on the rock behind the portals, whose walls hide a gap in the land.
+    const portal=min(s-a,b-s);
+    for(let l=-28;l<=2;l+=6){const hit=first(s,d*l,150,d*l,6.7),off=150-hit?.distance-terrain.brow(t,s,l);check(abs(off)<(portal<14?13:5),'the mountain is '+off.toFixed(1)+' m off the rock over '+s+'/'+d*l)}
+    check(portal<24||first(s,-37.5*d,150,-37.5*d,-30)?.object.parent!==terrain.root,'the crag ends above the land at '+s);
+    for(let y=6;y<terrain.bulk(t,s)*.8+12;y+=4){const hit=first(s,d*70,y,-d*60,y);check(hit&&hit.distance<70+34,'a hole in the mountain at '+s+', '+y+' m high')}
+   }
+  }
+ }finally{reset();draw()}
+});
+// From the road before and after a tunnel: rock or land beside each headwall. A
+// ray only sees the front of the land, so not its inside.
+soraTest('no gap beside a portal',({check})=>{
+ if(!world.flanks)return;
+ const ray=new T.Raycaster();
+ try{
+  for(const t of tunnelRanges)for(const [mouth,to] of [[t[0],-1],[t[1],1]]){
+   run.s=max(0,mouth-70);stream(run.s);while(!parts.some(g=>g.userData.s+64>=mouth+90))makeSection(max(...parts.map(g=>g.userData.s))+64);
+   terrain.frame(at(mouth),true);
+   const things=[];for(const g of [terrain.root,...parts]){g.updateMatrixWorld(true);g.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&(o.material===solid||o.material===terrain.landMat))things.push(o)})}
+   for(const far of [30,45,60])for(const d of [-1,1])if(d!==t[4]&&mouth+to*far>0)for(let l=26;l<=46;l+=2)for(const y of [3,5,7]){
+    const p=at(mouth+to*far,0,2.6),way=at(mouth,d*(l+out(mouth,d)),y).sub(p);ray.far=way.length()+8;ray.set(p,way.normalize());
+    check(ray.intersectObjects(things,false)[0],'a gap '+d*l+' m beside the portal at '+mouth+', seen from '+far+' m')
+   }
+  }
+ }finally{reset();draw()}
+});
+soraTest('the mountain over a tunnel falls to one side',({check})=>{
+ if(!shaped)return;
+ for(const [a,b,,fall=.5,open] of tunnelRanges)for(const d of [-1,1])if(d!==open){
+  const high=l=>{const p=at((a+b)/2,d*l);return terrain.ground(p.x,p.z,{}).y},lost=high(35)-high(110);
+  check(lost>10===fall*d>0,'the mountain at '+a+' falls '+lost.toFixed(0)+' m on side '+d)
+ }
 });
 soraTest('car, wheels and camera lie with the road',({check})=>{
  if(!shaped)return;
