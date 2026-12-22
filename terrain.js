@@ -58,7 +58,7 @@ const terrain=(()=>{
   // the land keeps to the side without the view, and near the road it follows the
   // road below the crag.
   for(const t of tunnelRanges){
-   const [a,b,,fall=.5,open]=t,q=open?mix(s,sz,smooth(40,220,d)):sz,rise=bulk(t,q);
+   const [a,b,,fall=.5,open]=t,q=flanked(t)?mix(s,sz,smooth(40,220,d)):sz,rise=bulk(t,q);
    if(side===open)continue;
    if(d<31){if(s>a+6&&s<b-6){y=open?yr+brow(t,q,-d)-6*(1-smooth(16,31,d)):max(y,yr+13+rise);flag=2}}
    else y+=ramp(q,a,b,25)*max(0,yr+13+rise-max(0,side*fall)*(d-31)-y)
@@ -150,9 +150,9 @@ void main(){gl_Position=projectionMatrix*viewMatrix*vec4(planted(),1.);}`,fragme
   const [a,b,,fall=.5,d]=t,pos=[],index=[],n=9;
   for(let s=a,k=0;k<=Math.ceil((b-a)/8);s=min(s+8,b),k++){
    const rough=(i,j)=>s>a&&s<b&&i>2&&i<7?hash(s,i*31+j)-.5:0;
-   [[-9,-4],[-9,7],[8.42,5.2],[8.2,8.4],[3.2],[-7.8],[-18.8],[-31],[-38]].forEach(([l,y],i)=>{
+   [[-8.6,-30],[-9.4,7],[8.42,5.2],[8.2,8.4],[3.2],[-7.8],[-18.8],[-31],[-38]].forEach(([l,y],i)=>{
     l+=(i<4?.4:2.4)*rough(i,0);
-    y??=brow(t,s,l)-(i<7?0:i<8?.5:3+max(0,-d*fall)*7);
+    y??=brow(t,s,l)-(i<7?0:i<8?.5:10+max(0,-d*fall)*7);
     pos.push(...at(s,d*(i<2?l-out(s,-d):i<4?l+out(s,d):l),y+1.5*rough(i,7)).toArray())
    });
    for(let i=0;k&&i<n-1;i++)if(i!==1){

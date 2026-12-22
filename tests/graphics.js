@@ -169,8 +169,8 @@ soraTest('sun shadows stand still while the car drives',({check})=>{
    const to=n=>{setSky(n);return air.sunTint.value.length()};
    check(to(.499)<.05&&to(.501)<.05&&to(0)>1&&to(1)>.2,'the light turns before it has gone out');
   }
-  if(!tunnelRanges.length)return;
-  run.s=(tunnelRanges[0][0]+tunnelRanges[0][1])/2;graphicsFrames(1);
+  const dark=tunnelRanges.find(t=>!t[4]);if(!dark)return;
+  run.s=(dark[0]+dark[1])/2;graphicsFrames(1);
   const {shadowFrames}=graphics.stats;graphicsFrames(2);
   check(!air.shadeInfo.value.x&&graphics.stats.shadowFrames===shadowFrames,'shadow maps drawn deep in a tunnel');
  }finally{graphics.choose(was);reset()}
@@ -214,8 +214,8 @@ soraTest('shafts and heat haze: haze scaled by motion, HIGH only, none in tunnel
   motionLevel=0;reduceMotion=true;view();check(u.haze.value.z===0&&u.shafts.value>0,'reduced motion: haze '+u.haze.value.z);
   motionLevel=1;reduceMotion=false;
   graphics.choose(1);view();check(u.shafts.value>0&&u.haze.value.z===0,'MEDIUM: shafts only');
-  if(!tunnelRanges.length)return;
-  run.s=(tunnelRanges[0][0]+tunnelRanges[0][1])/2;graphicsFrames(1);check(u.shafts.value===0&&u.flare.value.z===0,'no sun shafts or flare in tunnels');
+  const dark=tunnelRanges.find(t=>!t[4]);if(!dark)return;
+  run.s=(dark[0]+dark[1])/2;graphicsFrames(1);check(u.shafts.value===0&&u.flare.value.z===0,'no sun shafts or flare in tunnels');
  }finally{motionLevel=m0;reduceMotion=r0;graphics.choose(was);reset()}
 });
 
@@ -232,8 +232,8 @@ soraTest('sea mirror: HIGH only, by the sea, none in tunnels, no extra shaders',
   check(u.mirrored.value===1&&graphics.stats.mirrorFrames===frames+3,'no mirror by the sea on HIGH');
   check(renderer.info.memory.textures===textures,'mirror allocates per frame');
   check(!renderer.info.programs.some(p=>p.diagnostics&&!p.diagnostics.runnable)&&program(),'a shader failed in the mirror');
-  if(!tunnelRanges.length)return;
-  run.s=(tunnelRanges[0][0]+tunnelRanges[0][1])/2;graphicsFrames(2);
+  const dark=tunnelRanges.find(t=>!t[4]);if(!dark)return;
+  run.s=(dark[0]+dark[1])/2;graphicsFrames(2);
   check(!u.mirrored.value,'mirror in a tunnel');
  }finally{graphics.choose(was);reset()}
 });
