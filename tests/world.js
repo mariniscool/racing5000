@@ -37,8 +37,8 @@ soraTest('detail placement is deterministic',({check})=>{
   check(snap(part)===first,'rebuild after LOW differs');
   if(!sunset)return;
   // A fixed section of this route must match other page loads.
-  const fixed=build(1248);let h=0;
-  check(fixed.length>0,'no detail at s 1248');
+  const fixed=build(1312);let h=0;
+  check(fixed.length>0,'no detail at s 1312');
   for(const ch of fixed)h=(h*31+ch.charCodeAt(0))>>>0;
   soraDetail=h;
  }finally{graphics.choose(was);worldDetail(graphics.level);reset()}
@@ -80,7 +80,7 @@ soraTest('detail keeps clear of road, bridge and crossings',({check})=>{
  for(let j=floor((practiceStart+32)/64);j*64-32<practiceEnd;j++){
   const items=detailItems(j*64-32);
   for(const k in items)for(const [,s,l] of items[k])
-   if(abs(l)<7.2+out(s,l)||tunnel(s)&&l*openSide(s)<9.5||sunset&&s>=4544&&s<4736||(abs(l)<20&&crossings.some(x=>abs(x-s)<26)))bad.push(k+' at '+s.toFixed(1)+'/'+l.toFixed(1));
+   if(abs(l)<7.2+out(s,l)||tunnel(s)&&l*openSide(s)<9.5||sunset&&s>=3740&&s<4060||(abs(l)<20&&crossings.some(x=>abs(x-s)<26)))bad.push(k+' at '+s.toFixed(1)+'/'+l.toFixed(1));
  }
  check(!bad.length,bad.slice(0,5).join(', '));
 });

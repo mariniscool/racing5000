@@ -1,8 +1,9 @@
 'use strict';
 // A world is one object: its route, its rules and what stands along the road.
 // Its file calls addWorld(id,{...}) and index.html loads that file before it
-// picks the world of this page: ?world=<id>, or Sunset Pass. Only name, length and bends are required; world-test.js is the
-// shortest example, world-sunset.js a full one.
+// picks the world of this page: ?world=<id>, or Sunset Pass. Only name, length
+// and bends are required; world-test.js is the shortest example, world-sunset.js
+// a full one.
 //
 // World files share one global scope with everything else, so wrap each in
 // (()=>{ ... })(). They load before three's scene exists: make materials and
@@ -178,5 +179,6 @@ function addWorld(id,w){
  w.district??=s=>w.sectors.findLast(([start])=>s>=start)[1];
  worlds[id]=w
 }
-// The world a page's query asks for. An unknown one gives the long ride.
+// The world a page's query asks for. Sunset Pass without one, or with one that
+// doesn't exist: old links with ?kort or ?lang lead there too.
 const pickWorld=query=>worlds[query.get('world')]||worlds.sunset;

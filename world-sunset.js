@@ -8,7 +8,7 @@ const total=8800;
 // from the start to quayEnd, from bridgeOut to finalCity, and again from promenade on.
 const cityIn=1500,quayEnd=2350,cityOut=3100,valley=3400,bridgeIn=3740,bridgeOut=4060,finalCity=5400,promenade=6440,lowIn=4640,cityEnd=6950,snowIn=7150;
 // The landmarks the road was laid out for: each comes into view from far away.
-const wheel=2000,pylons=[3820,3980],light=4500,gate=5400,spires=[5880,6870],observatoryAt=total+90;
+const wheel=2000,pylons=[3820,3980],lighthouseAt=4500,gate=5400,spires=[5880,6870],observatoryAt=total+90;
 const inValley=s=>s>=valley&&s<bridgeIn,onBridge=s=>s>=bridgeIn&&s<bridgeOut,onPeak=s=>s>=cityEnd;
 // A city street with the water on its right, and the pines of the mountains.
 const quay=s=>s>=cityIn&&s<quayEnd||s>=promenade&&s<cityEnd,pines=s=>inValley(s)||s>=bridgeOut&&s<bridgeOut+240||onPeak(s);
@@ -326,7 +326,7 @@ function landmarks(){
  landmark('Ferris wheel',()=>ferrisWheel(wheel));
  landmark('Star Bridge',()=>{for(let s=bridgeIn;s<bridgeOut;s+=4)cables(s);pylons.forEach(pylon)});
  landmark('Waterfall',()=>waterfall(bridgeOut));
- landmark('Lighthouse',()=>lighthouse(light));
+ landmark('Lighthouse',()=>lighthouse(lighthouseAt));
  landmark('Light City',()=>{neonGate(gate);spires.forEach(spire)});
  landmark('Observatory',()=>observatory(observatoryAt))
 }
@@ -356,9 +356,10 @@ function neonGate(s){
  box(s,0,31,27+2*out(s,1),5,4,0x231a38);
  for(const [y,c] of [[28.6,0xfe4379],[31,0xffd890],[33.4,0x47d5fd]])box(s-2.1,0,y,23+2*out(s,1),.34,.24,c,lit)
 }
-// The neon tubes on the street's posts, none on a railing by the water; they light
-// what stands round them.
-const neon=(s,d)=>town(s)&&(d<0||!quay(s))?[s<finalCity?0x84fbe7:sin(.19*s+d*1.7)>0?0x47d5fd:0xfe4379,kerb(s,d*8.03),4.2]:null;
+// The neon tubes on the street's posts; they light what stands round them. None on a
+// railing by the water, nor on the right before the city tunnel: its lamps and the
+// street's are all that light the road there (LAMPS in graphics.js).
+const neon=(s,d)=>town(s)&&(d<0||!quay(s)&&!(s>cityOut-150&&s<cityOut))?[s<finalCity?0x84fbe7:sin(.19*s+d*1.7)>0?0x47d5fd:0xfe4379,kerb(s,d*8.03),4.2]:null;
 // One side of a city street: the harbour's railing, or shops, neon and wires.
 function street(s,d){
 const e=s+2,neonCity=s>=finalCity,clear=!nearZebra(s),band=(l,r,...args)=>strip(s,e,kerb(s,l),kerb(s,r),...args,undefined,kerb(e,l),kerb(e,r));
@@ -379,8 +380,9 @@ if(neonCity&&clear&&s%32===8){
  boxOut(s,d*7.9,2.86,.8,1.79,.16,0x291937);
  for(let j=0;j<3;j++)boxOut(s-.1,d*7.9,2.37+.4*j,.49,.11,.08,0xffb564,lit);
 }
-if(!clear||s%32)return;
-const [c]=neon(s,d);
+const tube=neon(s,d);
+if(!clear||s%32||!tube)return;
+const [c]=tube;
 boxOut(s,d*8.15,3.8,.08,6.6,.15,c,lit);
 flare(group,atOut(s,d*8.03,4.2),5,c,.41);
 if(neonCity)for(const y of [6.8,7.24,7.68])for(let n=0;n<8;n++){
@@ -568,7 +570,7 @@ function detail(start,{put,light,add}){
  // a masthead light and, now and then, a village on an island.
  const offshore=(s,l,r)=>roadClear(at(s,l),s,r);
  // Close enough to show through the fog; a village section keeps its island clear.
- if(sea(mid)&&abs(light-mid)>160){
+ if(sea(mid)&&abs(lighthouseAt-mid)>160){
   if(j%10===1){const l=95+dr()*30;if(offshore(mid,l,60))light('windows',put('village',1,mid,l,water(mid),1,1,1,dr()*.6-.3))}
   else{
    if(dr()<.5){
@@ -593,7 +595,7 @@ function detail(start,{put,light,add}){
  if(sea(mid)&&j%3!==1&&dr()<.35)put('glider',1,mid,40+dr()*30,33+dr()*12,1,1,1,dr()*6);
  // The jump over the bay flies past a flock of balloons.
  for(const [s,l,y] of [[1010,46,2],[1060,30,17],[1100,64,9],[1130,34,26],[1165,52,14]])if(s>=start&&s<start+64)light('burner',put('balloon',1,s,l,y,1,1,1,dr()*6));
- if(light>=start&&light<start+64)put('beam',1,light,capeAt,lampAt,2.6);
+ if(lighthouseAt>=start&&lighthouseAt<start+64)put('beam',1,lighthouseAt,capeAt,lampAt,2.6);
 }
 // The shape of the land (terrain.js).
 function land({d,side,z:sz},yr,M,x,z){
@@ -616,7 +618,7 @@ function land({d,side,z:sz},yr,M,x,z){
   y=mix(lake+isle*(1-ramp(sz,cityOut,bridgeIn,60)),max(-34,yr-.5-max(0,d-300)*.25),ramp(sz,quayEnd,cityOut,40)+ramp(sz,finalCity,promenade,50));
   y=mix(y,-34+isle,gorge);
   // The island under the lighthouse.
-  const c=at(light,capeAt);
+  const c=at(lighthouseAt,capeAt);
   y=max(y,c.y+lampAt-46-.7*Math.hypot(x-c.x,z-c.z)+30*(M-.5))
  }
  return sz>cityEnd-60?mix(y,peak(x,z,sz,d,M),smooth(cityEnd-60,cityEnd+60,sz)):y
@@ -640,7 +642,7 @@ const forest=(s,side)=>s<8450&&(side<0?terrain.ramp(s,cityIn,cityOut,60):0)+terr
 addWorld('sunset',{
  name:'Sunset Pass',length:total,
  next:['?world=sunrise','Sunrise Pass　⇄'],
- medals:[23667,20735,20119,19797],
+ medals:[18944,16818,16405,16143],
  bends,
  // From 24 m above the bay down to the harbour, up through the tunnel to the
  // bridge, down the cliffs to Light City, and 150 m up Snow Peak.
@@ -669,7 +671,7 @@ addWorld('sunset',{
  surf:s=>quay(s)?.4:town(s)||inValley(s)||onPeak(s)?0:onBridge(s)?.3:1,
  rail:(s,d)=>!town(s)&&(d>0&&s>=bridgeOut&&s<finalCity?'wall':true),
  lamp:(s,d)=>d<0||onBridge(s)||town(s),
- sights:[['Ferris wheel',412,wheel],['Star Bridge',valley+2,pylons[0]],['Waterfall',bridgeIn-60,bridgeOut],['Lighthouse',bridgeIn+20,light],['Light City',4640,gate],['Observatory',8060,total]],
+ sights:[['Ferris wheel',412,wheel],['Star Bridge',valley+2,pylons[0]],['Waterfall',bridgeIn-60,bridgeOut],['Lighthouse',bridgeIn+20,lighthouseAt],['Light City',4640,gate],['Observatory',8060,total]],
  setup,landmarks,build,side,detail,land,forest,
  light:[{...skies.sunset,haze:[.0009,160]},{...skies.night,haze:[.0011,140]}],
  colors:{
