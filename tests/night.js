@@ -34,8 +34,9 @@ soraTest('night lights rise with night on MEDIUM and HIGH',({check})=>{
     const c=nightLights.nightCar.value;
     check(abs(c.x-run.s-2.2)<.3&&abs(c.y-1.5)<.3,'headlights at '+c.x.toFixed(2)+'/'+c.y.toFixed(2));
    }
-   if(!practice&&!shortRide)check(night.value===1&&nightLights.nightWet.value>0,'no wet road at the end of the long route');
+   if(sunset&&!practice&&!shortRide)check(night.value===1&&nightLights.nightWet.value>0,'no wet road at the end of the long route');
    // Tunnels are bright already: no headlight pool there.
+   if(!tunnelRanges.length)continue;
    const [lo,hi]=tunnelRanges.at(-1);run.s=(lo+hi)/2;
    if(run.s>practiceStart&&run.s<practiceEnd){nightFrames(1);if(night.value)check(nightLights.nightBeam.value===0&&nightLights.nightGlow.value>0,'headlights in the tunnel')}
   }

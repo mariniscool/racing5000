@@ -27,7 +27,7 @@ soraTest('braking below 90 for a walker is safe, ignoring them is not',({check})
   const r=trafficRide({delay,hold});
   check(!(r.mode==='crash'&&r.why==='walker'),'walker hit braking after '+delay.toFixed(1)+' s at '+r.s.toFixed(1));
  }
- if(practice)return;
+ if(practice||!crossings.length)return;
  for(const hold of [0,.75]){
   const r=trafficRide({hold,ignore:true});
   check(r.mode==='crash'&&r.why==='walker','ignored walker not hit, ride ended at '+r.s.toFixed(1)+' '+r.why);
@@ -116,7 +116,7 @@ soraTest('every ranked crossing has a walker',({check})=>{
 });
 
 soraTest('one left whoosh per pass',({check})=>{
- if(practice)return;
+ if(practice||!world.traffic.oncoming.length)return;
  toggle();
  const saved=[audio,muted,fxNoise],tones=[],pan={},param={setValueAtTime:v=>tones.push(v),exponentialRampToValueAtTime:v=>tones.push(v)};
  let count=0;
@@ -127,7 +127,7 @@ soraTest('one left whoosh per pass',({check})=>{
    createGain:()=>({gain:{setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}},connect:x=>x}),
    createStereoPanner:()=>({pan,connect(){}})};
   for(const quiet of [true,false]){
-   muted=quiet;traffic.reset();run.s=shortRide?400:338;run.offset=2;
+   muted=quiet;traffic.reset();run.s=world.traffic.oncoming[0][0];run.offset=2;
    for(let i=0;i<400;i++){traffic.tick(run,.01);run.s+=.5}
    check(count===(quiet?0:1),'whoosh count '+count)
   }
@@ -141,7 +141,7 @@ soraTest('same-direction traffic plan',({check})=>{
  if(!practice){
   traffic.reset();
   check(JSON.stringify(traffic.plan())===JSON.stringify(plan),'ranked plan changes between rides');
-  check(count>=(shortRide?2:12)&&plan.some(p=>p.swerve),count+' cars, '+plan.filter(p=>p.swerve).length+' change lanes');
+  if(sunset)check(count>=(shortRide?2:12)&&plan.some(p=>p.swerve),count+' cars, '+plan.filter(p=>p.swerve).length+' change lanes');
  }
  plan.forEach((p,i)=>{
   const end=p.from+420,label='car at '+p.from;
@@ -161,7 +161,7 @@ function flowCar(){
 }
 soraTest('bumping a car costs half a second, never the ride',({check})=>{
  const c=flowCar(),time=run.time;
- if(!c)return check(practice,'no car on a ranked ride');
+ if(!c)return check(practice||!sunset,'no car on a ranked ride');
  const v=c.v;run.s=c.s-12;run.speed=50;keys.KeyW=true;
  let bumped=0;
  for(let i=0;i<120&&mode==='drive';i++){step(.01);if(run.bumps)bumped++}
@@ -177,7 +177,7 @@ soraTest('bumping a car costs half a second, never the ride',({check})=>{
 });
 soraTest('cars signal and turn the way they change lanes',({check})=>{
  const c=flowCar();
- if(!c)return check(practice,'no car on a ranked ride');
+ if(!c)return check(practice||!sunset,'no car on a ranked ride');
  c.move=1e-6;c.to=c.lane<3?4.7:1.65;
  for(let i=0;i<190;i++){run.s=c.s-30;traffic.tick(run,.01)}
  traffic.draw(run);

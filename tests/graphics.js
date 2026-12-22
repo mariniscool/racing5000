@@ -81,14 +81,14 @@ soraTest('slow frames drop one level before the pixel ratio',({check})=>{
 });
 
 soraTest('sky reflection rebuild is not a hitch or a slow frame',({check})=>{
- if(practice)return;
+ if(practice||!world.dusk)return;
  const was=graphics.chosen;
  try{
   graphics.choose(2);toggle();keys.KeyW=true;last=1000;
   gameloopFrames(gameloopSteady(1000,5,1000/60));
   const builds=graphics.stats.envBuilds;
   // Jump to dusk so the next frame rebuilds the env map, then a 400 ms gap.
-  run.s=dusk+700*nightSpan;gameloopFrames([last+16]);
+  run.s=dusk+.16*nightfall;gameloopFrames([last+16]);
   check(graphics.stats.envBuilds===builds+1,'no env rebuild at dusk');
   gameloopFrames([last+400]);
   check(mode==='drive','env rebuild paused the ride');
@@ -120,11 +120,11 @@ soraTest('car shadow: none at LOW, contact on MEDIUM, shadow map on HIGH',({chec
   check(!casters,casters+' casters outside the car');
   // Measured by day, also for practice sectors that start at night.
   run.s=min(practiceStart,dusk);draw();const open=catcher.material.opacity;
-  run.s=(tunnelRanges[0][0]+tunnelRanges[0][1])/2;draw();
-  check(catcher.material.opacity<open*.1&&!catcher.visible&&!renderer.shadowMap.autoUpdate,'shadow and its depth pass off in tunnels');
+  if(tunnelRanges.length){run.s=(tunnelRanges[0][0]+tunnelRanges[0][1])/2;draw();
+  check(catcher.material.opacity<open*.1&&!catcher.visible&&!renderer.shadowMap.autoUpdate,'shadow and its depth pass off in tunnels')}
   // Practice sectors that end before full night skip the night check.
   run.s=practiceEnd-5;draw();
-  check(practiceEnd<dusk+2000*nightSpan||catcher.material.opacity<open*.5,'shadow fades at night');
+  check(practiceEnd<dusk+.46*nightfall||catcher.material.opacity<open*.5,'shadow fades at night');
  }finally{graphics.choose(was);reset()}
 });
 
@@ -141,7 +141,7 @@ soraTest('grade and vignette on MEDIUM and HIGH, no film grain',({check})=>{
   check(!('grain' in u)&&!('grain' in tune),'no film grain on HIGH');
   motionLevel=0;reduceMotion=true;graphicsFrames(1);
   check(u.vignette.value===tune.vignette,'reduced motion keeps the vignette');
-  if(!practice&&!shortRide){
+  if(sunset&&!practice&&!shortRide){
    run.s=practiceEnd-5;graphicsFrames(1);
    check(night.value===1&&u.gain.value.distanceTo(tune.gain[1])<1e-9,'night grade at the end of the route');
   }
@@ -162,6 +162,7 @@ soraTest('shafts and heat haze: haze scaled by motion, HIGH only, none in tunnel
   motionLevel=0;reduceMotion=true;view();check(u.haze.value.z===0&&u.shafts.value>0,'reduced motion: haze '+u.haze.value.z);
   motionLevel=1;reduceMotion=false;
   graphics.choose(1);view();check(u.shafts.value>0&&u.haze.value.z===0,'MEDIUM: shafts only');
+  if(!tunnelRanges.length)return;
   run.s=(tunnelRanges[0][0]+tunnelRanges[0][1])/2;graphicsFrames(1);check(u.shafts.value===0&&u.flare.value.z===0,'no sun shafts or flare in tunnels');
  }finally{motionLevel=m0;reduceMotion=r0;graphics.choose(was);reset()}
 });
@@ -169,6 +170,7 @@ soraTest('shafts and heat haze: haze scaled by motion, HIGH only, none in tunnel
 // The sea mirrors the world above it on HIGH, by the sea and outside tunnels,
 // with the screen's own shader programs.
 soraTest('sea mirror: HIGH only, by the sea, none in tunnels, no extra shaders',({check})=>{
+ if(!world.surf(95))return;
  const was=graphics.chosen,u=water.material.uniforms,program=()=>renderer.properties.get(terrain.landMat).currentProgram;
  try{
   run.s=95;graphics.choose(1);graphicsFrames(2);
@@ -179,6 +181,7 @@ soraTest('sea mirror: HIGH only, by the sea, none in tunnels, no extra shaders',
   check(renderer.info.memory.textures===textures,'mirror allocates per frame');
   renderer.render(scene,camera);const main=program();graphics.mirror();
   check(main&&program()===main,'the mirror pass compiled its own shaders');
+  if(!tunnelRanges.length)return;
   run.s=(tunnelRanges[0][0]+tunnelRanges[0][1])/2;graphicsFrames(2);
   check(!u.mirrored.value,'mirror in a tunnel');
  }finally{graphics.choose(was);reset()}

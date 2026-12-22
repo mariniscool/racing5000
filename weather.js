@@ -1,5 +1,5 @@
 'use strict';
-// A coastal shower over Light City. Rain wraps in world space so it sweeps
+// A shower where the world has rain. It wraps in world space so it sweeps
 // past the lens in corners. Rear wheel spray uses the same draw and clock.
 const showerFX=(()=>{
  const drops=1800,spray=340,points=new Float32Array((drops+spray)*6);
@@ -40,7 +40,8 @@ const showerFX=(()=>{
  }));
  rain.visible=false;rain.frustumCulled=false;rain.renderOrder=2;scene.add(rain);
  function frame(s,d){
-  u.amount.value=graphics.level?motionLevel*smoothstep(finalCity-20,finalCity+90,s)*(1-smoothstep(cityEnd-90,cityEnd+20,s)):0;
+  let wet=0;for(const [a,b] of world.rain)wet+=smoothstep(a-20,a+90,s)*(1-smoothstep(b-90,b+20,s));
+  u.amount.value=graphics.level?motionLevel*wet:0;
   u.speed.value=d.air||d.y>.2?0:clamp((d.speed-8)/42);
   rain.visible=u.amount.value>0;
   geo.setDrawRange(0,2*(drops+(u.speed.value?spray:0)))

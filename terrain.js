@@ -3,7 +3,7 @@
 // woods, city ground, a mountain over each tunnel and, on the sea side, the
 // sea floor with far islands. A height field in 256 m tiles of 16 m facets,
 // built round the camera (all of them at load, then a few per frame). Heights
-// follow the distance to the road and the district. Within 31 m of the road
+// follow the distance to the road and the world's own land(). Within 31 m of the road
 // the land stays under the road's own strips, except over the tunnels, where
 // it covers them (the portals hide the seam). Far tiles sink below the horizon
 // (gentler than the skylines) and their haze thins with height, so the peaks stand out
@@ -43,49 +43,26 @@ const terrain=(()=>{
   near.s=bi;near.d=sqrt(best);near.side=(x-c.x)*cos(a)+(z-c.z)*sin(a)<0?-1:1;near.z=sz;
   return near
  }
- const woodsEnd=shortRide?1570:4250;
- // Mountains over the tunnels: extra height over the middle of each, and how
- // fast it falls toward the sea on the right (the first one is a headland).
- const hills=tunnelRanges.map(([a,b],i)=>[a,b,i?64:48,i?.45:.7]);
  // Height at x,z and how the land meets the road: 0 open, 1 under the road
  // strips, 2 over a tunnel. Triangles that mix 1 and 2 are left out.
  function ground(x,z,out){
-  const {s,d,side,z:sz}=nearest(x,z),yr=mix(centers[s].y,centers[Math.round(sz)].y,smooth(40,220,d)),M=ridges(x,z);
-  // The left side. The road runs along the foot of the range: rising faster
-  // than the line of sight over the ridge and its trees, so the slopes show
-  // above them, to snowy peaks of 500-700 m some 700 m away.
-  const city=ramp(sz,cityIn,cityOut,60)+ramp(sz,finalCity,cityEnd,60),bay=shortRide?0:ramp(sz,4500,4760,60)+ramp(sz,cityEnd,snowIn,60);
-  const cliff=yr+(d<43?.48*(d-8)-2.3:14.5+(d-43)*.56)+400*M*smooth(43,650,d);
-  const town=yr-.5+max(0,d-260)*.5+400*M*smooth(260,900,d);
-  const sea=max(-34,yr-3-(d-8)*.9)+max(0,d-240)*.42+400*M*smooth(240,900,d);
-  let y=mix(mix(cliff,town,city),sea,bay);
-  if(side>0){
-   const woods=ramp(sz,cityOut,woodsEnd,70),lights=ramp(sz,finalCity,cityEnd,60);
-   const isle=max(0,ridges(x+5e3,z,1/600)*170-96)*smooth(260,600,d);
-   const sea=max(-34,yr-13-(d-12)*1.2)+isle;
-   // Low hills: higher ones would hide the low sun ahead to the right.
-   const slope=yr+(d<43?.137*(d-8)-2.5:2.3+(d-43)*.12)+110*M*smooth(43,600,d);
-   // Toward the end of the route the right side takes the left side's land,
-   // so past the end, where the sides meet, there is no seam.
-   y=mix(mix(mix(sea,slope,woods),max(-34,yr-.5-max(0,d-300)*.25),lights),y,smooth(last-400,last-100,sz))
-  }
-  // Past the Snow Peak finish the land falls away on both sides and ahead,
-  // so the summit looks out over a valley under the night sky.
-  const top=shortRide?0:smooth(total-300,total+200,sz)*smooth(40,160,d);
-  if(top>0)y=mix(y,max(yr-12-(d-40)*.3,8)+170*M*smooth(500,1500,d),top);
-  let flag=0;
-  for(const [a,b,h,fall] of hills){
+  const p=nearest(x,z),{s,d,side,z:sz}=p,yr=mix(centers[s].y,centers[Math.round(sz)].y,smooth(40,220,d));
+  let y=world.land(p,yr,ridges(x,z),x,z),flag=0;
+  // Mountains over the tunnels: extra height over the middle of each, and how
+  // fast it falls to the right.
+  for(const [a,b,h=48,fall=.5] of tunnelRanges){
    const bell=smooth(a+10,a+70,sz)*(1-smooth(b-70,b-10,sz));
    if(d<31){if(s>a+6&&s<b-6){y=max(y,yr+13+h*bell);flag=2}}
    else y+=ramp(sz,a,b,25)*max(0,yr+13+h*bell-(side>0)*(d-31)*fall-y)
   }
   if(d<31&&!flag){y=min(y,yr-3);flag=1}
-  out.y=y;out.flag=flag;out.d=d;out.city=side<0?ramp(sz,cityIn,cityOut,60)+ramp(sz,finalCity,cityEnd,60):ramp(sz,finalCity,cityEnd,60);
+  out.y=y;out.flag=flag;out.d=d;out.forest=world.forest(sz,side);
   return out
  }
 
  // Colours are written as sRGB and used as linear light, like the rest of the scene.
  const lin=h=>{const c=new T.Color(h);return `vec3(${c.r.toFixed(4)},${c.g.toFixed(4)},${c.b.toFixed(4)})`};
+ const paint=world.colors,either=([a,b])=>`mix(${lin(a)},${lin(b)},r)`;
  const uniforms={grade,dusk:night,
   sunColor:{value:sun.color},sunPower:{get value(){return sun.intensity}},skyColor:{value:ambient.color},groundColor:{value:ambient.groundColor},skyPower:{get value(){return ambient.intensity}}};
  // Shared GLSL: sink beyond 1 km, flat facet normals and the scene's two
@@ -94,8 +71,8 @@ const terrain=(()=>{
  // and the mist at the foot of its ranges), less so higher up, and fully
  // before the tiles end; it is mixed after the tone mapping, like the sky.
  const sink=`p.y-=pow(max(0.,distance(p.xz,cameraPosition.xz)-1e3),2.)*4e-4;`;
- // Past the foot of Snow Peak (the route runs toward -z) snow lies down to the shore.
- const snowZ=shortRide?null:centers[snowIn].z,snowFrom=w=>snowZ===null?'0.':`1.-smoothstep(${(snowZ-250).toFixed(1)},${(snowZ+150).toFixed(1)},${w}.z)`;
+ // From where the snow begins (the route runs toward -z) it lies down to the shore.
+ const snowZ=world.snow.length?centers[world.snow[0][0]].z:null,snowFrom=w=>snowZ===null?'0.':`1.-smoothstep(${(snowZ-250).toFixed(1)},${(snowZ+150).toFixed(1)},${w}.z)`;
  const common=`uniform vec3 sunColor,skyColor,groundColor;uniform float dusk,sunPower,skyPower;
 varying vec3 world,ray;varying float depth;${graded}
 vec3 facet(){vec3 n=normalize(cross(dFdx(world),dFdy(world)));return n.y<0.?-n:n;}
@@ -126,11 +103,11 @@ void main(){
  vec3 n=facet();float r=.5+.5*sin(n.x*29.+n.z*23.),steep=1.-n.y,h=world.y+50.*(r-.5),snowy=${snowFrom('world')};
  // Meadow and forest floor, rock on steep faces, pale rock up high, snow
  // on the tops where it can lie, wet sand along the water.
- vec3 c=mix(${lin(0x3a1f3c)},${lin(0x502a4a)},r);
- c=mix(c,mix(${lin(0x5c3652)},${lin(0x744a66)},r),smoothstep(.3,.5,steep));
- c=mix(c,mix(${lin(0x6e5476)},${lin(0x82688a)},r),smoothstep(150.,230.,h)*(1.-smoothstep(.55,.75,steep)));
- c=mix(c,mix(${lin(0xf0d8dc)},${lin(0xfff0ea)},r),smoothstep(mix(265.,-6.,snowy),mix(300.,8.,snowy),h)*(1.-smoothstep(.45,.62,steep)));
- c=mix(${lin(0x8a5260)},c,smoothstep(-7.5,-5.,world.y));
+ vec3 c=${either(paint.land.soil)};
+ c=mix(c,${either(paint.land.rock)},smoothstep(.3,.5,steep));
+ c=mix(c,${either(paint.land.peak)},smoothstep(150.,230.,h)*(1.-smoothstep(.55,.75,steep)));
+ c=mix(c,${either(paint.land.snow)},smoothstep(mix(265.,-6.,snowy),mix(300.,8.,snowy),h)*(1.-smoothstep(.45,.62,steep)));
+ c=mix(${lin(paint.land.shore)},c,smoothstep(-7.5,-5.,world.y));
  gl_FragColor=vec4(shade(c,n),1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
@@ -151,13 +128,13 @@ void main(){gl_FragColor=vec4(shade(paint,facet()),1.);
  #include <colorspace_fragment>
  haze();
 }`});
- const treeTints=[0x2c1838,0x3a1d44,0x24203f,0x4a2450,0x1e2636].map(h=>new T.Color(h));
+ const treeTints=paint.trees.map(h=>new T.Color(h));
  // Share of the forest drawn per graphics level (LOW, MEDIUM, HIGH).
  const share=[.3,.6,1];
  let level=typeof graphics==='object'?graphics.level:graphicsLevel;
 
  const tiles=new Map(),root=new T.Group();scene.add(root);
- const probe={y:0,flag:0,d:0,city:0};
+ const probe={y:0,flag:0,d:0,forest:true};
  function build(i,j){
   const n=N+1,pos=new Float32Array(n*n*3),flags=new Uint8Array(n*n),open=new Float32Array(n*n);let wet=false;
   for(let b=0;b<n;b++)for(let a=0;a<n;a++){
@@ -165,8 +142,8 @@ void main(){gl_FragColor=vec4(shade(paint,facet()),1.);
    const x=gx*STEP+(hash(gx,gz*7+3)-.5)*STEP*.55,z=gz*STEP+(hash(gx*5+1,gz)-.5)*STEP*.55;
    ground(x,z,probe);pos[k*3]=x;pos[k*3+1]=probe.y;pos[k*3+2]=z;flags[k]=probe.flag;wet||=probe.y<water.position.y;
    // Where trees may grow: clear of the road, above the shore, below the
-   // tree line and outside the cities.
-   open[k]=probe.d>52&&!probe.flag&&probe.y>-4&&probe.y<200&&probe.city<.3?1:0
+   // tree line and where the world has them.
+   open[k]=probe.d>52&&!probe.flag&&probe.y>-4&&probe.y<200&&probe.forest?1:0
   }
   const index=[],trees=[],y=k=>pos[k*3+1];
   for(let b=0;b<N;b++)for(let a=0;a<N;a++){
@@ -190,7 +167,7 @@ void main(){gl_FragColor=vec4(shade(paint,facet()),1.);
     const pz=pos[3*k+2]*t0+pos[3*q[1]+2]*t1+pos[3*q[2]+2]*t2+pos[3*q[3]+2]*t3;
     const py=hs[0]*t0+hs[1]*t1+hs[2]*t2+hs[3]*t3-.6;
     // Random order, so a lower level draws an even share of the trees.
-    trees.push([hash(i*N+a+t,j*N+b+t*3),px,py,pz,(9+9*hash(i*N+a*3+t,j*N+b*5))*(1-.4*smooth(120,200,py)),treeTints[floor(hash(i*N+a+t*5,j*N+b*3)*5)]])
+    trees.push([hash(i*N+a+t,j*N+b+t*3),px,py,pz,(9+9*hash(i*N+a*3+t,j*N+b*5))*(1-.4*smooth(120,200,py)),treeTints[floor(hash(i*N+a+t*5,j*N+b*3)*treeTints.length)]])
    }
   }
   const tile=new T.Group();
@@ -268,5 +245,5 @@ void main(){gl_FragColor=vec4(shade(paint,facet()),1.);
   for(const {userData:{wet}} of tiles.values())if(wet&&wet.distanceToPoint(cam.position)<50&&view.intersectsSphere(wet))return true;
   return false
  }
- return {frame,level:setLevel,ground,nearest,seesWater,tiles,root,landMat,treeMat}
+ return {smooth,ramp,ridges,frame,level:setLevel,ground,nearest,seesWater,tiles,root,landMat,treeMat}
 })();

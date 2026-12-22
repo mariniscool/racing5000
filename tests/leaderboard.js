@@ -1,6 +1,6 @@
 // Leaderboard and storage regression tests. Each one restores the stored
 // boards, the rider name and any Storage stubs it touches.
-const boardKey=()=>soraBoard.key(total);
+const boardKey=()=>soraBoard.key(world.board);
 function keepStorage(keys,fn){
  const saved=keys.map(k=>[k,localStorage.getItem(k)]),{getItem,setItem}=Storage.prototype;
  try{fn()}finally{
@@ -58,11 +58,11 @@ soraTest('leaderboard tie keeps holder',({check})=>{
  });
 });
 soraTest('leaderboard version archive',({check})=>{
- const v3=soraBoard.key(total,3),v4=soraBoard.key(total,4),top=JSON.stringify([{name:'Oud',time:40,boosts:1,id:'v3run'}]);
+ const v3=soraBoard.key(world.board,3),v4=soraBoard.key(world.board,4),top=JSON.stringify([{name:'Oud',time:40,boosts:1,id:'v3run'}]);
  keepStorage([v3,v4],()=>{
   localStorage.setItem(v3,top);localStorage.removeItem(v4);
-  const has=(archive,v)=>soraBoard.load(total,archive,v).some(s=>s.id==='v3run');
-  check(v4==='sora-ranked-v4-'+total&&soraBoard.key(total)===soraBoard.key(total,typeof RANKED_VERSION!=='undefined'?RANKED_VERSION:3),'key');
+  const has=(archive,v)=>soraBoard.load(world.board,archive,v).some(s=>s.id==='v3run');
+  check(v4==='sora-ranked-v4-'+world.board&&soraBoard.key(world.board)===soraBoard.key(world.board,typeof RANKED_VERSION!=='undefined'?RANKED_VERSION:3),'key');
   check(has(false,3)&&!has(true,3),'v3 record is current under version 3');
   check(!has(false,4)&&has(true,4),'v3 record moved to archive under version 4');
  });
@@ -70,6 +70,7 @@ soraTest('leaderboard version archive',({check})=>{
 
 soraTest('medal boundaries, live splits and daily bests',({check})=>{
  if(practice){check(!soraBoard.goalText(),'practice target');return}
+ if(!sunset)return check(!world.medals===!soraBoard.medal(50),'medals');
  const t=shortRide?[55.13,51.50,50.17,48.82]:[236.67,207.35,201.19,197.97];
  t.forEach((v,i)=>check(soraBoard.medal(v).startsWith(['BRONZE','SILVER','GOLD','SORA'][i]),'tier '+i));
  check(soraBoard.medal(t[3]+.01).includes('0.01 S TO GO'),'next medal');

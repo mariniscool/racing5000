@@ -1,15 +1,17 @@
 'use strict';
-// A separate local top ten for each route. No names or scores leave the browser.
+// A separate local top ten for each world, by its board name. No names or scores leave the browser.
 const soraBoard=(()=>{
  const byId=id=>document.getElementById(id);
  const modal=byId('raceBoard'),name=byId('driverName'),rows=byId('rankRows');
- const tabs=[...modal.querySelectorAll('[data-length]')];
+ const tabs=Object.values(worlds).filter(w=>!w.hidden||w===world).map(w=>{
+  const b=document.createElement('button');b.textContent=w.label;b.board=w.board;byId('boardTabs').append(b);return b
+ });
  // Ranked results are only compared within one rules version; older versions show in the archive.
  const version=typeof RANKED_VERSION!=='undefined'?RANKED_VERSION:3;
  const key=(n,v=version)=>'sora-ranked-v'+v+'-'+n;
  // Pending boards must be merged with storage before the next write.
  const memory=new Map();
- let durable=true,route=total,lastResult=null,archive=false,previous=null;
+ let durable=true,route=world.board,lastResult=null,archive=false,previous=null;
  let splits=[],nextSector=1;
  function read(k){
   try{const v=localStorage.getItem(k);durable=true;return v}catch{durable=false;return memory.get(k)??null}
@@ -54,7 +56,7 @@ const soraBoard=(()=>{
   byId('archive').textContent=archive?'Back to leaderboard':'Earlier game versions';
   byId('boardTitle').textContent=archive?'Archive':'Leaderboard';
   byId('nameForm').hidden=archive;
-  tabs.forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.length===route)));
+  tabs.forEach(b=>b.setAttribute('aria-pressed',String(b.board===route)));
   rows.replaceChildren();
   scores.forEach((score,i)=>{
    const row=rows.insertRow();
@@ -71,13 +73,13 @@ const soraBoard=(()=>{
   const rank=own?scores.findIndex(s=>s.id===lastResult.id):-1;
   byId('boardHint').textContent=archive?(scores.length?'Results under earlier game rules.':'No old rides at this distance.'):!scores.length?'Finish this route to post your first time.':
    own&&rank===-1?'Latest ride outside the top 10 · '+clock(lastResult.time):'';
-  if(!archive&&route===total&&goalText())byId('boardHint').textContent+=' '+goalText();
+  if(!archive&&route===world.board&&goalText())byId('boardHint').textContent+=' '+goalText();
   byId('boardScope').textContent=durable&&!memory.size?'Saved in this browser':'This session only';
   byId('riderLabel').textContent=mode==='finish'&&own?'Name for this and the next ride':'Name for the next ride';
  }
  function show(){
   if(mode==='drive')change('pause');
-  route=total;archive=false;name.value=player;paint();modal.showModal();modal.scrollTop=0
+  route=world.board;archive=false;name.value=player;paint();modal.showModal();modal.scrollTop=0
  }
  function rename(){
   player=clean(name.value);name.value=player;write(playerKey,player);
@@ -93,7 +95,7 @@ const soraBoard=(()=>{
  byId('nameForm').onsubmit=e=>{e.preventDefault();rename();name.blur()};
  name.onfocus=()=>name.select();
  name.onchange=rename;
- tabs.forEach(b=>b.onclick=()=>{route=+b.dataset.length;paint()});
+ tabs.forEach(b=>b.onclick=()=>{route=b.board;paint()});
  modal.onclose=()=>byId('podium').blur();
  modal.onclick=e=>{
   if(e.target!==modal)return;
@@ -102,30 +104,27 @@ const soraBoard=(()=>{
  };
  function record(d){
   if(practice||!Number.isFinite(d.time)||d.time<=0)return;
-  previous=load(total)[0]||null;saveSplits();
-  lastResult={id:Date.now()+'-'+Math.random().toString(36).slice(2),route:total,
+  previous=load(world.board)[0]||null;saveSplits();
+  lastResult={id:Date.now()+'-'+Math.random().toString(36).slice(2),route:world.board,
    time:d.time,boosts:d.boosts,name:player,splits:[...splits]};
-  const scores=load(total);
+  const scores=load(world.board);
   scores.push(lastResult);scores.sort((a,b)=>a.time-b.time);
-  write(key(total),JSON.stringify(scores.slice(0,10)),durable)
+  write(key(world.board),JSON.stringify(scores.slice(0,10)),durable)
  }
  // Centiseconds. Steering alone earns silver, the 0.75 s bot earns SORA.
- // Calibrated for RANKED_VERSION 8 (traffic in the player's lanes, the bus
- // ride), bots braking below 90 km/h for walkers and steering round cars
- // (steering 51.10 / 205.60 s, drifting 48.62 / 197.47 s), with the
- // RANKED_VERSION 7 margins; gas only (52.10 / 219.60 s) still earns bronze.
- const targets=shortRide?[5513,5150,5017,4882]:[23667,20735,20119,19797];
+ const targets=world.medals;
  const medals=['BRONZE','SILVER','GOLD','SORA'];
  const seconds=n=>(Math.abs(n)/100).toFixed(2);
  function medal(time){
+  if(!targets)return '';
   const t=Math.round(time*100),i=targets.filter(goal=>t<=goal).length;
   return (i?medals[i-1]:'')+(i===4?'':(i?' · ':'')+medals[i]+' '+seconds(t-targets[i])+' S TO GO')
  }
- const splitKey=key(total)+'-sectors',dailyKey=key(total)+'-daily';
+ const splitKey=key(world.board)+'-sectors',dailyKey=key(world.board)+'-daily';
  const sectors=sectorStarts.length,valid=a=>a?.length===sectors&&a.every(t=>Number.isFinite(t)&&t>0);
  let reference,ideal,daily,until=0;
  function goals(){
-  const scores=load(total);
+  const scores=load(world.board);
   reference=scores[0]?.splits;
   ideal=list(splitKey);
   if(!valid(ideal))ideal=sectorStarts.map(()=>Infinity);
@@ -169,10 +168,10 @@ const soraBoard=(()=>{
   nextSector++
  }
  reset();
- const best=()=>load(total)[0]?.time||0;
+ const best=()=>load(world.board)[0]?.time||0;
  function summary(d){
   if(practice)return 'SECTOR '+(practiceIndex+1)+' COMPLETE<small>'+clock(d.time)+' · Practice, not ranked</small>';
-  const rank=lastResult?load(total).findIndex(s=>s.id===lastResult.id)+1:0;
+  const rank=lastResult?load(world.board).findIndex(s=>s.id===lastResult.id)+1:0;
   let headline='FINISH',progressText='First ride';
   if(previous){
    const delta=Math.round(d.time*100)-Math.round(previous.time*100);
@@ -185,7 +184,7 @@ const soraBoard=(()=>{
    const note=diff===null?'':'<em class="'+(diff>0?'lost':'')+'">'+(diff>0?'+':'')+(diff/100).toFixed(2)+' s</em>';
    return '<span><i>S'+(i+1)+'</i>'+clock(sec)+note+'</span>'
   }).join('');
-  return headline+'<small>'+clock(d.time)+' · '+(rank?'Place '+rank:'Outside top 10')+' · '+d.boosts+' BOOSTS'+(d.perfect?' · '+d.perfect+' PERFECT':'')+(d.longest>1?' · CHAIN ×'+d.longest:'')+'<br>'+progressText+'<br>'+medal(d.time)+'</small><div class="sectors">'+tiles+'</div>'
+  return headline+'<small>'+clock(d.time)+' · '+(rank?'Place '+rank:'Outside top 10')+' · '+d.boosts+' BOOSTS'+(d.perfect?' · '+d.perfect+' PERFECT':'')+(d.longest>1?' · CHAIN ×'+d.longest:'')+'<br>'+progressText+(targets?'<br>'+medal(d.time):'')+'</small><div class="sectors">'+tiles+'</div>'
  }
  function state(m){
   if(m!=='drive'){
@@ -201,7 +200,7 @@ const soraBoard=(()=>{
   if(practice){
    label.textContent='Practice · sector '+(practiceIndex+1);
    byId('record').hidden=true;
-   byId('switch').href=shortRide?'?kort':'?lang';
+   byId('switch').href=world.query;
    byId('switch').textContent='Full ride ↗';
    if(m==='ready')byId('start').textContent='PRACTICE SECTOR '+(practiceIndex+1)+'　❯❯';
   }
