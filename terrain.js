@@ -74,7 +74,10 @@ const terrain=(()=>{
  // Along the world's snow (the route runs toward -z) it lies down to the shore,
  // past the finish too when it lasts until there.
  const before=(s,w)=>`smoothstep(${(centers[s].z-250).toFixed(1)},${(centers[s].z+150).toFixed(1)},${w}.z)`;
- const snowOn=w=>world.snow.map(([a,b])=>`(1.-${before(a,w)})`+(b<total?'*'+before(b,w):'')).join('+')||'0.';
+ const snowOn=w=>{
+  const parts=world.snow.map(([a,b])=>`(1.-${before(a,w)})`+(b<total?'*'+before(b,w):''));
+  return parts.length>1?`min(1.,${parts.join('+')})`:parts[0]||'0.'
+ };
  const common=`uniform vec3 sunColor,skyColor,groundColor;uniform float dusk,sunPower,skyPower;
 varying vec3 world,ray;varying float depth;${graded}
 vec3 facet(){vec3 n=normalize(cross(dFdx(world),dFdy(world)));return n.y<0.?-n:n;}

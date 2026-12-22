@@ -107,12 +107,13 @@ const plainWorld={
 const worlds={__proto__:null};
 function addWorld(id,w){
  const {traffic,colors}=plainWorld;
- w=worlds[id]={...plainWorld,id,query:'?world='+id,board:id,label:w.name,...w,
+ w={...plainWorld,id,query:'?world='+id,board:id,label:w.name,...w,
   traffic:{...traffic,...w.traffic},colors:{...colors,...w.colors,land:{...colors.land,...w.colors?.land}}};
  // A record's line, sectors and daily goal are kept under its name plus -line and so on.
  if(!/^\w+$/.test(w.board))throw Error(id+': letters and digits only in board');
  w.sectors??=[[0,w.name]];
- w.district??=s=>w.sectors.findLast(([start])=>s>=start)[1]
+ w.district??=s=>w.sectors.findLast(([start])=>s>=start)[1];
+ worlds[id]=w
 }
 // The world a page's query asks for. An unknown one gives the long ride.
 const pickWorld=query=>worlds[query.get('world')]||worlds[query.has('kort')?'sunset-short':'sunset'];

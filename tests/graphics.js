@@ -20,13 +20,13 @@ soraTest('LOW keeps the original look',({check})=>{
  const was=graphics.chosen;
  try{
   graphics.choose(0);graphicsFrames(3);
+  const {exposure,sky,sun:[,power,,drop],fog:[,,density]}=sunset?{exposure:1,sky:0,sun:[0,2.15,1.7,.93],fog:[0,0,.0042]}:world.light[0];
   const frames=graphics.stats.bloomFrames,body=car.children[0].children.filter(o=>o.isMesh);
   graphicsFrames(5);
-  check(renderer.toneMapping===T.NoToneMapping&&renderer.toneMappingExposure===1,'tone mapping at LOW');
+  check(renderer.toneMapping===T.NoToneMapping&&renderer.toneMappingExposure===exposure,'tone mapping at LOW');
   check(graphics.stats.bloomFrames===frames,'bloom ran at LOW');
-  check(grade.value===0&&!graphics.envMap,'sky grade or env map at LOW');
+  check(grade.value===sky&&!graphics.envMap,'sky grade or env map at LOW');
   check(body.some(o=>o.material===teal)&&!body.some(o=>o.material.isMeshPhysicalMaterial),'car paint at LOW');
-  const [,power,,drop]=sunset?[0,2.15,1.7,.93]:world.light[0].sun,density=sunset?.0042:world.light[0].fog[2];
   check(sun.intensity===power-night.value*drop&&scene.fog.density===density,'light values at LOW');
   check(maxRatio===min(devicePixelRatio,1.5,1600/innerWidth)&&renderer.getPixelRatio()<=maxRatio,'render size cap at LOW');
   graphics.choose(2);graphicsFrames(2);
@@ -157,8 +157,9 @@ soraTest('shafts and heat haze: haze scaled by motion, HIGH only, none in tunnel
   let place=95;
   const view=()=>{run.s=place;graphicsFrames(1)};
   graphics.choose(2);motionLevel=1;reduceMotion=false;view();
-  if(!sunset){while(!u.shafts.value&&place<total-50){place+=50;view()}if(!u.shafts.value)return}
-  check(u.shafts.value>0&&u.flare.value.z>0,'HIGH shafts and flare toward the sun: '+u.shafts.value+', '+u.flare.value.z);
+  const facing=()=>u.shafts.value>0&&u.flare.value.z>0;
+  if(!sunset){while(!facing()&&place<total-50){place+=50;view()}if(!facing())return}
+  check(facing(),'HIGH shafts and flare toward the sun: '+u.shafts.value+', '+u.flare.value.z);
   check(renderer.info.programs.every(p=>!p.diagnostics||p.diagnostics.runnable),'a shader failed to compile');
   check(u.haze.value.z===tune.haze,'HIGH haze '+u.haze.value.z);
   motionLevel=.5;view();check(abs(u.haze.value.z-tune.haze*.5)<1e-9,'haze scales with motion: '+u.haze.value.z);
@@ -173,7 +174,7 @@ soraTest('shafts and heat haze: haze scaled by motion, HIGH only, none in tunnel
 // The sea mirrors the world above it on HIGH, by the sea and outside tunnels,
 // with the screen's own shader programs.
 soraTest('sea mirror: HIGH only, by the sea, none in tunnels, no extra shaders',({check})=>{
- if(!world.surf(95))return;
+ if(!shore(95))return;
  const was=graphics.chosen,u=water.material.uniforms,program=()=>renderer.properties.get(terrain.landMat).currentProgram;
  try{
   run.s=95;graphics.choose(1);graphicsFrames(2);
