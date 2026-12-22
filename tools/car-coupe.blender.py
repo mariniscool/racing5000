@@ -1,7 +1,7 @@
 ﻿# SORA fastback. blender -b --factory-startup -t 4 --python tools/car-coupe.blender.py
 # Append -- --preview scratch/preview to inspect the actual packed meshes.
 import bpy, sys, base64, re
-from math import sin, cos, pi, sqrt, exp, radians, tan
+from math import sin, cos, pi, sqrt, exp, radians, atan, tan, acos
 from pathlib import Path
 from mathutils import Vector as V
 from mathutils.geometry import tessellate_polygon
@@ -58,6 +58,8 @@ def patch(part, rows, out, colour=WHITE, *, normals=None, cycle=False, mirror=Tr
     for j in (0,h-1):
         for i,n in enumerate(ns[j]):
             if not n.length: ns[j][i]=ns[1 if not j else -2][i] if ns[1 if not j else -2][i].length else ns[j][max(0,i-1)]
+    for row in ns:
+        if not row[-1].length: row[-1]=row[-2]
     if isinstance(out,int): sign = out
     else:
         n = ns[(h-1)//2][(w-1)//2]
@@ -86,62 +88,111 @@ rail = curve((NOSE,.614,.18),(-.92,.815,.035),(-.12,.821,0),(1.05,.787,-.077),
              (1.65,.71,-.18),(TAIL,.638,-.14))
 roof = curve((-.92,.804,.57),(-.23,1.174,.40),(.07,1.248,.093),
              (.36,1.262,0),(.72,1.228,-.174),(1.23,1.039,-.452),(1.65,.847,-.43))
-def wrap(x,s):
-    depth = .135*max(0,(-s-1.88)/.319) - .132*max(0,(s-1.85)/.305)
-    return s + depth*(x/width(s))**4
+def foot(s):
+    if s>1.8: return .323
+    if s< -1.8: return .231
+    return .213
+
+def floor_height(s):
+    # Ramp the inner floor up with each valance. Otherwise a low horizontal
+    # closing panel would still hide the daylight behind the rear tyre.
+    if s>.892: return mix(.158,.312,(s-.892)/.956)
+    if s<-.922: return mix(.158,.22,(-s-.922)/.956)
+    return .158
 
 def side(s,t):
-    # t runs from the rocker to the shoulder. A hollow underneath the belt
-    # washes out as the surface turns into the wheel surrounds.
-    waist = exp(-((s+.03)/.845)**4)
-    x = width(s)-(.044+.065*smooth((abs(s)-1.9)/.26))*(1-t)**3 - waist*(.049*sin(pi*t)**2+.03*(1-t))
-    rake = smooth((abs(s)-1.89)/.285) * (.078*(1-t)**2-.018*sin(pi*t))
-    return V((x,mix(.166,belt(s),t),wrap(x,s)+(-rake if s>0 else rake)))
+    y = mix(.166,belt(s),t)
+    waist = smooth((s+.922)/.38)*smooth((.892-s)/.52)
+    # A sharp fold climbs towards the rear wheel. Below it the door turns
+    # back out into a small reverse curve above the sill.
+    h = crease(s)
+    f = (y-.217)/(h-.217)
+    x = width(s)-(.055+.061*smooth((abs(s)-1.44)/.40))*(1-t)**3
+    x += waist*(.018*exp(-abs((y-h)/.078))-.077*sin(pi*min(1,max(0,f)))**2
+                -.013*(1-t)+.014*exp(-((y-.254)/.047)**2))
+    return V((x,y,s))
+
+def crease(s):
+    return .556+.118*s+.049*s*s
 
 def skin_normal(s,t):
     return (side(s,t+.001)-side(s,t-.001)).cross(side(s+.001,t)-side(s-.001,t)).normalized()
 
-def flank(ss, bottom):
-    ts = [0,.16,.34,.54,.73,.87,.96,1]
-    def height(s,t): return mix(bottom(s),1,t)
-    rows = [[side(s,height(s,t)) for t in ts] for s in ss]
-    ns = [[skin_normal(s,height(s,t)) for t in ts] for s in ss]
-    patch('paint',rows,X,normals=ns)
+FLANK = [0,.16,.34,.54,.73,.87,.96,1]
+def door_heights(s):
+    h = crease(s)
+    return [.213,.242,.267,.285,.288,.291,.312,.36]+seq(.36,h-.021,3)[1:]+[
+            h-.006,h,h+.006,h+.022]+seq(h+.022,belt(s),4)[1:]
 
 def flares(c):
-    # Stationary, tangent normals at the cut. Rolled return then a separate
-    # deep wheel tub. Vertical tails below axle height.
-    arc = [(cos(a),sin(a)) for a in seq(pi,0,28)]
-    lower = [.166,.26,.267,.285,.288,.291,.312]
-    path = [(-1,(y-.36)/.478) for y in lower]+arc+[(1,(y-.36)/.478) for y in reversed(lower)]
-    def edge(u,v,r=.478):
-        s = c+r*u
-        t = (.194+v*(r if v>=0 else .478))/(belt(s)-.166)
-        return side(s,t)
-    ss = [c+.478*u for u,v in arc]
-    flank(ss, lambda s: (.194+sqrt(max(0,.478**2-(s-c)**2)))/(belt(s)-.166))
-    def ring(r,d):
-        return [V((mix(edge(u,v).x,1.046 if c==R else 1.037,d),
-                   .36+v*(r if v>=0 else .478),c+u*r)) for u,v in path]
-    patch('paint',[ring(.478,0),ring(.459,.56),ring(.448,.91),ring(.442,1)],X)
-    def inner(x,r): return [V((x,.36+v*(r if v>=0 else .478),c+u*r)) for u,v in path]
-    patch('paint',[ring(.442,1),inner(1.038,.437),inner(1.035,.435),inner(1.022,.435)],1)
-    tub = [p-X*.037 for p in ring(.478,0)]
-    patch('gloss',[inner(1.022,.435),tub],1,RUBBER)
-    patch('matte',[tub,inner(.56,.478)],1,RUBBER)
+    # The outer lip rolls back towards the body as it reaches the sill.
+    # At the outer ends it stops higher, uncovering the trailing tyre.
+    # Include the stations of the deck grooves in the arch sampling, so
+    # every belt vertex has a matching one on the shoulder above it.
+    angles = seq(pi,0,32)
+    cut = angles[28 if c==F else 23]
+    angles.extend(acos(cos(cut)+ds/.478) for ds in (-.004,.004))
+    arc = [(cos(a),sin(a)) for a in sorted(angles,reverse=True)]
+    ss = [round(c+.478*u,10) for u,v in arc]
+    # Match the actual edge vertices of the bumper and door, including the
+    # stations below axle height. Stitch different row counts at the ends.
+    def heights(s):
+        if abs(s)<1: return door_heights(s)
+        end = End(1 if s>0 else -1)
+        return [end.height(1.14,j) for j in range(len(end.levels))]
+    def lower(d):
+        return [(d,(y-.36)/.478) for y in heights(c+d*.478) if y<.35999]
+    path = lower(-1)+arc+lower(1)[::-1]
+    def column(s):
+        if s in (ss[0],ss[-1]):
+            return [(y-.166)/(belt(s)-.166) for y in heights(s) if y>=.35999]
+        t = (.194+sqrt(max(0,.478**2-(s-c)**2)))/(belt(s)-.166)
+        return [mix(t,1,u) for u in FLANK]
+    for a,b in zip(ss,ss[1:]):
+        left,right = column(a),column(b)
+        i=j=0
+        while i<len(left)-1 or j<len(right)-1:
+            l,r = (i+1)/(len(left)-1),(j+1)/(len(right)-1)
+            k,m = i+int(l<=r),j+int(r<=l)
+            v = [[(a,left[i]),(a,left[k])],[(b,right[j]),(b,right[m])]]
+            patch('paint',[[side(*st) for st in row] for row in v],1,
+                  normals=[[skin_normal(*st) for st in row] for row in v])
+            i,j=k,m
+    def ring(r,d,dx=0):
+        points = []
+        for u,v in path:
+            s = c+.478*u
+            y = .36+.478*v
+            skin = side(s,(y-.166)/(belt(s)-.166))
+            fade = smooth((.5-y)/(.50-foot(s)))
+            crown = mix(1.046 if c==R else 1.038,skin.x+.013,fade)
+            x = mix(skin.x,crown,d)-dx
+            curl = max(0,1-(y-foot(s))/.084)**2
+            points.append(V((x,.36+v*(r if v>=0 else .478),c+u*mix(r,.478,.83*curl))))
+        return points
+    border = [ring(.478,0),ring(.459,.56),ring(.448,.91),ring(.442,1),
+              ring(.437,1,.004),ring(.435,1,.009),ring(.435,1,.023)]
+    for band in [border[:4],border[3:]]:
+        if c==R:
+            # Turn the valance around the back of the lip at axle height.
+            patch('gloss',[row[-3:] for row in band],1,BLACK)
+            band = [row[:-2] for row in band]
+        patch('paint',band,1)
+    tub = [p-X*.037 for p in border[0]]
+    patch('gloss',[border[-1],tub],1,RUBBER)
+    patch('matte',[tub,[V((.56,p.y,p.z)) for p in tub]],1,RUBBER)
     for i in [0,-1]:
-        a,b = ring(.478,0)[i],tub[i]
-        border = [a,ring(.459,.56)[i],ring(.448,.91)[i],ring(.442,1)[i],
-                  inner(1.038,.437)[i],inner(1.035,.435)[i],inner(1.022,.435)[i],b]
-        for j,k,l in tessellate_polygon([border]):
-            patch('matte',[[border[j],border[k]],[border[l],border[l]]],-Y,RUBBER)
+        pts = [r[i] for r in border]+[tub[i]]
+        for j,k,l in tessellate_polygon([pts]):
+            patch('matte',[[pts[j],pts[k]],[pts[l],pts[l]]],-Y,RUBBER)
     for d in [-1,1]:
         s = c+d*.478
-        patch('matte',[[V((.56,.158,s)),side(s,0)],[V((.56,.166,s)),side(s,0)]],-Z*d,RUBBER)
-    # Back wall
-    patch('matte',[[(.56,.166,c+.478*u) for u,v in arc],
+        p = side(s,(foot(s)-.166)/(belt(s)-.166))
+        patch('matte',[[V((.56,floor_height(s),s)),p],[V((.56,foot(s),s)),p]],-Z*d,RUBBER)
+    # Close the inner wall against the floor.
+    patch('matte',[[(.56,floor_height(s),s) for s in ss],
                    [(.56,.36+.478*v,c+.478*u) for u,v in arc]],X,RUBBER)
-    return ss
+    return ss,round(c+.478*cos(cut),10)
 
 def doors():
     # The long sides of the gaps follow the door rake. Retain the skin
@@ -150,9 +201,8 @@ def doors():
             -.162,-.124,-.07,0,.1,.23,.38,.49,.59,.63,.647,.65,.653,.673,.74,.81,.89,.892]
     rows,ns = [],[]
     for z in cuts:
-        ys = [.166,.26,.267,.285,.288,.291,.312]+[mix(.36,belt(z),t) for t in [0,.16,.34,.54,.73,.87,.96,1]]
         data = []
-        for y in ys:
+        for y in door_heights(z):
             s = z+(.04*smooth((.53-y)/.28)*exp(-((z+.755)/.105)**4)
                    -.074*smooth((.655-y)/.36)*exp(-((z-.65)/.18)**4))
             s = mix(s,z,smooth((.291-y)/.05))
@@ -160,15 +210,7 @@ def doors():
             data.append((s,(y-.166)/(belt(s)-.166)))
         rows.append([side(*st) for st in data])
         ns.append([skin_normal(*st) for st in data])
-    for j in range(len(rows)):
-        for i in range(len(rows[j])):
-            if (j in (4,24) and i>=4) or (i==4 and 4<=j<=24):
-                rows[j][i] -= ns[j][i]*.006
-    for j,k in [(0,3),(3,5),(5,23),(23,25),(25,len(rows)-1)]:
-        for i,l in [(0,3),(3,5),(5,len(rows[0])-1)]:
-            gap = (j in (3,23) and i>=3) or (i==3 and j==5)
-            patch('matte' if gap else 'paint',[r[i:l+1] for r in rows[j:k+1]],1,
-                  RUBBER if gap else WHITE,normals=[r[i:l+1] for r in ns[j:k+1]])
+    panel(rows,ns,1,lambda j,i: (j in (4,24) and i>=4) or (i==4 and 4<=j<=24))
     return cuts
 
 def furniture():
@@ -197,85 +239,180 @@ def furniture():
                    mirror(-.51,.78)],1,BLACK,cycle=True)
     patch('metal',[mirror(-.51,.78),mirror(-.506,0)],1,0xc0d5e0,cycle=True)
 
-def panel(ss,deck):
-    # Rolled-down shut lines around the bonnet and hatch.
-    rows = [deck(s) for s in ss]
-    w,n = len(rows[0]),len(rows)
-    for j,k in [(0,1),(1,3),(3,n-4),(n-4,n-2),(n-2,n-1)]:
-        for a,b in [(0,w-4),(w-4,w-2),(w-2,w-1)]:
-            gap = (j in [1,n-4] and not a) or (a==w-4 and j not in [0,n-2])
-            grid = [[p-Y*(.006 if (i==w-3 and 2<=h<=n-3) or
-                    (h in [2,n-3] and i<=w-3) else 0)
-                    for i,p in enumerate(rows[h]) if a<=i<=b] for h in range(j,k+1)]
-            patch('matte' if gap else 'paint',grid,-1,RUBBER if gap else WHITE,
-                  normals=[[-Y]*len(grid[0]) for r in grid] if gap else None)
+def panel(rows,ns,sign,cut):
+    # Keep the tangent field of the uncut surface on the broad panels.
+    # Along each gap roll the paint down to a dark, deeper V. Clip at the
+    # same fraction of each crossing edge, even where the groove turns.
+    for j in range(len(rows)-1):
+        for i in range(len(rows[0])-1):
+            ids = [(j,i),(j,i+1),(j+1,i+1),(j+1,i)]
+            gap = [cut(*v) for v in ids]
+            if not any(gap):
+                patch('paint',[r[i:i+2] for r in rows[j:j+2]],sign,
+                      normals=[r[i:i+2] for r in ns[j:j+2]])
+                continue
+            start = next(k for k in range(4) if not gap[k] and gap[k-1])
+            ids = ids[start:]+ids[:start]
+            a,b,c,d = [rows[h][k] for h,k in ids]
+            na,nb,nc,nd = [ns[h][k]*sign for h,k in ids]
+            def roll(p,q,n):
+                return p.lerp(q,.48)-n*.0008
+            count = sum(gap)
+            left = roll(a,d,nd)
+            dd = d-nd*.005
+            if count==1:
+                right = roll(c,d,nd)
+                patch('paint',[[a,b],[left,c]],sign,normals=[[na*sign,nb*sign],[nd*sign,nc*sign]])
+                patch('paint',[[left,c],[right,right]],sign)
+                patch('matte',[[left,right],[dd,dd]],sign,RUBBER)
+            elif count==2:
+                right = roll(b,c,nc)
+                patch('paint',[[a,b],[left,right]],sign)
+                patch('matte',[[left,right],[dd,c-nc*.005]],sign,RUBBER)
+            else:
+                right = roll(a,b,nb)
+                patch('paint',[[a,right],[left,left]],sign)
+                patch('matte',[[left,right],[dd,b-nb*.005]],sign,RUBBER)
+                patch('matte',[[dd,b-nb*.005],[c-nc*.005,c-nc*.005]],sign,RUBBER)
+
+def surface_normals(rows):
+    def tangent(r,i):
+        # Weight by chord length so tiny bevel stations do not change the
+        # highlight on a neighbouring large panel.
+        if not i: return (r[1]-r[0]).normalized()
+        if i==len(r)-1: return (r[i]-r[i-1]).normalized()
+        a,b = r[i]-r[i-1],r[i+1]-r[i]
+        return a.normalized()*b.length + b.normalized()*a.length
+    cols = list(zip(*rows))
+    result = []
+    for j,r in enumerate(rows):
+        line = []
+        for i,p in enumerate(r):
+            n = tangent(r,i).cross(tangent(cols[i],j)).normalized()
+            if abs(p.x)<1e-6: n.x=0
+            line.append(n.normalized() if n.length else line[-1])
+        result.append(line)
+    return result
 
 def body():
-    a,b = flares(F),flares(R)
-    ends = [seq(NOSE,a[0],8),doors(),seq(b[-1],TAIL,8)]
-    # Use the same stations at the bumper corners on both sides of the
-    # shoulder. Even a small mismatch makes a pinhole in the silhouette.
-    ends[0] = [NOSE]+seq(NOSE+.037,NOSE+.045,2)+ends[0][2:]
-    ends[2] = ends[2][:-2]+seq(TAIL-.045,TAIL-.037,2)+[TAIL]
+    a,bonnet = flares(F)
+    b,boot = flares(R)
+    middle = doors()
     furniture()
-    for ss in ends[::2]:
-        flank(ss,lambda s:.194/(belt(s)-.166))
-        patch('paint',[[side(s,y/(belt(s)-.166)) for y in [0,.094,.194]] for s in ss],X,
-              normals=[[skin_normal(s,y/(belt(s)-.166)) for y in [0,.094,.194]] for s in ss])
-    rocker = [F+.478,-.815,-.72,-.4,0,.4,.6,.74,R-.478]
     def sill(s):
-        q = smooth((s-.42)/.51)
-        x = width(s)-.011+.04*q
-        return [(x-.15,.216,s),(x,.219+.067*q,s),(x+.012,.198+.046*q,s),
-                (x+.008,.154,s),(x-.014,.132,s),(x-.22,.132,s)]
+        x = side(s,.047/(belt(s)-.166)).x
+        return [(x-.03,.216,s),(x+.017,.213,s),(x+.021,.19,s),
+                (x+.024,.154,s),(x+.012,.132,s),(x-.22,.132,s)]
     for i in range(5):
-        patch('paint' if i<2 else 'gloss',[sill(s)[i:i+2] for s in rocker], -1, WHITE if i<2 else BLACK)
-    for s,k in [(rocker[0],-1),(rocker[-1],1)]:
+        patch('paint' if i<2 else 'gloss',[sill(s)[i:i+2] for s in middle], -1, WHITE if i<2 else BLACK)
+    for s,k in [(middle[0],-1),(middle[-1],1)]:
         p = sill(s)
         patch('gloss',[p[:3],p[5:2:-1]],Z*k,BLACK)
-    patch('matte',[[(0,.158,s),(.56,.158,s)] for s in [-1.878,-.922,.892,1.848]],-Y,RUBBER)
-    patch('matte',[[V((.56,.158,s)),side(s,0)] for s in ends[1]],-Y,RUBBER)
+    patch('matte',[[(0,floor_height(s),s),(.56,floor_height(s),s)] for s in [-1.878,-.922,.892,1.848]],-Y,RUBBER)
+    patch('matte',[[V((.56,.158,s)),side(s,.047/(belt(s)-.166))] for s in middle],-Y,RUBBER)
 
-    stations = ends[0][:-1]+a[:-1]+ends[1][:-1]+b[:-1]+ends[2]
     def shoulder(s):
         h = belt(s)
-        bulge = .046+.018*exp(-((s-1.28)/.56)**2)+.043*smooth((s-1.91)/.235)
+        bulge = .046+.018*exp(-((s-1.28)/.56)**2)
         pts = [(0,base(s)),(.24,mix(base(s),h,.48)+bulge*.65),
-               (.51,max(h+bulge,base(s)-.008)),(.7,max(h+bulge*.92,base(s)-.021)),(.865,h+bulge*.67),(.957,h+bulge*.36),(1,h)]
-        # Ease out the shoulder at the tips where it joins the lid.
-        end = max(smooth((-s-1.93)/.264),smooth((s-1.888)/.267))
-        pts = [(t,mix(y,mix(base(s),h,.18*t+.82*t**3),end)) for t,y in pts]
-        return [V((x,y,wrap(x,s))) for t,y in pts for x in [mix(rail(s),width(s),t)]]
-    front = [NOSE]+seq(NOSE+.037,NOSE+.045,2)+[s for s in stations if NOSE+.05<s<-.97]+seq(-.965,-.957,2)+[-.92]
-    rear = [1.65]+seq(1.687,1.695,2)+[s for s in stations if 1.7<s<TAIL-.05]+seq(TAIL-.045,TAIL-.037,2)+[TAIL]
-    stations = sorted(set(front+[s for s in stations if -.92<s<1.65]+rear))
-    for j,k in [(-3,-.758),(-.758,-.752),(-.752,.647),(.647,.653),(.653,3)]:
-        gap = k-j<.01
-        rr = [shoulder(s) for s in stations if j<=s<=k]
-        if gap:
-            rr[1] = [p-Y*.005 for p in rr[1]]
-            rr[1][-1] = side(rr[1][-1].z,1)-X*.006
-        patch('matte' if gap else 'paint',rr,Y,RUBBER if gap else WHITE)
-    us = seq(0,.84,7)+[.91,.956,.985,1]
-    def deck(s):
-        return [V((rail(s)*u,base(s)+(.031+.018*smooth(-s))*(1-u*u),wrap(rail(s)*u,s))) for u in us[:8]+[.942,.947,.952,1]]
-    for ss in [front,rear]: panel(ss,deck)
-    for s in [TAIL,NOSE]:
-        under = fascia(s,deck(s)[:-1]+shoulder(s))
-        ss = ends[0] if s<0 else ends[2][::-1]
-        # Close the floor between the swept bumper and the wheel tub.
-        bridge = V((.56,.158,ss[-1]))
-        path = under+[side(z,0) for z in ss[1:]]
-        patch('matte',[path,[bridge]*len(path)],-Y,RUBBER)
-        patch('matte',[[path[0],bridge],[V((0,.158,ss[-1])),bridge]],-Y,RUBBER)
-    tail_lights()
-    nose_lights()
+               (.51,h+bulge),(.7,h+bulge*.92),(.865,h+bulge*.67),(.957,h+bulge*.36),(1,h)]
+        return [V((mix(rail(s),width(s),t),y,s)) for t,y in pts]
+    front = a+[-.92]
+    rear = [1.65]+[s for s in b if s>1.65]
+    stations = sorted(set(front+[s for s in a+middle+b if -.92<s<1.65]+rear))
+    us = seq(0,.84,7)+[.924,.956,.985,1]
+    across = us[:8]+[.941,.947,.953,1]
+    def section(s):
+        return [V((rail(s)*u,base(s)+(.031+.018*smooth(-s))*(1-u*u),s))
+                for u in (us if s in (-.92,1.65) else across)]+shoulder(s)[1:]
+    skins = [shoulder(s) for s in stations if -.92<=s<=1.65]
+    ns = surface_normals(skins)
+    for r,n in zip(skins,ns):
+        n[-1] = -skin_normal(r[-1].z,1)
+    # Take the slope through both sides of the windscreen/haunch joins.
+    joins = {}
+    for d,k,s in [(-1,0,-.92),(1,-1,1.65)]:
+        near = surface_normals([shoulder(s+ds) for ds in (-.001,0,.001)])[1]
+        near[0] = near[0].lerp(-Y,.46).normalized()
+        ns[k][:-1] = near[:-1]
+        joins[d] = ns[k]
+    panel(skins,ns,-1,lambda j,i: round(skins[j][0].z,4) in (-.755,.65))
+
+    # From the windscreen and backlight to the lips. The last part of the
+    # grid fans around the circular perimeter. Match both slope and position
+    # to the deck and the haunch at the start of this fan.
+    cols = [0,2,4,6,8,10,12,14,16,17,18,19,23,27,30,33,36,39]
+    def spread(pts):
+        row = []
+        for i,k,p,q in zip(cols,cols[1:],pts,pts[1:]):
+            row.extend(p.lerp(q,t) for t in seq(0,1,k-i)[:-1])
+        return row+[pts[-1]]
+    for d,ss in [(-1,front),(1,rear)]:
+        end = End(d)
+        under,top = end.shell()
+        lid = [section(s) for s in ss[::d]]
+        start = spread(lid[-1])
+        ns = surface_normals(lid)
+        for r,n in zip(lid,ns):
+            n[-1] = -d*skin_normal(r[-1].z,1)
+        ns[0][len(across)-1:] = [n*d for n in joins[d]]
+        # Fair the change of slope across the small crown beside each lid.
+        # The panel gaps are cut only after computing the smooth field.
+        for j,n in enumerate(ns[1:],1):
+            a,b = n[8],n[12]
+            for i in range(8,13):
+                n[i] = n[i].lerp(a.lerp(b,[0,.06,.12,.58,1][i-8]),.60).normalized()
+            blend = 1-smooth(abs(lid[j][0].z-lid[0][0].z)/.17)
+            n[11] = n[11].lerp(ns[0][11],blend).normalized()
+        initial = [n.normalized()*(-d) for n in spread(ns[-1])]
+        grid = [start]
+        times = [0,.15,.30,.45,.60,.72,.799,.817,.835,.90,.956,1]
+        for t in times[1:]:
+            line=[]
+            for i,(p,q,n) in enumerate(zip(start,top,initial)):
+                v=p.lerp(q,t)
+                slope = -((q-p).dot(n))/max(.25,n.y)
+                curl = (-.022 if d>0 else .02)*smooth((39-i)/12)
+                v.y += t*(1-t)*(slope*(1-t)-curl*t)
+                line.append(v if i<39 else q)
+            grid.append(line)
+        gn = surface_normals(grid)
+        gn[0] = [n*(-d) for n in initial]
+        for j,t in enumerate(times[1:],1):
+            for i,n in enumerate(gn[j]):
+                edge = end.edge_normals[i]
+                goal = initial[i].lerp(edge,t)
+                n = (n*(-d)).lerp(goal,smooth((i-22)/17))
+                # Continue the highlight right over the rolled perimeter.
+                n = n.lerp(edge,smooth((t-.93)/.07))
+                gn[j][i] = n.normalized()*(-d)
+        # Diffuse changes in curvature over neighbouring stations, leaving
+        # the two boundary curves locked to their adjoining fields.
+        for _ in range(3):
+            previous = [r[:] for r in gn]
+            for j in range(1,len(grid)-1):
+                for i in range(14,len(top)-2):
+                    n = previous[j]
+                    gn[j][i] = (n[i]*4+n[i-1]+n[i+1]+previous[j-1][i]+previous[j+1][i]).normalized()
+        # Carry the extra perimeter vertices into the last strip of the
+        # lid. Fan triangles meet the same packed vertices on both sides.
+        cut = ss[::d].index(bonnet if d<0 else boot)
+        panel(lid[:-1],ns[:-1],-d,lambda j,i: (i==9 and j>=cut) or (j==cut and i<=9))
+        for i,(lo,hi) in enumerate(zip(cols,cols[1:])):
+            m = hi-lo
+            a = [lid[-2][i]]*m+[lid[-2][i+1]]
+            b = [ns[-2][i]]*m+[ns[-2][i+1]]
+            panel([a,start[lo:hi+1]],[b,gn[0][lo:hi+1]],-d,lambda j,k: lo+k==17)
+        panel(grid,gn,-d,lambda j,i: (i==17 and j<=7) or (j==7 and i<=17))
+        bridge = V((.56,floor_height(end.s),end.s))
+        patch('matte',[under,[bridge]*len(under)],-Y,RUBBER)
+        patch('matte',[[under[0],bridge],[V((0,bridge.y,end.s)),bridge]],-Y,RUBBER)
     exhaust()
     canopy(us,stations)
 
 def canopy(us,stations):
-    ss = [-.92,-.84,-.755,-.68,-.58,-.48,-.38,-.29,-.21,-.162,-.124,-.07,0,.1,.23,
-          .38,.49,.59,.65,.696,.74,.81,.89,.98,1.08,1.16,1.22,1.28,1.34,1.44,1.54,1.615,1.65]
+    ss = [-.92,-.84,-.755,-.68,-.58,-.48,-.38,-.29,-.184,-.162,-.124,-.07,0,.1,.23,
+          .38,.49,.59,.65,.674,.74,.81,.89,.98,1.08,1.16,1.22,1.28,1.34,1.44,1.56,1.625,1.65]
     def glass_top(s,u):
         rise = roof(s)-base(s)
         w = rail(s)-.438*rise
@@ -289,12 +426,17 @@ def canopy(us,stations):
         if a!=b: bottom = bottom.lerp(V((rail(b),base(b),b)),(s-a)/(b-a))
         if s in (-.92,1.65): return bottom
         return bottom.lerp(p,t)+X*(.12*t*(1-t)*(roof(s)-base(s)))
-    for j,k,part in [(0,1,'gloss'),(1,9,'glass'),(9,18,'paint'),(18,19,'gloss'),
-                     (19,30,'glass'),(30,32,'gloss')]:
+    for j,k,part in [(0,1,'gloss'),(1,8,'glass'),(8,9,'gloss'),(9,18,'paint'),
+                     (18,19,'gloss'),(19,31,'glass'),(31,32,'gloss')]:
         for first,last,mat in [(0,8,part),(8,9,'gloss' if part=='glass' else part),
                                (9,11,'paint')]:
-            patch(mat,[[glass_top(s,u) for u in us[first:last+1]] for s in ss[j:k+1]],Y,
-                  BLACK if mat=='gloss' else WHITE)
+            strips = ss[j:k+1]
+            if j==0:
+                # The wiper pivots sit in the painted cowl just outside the seal.
+                patch('paint',[[glass_top(s,u) for u in us[first:last+1]] for s in [-.92,-.864]],Y)
+                strips = [-.864,-.84]
+            patch(mat,[[glass_top(s,u) for u in us[first:last+1]] for s in strips],Y,
+                  0x070810 if mat=='gloss' else WHITE)
     def trims(s):
         q = smooth((s-.55)/.71)
         top = .873-.64*q-.24*smooth((-.32-s)/.42)
@@ -305,10 +447,11 @@ def canopy(us,stations):
             mat = part
             if part=='glass' and i in (0,4): mat='gloss'
             if i==5: mat='paint'
-            rows = [[window(s,t) for t in trims(s)[i:i+2]] for s in ss[j:k+1]]
+            strips = [-.92,-.864,-.84,-.755] if j==0 else ss[j:k+1]
+            rows = [[window(s,t) for t in trims(s)[i:i+2]] for s in strips]
             patch(mat,rows,1,BLACK if mat=='gloss' else WHITE)
     # Headliner, window surrounds and wipers conform to the glass.
-    for j,k,u in [(0,1,0),(9,19,0),(30,32,0),(1,9,8),(19,30,8)]:
+    for j,k,u in [(0,1,0),(8,19,0),(31,32,0),(1,8,8),(19,31,8)]:
         patch('matte',[[glass_top(s,t)-Y*.011 for t in us[u:]] for s in ss[j:k+1]],-Y,RUBBER)
     for j,k in [(0,3),(24,32)]:
         patch('matte',[[window(s,t)-X*.013 for t in [0,.5,1]] for s in ss[j:k+1]],-1,RUBBER)
@@ -413,170 +556,210 @@ def tube(part,points,r,c,n=8,mirror=True):
     for side in [0,-1]:
         patch(part,[rows[side],[pts[side]]*n],1 if not side else -1,c,mirror=mirror,cycle=True)
 
-def join(part,a,b,out,c=WHITE,vertical=False):
-    # Zip two monotonic cross sections with different station counts.
-    i=j=0
-    def coord(p): return p.y if vertical else p.x
-    normals = {}
-    for row in [a,b]:
-        for k,v in enumerate(row):
-            u = row[min(k+1,len(row)-1)]-row[max(0,k-1)]
-            n = (X.cross(u) if vertical else u.cross(Y)).normalized()
-            if n.dot(out)<0: n=-n
-            if v.x==0: n=Z*out.z
-            normals[tuple(v)] = n
-    while i<len(a)-1 or j<len(b)-1:
-        if j==len(b)-1 or (i<len(a)-1 and coord(a[i+1])<coord(b[j+1])):
-            p,q,r = a[i],a[i+1],b[j]
-            i+=1
-        else:
-            p,q,r = a[i],b[j+1],b[j]
-            j+=1
-        if (q-p).cross(r-p).dot(out)<0: q,r = r,q
-        for sign in [1,-1]:
-            tri = [((v.x*sign,v.y,v.z),(n.x*sign,n.y,n.z),c) for v in (p,q,r) for n in [normals[tuple(v)]]]
-            parts[part].append(tri[::sign])
+class End:
+    # u runs along the bumper, from the centre to the tangent at the wheel
+    # opening. Begin with a shallow parabola, then turn on a circular arc.
+    # Solve both tangencies using the width and slope at the arch.
+    def __init__(self,d):
+        self.d = d
+        self.z = 1.848 if d>0 else 1.878
+        self.tip = TAIL if d>0 else -NOSE
+        self.s = d*self.z
+        self.a = .125
+        self.b = pi/2+atan(d*(width(self.s+.001)-width(self.s-.001))/.002)
+        k = tan(self.a)/2
+        dx = sin(self.b)-sin(self.a)
+        self.r = (self.tip-self.z-width(self.s)*k)/(cos(self.a)-cos(self.b)-dx*k)
+        self.x = width(self.s)-dx*self.r
+        assert self.r>=.25
+        self.levels = ([.153,.266,.348,.383,.392,.432,.476,.515,.56,.594,.625,.65,
+                        .837,.848,.857,.878,.893,.909,.921,.926] if d>0 else
+                       [.178,.206,.255,.339,.411,.434,.45,.465,.576,.588,.599,.606])
+        self.profile = (curve((.15,-.096,.49),(.35,-.014,.29),(.476,.009,0),
+                              (.65,-.018,-.22),(.837,-.033,0),(.86,-.03,.33),
+                              (.898,.016,.69),(.918,.019,-.18),(.926,.012,-2))
+                        if d>0 else curve((.16,-.013,.16),(.30,.005,0),(.44,-.009,-.224),
+                                           (.58,-.049,-.34),(.606,-.063,-1.7)))
 
-def fascia(s,top):
-    rear = s>0
-    d = 1 if rear else -1
-    # Bands run up from the undertray to the lip of the boot / bonnet.
-    if rear:
-        xs = [0,.12,.238,.307,.36,.43,.50,.565,.62,.68,.735,.79,.84,.88,.90,.922,.944]
-        levels = [.166,.26,.36,.389,.476,.564,.618,.655,.837,.875]
-    else:
-        xs = [0,.10,.21,.312,.40,.472,.52,.562,.612,.655,.703,.755,.807,.852,.892,.917,.936]
-        levels = [.166,.205,.26,.36,.442,.469,.64,.656]
-    def band(j,i):
-        x,y = xs[i],levels[j]
-        f = x/xs[-1]
+    def plan(self,u):
+        if u<=.74:
+            x = self.x*u/.74
+            slope = tan(self.a)*u/.74
+            return x,self.tip-x*slope/2,atan(slope)
+        angle = mix(self.a,self.b,(u-.74)/.40)
+        return (self.x+self.r*(sin(angle)-sin(self.a)),self.z+self.r*(cos(angle)-cos(self.b)),angle)
+
+    def point(self,u,y,depth=0):
+        x,z,a = self.plan(u)
+        fade = smooth((u-.83)/.31)
+        t = (y-.166)/(belt(self.s)-.166)
+        inset = side(self.s,t).x-width(self.s)
+        # Translate the crown of the profile up the wing as the lamp sweeps up.
+        lift = self.height(u,len(self.levels)-1)-self.levels[-1]
+        local = y-lift*smooth((y-(.76 if self.d>0 else .36))/(.105 if self.d>0 else .22))
+        off = mix(self.profile(local),inset,fade)
+        # Recess along the local inward normal, including on the sides.
+        return V((x+(off-depth)*sin(a)+fade*inset*(1-sin(a)),y,self.d*(z+((1-fade)*off-depth)*cos(a))))
+
+    def height(self,u,j):
+        rear = self.d>0
+        y = self.levels[j]
+        bend = smooth((u-.64)/.50)
         if rear:
-            y += [0,.025,.02,.024,0,-.013,-.009,-.017,-.004,-.012][j]*smooth((x-.28)/.56)
-            off = [-.12,-.067,-.023,.008,.017,.007,-.017,-.011,-.011,.001][j]
-            x *= 1-[.12,.06,.025,.016,.009,.005,.002,0,0,0][j]*f**5
-            if j in (7,8): x -= (.036 if j==7 else 0)*f**5
+            y += [.12,.061,.012,.03,.025,.02,.018,.016,.017,.024,.044,.086,
+                  -.018,-.022,-.024,-.034,-.04,-.048,-.053,-.053][j]*bend
+            join = [.323,.342,.36,.434,.449,.476,.515,.555,.603,.642,.674,.708,
+                    .779,.79,.799,.81,.82,.83,.84,belt(self.s)]
         else:
-            y += [0,0,.0,.0,.026,.026,.003,.004][j]*smooth((x-.37)/.49)
-            off = [-.004,0,.004,.011,.005,-.008,-.008,.002][j]
-            x *= 1-[.132,.101,.052,.022,.007,.004,0,0][j]*f**5
-            if j in (1,2,3,4):
-                x += [.039,.024,-.024,-.061][j-1]*smooth(x/.52)*(1-smooth((x-.59)/.22))
-            if j in (5,6): x += (.051 if j==5 else 0)*(1-smooth((x-.41)/.31))*min(1,x/.4)
-        corner = smooth((f-.88)/.12) if rear else smooth((f-.685)/.315)
-        limit = (mix(y,belt(s),corner) if j==len(levels)-1 else
-                 mix(y,.79 if rear else .566,corner) if j==len(levels)-2 else y)
-        t = (limit-.166)/(belt(s)-.166)
-        edge = side(s,t)
-        if i==len(xs)-1: return edge
-        a = smooth((f-.87)/.13)
-        x += (edge.x-x-(xs[-1]-xs[i]))*a
-        if j==0: x = f*edge.x
-        z = wrap(x,s)+mix(d*off,edge.z-wrap(edge.x,s),a)
-        return V((x,limit,z))
-    rows = [[band(j,i) for i in range(len(xs))] for j in range(len(levels))]
-    # Meet the side panels on their exact polygonal boundary.
-    border = [side(s,y/(belt(s)-.166)) for y in [0,.094]]+[
-        side(s,mix(.194/(belt(s)-.166),1,t)) for t in [0,.16,.34,.54,.73,.87,.96,1]]
-    join('paint',[r[-2] for r in rows],border,Z*d,vertical=True)
-    def field(lo,hi,j,k,part='paint',c=WHITE):
-        patch(part,[r[lo:min(15,hi)+1] for r in rows[j:k+1]],d,c)
-    def pocket(lo,hi,j,k,depth,part='gloss',cover=False):
-        a = [r[lo:hi+1] for r in rows[j:k+1]]
-        b = [[p-Z*(d*depth) for p in r] for r in a]
-        if cover: patch('lens',a,d)
-        patch(part,b,d,0x151522)
-        for l,m in [(a[0],b[0]),(b[-1],a[-1]),([r[-1] for r in a],[r[-1] for r in b])]:
-            patch('gloss',[l,m],d,0x343448)
-        if lo: patch('gloss',[[r[0] for r in b],[r[0] for r in a]],d,BLACK)
-    if rear:
-        field(0,16,0,2,'gloss',BLACK)
-        field(0,16,2,3)
-        field(3,16,3,5)
-        # Flat plate seat and the four sloping returns.
-        edge = [r[:4] for r in rows[3:6]]
-        seat = [[V((x,y,2.088)) for x in [0,.114,.205,.248]] for y in [.399,.476,.553]]
-        patch('matte',seat,Z,RUBBER)
-        for i in [0,2]: patch('paint',[edge[i],seat[i]],1 if not i else -1)
-        patch('paint',[[r[-1] for r in edge],[r[-1] for r in seat]],1)
-        field(0,16,5,7)
-        pocket(0,14,7,8,.094,cover=True)
-        field(14,16,7,8)
-        field(0,16,8,9)
-    else:
-        field(0,16,0,1)
-        pocket(0,6,1,4,.098,'matte')
-        field(6,8,1,4)
-        pocket(8,13,1,4,.082,'matte')
-        field(13,16,1,4)
-        field(0,16,4,5)
-        field(0,4,5,6)
-        pocket(4,14,5,6,.067,cover=True)
-        field(14,16,5,6)
-        field(0,16,6,7)
-    join('paint',rows[-1][:-1],top[:-1],Z*d)
-    patch('paint',[rows[-1][-2:],top[-2:]],d)
-    return rows[0]
+            y += [.052,.049,.044,.052,.044,.044,.047,.060,.093,.095,.099,.106][j]*bend
+            join = [.231,.27,.325,.36,.47,.488,.509,.532,.679,.716,.74,belt(self.s)]
+        y = mix(y,join[j],smooth((u-.96)/.18))
+        # Pinch the opening to a swept tip facing out along the wing.
+        if rear and j==11: y += .032*smooth((u-1)/.10)*smooth((1.14-u)/.04)
+        if not rear and j==7: y += .091*smooth((u-.932)/.17)*smooth((1.14-u)/.04)
+        if not rear and j==8: y -= .012*smooth((u-.95)/.15)*smooth((1.14-u)/.04)
+        return y
 
-def blade(part,s,profile,depth,thick,c=WHITE):
-    # Swept light guides. Each station gives x and both edges of the ribbon.
-    d = 1 if s>0 else -1
-    face = [[V((p[0],p[k],wrap(p[0],s)-d*depth)) for p in profile] for k in (1,2)]
-    back = [[p-Z*(thick*d) for p in row] for row in face]
-    patch(part,face,d,c)
-    for i in [0,1]:
-        wall = 0x813043 if s>0 else 0x999eae
-        patch('gloss',[face[i],back[i]],-d if not i else d,wall if part in ('stop','lamp') else BLACK)
-    for i in ([0,-1] if profile[0][0] else [-1]):
-        patch('metal',[[row[i] for row in plane] for plane in [face,back]],d if not i else -d,0x686475)
+    def shell(self):
+        rear = self.d>0
+        us = [0,.068,.14,.204,.257,.293,.311,.335,.37,.407,.457,.5,.534,.561,.59,.62,
+              .676,.68,.684,.74]+seq(.74,1.14,20)[1:]
+        def station(i,j):
+            u = us[i]
+            if not rear:
+                if j in range(1,5):
+                    u += [.022,.009,-.028,-.076][j-1]*smooth(u/.534)*(1-smooth((u-.59)/.23))
+                if j==7: u+=.043*smooth(u/.41)*(1-smooth((u-.41)/.30))
+            # Narrow the shut line gently toward the nose and tail.
+            if i<25 and j>=(12 if rear else 8):
+                seam = .591 if rear else .605
+                target = (u*(seam-.004)/.676 if i<=16 else seam if i==17 else
+                          mix(seam+.004,us[25],(i-18)/7))
+                u = mix(u,target,smooth((j-(12 if rear else 8))/(7 if rear else 3)))
+            return u
+        rows = [[self.point(u,self.height(u,j)) for u in (station(i,j) for i in range(len(us)))]
+                for j in range(len(self.levels))]
+        normals = []
+        for j,row in enumerate(rows):
+            ns = []
+            for i,p in enumerate(row):
+                u = station(i,j)
+                tangent = (self.point(u+.0002,p.y)-self.point(u-.0002,p.y))
+                up = self.point(u,p.y+.0002)-self.point(u,p.y-.0002)
+                n = tangent.cross(up).normalized()
+                if not i: n.x=0
+                if i==len(us)-1: n = skin_normal(self.s,(p.y-.166)/(belt(self.s)-.166))*self.d
+                if j==len(rows)-1:
+                    n = (n+Y*(.16*self.d*smooth((u-.97)/.11)*smooth((1.14-u)/.04))).normalized()
+                ns.append(n)
+            normals.append(ns)
+        def field(lo,hi,j,k,part='paint',c=WHITE):
+            patch(part,[r[lo:hi+1] for r in rows[j:k+1]],self.d,c,
+                  normals=[r[lo:hi+1] for r in normals[j:k+1]])
+        def pocket(lo,hi,j,k,depth,cover=False):
+            a = [r[lo:hi+1] for r in rows[j:k+1]]
+            # A consistent wall depth, independent of the vertical rake.
+            b = [[V((p.x-depth*sin(self.plan(station(i,h))[2]),p.y,p.z-self.d*depth*cos(self.plan(station(i,h))[2])))
+                  for i,p in enumerate(r,lo)] for h,r in enumerate(a,j)]
+            if cover: patch('lens',a,self.d)
+            patch('gloss' if cover else 'matte',b,self.d,0x151522)
+            for l,m in [(a[0],b[0]),(b[-1],a[-1]),([r[-1] for r in a],[r[-1] for r in b])]:
+                patch('gloss',[l,m],self.d,0x292837)
+            if lo: patch('gloss',[[r[0] for r in b],[r[0] for r in a]],self.d,BLACK)
+        if rear:
+            field(0,39,0,2,'gloss',BLACK)
+            field(0,39,2,4)
+            field(6,39,4,8)
+            edge = [r[:7] for r in rows[4:9]]
+            seat = [[V((x,y,2.088)) for x in [0,.056,.112,.166,.212,.232,.248]]
+                    for y in [.399,.437,.476,.515,.553]]
+            patch('matte',seat,Z,RUBBER)
+            for i in [0,4]: patch('paint',[edge[i],seat[i]],1 if not i else -1)
+            patch('paint',[[r[-1] for r in edge],[r[-1] for r in seat]],1)
+            field(0,39,8,11)
+            pocket(0,37,11,12,.088,True)
+            field(37,39,11,12)
+            field(0,39,12,len(rows)-1)
+        else:
+            field(0,39,0,1)
+            pocket(0,12,1,4,.09)
+            field(12,15,1,4)
+            pocket(15,24,1,4,.079)
+            field(24,39,1,4)
+            field(0,39,4,7)
+            field(0,9,7,8)
+            pocket(9,37,7,8,.079,True)
+            field(37,39,7,8)
+            field(0,39,8,len(rows)-1)
+        self.lights()
+        self.edge_normals = [n*self.d for n in normals[-1]]
+        return rows[0],rows[-1]
 
-def tail_lights():
-    # A scythe of light over three swept vanes and a returning lower guide.
-    blade('stop',TAIL,[(.143,.778,.781),(.31,.773,.792),(.51,.776,.806),(.68,.781,.812),
-                       (.79,.782,.809),(.853,.774,.797),(.865,.755,.78)],.027,.087)
-    blade('stop',TAIL,[(.549,.681,.684),(.683,.682,.698),(.787,.698,.718),(.827,.72,.753),
-                       (.853,.744,.775),(.865,.755,.778)],.03,.081,0xf5f5f5)
-    for i in range(3):
-        x=.404+i*.103
-        y=.699+i*.009
-        blade('stop',TAIL,[(x,y,y+.003),(x+.063,y+.015,y+.063),(x+.091,y+.059,y+.064)],
-              .049-i*.004,.071,0xd4d4d4)
-    for i in range(8):
-        x = .277+.031*i
-        blade('metal',TAIL,[(x,.664,.675),(x+.019,.666,.676)],.083,.03,0x73324a)
-    blade('gloss',TAIL,[(.536,.392,.412),(.692,.394,.43),(.833,.428,.454)],-.024,.04,0x301c29)
-    blade('metal',TAIL,[(.565,.399,.406),(.699,.405,.42),(.813,.433,.445)],-.027,.013,0xc22336)
-    for y in [.417,.535]:
-        tube('metal',[(.235,y,2.081),(.235,y,2.095)],.006,0x878386,8)
-    # Centre chevron
-    blade('metal',TAIL,[(0,.701,.728),(.041,.733,.751),(.099,.763,.766)],.026,.082,SILVER)
+    def blade(self,part,profile,depth,thick,c=WHITE,join=None):
+        d = self.d
+        face,back = [[[self.point(p[0],p[k],h) for p in profile] for k in (1,2)]
+                     for h in (depth,depth+thick)]
+        patch(part,face,d,c)
+        for i in [0,1]:
+            wall = 0x813043 if d>0 else 0x999eae
+            end = -1 if i==join else None
+            patch('gloss',[face[i][:end],back[i][:end]],-d if not i else d,wall if part in ('stop','lamp') else BLACK)
+        for i in ([0,-1] if profile[0][0] else [-1]):
+            patch('metal',[[row[i] for row in plane] for plane in [face,back]],d if not i else -d,0x686475)
 
-def nose_lights():
-    blade('lamp',NOSE,[(.47,.552,.558),(.52,.56,.58),(.64,.573,.595),(.745,.572,.592),
-                      (.83,.557,.572),(.858,.541,.557)],.019,.064)
-    for i in range(3):
-        x = .559+i*.087
-        y = .509+i*.007
-        blade('lamp',NOSE,[(x,y,y+.004),(x+.026,y+.002,y+.037),(x+.073,y+.017,y+.04)],
-              .034,.04,0xd1d1d1)
-    # Interlocking grille bars set back from the central opening.
-    for i in range(6):
-        x = .04+.071*i
-        block('matte',(x,.322,-2.131),(.009,.242,.063),0x323340)
-    for i in range(6):
-        y = .222+i*.039
-        block('gloss',(0,y,-2.15),(1.118-.039*i,.011,.036),0x282731,mirror=False)
-    for i in range(4):
-        y = .23+i*.058
-        rows = [[(x,y+dy,wrap(x,NOSE)+dz) for x in [.607,.675,.75,.823]]
-                for dy,dz in [(0,.087),(.003,.026),(.017,.024),(.02,.087)]]
-        for j in [0,-1]:
-            patch('gloss',[[r[j] for r in rows[:2]],[r[j] for r in rows[3:1:-1]]],X if j else -X,BLACK)
-        patch('gloss',rows,-1,0x39394a)
-    xs = [0,.2,.4,.55,.73,.86,.922,.957]
-    split = [[(x,y,wrap(x,NOSE)+dz+.07*smooth((x-.78)/.18)) for x in xs] for y,dz in
-             [(.19,.132),(.179,-.025),(.166,-.039),(.134,-.026),(.129,.146)]]
-    for j in range(4): patch('gloss',split[j:j+2],1,BLACK)
-    patch('gloss',[[r[-1] for r in split[:3]],[r[-1] for r in split[4:1:-1]]],X,BLACK)
+    def lights(self):
+        if self.d<0:
+            self.blade('lamp',[(.467,.524,.529),(.568,.537,.552),(.691,.548,.566),(.74,.553,.57),
+                      (.8,.565,.581),(.86,.579,.595),(.92,.591,.609),(.969,.598,.614),
+                      (1.016,.608,.624),(1.053,.622,.636),(1.085,.636,.642)],.009,.073)
+            for i in range(3):
+                x = .554+i*.084
+                y = .483+i*.008
+                self.blade('lamp',[(x,y,y+.003),(x+.026,y+.003,y+.035),(x+.068,y+.012,y+.036)],
+                           .031,.054,0xd1d1d1)
+            self.intakes()
+            return
+        self.blade('stop',[(.145,.778,.781),(.304,.773,.792),(.51,.776,.806),(.68,.781,.812),
+                    (.74,.782,.811),(.8,.783,.81),(.86,.782,.807),(.91,.781,.804),(.96,.778,.801),
+                    (1,.77,.795),(1.035,.760,.784),(1.085,.755,.765)],.012,.079,join=0)
+        self.blade('stop',[(.548,.681,.685),(.683,.682,.698),(.74,.689,.708),(.8,.699,.72),
+                    (.86,.712,.734),(.91,.725,.748),(.96,.738,.761),(1,.744,.764),
+                    (1.035,.744,.760),(1.085,.748,.755)],.012,.079,0xf5f5f5,join=1)
+        for i in range(3):
+            x=.404+i*.103
+            y=.699+i*.009
+            self.blade('stop',[(x,y,y+.003),(x+.063,y+.015,y+.063),(x+.091,y+.059,y+.064)],
+                  .038-i*.004,.062,0xd4d4d4)
+        for i in range(8):
+            x = .277+.031*i
+            self.blade('metal',[(x,.664,.675),(x+.019,.666,.676)],.074,.019,0x73324a)
+        self.blade('gloss',[(.536,.392,.412),(.692,.394,.43),(.775,.411,.439),(.851,.428,.454)],-.009,.021,0x301c29)
+        self.blade('metal',[(.565,.399,.406),(.699,.405,.42),(.775,.419,.43),(.832,.433,.445)],-.012,.009,0xc22336)
+        for y in [.417,.535]:
+            tube('metal',[(.235,y,2.081),(.235,y,2.095)],.006,0x878386,8)
+        # SORA sunset: a half disc above a short, detached horizon.
+        self.blade('metal',[(.048*sin(t),.745,.745+.048*cos(t)) for t in seq(0,1.51,12)],.039,.054,SILVER)
+        self.blade('metal',[(0,.722,.734),(.076,.722,.734),(.087,.726,.73)],.039,.054,SILVER)
+
+    def intakes(self):
+        for i in range(6):
+            x = .04+.071*i
+            block('matte',(x,.31,-2.131),(.009,.211,.059),0x323340)
+        for i in range(6):
+            y = .221+i*.034
+            half = .575-.021*i
+            rows = [[self.point(u,y+dy,depth) for u in seq(0,half,8)]
+                    for dy,depth in [(0,.098),(0,.039),(.01,.039),(.01,.098)]]
+            for j in range(3): patch('gloss',rows[j:j+2],-1,0x31303d)
+        for i in range(4):
+            rows = [[self.point(u,.241+i*.05+dy+.042*smooth((u-.64)/.5),depth)
+                     for u in seq(.60,.833,6)]
+                    for dy,depth in [(0,.083),(.003,.026),(.017,.024),(.02,.083)]]
+            patch('gloss',rows,-1,0x39394a)
+        split = [[self.point(u,y+.045*smooth((u-.68)/.44),h) for u in seq(0,1.14,26)]
+                 for y,h in [(.191,.116),(.18,-.034),(.166,-.044),(.139,-.04),(.13,.121)]]
+        for j in range(4): patch('gloss',split[j:j+2],1,BLACK)
+        patch('gloss',[[r[-1] for r in split[:3]],[r[-1] for r in split[4:1:-1]]],X,BLACK)
 
 def exhaust():
     def ring(z,r):
@@ -593,8 +776,8 @@ def exhaust():
             patch('gloss',[[(x+.012*sign,y,z) for z,y in profile[:3]],
                            [(x+.012*sign,y,z) for z,y in profile[5:2:-1]]],X*sign,BLACK)
         patch('gloss',[[(u,y,z) for z,y in profile] for u in [x-.012,x+.012]],-1,0x404052,cycle=True)
-    blade('gloss',TAIL,[(0,.323,.35),(.44,.327,.357),(.54,.312,.354),(.608,.235,.341),
-                        (.69,.191,.339),(.8,.19,.33)],.005,.087,0x242531)
+    End(1).blade('gloss',[(0,.323,.35),(.44,.327,.357),(.54,.312,.354),(.608,.235,.341),
+                        (.69,.191,.339),(.8,.19,.33)],-.039,.087,0x242531)
 
 def spin(part,profile,colour,n=40):
     rows = [[(x,r*cos(a),r*sin(a)) for a in seq(0,2*pi,n)[:-1]] for x,r in profile]
@@ -650,7 +833,7 @@ def wheel():
 
 def refine(name,splits,conform=False):
     # Split long edges for the occlusion field without changing the surface.
-    limit = .133 if name=='paint' else .237
+    limit = .152 if name=='paint' else .39 if name=='matte' else .32
     result = []
     def add(tri):
         p = [V(v[0]) for v in tri]
@@ -660,8 +843,8 @@ def refine(name,splits,conform=False):
         if name=='paint':
             centre = (p[0]+p[1]+p[2])/3
             x,y,z = centre
-            if abs(x)>.46 and z>1.99 and .327<y<.51:
-                local = .033
+            if abs(x)>.505 and z>1.99 and .373<y<.46:
+                local = .044
         def edge(j):
             return tuple(sorted((tri[j-1][0],tri[j][0])))
         if conform:
@@ -802,6 +985,18 @@ def check(data):
     lamps = tree(data,['lens'])
     tail = lamps.ray_cast((.68,.765,2.4),-Z,.5)[0]
     assert tail and tail.z>2 and tree(data,['stop']).ray_cast((.68,.79,2.35),-Z,.4)[0]
+    # A side view must see the actual light through the lens on each end.
+    skin = tree(data,['paint','gloss','matte'])
+    for name,height,z in [('lamp',.63,-1.98),('stop',.757,1.924)]:
+        light = tree(data,[name])
+        def visible(y,z):
+            start = (1.3,y,z)
+            cover = lamps.ray_cast(start,-X,.5)[3]
+            blade = light.ray_cast(start,-X,.5)[3]
+            wall = skin.ray_cast(start,-X,.5)[3]
+            return cover and blade and cover<blade<(wall or .5)
+        assert any(visible(height+i*.004,z+j*.005)
+                   for i in range(-4,5) for j in range(-12,13)), name
     for a,b in [('glass','matte'),('lens','lamp'),('lens','stop'),('spokes','brake')]:
         assert not tree(data,[a]).overlap(tree(data,[b])), (a,b)
     seat = tree(data,['matte','gloss','paint','metal'])
@@ -869,6 +1064,7 @@ def material(name):
     tint = {'paint':(.009,.294,.31),'glass':(.009,.015,.029),'lens':(.09,.11,.15),
             'lamp':(.75,.91,1),'stop':(1,.002,.033)}.get(name,(1,1,1))
     mul = tree.nodes.new('ShaderNodeMixRGB')
+    mul.name = 'Finish'
     mul.blend_type = 'MULTIPLY'
     mul.inputs[0].default_value = 1
     tree.links.new(col.outputs[0],mul.inputs[1])
@@ -989,7 +1185,20 @@ def preview(file,dest,only):
     cam = sc.camera = bpy.context.object
     cam.data.clip_start = .025
     target = (0,.61,0)
+    # Inspect reflections at grazing angles before the regular beauty shots.
+    paint = bpy.data.materials['paint'].node_tree.nodes
+    surface = paint.get('Principled BSDF').inputs
+    colour = paint['Finish'].inputs[2]
+    original = tuple(colour.default_value)
     for name,p,aim,angle in [
+        ('chrome',(3.7,1.27,4.52),(0,.64,.19),50),
+        ('chrome-front',(-3.56,1.17,-4.59),(0,.595,-.22),50),
+        ('chrome-side',(5.8,1.45,.17),target,52),
+        ('chrome-tail',(1.43,.97,3.54),(.43,.64,2),58),
+        ('rear-right',(2.48,.53,3.54),(.68,.57,1.67),61),
+        ('rear-left',(-2.87,.49,2.77),(-.74,.54,1.63),61),
+        ('front-right',(2.87,.45,-2.77),(.74,.49,-1.62),61),
+        ('front-left',(-2.51,.49,-3.55),(-.69,.55,-1.69),61),
         ('side',(6,1,0),target,50),('rear34',(3.1,1.7,4.6),target,55),
         ('front34',(-3.2,1.35,-4.7),target,55),('rear',(0,1,6.2),target,39),
         ('front',(0,.95,-6.4),target,39),('chase',(0,2.38,7.5),(0,.6,-6),54),
@@ -998,6 +1207,11 @@ def preview(file,dest,only):
         ('cabin',(.27,2.08,2.7),(0,.84,.59),47),
         ('outline-side',(6,.63,0),target,50),('outline-rear',(0,.63,6),target,39)]:
         if only and name not in only: continue
+        chrome = name.startswith('chrome')
+        colour.default_value = (.77,.8,.83,1) if chrome else original
+        surface['Metallic'].default_value = 1 if chrome else .39
+        surface['Roughness'].default_value = .05 if chrome else .24
+        surface['Coat Weight'].default_value = 0 if chrome else .55
         cam.location = blender(p)
         cam.rotation_euler = (blender(aim)-cam.location).to_track_quat('-Z','Y').to_euler()
         cam.data.lens = 18/tan(radians(angle)/2)*(9/16 if name=='chase' else 1)
