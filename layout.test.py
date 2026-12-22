@@ -6,12 +6,13 @@ is exact. Build the game first with python3 build.py.
 """
 from pathlib import Path
 import tempfile
-import subprocess
 import sys
 import shutil
 import json
 
 ROOT = Path(__file__).resolve().parent
+sys.path.append(str(ROOT/'tools'))
+from browsers import Browsers
 browser = sys.argv[1] if len(sys.argv)>1 else next(
     (p for p in ('chromium','google-chrome','microsoft-edge') if shutil.which(p)), None)
 if not browser:
@@ -86,7 +87,7 @@ check = r"""
 </script>
 """
 def run(sizes):
-    with tempfile.TemporaryDirectory() as work:
+    with tempfile.TemporaryDirectory() as work, Browsers() as pool:
         game=Path(work)/'game.html'
         game.write_text(page+check,encoding='utf-8')
         frames=''.join(f'<iframe sandbox="allow-scripts" width="{w}" height="{h}" style="border:0;display:block" '
@@ -99,7 +100,7 @@ def run(sizes):
               '--enable-logging=stderr','--user-data-dir='+work+'/profile',
               '--use-angle=swiftshader','--enable-unsafe-swiftshader',
               '--window-size=1300,900','--screenshot='+work+'/check.png']
-        result=subprocess.run(args+[host.as_uri()],capture_output=True,text=True,timeout=300)
+        result=pool.run(args+[host.as_uri()],300)
         reports={}
         for line in result.stderr.splitlines():
             if 'SORA_LAYOUT ' in line:

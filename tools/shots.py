@@ -13,10 +13,10 @@ request. The images hold the 3D view, not the HUD on top of it.
 Needs only Python, git and a Chromium-based browser. It loads the scripts
 themselves, so no build is needed. Both versions are drawn on this computer in
 software, so images from different computers can't be compared with each other,
-and it says nothing about frame rate.
+and it says nothing about frame rate. Two browsers at a time; SORA_JOBS sets
+another number (browsers.py).
 """
 from base64 import b64decode
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import argparse
 import io
@@ -28,6 +28,8 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+
+from browsers import Browsers
 
 ROOT = Path(__file__).resolve().parent.parent
 LEVELS = ['LOW', 'MEDIUM', 'HIGH']
@@ -142,12 +144,11 @@ def load(browser, html, query=''):
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as work:
         page = Path(work) / 'page.html'
         page.write_text(html, encoding='utf-8')
-        run = subprocess.run(
-            [browser, '--headless', '--disable-background-networking', '--no-first-run',
+        run = browser(
+            ['--headless', '--disable-background-networking', '--no-first-run',
              '--enable-logging=stderr', '--user-data-dir=' + work + '/profile',
              '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--force-color-profile=srgb',
-             '--dump-dom', page.as_uri() + query],
-            capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=900)
+             '--dump-dom', page.as_uri() + query])
         body = re.search(r'<body[^>]*>([\[{].*[\]}])\s*</body>', run.stdout, re.S)
         # A script that breaks halfway can still leave a page that draws.
         if not body or '"Uncaught ' in run.stderr:
@@ -194,13 +195,14 @@ def main():
     shutil.rmtree(out, ignore_errors=True)
     for side in ('before', 'after'):
         (out / side).mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory() as work, ThreadPoolExecutor(os.cpu_count()) as pool:
+    with tempfile.TemporaryDirectory() as work, Browsers() as pool:
+        browser = lambda options: pool.run([args.browser, *options], 900)
         with tarfile.open(fileobj=io.BytesIO(git('archive', base))) as archive:
             archive.extractall(work, filter='data')
-        drawn = {(side, *job): pool.submit(shoot, args.browser, tree, *job)
+        drawn = {(side, *job): pool.submit(shoot, browser, tree, *job)
                  for job in jobs for side, tree in (('before', Path(work).resolve()), ('after', ROOT))}
         compared = {job: pool.submit(lambda job: compare(
-            args.browser, drawn[('before', *job)].result(), drawn[('after', *job)].result()), job) for job in jobs}
+            browser, drawn[('before', *job)].result(), drawn[('after', *job)].result()), job) for job in jobs}
         results = [(job, drawn[('before', *job)].result(), drawn[('after', *job)].result(), compared[job].result())
                    for job in jobs]
 

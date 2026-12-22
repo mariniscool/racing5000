@@ -68,6 +68,7 @@ Reading, editing, building and running the tests need no go-ahead, so carry the 
 | `graphics.js` | Quality levels LOW/MEDIUM/HIGH: tone mapping, light palette, bloom pass, sky reflections on the car, the sea's mirror pass on HIGH. Never touches the simulation |
 | `leaderboard.js` | Local top-ten per route (localStorage only, nothing leaves the browser) |
 | `tools/shots.py` | Compares what the game draws with an earlier version |
+| `tools/browsers.py` | Runs the headless browsers of all three tests: few at a time, lowest priority, stopped with the run |
 | `three.min.js` | Vendored Three.js r160, MIT (`THREE-LICENSE.txt`). Don't edit |
 
 ## Add a world
@@ -99,8 +100,9 @@ python3 layout.test.py                            # HUD layout at desktop sizes
 ```
 
 - On Windows use `python`, run the commands in Git Bash and pass the browser yourself: `python integration.test.py "C:/Program Files/Google/Chrome/Application/chrome.exe"`, the same for the layout test, and `--browser` for `tools/shots.py`.
+- Headless browsers draw on the processor and once froze the owner's PC. The scripts run two at a time at the lowest priority; `SORA_JOBS=4` runs four, only on a machine nobody is using, such as a cloud container. Prefer the cloud, run only what your change touches and one script at a time. Start browsers through `tools/browsers.py` only; after changing it, run `python3 tools/browsers.py`, which needs no browser.
 - If you change behavior in `drive.js`, add or update a scenario in `drift.test.js`. Don't loosen a check to make it pass.
-- The integration test runs `?kort`, `?lang`, two practice modes and `?world=test` side by side, each headless in a temporary profile, in about three minutes on four cores. A bot drives the three rides in exactly 48.62 s, 197.47 s and 10.32 s; another time means the driving or the traffic changed. It also loads every `tests/*.js` file; add regressions for anything outside `drive.js` there (see `tests/README.md`). If no browser is available, say so instead of skipping silently.
+- The integration test runs `?kort`, `?lang`, two practice modes and `?world=test`, each headless in a temporary profile, in about three minutes with `SORA_JOBS=4` on four cores. A bot drives the three rides in exactly 48.62 s, 197.47 s and 10.32 s; another time means the driving or the traffic changed. It also loads every `tests/*.js` file; add regressions for anything outside `drive.js` there (see `tests/README.md`). If no browser is available, say so instead of skipping silently.
 - The layout test loads the built game at desktop sizes (760×480 up to 1280×720) and fails on overlapping HUD text or buttons or anything off screen. SORA is desktop only: there are no touch controls. Run it after any change to `index.html` CSS or markup.
 
 ## Compare images

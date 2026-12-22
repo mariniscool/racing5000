@@ -1,17 +1,18 @@
 """Run with python3 integration.test.py [chromium-based-browser].
 
-Runs the modes in LEVELS side by side, each in a temporary browser profile, without
-touching the player's records.
+Runs the modes in LEVELS, two at a time, each in a temporary browser profile,
+without touching the player's records. SORA_JOBS sets another number
+(tools/browsers.py).
 Build the game first with python3 build.py.
 """
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import tempfile
-import subprocess
 import sys
 import shutil
 
 ROOT = Path(__file__).resolve().parent
+sys.path.append(str(ROOT/'tools'))
+from browsers import Browsers
 browser = sys.argv[1] if len(sys.argv)>1 else next(
     (p for p in ('chromium','google-chrome','microsoft-edge') if shutil.which(p)), None)
 if not browser:
@@ -125,7 +126,7 @@ function testSession(){
 testSession()
 </script>
 """
-def session(query):
+def session(pool,query):
     # Chrome can still be writing its profile when it exits.
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as work:
         path=Path(work)/'test.html'
@@ -136,14 +137,14 @@ def session(query):
               '--use-angle=swiftshader','--enable-unsafe-swiftshader',
               '--window-size=760,480','--screenshot='+work+'/check.png',
               path.as_uri()+query]
-        run=subprocess.run(args,capture_output=True,text=True,timeout=600)
+        run=pool.run(args,600)
     output=[line for line in run.stderr.splitlines() if 'CONSOLE' in line and 'SORA_TEST_OK' in line]
     if run.returncode or not output:
         raise SystemExit(query+' failed\n'+run.stderr[-2000:])
     return output[0].split('SORA_TEST_OK')[1].split('"')[0].split()
 details={}
-with ThreadPoolExecutor(len(LEVELS)) as pool:
-    for query,(count,world,start,time,detail) in zip(LEVELS,pool.map(session,LEVELS)):
+with Browsers() as pool:
+    for query,(count,world,start,time,detail) in zip(LEVELS,pool.map(lambda query:session(pool,query),LEVELS)):
         print(query,count,world,start,f'{float(time):.2f}')
         if details.setdefault(world,detail)!=detail:
             raise SystemExit(query+' has other roadside detail than an earlier load of the same world')
