@@ -82,17 +82,15 @@ const pedestrianSign=new T.MeshBasicMaterial({side:T.DoubleSide,map:texture(192,
  c.beginPath();for(let i=0;i<path.length;i+=2)c.lineTo(path[i],path[i+1]);c.stroke()}
  for(let i=0;i<6;i++)c.fillRect(49+i*16,144,10,6)
 })});
-// A box that spans the road or a part of it leans with it, end to end.
-const span=(s,l,y,w,h,d,col,mat)=>box(s,l,y,w/cos(lean(s)),h,d,col,mat,0,-lean(s));
 function zebra(s){
  const w=s=>half(s)-7;
  for(let d of [-1,1]){
   const l=(7.65+w(s-5))*d;
   box(s-5,l,2.1,.12,4,.12,0x231832);
-  span(s-5,l,3.54,1.81,1.81,.15,0x272139);
+  box(s-5,l,3.54,1.81,1.81,.15,0x272139);
   const a=(x,y)=>at(s-5.1,l+x,y);
   quad(pedestrianSign,a(-.87,2.67),a(.87,2.67),a(.87,4.41),a(-.87,4.41),0xffffff);
-  span(s-5,l,4.56,1.42,.16,.17,0xffcb43,lit);
+  box(s-5,l,4.56,1.42,.16,.17,0xffcb43,lit);
   flare(group,at(s-5.15,l,4.57),4,0xffac20,.65);
   for(let n=0;n<6;n++)box(s-11-3*n,d*(6.53+w(s-11-3*n)),.042,.15,.035,.43,0xffb33e,lit)
  }
@@ -108,12 +106,12 @@ const gantries=new Map(world.signs.map(([s,...signs])=>[s,signs.map(([name,to])=
 function gantry(s){
  const L=out(s,-1),R=out(s,1);
  for(const d of [-1,1]){const l=d*(8.7+out(s,d));box(s,l,4.75,.5,9.5,.5,0x2a1b37);box(s,l,.3,1,.6,1,0x3a2e46)}
- for(const y of [6.15,9.35])span(s+.45,(R-L)/2,y,17.9+L+R,.3,.3,0x2c2340);
+ for(const y of [6.15,9.35])box(s+.45,(R-L)/2,y,17.9+L+R,.3,.3,0x2c2340);
  gantries.get(s).forEach((sign,i)=>{
   const l=7.2*i-3.6;
-  span(s+.2,l,7.75,6.9,3.6,.14,0x191834);
+  box(s+.2,l,7.75,6.9,3.6,.14,0x191834);
   quad(sign,at(s,l-3.3,6.05),at(s,l+3.3,6.05),at(s,l+3.3,9.45),at(s,l-3.3,9.45),0xffffff);
-  span(s-.5,l,9.8,5.6,.12,.3,0xfff0c4,lit);flare(group,at(s-.6,l,9.7),4,0xfff0c4,.45)
+  box(s-.5,l,9.8,5.6,.12,.3,0xfff0c4,lit);flare(group,at(s-.6,l,9.7),4,0xfff0c4,.45)
  })
 }
 // Three boards per bend, away from the pedestrian approaches.
@@ -189,6 +187,8 @@ function stunts(start){
  for(const [p,lane] of padLanes)if(here(p))boostPad(p,lane)
 }
 const finish=signTex('FINISH','#191834','#adffe4');
+// A beam over the road or a part of it leans with it, end to end.
+const span=(s,l,y,w,h,d,col,mat)=>box(s,l,y,w/cos(lean(s)),h,d,col,mat,0,-lean(s));
 const nearZebra=s=>crossings.some(x=>abs(s-x)<=12);
 // The road from s to s+2. Its numbers are those of a 14 m road: w and w2 widen
 // it at the near and the far end, and a pair for each side moves the edge.

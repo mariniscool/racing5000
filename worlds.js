@@ -27,28 +27,29 @@ const plainWorld={
  // The road's y at s, from -45 to length + 660, climbing up to .2 a metre. Unless
  // hills is false, climbs slow the car down and descents speed it up.
  height:()=>0,hills:true,
- // Metres of asphalt: 9 to 18, a number or s => metres that changes by 1 m or
- // less over 10 m. From 11 m up there are two lanes each way, below that one,
- // and no slower cars. Exactly 14 m from 90 m before the bus jump to 260 m after.
+ // Metres of asphalt: 9 to 18, a number or s => metres that changes by .1 or less
+ // from one metre to the next. From 11 m up there are two lanes each way, below
+ // that one, and no slower cars. Exactly 14 m from 90 m before the bus jump to
+ // 260 m after.
  width:14,
  // (s, side) => metres of soft gravel between the asphalt and the edge, 0 to 3,
- // changing by 1 m or less over 10 m, and none at crossings. Wheels on it slow
+ // changing as slowly as the width, and none at crossings. Wheels on it slow
  // the car down, but cost no time penalty. A builder finds the edge with
  // out(s, side): the metres it lies further out than on a 14 m road, so what
  // stood at 9.5 m comes to 9.5+out(s,side).
  shoulder:()=>0,
  sectors:null,        // [start, name] for split times and practice; one by default
  district:null,       // s => the name on the HUD; the sector's by default
- // [from, to, height of the hill on top, its fall per metre to the right]. The
- // road lies level across at both mouths.
+ // [from, to, height of the hill on top, its fall per metre to the right]. No
+ // bank at the mouths, nor at crossings and signs.
  tunnels:[],
  // Zebra crossings with a pedestrian who walks to `side` (-1: from the right
  // kerb to the left) and sets out when the car is `lead` metres away: on a 14 m
  // road about 170 from the right and 310 from the left, more on a wider one, or
  // they aren't in the car's lane in time. Practice uses one place of each group.
  crossings:[],        // {at:[s, ...], side, lead}
- // On straight road, 11 m wide or more (12.5 m at a ramp, for a truck in the lane
- // beside it), clear of crossings, tunnels, signs and oncoming cars, as [s, lane]:
+ // On straight road, 11 m wide or more (one width of 12.5 m or more along a ramp,
+ // for a truck in the lane beside it), clear of crossings, tunnels, signs and oncoming cars, as [s, lane]:
  // 1.65 is the inner lane, 4.7 the outer. A ramp's s is its lip. The bus jump is a
  // lip in the inner lane, 450 m or more after a crossing, with no ramp in the
  // outer lane for the bus to come by (traffic.js).

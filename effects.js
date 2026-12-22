@@ -114,7 +114,10 @@ function crack(){
 }
 function boostVisual(d){
  const power=mode==='drive'?clamp(max(d.boost,d.pad)/.35):0,pop=mode==='drive'?popLight:0;
- for(const i of [0,1])roadY[i].value=car.position.y-d.y+(.69-1.38*i)*Math.tan(lean(d.s));
+ for(const i of [0,1]){
+  const x=1.38*i-.69,z=2.38,yaw=pose.yaw;
+  roadY[i].value=at(d.s-z*cos(yaw)-x*sin(yaw),d.offset+x*cos(yaw)-z*sin(yaw),.027).y
+ }
  for(const p of pops){p.visible=pop>0;p.material.opacity=pop}
  for(const {jet,glow} of jets){
   glow.visible=jet.visible=power>0;
