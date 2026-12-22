@@ -24,6 +24,8 @@ LEVELS={'?kort':None,'?lang':0,'?kort&practice=2':1,'?practice=5':2,'?world=test
 visit = r"""<script>
 const soraSavedLevel=%s;
 if(soraSavedLevel!==null)localStorage.setItem('sora-quality',soraSavedLevel);
+// Times of earlier versions, and one of a later version (tests/leaderboard.js).
+for(const k of ['top10-2600','v2-11000','ranked-v3-11000','ranked-v7-2600-sectors','ranked-v9-later'])localStorage.setItem('sora-'+k,'[{"time":1}]');
 </script>"""
 prelude = r"""
 <script>
@@ -110,7 +112,7 @@ function testSession(){
   // changed: see RANKED_VERSION in AGENTS.md.
   const botTime={'sunset-short':48.62,sunset:197.47,test:10.32,roads:48.08}[world.id];
   check(abs(t-botTime)<.005,'bot time '+t.toFixed(2)+' instead of '+botTime);
-  check(soraBoard.best()===t&&$('notice').querySelectorAll('.sectors span').length===sectorStarts.length,'result and splits');
+  check(soraBoard.best()===Math.round(t*100)/100&&$('notice').querySelectorAll('.sectors span').length===sectorStarts.length,'result and splits');
   toggle();drive();
   check(mode==='finish'&&run.time===t,'ranked replay diverged');
   check($('notice').textContent.includes('matched'),'record comparison');

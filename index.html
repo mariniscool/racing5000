@@ -42,9 +42,9 @@ kbd{font:700 11px Arial;border:1px solid #fff9;border-radius:4px;background:#251
  #dial{width:90px}#speed{font-size:31px}#timer{font-size:18px}
  #switch{padding:5px 10px}
 }
-#record{font-size:12px;margin-bottom:8px;letter-spacing:.04em}
+#record{font-size:12px;margin-bottom:8px;letter-spacing:.04em}#record.split{font:italic 900 clamp(18px,2vw,30px) Arial}
 body[data-state=finish] #notice{animation:land .65s ease-out both}
-body[data-state=finish] #notice small{margin-top:7px;line-height:1.55}
+body[data-state=finish] #notice small{display:table;margin:9px auto 0;padding:7px 18px 9px;line-height:1.55;background:#1a102ad9;border-radius:12px;color:#fff}#notice b{display:block;font:italic 1000 2.4em/1.2 Arial;letter-spacing:0}
 body[data-state=finish] #menu{animation:show .55s .45s both}
 body[data-state=drive] #progress,body[data-state=drive] #clock{transition:opacity .25s}
 @keyframes land{from{transform:translateY(-24px);opacity:0}to{transform:none;opacity:1}}
@@ -110,7 +110,6 @@ body:not([data-state=drive]) #pedalHint{display:none}
 #sectorLinks a{display:flex;justify-content:space-between;border-top:1px solid #fff2;padding:14px 0;color:white}
 #sectorLinks a:hover{color:#94ffe6}
 #sectorLinks small{color:#ffdc94;font-size:12px}
-#archive{border:none;background:none;padding:12px 0 4px;color:#ffdc94;text-decoration:underline;font-size:13px}
 #motion{width:100%;margin:12px 0;accent-color:#94ffe6}
 .rangeLabel{display:flex;justify-content:space-between}
 #motionText{color:#94ffe6}
@@ -164,7 +163,7 @@ body:not([data-state=finish]) #shareTime,#shareTime[hidden]{display:none}
 <small id="boardScope"></small><h2 id="boardTitle">Leaderboard</h2>
 <div class="pair" id="boardTabs" role="group" aria-label="Ride"></div>
 <table aria-label="Ten fastest rides"><thead><tr><th>#</th><th>Driver</th><th>Boosts</th><th>Time</th></tr></thead><tbody id="rankRows"></tbody></table>
-<button id="archive" type="button">Earlier game versions</button><p id="boardHint"></p>
+<p id="boardHint"></p>
 <form id="nameForm"><label for="driverName" id="riderLabel"></label>
 <div class="pair"><input id="driverName" maxlength="14" autocomplete="off" spellcheck="false"><button>Save</button></div></form>
 </dialog>

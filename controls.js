@@ -121,7 +121,8 @@
     if(mode!=='drive')toggle();
     return;
   }
-  const retry=mode==='finish'&&outro*2.19>=.3||mode==='crash'&&crashFX.age>=.3;
+  // The last tap on the gas must not wipe the result: that stands for 2.5 s first.
+  const retry=mode==='finish'&&soraBoard.shownFor()>2500||mode==='crash'&&crashFX.age>=.3;
   if((mode==='ready'||retry)&&['ArrowUp','KeyW'].includes(e.code))toggle();
   if(mode==='drive'&&drivingKeys.includes(e.code))keys[e.code]=true
  });

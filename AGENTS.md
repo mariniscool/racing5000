@@ -18,7 +18,7 @@ SORA is being rebuilt in work packages: more worlds, new light and materials, ne
 - Build locally to test, but don't commit `Sora.html` or `Sora-source.zip`: every pull request would conflict. The coordinator builds them on `overhaul` after merging.
 - Put the summary from `tools/shots.py` in the pull request and show its sheets to the reviewer (see Compare images). On MEDIUM a frame stays within 350 draw calls and 800,000 triangles.
 - The other model (Claude or Astra) reviews the pull request and runs the tests again.
-- The time trial doesn't get harder and saved records stay.
+- The time trial doesn't get harder. Times from before the overhaul were tests and may go (the owner's choice); from its release on, saved times stay.
 
 ## How to work
 
@@ -123,7 +123,7 @@ It draws both versions at fixed places on both rides, plus a drift, a jump, a cr
 
 - **Player-facing text is English** (`README.md`, on-screen messages like `RELEASED TOO EARLY`, `AT LEAST 69 KM/H`). Keep new UI text in the same short, uppercase style, with decimal points (`2.6 km`). The `?kort` and `?lang` URL parameters stay as they are so old links keep working.
 - Keep physics frame-rate independent: everything takes `dt`, and the tests run at 30–240 Hz.
-- Bump `RANKED_VERSION` in `drive.js` on any change that alters ranked finish times, and recalibrate the `medals` of each world (`world-sunset.js`). Older times move to the archive.
+- Times only compare on the same road under the same rules, and there is no archive. A change to one world's road or traffic gives that world a new `board` name, so the other worlds keep their times. A change to the driving bumps `RANKED_VERSION` in `drive.js`, which empties every leaderboard. Recalibrate the `medals` either way.
 - Ranked runs must stay deterministic (fixed traffic per distance, replays must match). Practice runs may use random traffic and must never write to the ranking.
 - Respect accessibility settings: reduced motion and the camera-motion slider should scale effects, not just switch them on/off.
 - Keep the relaxed feel: the steering assist and soft rail are for beginners, so don't make the game harder without being asked.
