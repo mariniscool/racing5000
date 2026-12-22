@@ -600,7 +600,7 @@ return {
  traffic:short?{seed:7,bus:0,oncoming:[[400,1200]]}:{seed:11,bus:1,oncoming:[[338],[3450],[4910],[8420]]},
  signs,
  streets:[[cityIn,cityOut],[finalCity,cityEnd]],
- rain:[[finalCity,cityEnd]],
+ rain:[[finalCity,cityEnd]],neon:true,
  snow:short?[]:[[snowIn,1e5]],
  dusk:[3000*share,4350*share],
  aurora:short?null:[cityEnd,900],
@@ -627,5 +627,5 @@ return {
  }
 }
 };
-addWorld('sunset',sunset(false));addWorld('sunset-short',sunset(true))
+addWorld('sunset-short',sunset(true));addWorld('sunset',sunset(false))
 })();

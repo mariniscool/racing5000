@@ -93,7 +93,9 @@ const traffic=(()=>{
   plan=[];
   for(let from=start+380,next=from;from+420<=end-150;from+=10){
    if(from<next||busy.some(([a,b])=>from+420>=a&&from<=b))continue;
-   const ramp=ramps.find(([lip])=>lip>from-20&&lip<from+440),pad=pads.find(([spot])=>spot>from+180&&spot<from+440);
+   const [ramp,...more]=ramps.filter(([lip])=>lip>from-20&&lip<from+440),pad=pads.find(([spot])=>spot>from+180&&spot<from+440);
+   // With ramps in both lanes there is none left for a car.
+   if(more.some(([,lane])=>lane!==ramp[1]))continue;
    let lane=rand()<.5?1.65:4.7,swerve=rand()<.45;
    if(ramp){lane=swap(ramp[1]);swerve=false;if(pad&&pad[1]===lane)continue}
    else if(pad)lane=swerve?pad[1]:swap(pad[1]);

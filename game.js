@@ -269,18 +269,18 @@ float f=hq.x*cos(nightCar.z)+hq.y*sin(nightCar.z),hw=hq.y*cos(nightCar.z)-hq.x*s
 // It ramps in past the brightest part of the car's own light pool (lightMap).
 float beam=smoothstep(3.,16.,f)*(1.-smoothstep(25.,60.,f))*exp(-1.6*hw*hw/(cw*cw))/(1.+.02*max(f,0.));
 vec3 light=nightBeam*beam*vec3(1.,.9,.74)*sampledDiffuseColor.rgb*2.;
-// Only where it rains: Light City's neon posts end with the city.
+// Only where it rains.
 float wet=nightWet*(${stretches(world.rain)});
 if(wet>0.){
  vec2 q=vec2(distAlong,lateral)-nightCam.xy;
  float side=q.y<0.?-1.:1.,az=side*max(abs(q.y),1e-3)/max(q.x,.5);
- vec3 glow=${nightQuality>1?'mirror(q,az,side*5.81,6.9,8.3,.02,false)+':''}mirror(q,az,side*8.15,.5,7.1,.012,true);
+ vec3 glow=${nightQuality>1?'mirror(q,az,side*5.81,6.9,8.3,.02,false)+':''}${world.neon?'mirror(q,az,side*8.15,.5,7.1,.012,true)':'vec3(0.)'};
  // Fades in 10-22 m ahead of the car (keeps the car and HUD clear) and out into the distance.
  diffuseColor.rgb*=1.-.3*wet;
  // Scattered neon and two broken tail-light reflections on wet aggregate.
  float film=wet*clamp(.65+2.*(sampledDiffuseColor.g-.2),.2,1.);
  float gap=abs(hw)-.74;
- light+=film*(.24*reflected*neon+vec3(.55,.018,.052)*exp(-gap*gap*9.)*smoothstep(1.7,2.6,-f)*(1.-smoothstep(2.6,6.,-f)));
+ light+=film*(${world.neon?'.24*reflected*neon+':''}vec3(.55,.018,.052)*exp(-gap*gap*9.)*smoothstep(1.7,2.6,-f)*(1.-smoothstep(2.6,6.,-f)));
  light+=wet*smoothstep(10.,22.,hq.x)*(1.-smoothstep(90.,260.,q.x))*glow*(.3+1.5*sampledDiffuseColor.g);
 }
 // Capped at .5 on the brightest channel: keeps the light's colour and never clips to white.

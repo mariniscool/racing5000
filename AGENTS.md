@@ -77,7 +77,7 @@ Reading, editing, building and running the tests need no go-ahead, so carry the 
 2. Load it in `index.html` after `worlds.js` and before the inline script. `?world=<id>` opens it and the leaderboard gets a tab.
 3. Add `'?world=<id>'` to `LEVELS` and its bot time to `botTime` in `integration.test.py`, and places to `PLACES` in `tools/shots.py`.
 
-Read the route from `world` or from the globals `road.js` makes of it, never by testing which world it is: only a world's own file knows its places. Its records are kept under `board`, the id unless it says otherwise. Sunset Pass keeps 11000 and 2600, so older records stay.
+Read the route from `world` or from the globals `road.js` makes of it, never by testing which world it is: only a world's own file knows its places. Its records are kept under `board`, the id unless it says otherwise; an id with a dash needs a `board` of its own. Sunset Pass keeps 11000 and 2600, so older records stay.
 
 ## Build
 
@@ -122,7 +122,7 @@ It draws both versions at fixed places on both rides, plus a drift, a jump, a cr
 
 - **Player-facing text is English** (`README.md`, on-screen messages like `RELEASED TOO EARLY`, `AT LEAST 69 KM/H`). Keep new UI text in the same short, uppercase style, with decimal points (`2.6 km`). The `?kort` and `?lang` URL parameters stay as they are so old links keep working.
 - Keep physics frame-rate independent: everything takes `dt`, and the tests run at 30–240 Hz.
-- Bump `RANKED_VERSION` in `drive.js` on any change that alters ranked finish times, and recalibrate the medal targets in `leaderboard.js`. Older times move to the archive.
+- Bump `RANKED_VERSION` in `drive.js` on any change that alters ranked finish times, and recalibrate the `medals` of each world (`world-sunset.js`). Older times move to the archive.
 - Ranked runs must stay deterministic (fixed traffic per distance, replays must match). Practice runs may use random traffic and must never write to the ranking.
 - Respect accessibility settings: reduced motion and the camera-motion slider should scale effects, not just switch them on/off.
 - Keep the relaxed feel: the steering assist and soft rail are for beginners, so don't make the game harder without being asked.

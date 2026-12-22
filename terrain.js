@@ -71,8 +71,10 @@ const terrain=(()=>{
  // and the mist at the foot of its ranges), less so higher up, and fully
  // before the tiles end; it is mixed after the tone mapping, like the sky.
  const sink=`p.y-=pow(max(0.,distance(p.xz,cameraPosition.xz)-1e3),2.)*4e-4;`;
- // From where the snow begins (the route runs toward -z) it lies down to the shore.
- const snowZ=world.snow.length?centers[world.snow[0][0]].z:null,snowFrom=w=>snowZ===null?'0.':`1.-smoothstep(${(snowZ-250).toFixed(1)},${(snowZ+150).toFixed(1)},${w}.z)`;
+ // Along the world's snow (the route runs toward -z) it lies down to the shore,
+ // past the finish too when it lasts until there.
+ const before=(s,w)=>`smoothstep(${(centers[s].z-250).toFixed(1)},${(centers[s].z+150).toFixed(1)},${w}.z)`;
+ const snowOn=w=>world.snow.map(([a,b])=>`(1.-${before(a,w)})`+(b<total?'*'+before(b,w):'')).join('+')||'0.';
  const common=`uniform vec3 sunColor,skyColor,groundColor;uniform float dusk,sunPower,skyPower;
 varying vec3 world,ray;varying float depth;${graded}
 vec3 facet(){vec3 n=normalize(cross(dFdx(world),dFdy(world)));return n.y<0.?-n:n;}
@@ -100,7 +102,7 @@ void main(){vec3 p=position;world=p;${sink}ray=p-cameraPosition;vec4 v=viewMatri
   fragmentShader:`${common}
 void main(){
  // r varies from facet to facet but is smooth in the normal, so it stays steady across one.
- vec3 n=facet();float r=.5+.5*sin(n.x*29.+n.z*23.),steep=1.-n.y,h=world.y+50.*(r-.5),snowy=${snowFrom('world')};
+ vec3 n=facet();float r=.5+.5*sin(n.x*29.+n.z*23.),steep=1.-n.y,h=world.y+50.*(r-.5),snowy=${snowOn('world')};
  // Meadow and forest floor, rock on steep faces, pale rock up high, snow
  // on the tops where it can lie, wet sand along the water.
  vec3 c=${either(paint.land.soil)};
@@ -121,7 +123,7 @@ void main(){
  const treeMat=new T.ShaderMaterial({uniforms,extensions:{derivatives:true},
   vertexShader:`attribute vec4 spot;attribute vec3 tint;varying vec3 world,ray,paint;varying float depth;
 void main(){float a=fract(spot.x*.137+spot.z*.71)*6.283;vec3 p=position*spot.w;p.xz=mat2(cos(a),sin(a),-sin(a),cos(a))*p.xz;
-p+=spot.xyz;world=p;paint=mix(tint,vec3(.78,.74,.9),smoothstep(.55,.8,position.y)*(${snowFrom('spot')}))*(.75+.5*position.y);${sink}ray=p-cameraPosition;vec4 v=viewMatrix*vec4(p,1.);depth=-v.z;gl_Position=projectionMatrix*v;}`,
+p+=spot.xyz;world=p;paint=mix(tint,vec3(.78,.74,.9),smoothstep(.55,.8,position.y)*(${snowOn('spot')}))*(.75+.5*position.y);${sink}ray=p-cameraPosition;vec4 v=viewMatrix*vec4(p,1.);depth=-v.z;gl_Position=projectionMatrix*v;}`,
   fragmentShader:`${common}varying vec3 paint;
 void main(){gl_FragColor=vec4(shade(paint,facet()),1.);
  #include <tonemapping_fragment>

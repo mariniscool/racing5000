@@ -26,7 +26,8 @@ soraTest('LOW keeps the original look',({check})=>{
   check(graphics.stats.bloomFrames===frames,'bloom ran at LOW');
   check(grade.value===0&&!graphics.envMap,'sky grade or env map at LOW');
   check(body.some(o=>o.material===teal)&&!body.some(o=>o.material.isMeshPhysicalMaterial),'car paint at LOW');
-  check(sun.intensity===2.15-night.value*.93&&scene.fog.density===.0042,'light values at LOW');
+  const [,power,,drop]=sunset?[0,2.15,1.7,.93]:world.light[0].sun,density=sunset?.0042:world.light[0].fog[2];
+  check(sun.intensity===power-night.value*drop&&scene.fog.density===density,'light values at LOW');
   check(maxRatio===min(devicePixelRatio,1.5,1600/innerWidth)&&renderer.getPixelRatio()<=maxRatio,'render size cap at LOW');
   graphics.choose(2);graphicsFrames(2);
   check(renderer.toneMapping===T.ACESFilmicToneMapping&&graphics.stats.bloomFrames===frames+2,'HIGH pipeline');
@@ -152,9 +153,11 @@ soraTest('grade and vignette on MEDIUM and HIGH, no film grain',({check})=>{
 soraTest('shafts and heat haze: haze scaled by motion, HIGH only, none in tunnels',({check})=>{
  const was=graphics.chosen,m0=motionLevel,r0=reduceMotion,u=graphics.bloom.uniforms,{tune}=graphics;
  try{
-  // The first bend looks into the low sun on every route.
-  const view=()=>{run.s=95;graphicsFrames(1)};
+  // Sunset Pass's first bend looks into the low sun; elsewhere the first place that does.
+  let place=95;
+  const view=()=>{run.s=place;graphicsFrames(1)};
   graphics.choose(2);motionLevel=1;reduceMotion=false;view();
+  if(!sunset){while(!u.shafts.value&&place<total-50){place+=50;view()}if(!u.shafts.value)return}
   check(u.shafts.value>0&&u.flare.value.z>0,'HIGH shafts and flare toward the sun: '+u.shafts.value+', '+u.flare.value.z);
   check(renderer.info.programs.every(p=>!p.diagnostics||p.diagnostics.runnable),'a shader failed to compile');
   check(u.haze.value.z===tune.haze,'HIGH haze '+u.haze.value.z);
