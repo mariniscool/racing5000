@@ -53,9 +53,10 @@ soraTest('an open tunnel has a view on one side only and a whole mountain',({che
  const ray=new T.Raycaster();
  try{
   for(const t of open){
-   const [a,b,,,d]=t;
+   const [a,b,,,d]=t,middle=(a+b)/2;
+   check(gloom(middle)<1&&shore(middle)===world.surf(middle),'closed off from sun or sea');
    run.s=a;stream(a);while(!parts.some(g=>g.userData.s+64>=b+16))makeSection(max(...parts.map(g=>g.userData.s))+64);
-   terrain.frame(at((a+b)/2),true);terrain.root.updateMatrixWorld(true);for(const g of parts)g.updateMatrixWorld(true);
+   terrain.frame(at(middle),true);terrain.root.updateMatrixWorld(true);for(const g of parts)g.updateMatrixWorld(true);
    const solidOnes=[...terrain.tiles.values()].map(t=>t.children[0]).filter(o=>o?.material===terrain.landMat);
    for(const g of parts)g.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&o.material===solid)solidOnes.push(o)});
    // How far from the road the first thing between two places at s is.
@@ -71,6 +72,13 @@ soraTest('an open tunnel has a view on one side only and a whole mountain',({che
    }
   }
  }finally{reset();draw()}
+});
+soraTest('the mountain over a tunnel falls to one side',({check})=>{
+ if(!shaped)return;
+ for(const [a,b,,fall=.5,open] of tunnelRanges)for(const d of [-1,1])if(d!==open){
+  const high=l=>{const p=at((a+b)/2,d*l);return terrain.ground(p.x,p.z,{}).y},lost=high(35)-high(110);
+  check(lost>10===fall*d>0,'the mountain at '+a+' falls '+lost.toFixed(0)+' m on side '+d)
+ }
 });
 soraTest('car, wheels and camera lie with the road',({check})=>{
  if(!shaped)return;

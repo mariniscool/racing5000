@@ -212,10 +212,11 @@ function pillar(s,d,ways){
 function cliff(s,e,t){
  const [a,b,,fall=.5,d]=t,{rock,snow}=world.colors.land,shades=(snowy(s)?snow:rock).map(c=>new T.Color(c)),was=indoor;
  const jag=(s,i)=>{const x=sin(s*12.99+i*78.23)*4375.5;return x-floor(x)};
- const row=s=>[[8.38,5.2],[8.8,8.4],[2,0],[-9,0],[-20,0],[-31,0],[-38,10.5-(d<0)*7*fall]].map(([l,y],i)=>{
-  const rough=i>0&&i<5&&s>a&&s<b;
-  if(rough)l+=1.2*jag(s,i)*(i>1?2:1);
-  return at(s,d*(l+(i<2?out(s,d):0)),(i<6&&y||brow(t,s,l)-.5*(i>4)+(i>5?y-13:0))+(rough?1.5*jag(s,i+9)-.75:0))
+ // From the lintel up: metres toward the opening, and the height of the first two.
+ const row=s=>[[8.38,5.2],[8.8,8.4],[2],[-9],[-20],[-31],[-38]].map(([l,y],i)=>{
+  const rough=i>0&&i<5&&s>a&&s<b,under=i<5?0:i<6?.5:3+max(0,-d*fall)*7;
+  l+=rough*jag(s,i)*(i>1?2.4:1.2);
+  return at(s,d*(l+(y?out(s,d):0)),(y??brow(t,s,l)-under)+rough*(1.5*jag(s,i+9)-.75))
  }),near=row(s),far=row(e);
  indoor=0;
  for(let i=0;i<6;i++){

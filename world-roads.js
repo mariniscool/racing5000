@@ -15,10 +15,11 @@ addWorld('roads',{name:'Road Shapes',length:2800,hidden:true,
  shoulder:(s,d)=>(d<0?2:0)*ease(s,1180,1220)*(1-ease(s,1700,1740))+3*ease(s,2060,2110)*(1-ease(s,2340,2390)),
  rail:(s,d)=>s<430||s>560&&s<1060&&d>0?'wall':s>1060,
  sectors:[[0,'Old Street'],[500,'Boulevard'],[1100,'Hairpins'],[1900,'Tunnel'],[2440,'Sea Tunnel']],
- tunnels:[[1950,2050],[2470,2690,56,.5,-1]],
+ tunnels:[[1950,2050,48,-.5],[2470,2690,56,.5,-1]],
  crossings:[{at:[640],side:-1,lead:200}],
  pads:[[760,1.65],[2060,4.7]],ramps:[[860,4.7]],
  traffic:{seed:7,bus:0,oncoming:[[90]]},
+ surf:s=>cove(s,-1),
  // The default slope and land, except where they drop off to the sea.
  side(s,d){
   const p=(s,l,y)=>at(s,d*(l+out(s,d)),y),low=s=>[mix(43,27,cove(s,d)),mix(5,-22,cove(s,d))];
