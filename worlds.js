@@ -86,6 +86,7 @@ const plainWorld={
  // the ground out there as beside the open road. It has to fall away on that
  // side and so has land(): the default ones rise. At least 64 m long.
  tunnels:[],
+ flanks:true,         // rock beside the portals, and mountains that follow a road that runs askew
  // Zebra crossings with a pedestrian who walks to `side` (-1: from the right
  // kerb to the left) and sets out when the car is `lead` metres away: on a 14 m
  // road about 170 from the right and 310 from the left, more on a wider one, or
