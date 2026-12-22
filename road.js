@@ -9,7 +9,11 @@ const halves=[],shoulders=[[],[]],tilts=[];
 // Without a bus jump its lip lies far before the start.
 const busJump=world.busJump??-1e5,crossings=world.crossings.flatMap(c=>c.at);
 const within=(ranges,s)=>ranges.some(([a,b])=>s>=a&&s<b);
-const tunnel=s=>within(tunnelRanges,s),town=s=>within(world.streets,s),snowy=s=>within(world.snow,s);
+const tunnel=s=>within(tunnelRanges,s);
+// The tunnel at s, the side on which it opens to the view (0 if neither) and how
+// much of sun and sky it shuts out.
+const bore=s=>tunnelRanges.find(([a,b])=>s>=a&&s<b),openSide=s=>bore(s)?.[4]||0,gloom=s=>tunnel(s)?openSide(s)?.45:1:0;
+const town=s=>within(world.streets,s),snowy=s=>within(world.snow,s);
 function heading(s){
 let a=0;
 for(const [start,len,turn] of bends)
@@ -120,7 +124,7 @@ for(const [start,len] of bends){
  const mid=2*Math.round((start+.42*len)/2);
  for(let j of [-16,0,16])if(!crossings.some(x=>abs(x-mid-j)<37))arrows.add(mid+j)
 }
-const tint=s=>new T.Color(tunnel(s)?world.colors.tunnel[0]:world.colors.road).multiplyScalar((tunnel(s)?1.45:.73)+.35*cos(s*PI/16)**6+.12*sin(s*.083));
+const tint=s=>new T.Color(gloom(s)>.5?world.colors.tunnel[0]:world.colors.road).multiplyScalar((gloom(s)>.5?1.45:.73)+.35*cos(s*PI/16)**6+.12*sin(s*.083));
 // Glowing chevrons on pads and ramp decks: uv.y numbers the chevrons, and a
 // light runs along them toward the front with the clock (still with camera
 // motion off).
@@ -189,12 +193,22 @@ function stunts(start){
 const finish=signTex('FINISH','#191834','#adffe4');
 // A beam over the road or a part of it leans with it, end to end.
 const span=(s,l,y,w,h,d,col,mat)=>box(s,l,y,w/cos(lean(s)),h,d,col,mat,0,-lean(s));
+// A pillar between two openings of a tunnel, with a haunch to each side in `ways`.
+function pillar(s,d,ways){
+ const {tunnel:walls}=world.colors,p=(n,l,y)=>at(s+n,d*(l+out(s,d)),y);
+ box(s,d*(8.08+out(s,d)),2.6,.72,5.3,1.8,walls[1]);
+ for(const f of ways){
+  for(const l of [7.76,8.4])quad(surface.plaster,p(.9*f,l,3.9),p(.9*f,l,5.2),p(3.1*f,l,5.2),p(3.1*f,l,5.2),walls[1]);
+  quad(surface.plaster,p(.9*f,7.76,3.9),p(.9*f,8.4,3.9),p(3.1*f,8.4,5.2),p(3.1*f,7.76,5.2),walls[6])
+ }
+}
 const nearZebra=s=>crossings.some(x=>abs(s-x)<=12);
 // The road from s to s+2. Its numbers are those of a 14 m road: w and w2 widen
 // it at the near and the far end, and a pair for each side moves the edge.
 function roadStep(s){
 const e=s+2,t=tunnel(s),clear=!nearZebra(s),onZebra=crossings.some(x=>abs(s+1-x)<2);
 const {line,zebra:stripes,verge,gravel,rail,wall,lamp,bend,tunnel:walls,tunnelLight:glow,portal}=world.colors;
+const tube=bore(s),view=openSide(s),deep=t?min(s-tube[0],tube[1]-s)-16:-1;
 const w=half(s)-7,w2=half(e)-7,lane=spread(s),narrow=half(s)<5.5;
 if(crossings.includes(s))zebra(s);
 if(onZebra)for(let n=floor(6.1+w),i=-n;i<=n;i++)strip(s,e,i-.325,i+.325,.028,stripes);
@@ -222,9 +236,23 @@ else{
  edge(d,7,7.15,0,verge[0],.23);edge(d,7.15,9.5,.23,verge[1])
 }
 if(t){
- edge(d,7.8,7.8,.2,walls[1],7);edge(d,7.72,7.72,1,walls[2],1.3);
- edge(d,7.74,7.74,4.9,walls[3],5.1);
- if(s%8===0){box(s,(7.67+o)*d,3.35,.2,6.7,.16,walls[4]);box(s,d*3*lane,6.49,.38,.07,5,glow[0],lit);flare(group,at(s,d*3*lane,6.3),4,glow[1],.55)}
+ // Open to the view from 16 m inside each mouth: a parapet, pillars 16 m apart and
+ // a lintel. Outside lies the ground of the open road.
+ const opened=d===view&&deep>0;
+ if(opened){
+  edge(d,7.8,7.8,.2,walls[1],1);edge(d,7.72,8.42,1,walls[3],1);
+  edge(d,7.8,7.8,5.2,walls[3],7);edge(d,7.8,8.42,5.2,walls[6],5.2)
+ }else{
+  edge(d,7.8,7.8,.2,walls[1],7);edge(d,7.72,7.72,1,walls[2],1.3);
+  edge(d,7.74,7.74,4.9,walls[3],5.1)
+ }
+ if(d===view){
+  const was=indoor;indoor=0;world.side(s,d);
+  if(opened)edge(d,8.35,8.35,-.2,walls[1],1);else edge(d,8.35,8.35,.1,world.colors.land.rock[0],5.3,surface.rock);
+  indoor=was;
+  if(deep===0||opened&&(s-tube[0])%16===0)pillar(s,d,deep===0&&s*2<tube[0]+tube[1]?[1]:deep===0?[-1]:[-1,1])
+ }
+ if(s%8===0){if(!opened)box(s,(7.67+o)*d,3.35,.2,6.7,.16,walls[4]);box(s,d*3*lane,6.49,.38,.07,5,glow[0],lit);flare(group,at(s,d*3*lane,6.3),4,glow[1],.55)}
  continue
 }
 world.side(s,d);
@@ -256,10 +284,11 @@ const L=out(s,-1),R=out(s,1),mid=(R-L)/2,more=L+R;
 if(t){
  strip(s,e,-8-L,8+R,6.6,walls[5],undefined,undefined,-8-out(e,-1),8+out(e,1));
  for(const d of [-1,1]){
-  edge(d,7.61,7.61,1.44,glow[2],1.51,lit);
+  const opened=d===view&&deep>0;
+  if(!opened)edge(d,7.61,7.61,1.44,glow[2],1.51,lit);
   edge(d,7.6,6.35,5.51,walls[6],6.58);
   edge(d,7.36,7.36,.32,glow[3],.43,lit);
-  if(s%8===0)box(s,d*(7.57+out(s,d)),3.03,.22,2.31,.15,glow[4],lit)
+  if(s%8===0&&!opened)box(s,d*(7.57+out(s,d)),3.03,.22,2.31,.15,glow[4],lit)
  }
  if(s%8===0)span(s,mid,6.49,15.7+more,.2,.16,walls[7])
 }
@@ -267,11 +296,13 @@ if(t){
 // the tunnel (terrain.js) meets the road's cutting. The rock face is set back
 // round a pale concrete frame; in the snow it wears some.
 if(t!==tunnel(s-1)){
- const ice=snowy(s);
- box(s+.6,mid,12.4,64+more,11.8,2.4,ice?0x544c70:portal[0]);for(const d of [-1,1])box(s+.6,(20+out(s,d))*d,-4.5,24,22,2.4,ice?0x5f577e:portal[1]);
+ // Where the tunnel opens to a view, the wall ends just past the road.
+ const ice=snowy(s),open=view||openSide(s-1),far=d=>(d===open?11:32)+out(s,d);
+ box(s+.6,(far(1)-far(-1))/2,12.4,far(1)+far(-1),11.8,2.4,ice?0x544c70:portal[0]);
+ for(const d of [-1,1])box(s+.6,(far(d)/2+4+out(s,d)/2)*d,-4.5,far(d)-out(s,d)-8,22,2.4,ice?0x5f577e:portal[1]);
  box(s-.4,mid,7.35,19.4+more,1.5,1.4,portal[2]);for(const d of [-1,1])box(s-.4,(9+out(s,d))*d,3.3,1.4,6.6,1.4,portal[3]);
  box(s-1.15,mid,6.74,16+more,.22,.11,portal[4],lit);
- for(const [l,w,h] of [[-27,10,8],[-14,9,6],[-1,11,7],[12,8,6],[25,11,9]])shape(stone,s+1.5,l,17.6,w,h,6,ice?0xcdc6e2:portal[0],solid,l*.3,.2)
+ for(const [l,w,h] of [[-27,10,8],[-14,9,6],[-1,11,7],[12,8,6],[25,11,9]])if(l*open<9)shape(stone,s+1.5,l,17.6,w,h,6,ice?0xcdc6e2:portal[0],solid,l*.3,.2)
 }
 if(s===6||s===total)for(let j=0;j<3;j++)for(let n=floor(14+2*w),m=-n;m<n;m++)strip(s+j*.5,s+j*.5+.5,m*.5,m*.5+.5,.024,(j+m)%2?0x241a32:0xffe1c9);
 if(s===total){for(const d of [-1,1])box(s,(6.9+out(s,d))*d,4,.45,8,.45,0x241933);quad(finish,at(s,-7-L,5),at(s,7+R,5),at(s,7+R,8.5),at(s,-7-L,8.5),0xffffff)}
