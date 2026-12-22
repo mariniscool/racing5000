@@ -1,0 +1,346 @@
+'use strict';
+// Sunrise Pass: down into Red Canyon, through a sandstorm and Mist Valley, over
+// the ridge to Azure Coast, along the boulevard of Azure City and round the
+// lighthouse to the finish, where the sun comes up from the sea.
+(()=>{
+const ease=(s,a,b)=>{const t=clamp((s-a)/(b-a));return t*t*(3-2*t)};
+// Fixed dice for the rocks: 0 to 1.
+const jag=(a,b=0)=>{const x=sin(a*12.99+b*78.23)*4375.5;return x-floor(x)};
+// The road's y at places along the way, with a smooth line in between that has no
+// tops or dips of its own.
+const heights=[[-45,93],[0,89.5],[300,64],[500,46],[700,27],[880,12],[1000,9],[1250,10],[1500,13],[1900,22],[2250,27],
+ [2500,29],[2720,29],[2860,21],[3000,26],[3140,35],[3290,36],[3440,27],[3600,33],[3790,27],[3950,32],[4080,28],[4200,35],
+ [4400,31],[4450,34],[4640,61],[4780,83],[4870,95],[4905,97],[4940,95],[5010,85],[5200,64],[5460,57],[5700,51],[5880,48],[6100,44],[6500,40],
+ [6690,29],[6860,19],[6960,14],[7080,7],[7200,6],[8250,6],[8500,11],[8700,24],[8900,39],[9010,44],[9050,44],[9120,38],
+ [9240,18],[9330,5],[9400,2],[9700,2]];
+function height(s){
+ const n=heights.length,j=clamp(heights.findIndex(([x])=>x>s),1,n-1);
+ const [[x0,a],[x1,b]]=[heights[j-1],heights[j]],w=x1-x0;
+ const fall=i=>(heights[i+1][1]-heights[i][1])/(heights[i+1][0]-heights[i][0]);
+ const way=i=>{if(i<1||i>n-2)return 0;const p=fall(i-1),q=fall(i);return p*q>0?2*p*q/(p+q):0};
+ const t=clamp((s-x0)/w);
+ return a+(b-a)*t*t*(3-2*t)+w*t*(1-t)*(way(j-1)*(1-t)-way(j)*t)
+}
+// The land across the road at places along the way: [s, left, right, rough left,
+// rough right]. Left and right are the heights at distances from the road, by
+// turns, with straight slopes in between; rough is how high the mountains rise on
+// top, far from the road. The road cuts into this land or lies on a bank.
+const across=[
+ // The rim of the canyon on the left, then its floor with high walls on both sides.
+ [0,[15,89,30,40,52,6,250,2,300,40,350,84,900,96],[16,90,60,95,420,99,560,150,900,160],10,26],
+ [300,[17,61,40,12,70,3,230,1,290,45,340,88,900,98],[17,63,40,90,140,95,420,99,900,150],10,26],
+ [500,[16,43,38,8,62,2,210,1,260,50,300,90,900,98],[17,45,44,90,150,97,900,130],10,26],
+ [700,[22,24,44,3,170,1,215,52,250,92,900,99],[20,26,50,60,66,94,900,120],10,26],
+ [880,[26,11,46,5,96,4,124,60,146,94,900,99],[24,12,46,52,60,95,900,110],10,20],
+ // The narrow part with the arch.
+ [1000,[17,10,30,46,40,92,900,99],[17,10,30,48,41,94,900,105],10,20],
+ [1110,[30,10,54,50,72,95,900,99],[32,10,58,56,76,94,900,105],10,20],
+ // It opens into a wide valley with the train across.
+ [1280,[90,9,150,14,186,64,214,92,900,99],[96,10,132,60,160,90,900,100],10,20],
+ [1560,[130,13,170,60,196,88,900,95],[110,14,150,60,176,86,900,96],10,20],
+ [1820,[170,20,260,54,330,72,900,80],[130,21,220,60,280,80,900,92],16,30],
+ // The plain of the sandstorm, up to the mountains with the tunnel.
+ [2050,[220,25,600,40,1200,60],[200,26,500,46,1200,70],40,40],
+ [2380,[80,29,200,56,420,110,900,130],[70,30,180,58,400,120,900,140],70,70],
+ [2560,[40,60,120,96,400,150],[40,60,120,96,400,150],110,110],
+ // Mist Valley: a cliff on the left, woods and a lake on the right.
+ [2750,[44,28,84,58,150,130,420,180],[44,27,120,48,220,100,500,160],110,120],
+ [2870,[50,20,84,38,120,118,420,185],[60,18,150,30,260,90,500,160],110,120],
+ [3010,[44,27,70,46,100,122,420,190],[60,22,170,18,320,60,560,150],110,120],
+ [3220,[52,34,60,60,70,146,420,205],[70,30,170,12,360,20,560,140],90,120],
+ [3460,[40,28,80,58,130,128,420,190],[36,24,90,2,140,-13,420,-15,520,20,760,130],110,130],
+ [3800,[34,29,84,52,170,120,420,180],[44,24,110,4,150,-10,340,-12,440,24,760,150],110,130],
+ [4060,[50,26,150,50,320,120,600,150],[60,27,160,60,320,130,700,170],80,130],
+ // The ridge: its flank, the pass, and the slope to the sea.
+ [4320,[30,30,120,18,300,30,480,20,800,-24],[30,36,90,84,200,140,600,190],20,120],
+ [4620,[18,63,70,44,160,60,300,60,480,-14,800,-40],[17,66,60,112,160,168,600,210],20,120],
+ [4780,[17,86,44,106,100,104,190,60,360,-20,700,-40],[17,88,50,128,160,180,600,220],10,120],
+ [4900,[17,95,32,86,84,52,180,8,250,-18,700,-40],[18,98,60,97,110,120,180,186,600,230],0,110],
+ [5010,[15,79,40,48,100,4,160,-16,600,-40],[18,84,42,74,90,76,160,140,600,230],0,110],
+ // The village above its harbour, then cliffs.
+ [5200,[20,61,64,34,96,1,150,0,160,-16,600,-40],[24,65,44,72,80,96,150,142,600,220],0,110],
+ [5440,[22,57,60,22,90,0,130,-1,142,-16,600,-40],[22,60,60,92,150,150,600,220],0,110],
+ [5600,[15,53,30,12,46,-13,600,-40],[16,56,42,94,130,140,600,210],0,110],
+ [5920,[15,47,30,8,46,-14,600,-40],[16,48,42,45,66,88,130,140,600,210],0,110],
+ [6480,[15,40,32,6,48,-14,600,-40],[16,42,46,72,140,120,600,200],0,110],
+ // Terraces down to the bay of the city.
+ [6640,[18,32,90,8,140,-2,180,-16,600,-40],[17,35,70,64,170,112,600,190],0,110],
+ [6880,[18,17,60,2,100,-4,130,-16,600,-40],[18,20,80,36,240,84,600,180],0,110],
+ // The boulevard: a quay on the left, the city on the right.
+ [7060,[19,7,24,5,30,-14,600,-40],[60,8,260,16,460,60,800,170],0,90],
+ [8160,[19,6,24,4,30,-14,600,-40],[60,6,240,12,400,50,800,150],0,90],
+ // The cape: a headland over the tunnel, then a rock in the sea with the lighthouse.
+ [8330,[30,14,60,20,130,2,170,-16,600,-40],[40,20,160,60,400,90,800,150],0,60],
+ [8500,[16,11,34,-2,52,-16,600,-40],[20,13,90,30,190,10,240,-16,700,-40],0,0],
+ [8700,[15,24,34,-1,50,-16,600,-40],[20,26,44,34,90,30,150,-4,180,-16,700,-40],0,0],
+ [8860,[15,36,36,4,52,-16,600,-40],[17,37,36,34,80,14,120,-6,150,-16,700,-40],0,0],
+ [9000,[14,43,34,6,52,-16,600,-40],[14,43,34,16,60,-4,84,-16,700,-40],0,0],
+ [9200,[13,23,30,-6,46,-16,600,-40],[13,24,30,-4,50,-16,700,-40],0,0],
+ [9330,[12,3,22,-10,34,-16,600,-40],[12,3,22,-10,34,-16,700,-40],0,0]
+];
+const along=(line,d)=>{let i=2;while(i<line.length-2&&line[i]<d)i+=2;return mix(line[i-1],line[i+1],clamp((d-line[i-2])/(line[i]-line[i-2])))};
+// Valleys cut through that land: from l metres beside the road at s, in a compass
+// direction (0 is -z, right is positive) over so many metres, half as wide as the
+// next number says at the bottom, which runs from one height to the other. The
+// sides rise by the last.
+const cuts=()=>[
+ [3215,-18,PI/2+.05,260,32,-14,-16,2.6],     // the gorge with the waterfall
+ [4400,-40,-1.08,900,95,4,-40,.5],       // the gap with the first strip of sea
+ [5790,-220,PI/2-.5,280,24,-16,-14,1.35],    // a cove with a beach
+ [6930,-160,PI/2-.2,230,10,-14,2,1.1]        // the valley with the aqueduct
+];
+let ways;
+function deepest(x,z){
+ ways??=cuts().map(([s,l,way,len,...more])=>{const a=at(s,l);return [a.x,a.z,sin(way)*len,-cos(way)*len,len*len,...more]});
+ let low=1e3;
+ for(const [ax,az,qx,qz,q,wide,y,y2,rise] of ways){
+  const t=clamp(((x-ax)*qx+(z-az)*qz)/q),d=Math.hypot(x-ax-t*qx,z-az-t*qz);
+  low=min(low,mix(y,y2,t)+max(0,d-wide)*rise)
+ }
+ return low
+}
+// Where the road runs over a cut.
+const bridges=[[3160,3270],[5720,5862],[6894,6968]],bridge=s=>within(bridges,s);
+// The land with its road: y is the road's height, M the ridges of terrain.js.
+function relief({s,z:way,d,side},y,M,x,z){
+ let j=across.findIndex(([at])=>at>way);if(j<0)j=across.length-1;if(j<1)j=1;
+ const [a,b]=[across[j-1],across[j]],t=terrain.smooth(a[0],b[0],way),k=side<0?1:2;
+ // Walls and shores wander, more so further out, but not the cliff of the waterfall.
+ const w=d+(15*sin(x*.021+2.1*sin(z*.013))+9*sin(z*.041-x*.03))*terrain.smooth(22,120,d)*(1-terrain.ramp(way,3140,3290,50));
+ let h=mix(along(a[k],w),along(b[k],w),t)+mix(a[k+2],b[k+2],t)*(M-.3)*terrain.smooth(60,420,d);
+ const edge=9.5+out(min(s,total+600),side),over=bridge(s);
+ h=min(h,deepest(x,z));
+ // Banks and cuttings: at most this steep from the edge of the road.
+ return over?min(h,y-6+2.6*max(0,d-24)):clamp(h,y+.23-2.6*max(0,d-edge),y+.23+2.8*max(0,d-edge))
+}
+// Beside the road strips draw that land up to 47 m; terrain.js stays below them.
+const land=(p,y,M,x,z)=>relief(p,y,M,x,z)-4*(1-terrain.smooth(44,60,p.d));
+const reliefAt=(x,z)=>{
+ const p={...terrain.nearest(x,z)},y=mix(centers[p.s].y,centers[Math.round(p.z)].y,terrain.smooth(40,220,p.d));
+ return relief(p,y,terrain.ridges(x,z),x,z)
+};
+// Heights above the road at s of the land l metres to the side.
+const groundAt=(s,l)=>{const p=at(s,l);return reliefAt(p.x,p.z)-centers[floor(s)].y};
+// One side of the land from its edge out, and a skirt below its far end.
+const rows=[];
+function row(s,d){
+ const k=d<0?0:1,old=rows[k]?.find(r=>r.s===s);if(old)return old;
+ const edge=9.5+out(s,d),points=[0,.07,.17,.29,.42,.56,.7,.85,1].map(f=>{const p=at(s,d*mix(edge,47,f));if(f)p.y=reliefAt(p.x,p.z);return p});
+ points[0].y=at(s,d*edge,.23).y;points.push(points.at(-1).clone().add(V(0,-9,0)));
+ const made={s,points};rows[k]=[rows[k]?.at(-1),made].filter(Boolean);return made
+}
+const strata=[0xb4512e,0xc8683c,0x9a4226,0xd68b58,0xa94a2a,0xdfa577];
+// The colour and surface of the land at s: flat ground and bare rock.
+const skin=(s,y)=>s<1950?[0xc48a5c,strata[floor(max(0,y+30)/8)%6],surface.sand]:s<2600?[0xcda06c,0xb87a50,surface.sand]:
+ s<4260?[0x55733c,0x7d6f5c,surface.grass]:s<7000||s>8400?[0x8c8a4c,0xb98f6c,surface.grass]:[0xb9ad98,0xa89a86,surface.plaster];
+function side(s,d){
+ if(bridge(s))return;
+ const {points:a}=row(s,d),{points:b}=row(s+2,d);
+ for(let i=0;i<9;i++){
+  const wide=a[i].clone().setY(0).distanceTo(a[i+1].clone().setY(0)),steep=abs(a[i+1].y-a[i].y)>.75*wide;
+  const [flat,rock,made]=skin(s,(a[i].y+a[i+1].y)/2);
+  quad(steep?surface.rock:made,a[i],a[i+1],b[i+1],b[i],steep?rock:flat)
+ }
+ // The ends of the banks at a bridge.
+ for(const e of [s,s+2])if(bridge(e)!==bridge(e-1)){const q=e===s?a:b;for(let i=0;i<8;i++)quad(surface.rock,q[i],q[i+1],q[i+1].clone().add(V(0,-14,0)),q[i].clone().add(V(0,-14,0)),0xa89a86)}
+}
+
+// The big things to see from afar, in simple shapes for now.
+// A natural arch of red rock over the road.
+function arch(s){
+ const n=16,ring=(j,x,w,h,r)=>{const a=PI*j/n;return at(s+x+r*(jag(j,x)-.5),-(w+r*(jag(j,w)-.5))*cos(a),h*sin(a)**.75*(1+.12*r/6*(jag(j,h)-.5))-6)};
+ const loops=[[-9,20,46,0],[-14,29,60,6],[-11,42,86,8],[-5,58,104,9],[5,58,104,9],[11,42,86,8],[14,29,60,6],[9,20,46,0]];
+ for(let i=0;i<8;i++)for(let j=0;j<n;j++){
+  const [a,b]=[loops[i],loops[(i+1)%8]],p=ring(j,...a),q=ring(j+1,...a),u=ring(j+1,...b),v=ring(j,...b);
+  quad(surface.rock,p,q,u,v,strata[floor(max(0,(p.y+v.y)/2+20)/9)%6])
+ }
+}
+// The railway on its viaduct across the canyon, with a train.
+function railway(s){
+ const y=27,stone1=0xb89878;
+ box(s,-10,y-1.2,420,2.4,5,stone1,surface.rock);
+ for(const k of [-2.3,2.3])box(s+k,-10,y+.4,420,.8,.4,0xc9ad8c);
+ for(let l=-196;l<=176;l+=24)if(abs(l)>16){const low=groundAt(s,l);if(low<y-4)box(s,l,(low-3+y-2)/2,4.4,y+1-low,4.4,stone1,surface.rock)}
+ for(let k=0;k<7;k++)box(s,-78+k*17,y+2.6,15.6,3.4,3,k?0xe8dfcc:0xa83a2c),box(s,-78+k*17,y+3.1,15.7,.9,3.1,0x2c3440)
+}
+// Mist Valley's waterfall: white water from the top of the cliff to the river.
+function waterfall(s){
+ // Strands down along the cliff, a little before it, between dark rocks.
+ const top=groundAt(s,-104);
+ for(let k=-4;k<=4;k++){
+  const line=[];for(let l=-106+3*jag(k,1);l<-42;l+=6)line.push(at(s+k*4,l+5,max(...[-3,0,3].map(j=>groundAt(s+k*4+j,l)))+1));
+  const side=at(s+2.2).sub(at(s)).setY(0);
+  for(let i=1;i<line.length;i++){const [a,b]=[line[i-1],line[i]];quad(lit,a.clone().sub(side),a.clone().add(side),b.clone().add(side),b.clone().sub(side),k%2?0xe6f1f4:0xf4fafc)}
+ }
+ for(let k=0;k<12;k++)shape(leaf,s+(jag(k,1)-.5)*40,-44+9*jag(k,2),-43,6,3,6,0xf2f8fa,lit);
+ for(const k of [-1,1])for(let i=0;i<3;i++)shape(stone,s+k*(28+5*i),-60-15*i,top*(.1+.3*i)-6,11,top*.3,11,i%2?0xb98f6c:0xa88062)
+}
+// The suspension bridge over the gorge: two gates and the cables between them.
+function hangingBridge([a,b]){
+ const L=6.9;
+ for(const s of [a+4,b-4])for(const d of [-1,1])box(s,d*L,5,1.3,38,1.6,0xa8452f);
+ for(const s of [a+4,b-4])for(const y of [10,22])box(s,0,y,14.6,1.6,1.4,0xa8452f);
+ const line=s=>{const m=(a+b)/2,h=(b-a)/2-4;return s<a+4?23*(s-a+26)/30:s>b-4?23*(b+26-s)/30:2+21*((s-m)/h)**2};
+ for(const d of [-1,1])for(let s=a-24;s<b+24;s+=6){
+  const p=at(s,d*L,line(s)),q=at(s+6,d*L,line(s+6)),w=V(0,.42,0);
+  quad(solid,p,q,q.clone().add(w),p.clone().add(w),0x7a3426);
+  if(s>a+4&&s<b-4)box(s,d*L,line(s)/2,.14,line(s),.14,0x7a3426)
+ }
+}
+// The place [s, l] a way off from the road at s, in a compass direction.
+const spot=(s,way,far)=>{const p=toRoad(at(s).add(V(sin(way)*far,0,-cos(way)*far)),s+far/2,V());return [2*Math.round(p.x/2),p.y]};
+const white=[0xf3ede0,0xe9e0cf,0xf6e4d2,0xf0e8dc];
+// A house of the white village at s, l on the land or on the street.
+function house(s,l,w,h,d,k,rot=0){
+ const low=min(...[-1,1].flatMap(i=>[-1,1].map(j=>groundAt(s+i*d/2,l+j*w/2)))),top=max(groundAt(s,l),low+1)+h;
+ box(s,l,(low-3+top)/2,w,top-low+3,d,white[floor(jag(k,1)*4)],surface.plaster,rot);
+ if(jag(k,2)<.45)box(s,l,top+.35,w+.7,.7,d+.7,0xc06a44,surface.roof,rot);
+ for(let y=top-2.2;y>low+2;y-=3.1)for(const j of [-1,1])for(const f of [-1,1])box(s+j*d*.24,l+f*w/2,y,.16,1.4,1.1,jag(k,y+j)<.5?0x2f6f9f:0x39444d,solid,rot)
+}
+function village(){
+ let k=0;
+ // Along the street, on the hill behind it and down to the harbour.
+ for(let s=5206;s<5452;s+=12.5)for(const d of [-1,1]){k++;if(abs(s-5330)<14)continue;const w=8+3*jag(k,4);house(s,d*(9.9+out(s,d)+w/2),w,d<0?4:6+floor(jag(k,5)*3)*3,11.5,k)}
+ for(let s=5200;s<5450;s+=15)for(let i=0;i<4;i++){k++;if(jag(k,8)<.86)house(s+7*jag(k,6),32+i*15+5*jag(k,7),9+3*jag(k,9),5+floor(jag(k,3)*3)*2.6,9+3*jag(k,10),k,.5*jag(k,11)-.25)}
+ for(let s=5210;s<5450;s+=17)for(let i=0;i<3;i++){k++;if(jag(k,8)<.8)house(s+7*jag(k,6),-(36+i*17+5*jag(k,7)),9+3*jag(k,9),4+floor(jag(k,3)*2)*2.6,9+3*jag(k,10),k,.5*jag(k,11)-.25)}
+ // The church with its blue dome.
+ const y=groundAt(5392,58);box(5392,58,y+5,15,17,15,white[0],surface.plaster);shape(dome,5392,58,y+13.4,7.4,7.4,7.4,0x2c6fb0);
+ box(5400,49,y+10,5,28,5,white[0],surface.plaster);shape(dome,5400,49,y+24,2.6,3.4,2.6,0x2c6fb0);
+ // Quay and boats.
+ for(let s=5210;s<5440;s+=24){box(s,-140,-6.2-centers[s].y,4,1.6,24.6,0xcfc4ae,surface.rock);if(s%48===10)boat(s,-153-9*jag(s,1),.8)}
+}
+function boat(s,l,k,masts=1){
+ const y=-8-centers[floor(s)].y;
+ shape(cube,s,l,y+.8*k,3.2*k,2*k,9*k,0xf4efe4);box(s+k,l,y+2.3*k,2*k,1.4*k,3*k,0x7a5a40);
+ if(masts)box(s,l,y+7*k,.2*k,12*k,.2*k,0x5a4636)
+}
+// A sailing ship before an arch of rock in the sea.
+function ship(s,l,k){
+ const base=-8-centers[s].y,p=(x,y,z=0)=>at(s+x*k,l+z*k,base+y*k);
+ box(s,l,base+2*k,7*k,5*k,30*k,0x5a3a2a,surface.wood);box(s,l,base+4.8*k,7.4*k,.9*k,31*k,0xe8dcc0);
+ for(const [x,h] of [[-10,24],[0,30],[9,25]]){
+  box(s+x*k,l,base+(h/2+4)*k,.6*k,h*k,.6*k,0x4a3424);
+  for(let i=0;i<3;i++){const y=7+i*h*.27,w=h*(.34-.07*i);quad(surface.plaster,p(x,y,-w),p(x,y,w),p(x+.8,y+h*.24,w*.8),p(x+.8,y+h*.24,-w*.8),0xf6efe0)}
+ }
+}
+function seaArch(s,l,k){
+ const base=-8-centers[s].y,n=10,loops=[[17,30,-8],[36,48,-12],[36,48,12],[17,30,8]];
+ const q=(j,w,h,z)=>{const a=PI*j/n;return at(s+z*k,l-k*(w+5*jag(j,w))*cos(a),base+k*(h*sin(a)**.7+4*jag(j,h)-6))};
+ for(let j=0;j<n;j++)for(let i=0;i<4;i++){const a=loops[i],b=loops[(i+1)%4];quad(surface.rock,q(j,...a),q(j+1,...a),q(j+1,...b),q(j,...b),i%2?0xc99a76:0xb98f6c)}
+ shape(stone,s+4*k,l-52*k,base-2,16*k,26*k,15*k,0xb98f6c);shape(stone,s-6*k,l+58*k,base-4,13*k,20*k,12*k,0xc99a76)
+}
+// A hotel or tower with rows of windows (facade in materials.js).
+function tower(s,l,w,d,h,col){
+ const low=groundAt(s,l)-6,c=new T.Color(col),q=[[-d/2,-w/2],[-d/2,w/2],[d/2,w/2],[d/2,-w/2]];
+ for(let j=0;j<4;j++){const [a,b]=[q[j],q[(j+1)%4]],size=j%2?d:w;for(const [p,u,y] of [[a,0,low],[b,1,low],[b,1,h],[b,1,h],[a,0,h],[a,0,low]])emit(facade,at(s+p[0],l+p[1],y),c,u*size,y-low)}
+ box(s,l,h+.5,w+1,1,d+1,0xf2e9da)
+}
+function city(){
+ const walls=[0xf0e2cc,0xe8cdb4,0xdfd6c8,0xf2d9c0,0xd4dbe0];
+ for(let s=7060,k=0;s<8230;s+=30,k++){
+  if(!crossings.some(x=>abs(x-s)<20))tower(s,30+7*jag(k,1)+out(s,1),20+8*jag(k,2),25,17+3*floor(jag(k,3)*8),walls[k%5]);
+  const m=sin(PI*(s-7040)/1200);
+  tower(s+9,82+30*jag(k,4),22+10*jag(k,5),23,24+3*floor(jag(k,6)*(10+22*m)),walls[(k+2)%5]);
+  if(k%2)tower(s-6,150+60*jag(k,7),24,24,30+3*floor(jag(k,8)*(12+30*m)),walls[(k+3)%5])
+ }
+ // The marina.
+ for(let s=7480;s<7960;s+=40){box(s,-62,-6.9-centers[s].y,56,.6,3,0xb9a486,surface.wood);for(let l=-44;l>-90;l-=12)for(const f of [-9,9])boat(s+f,l,.9+.5*jag(s,l))}
+}
+const lighthouseAt=[8762,50];
+function lighthouse(){
+ const [s,l]=lighthouseAt,y=groundAt(s,l);
+ shape(drum,s,l,y+1,9,4,9,0xd8ccb6);
+ for(let j=0;j<7;j++)shape(drum,s,l,y+6+j*5,5.4-j*.36,5,5.4-j*.36,j%2?0xb8402e:0xf6f0e4);
+ shape(drum,s,l,y+39.4,4.6,1,4.6,0x3a3a40);shape(drum,s,l,y+41.8,2.6,4,2.6,0xfff0c0,lit);shape(pine,s,l,y+45.6,3.6,3.6,3.6,0xb8402e);
+ box(s+16,l+4,y+2.6,12,9,9,0xf6f0e4,surface.plaster);box(s+16,l+4,y+7.6,13,1,10,0xc06a44,surface.roof)
+}
+function landmarks(){
+ landmark('arch',()=>arch(1000));landmark('railway',()=>railway(1500));
+ landmark('waterfall',()=>waterfall(3215));landmark('bridge',()=>hangingBridge(bridges[0]));
+ landmark('village',village);landmark('sea arch',()=>{ship(...spot(5740,-.9,430),1.5);seaArch(...spot(5740,-.84,620),1.7)});
+ landmark('city',city);landmark('lighthouse',lighthouse)
+}
+// What stands at the road itself.
+// Whether p stands before the waterfall, seen from the tunnel.
+function inSight(p){
+ const a=at(2690),b=at(3215,-58).sub(a),q=p.clone().sub(a),t=(q.x*b.x+q.z*b.z)/(b.x*b.x+b.z*b.z);
+ return abs(q.x*b.z-q.z*b.x)/Math.hypot(b.x,b.z)<8+16*t
+}
+function build(s){
+ // Bridges: a deck on arches, or hanging.
+ const span=bridges.find(([a,b])=>s>=a&&s<b);
+ if(span){
+  const w=9.5+out(s,1);
+  box(s+1,0,-1,2*w,1.5,2.04,0xa89a86);for(const d of [-1,1])strip(s,s+2,d*w,d*w,-1.8,0xb8aa94,.25,surface.rock);
+  if(span[0]>4000&&(s-span[0])%20===10){const low=groundAt(s,0);box(s,0,(low-4)/2-1,2*w-2,abs(low)+4,4,0xb8aa94,surface.rock)}
+ }
+ if(tunnel(s))return;
+ // Trees as high as towers in Mist Valley, clear of the view of the waterfall.
+ if(s>=2730&&s<4300&&s%22===0&&!span)for(const d of [-1,1]){
+  if(jag(s,d)<.25)continue;
+  const l=d*(13+out(s,d)+16*jag(s,d+3)),p=at(s,l),y=groundAt(s,l),r=1.5+1.3*jag(s,d+5),h=30+16*jag(s,d+7);
+  if(y<-9||s<3215&&inSight(p))continue;
+  shape(trunk,s,l,y+h/2-2,r,h+4,r,0x6b4c38);
+  for(let j=0;j<5;j++)shape(leaf,s+6*cos(j*2.4),l+6*sin(j*2.4),y+h*(.72+.1*j),7.5-j,5,7.5-j,[0x35582f,0x43693a,0x2c4a2b][j%3],solid,j)
+ }
+ // A ruined temple whose gate spans the road.
+ if(s===3800){
+  for(const d of [-1,1]){box(s,d*10.5,8,5,18,6,0x9a917c,surface.rock);for(let k=1;k<5;k++)box(s+k*11,d*12,k%2?3.4:5.6,2.4,k%2?8:13,2.4,0x9a917c,surface.rock);for(let k=0;k<4;k++)box(s+8,d*(22+k*5),groundAt(s+8,d*(22+k*5))+3+4*k,7,14,16-3*k,0x8c836f,surface.rock)}
+  box(s,0,18.5,30,3.4,7,0x9a917c,surface.rock);box(s,-2,21.4,18,2.6,5.4,0x8c836f,surface.rock)
+ }
+ // Palms along the boulevard.
+ if(s>=7020&&s<8240&&s%16===0&&!nearZebra(s))for(const d of [-1,1]){
+  const l=d*(10.6+out(s,d));shape(trunk,s,l,4.6,.34,9.4,.34,0x8a6a4c);
+  for(let k=0;k<6;k++)shape(leaf,s+1.7*cos(k*1.05),l+1.7*sin(k*1.05),9,2,.35,.75,0x4a7a3c,solid,-k*1.05,-.35)
+ }
+}
+addWorld('sunrise',{name:'Sunrise Pass',length:9000,
+ bends:[
+  // Along the rim and down in long banked bends, to the arch at 1000.
+  [-400,300,.38],[150,250,-.85,.16],[420,180,.45,.1],[620,180,-.6,.14],[800,170,.52,.12],
+  // The canyon opens; straight on under the train.
+  [1080,230,.75,.12],[1330,140,-.4],[1660,250,-.85,.1],
+  // One long bend through the sandstorm to the tunnel.
+  [1960,480,.8,.06],
+  // Mist Valley: left and right between the trees, straight over the gorge.
+  [2760,180,-.75,.08],[2960,190,.8,.08],[3310,200,-.8,.1],[3530,180,.9,.1],[3870,190,-.65,.06],[4070,200,-.65,.06],
+  // Toward the gap with the sea, up the ridge, over the top and down to the coast.
+  [4430,200,.9,.12],[4650,200,-.75,.15],[5000,190,.85,.15],
+  // The village street and the bends along the cliffs.
+  [5230,220,-.4],[5470,130,.8,.12],[5610,120,-.95,.14],[5880,140,.9,.14],[6010,80,-.35],
+  // Sea Gallery, then down between the terraces to the aqueduct.
+  [6180,240,-.35],[6520,160,-.65,.1],[6690,170,.75,.1],
+  // The boulevard, the tunnel under the cape and the bend round the lighthouse.
+  [7090,360,-.4],[7650,420,.5],[8320,160,-.85],[8580,340,1.15,.15]],
+ height,
+ width:s=>14+4*ease(s,120,300)-4*ease(s,1650,1800)-4*ease(s,2710,2780)+4*ease(s,4560,4640)-5*ease(s,5110,5200)+
+  5*ease(s,5455,5535)+4*ease(s,7000,7080)-6*ease(s,8200,8300)+2*ease(s,8490,8560),
+ rail:(s,d)=>s>5200&&s<6100||s>6500&&s<7000?'wall':true,
+ sectors:[[0,'Red Canyon'],[2700,'Mist Valley'],[4900,'Azure Coast'],[7000,'Azure City'],[8500,'Sunrise Cape']],
+ tunnels:[[2500,2700,60],[6100,6500,36,.5,-1],[8300,8500,40,-.6]],
+ crossings:[{at:[5330],side:-1,lead:170},{at:[7300],side:1,lead:330},{at:[8180],side:-1,lead:190}],
+ pads:[[560,1.65],[1240,4.7],[1880,1.65],[2300,1.65],[4600,1.65],[6560,4.7],[7180,1.65],[7900,4.7],[8650,1.65]],
+ ramps:[[1590,1.65],[4910,4.7],[6930,1.65],[7560,4.7]],
+ traffic:{seed:11,bus:2,oncoming:[[2440],[8040]]},
+ signs:[[1322,['MIST VALLEY',2700],['FINISH',9000]],[3300,['AZURE COAST',4900],['FINISH',9000]],[7020,['LIGHTHOUSE',8760],['FINISH',9000]]],
+ streets:[[5200,5460],[7000,8300]],
+ sights:[['arch',0,1000],['railway',1100,1500],['waterfall',2706,3215],['bridge',3060,3215],['village',5020,5300],
+  ['sea arch',5700,5740],['city',5800,7600],['city',6740,7600],['lighthouse',8506,8762]],
+ surf:s=>.4*ease(s,4850,5000)+.6*ease(s,5480,5560),
+ medals:[19273,16885,16383,16121],
+ next:['?lang','Sunset Pass　⇄'],
+ lamp:(s,d)=>s>6900&&s<8300||s>5180&&s<5460&&d>0,
+ landmarks,build,side,land,
+ forest:(s,d)=>s>2700&&s<(d<0?4280:6900),
+ // Noon from behind on the left, so the walls and the coast on the right are lit, and
+ // a clear view of what comes next. In the tunnel under the cape the day breaks:
+ // the sun rises straight ahead of the finish. Below 0 the peaks are gone.
+ light:[{...skies.noon,sun:[-2.2,.95,0xfff6e2,12],light:[-2.2,.85,0xfff0d6,4.1],haze:[.0006,300],peaks:[-1,0x9dbdd6,0xc2d4de,0xe9f1f6]},
+  {...skies.morning,sun:[.27,.035,0xffd9a0,11],light:[.5,.36,0xffb070,3.6],sky:[0xffb27c,0xf09a86,0x5a7cc0,0x7c6a5c],glow:[0xff9a50,.8,3],
+   haze:[.0005,160],peaks:[-1,0xc9c4cc,0xeed6c4,0xfff1e2],lamps:.3}],
+ dusk:[8330,140],
+ colors:{slope:0x7d8b4c,portal:[0xb07a54,0xb98660,0xd8c4a4,0xc9b492,0xffc28a],wall:[0xb9a88c,0xad9c80,0xd8cab0],sea:[0x04506e,0x35c2b8],
+  land:{soil:[0x9c7a48,0xae8c58],rock:[0xa8644a,0xc28a68],peak:[0xb08a6c,0xc7a684],shore:0xdcc79c},
+  trees:[0x35582f,0x43693a,0x2c4a2b,0x587a40,0x3a6238]}
+})
+})();

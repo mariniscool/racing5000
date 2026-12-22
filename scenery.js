@@ -218,9 +218,29 @@ leaves.onBeforeRender=()=>{
  let n=0;for(let d=-30;d<=30;d+=10){const s=run.s+d;n+=!tunnel(s)&&world.leaves(s)}
  leafy.value=n/7*clamp(skyTime.value)*(motionLevel>0)
 };
+// Something big that is always there, unlike the sections, and doesn't dissolve or
+// sink with the distance: make() builds it with the usual box, shape and quad. One
+// mesh per material, in a group with this name.
+let lasting,standing=false;
+function landmark(name,make){
+ lasting??=new Map([[solid,surfaceMaterial()],[lit,glowMaterial()]].map(([m,own])=>{
+  const base=own.onBeforeCompile,key=own.customProgramCacheKey();
+  own.onBeforeCompile=shader=>{base(shader);shader.fragmentShader=shader.fragmentShader.replace(dissolve,'')};
+  own.customProgramCacheKey=()=>key+'-landmark';return [m,own]
+ })).set(facade,Object.assign(facade.clone(),{vertexShader:facade.vertexShader.replace('850.','3e3')}));
+ const section=[group,buffers];
+ group=new T.Group();group.name=name;buffers=new Map();make();batchLights(group);
+ for(const [m,b] of buffers){
+  const g=new T.BufferGeometry();
+  for(const [key,list,n] of [['position',b.p,3],['color',b.c,3],['uv',b.uv,2]])g.setAttribute(key,new T.Float32BufferAttribute(list,n));
+  const o=new T.Mesh(g,lasting.get(m)||m);o.castShadow=m!==lit;group.add(o)
+ }
+ scene.add(group);[group,buffers]=section
+}
 // One 64 m section: the road (road.js) and what the world puts round it.
 function makeSection(start){
 seed=(start+71)*21317;
+if(!standing){standing=true;world.landmarks()}
 group=new T.Group();group.userData.s=start;buffers=new Map();
 for(let s=start;s<start+64;s+=2){indoor=gloom(s);world.build(s);roadStep(s)}
 indoor=0;stunts(start);

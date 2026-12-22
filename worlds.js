@@ -127,6 +127,10 @@ const plainWorld={
  // (materials.js), and palettes by kind (scenery.js).
  props:{},tints:{},
  setup(){},           // once, when the scene and the road exist
+ // Once, with the first section: big things to see from afar, each built in its own
+ // landmark(name, make) (scenery.js). `sights` says from where each has to show,
+ // as [name, from, its s]; tests/sights.js looks.
+ landmarks(){},sights:[],
  // Every 2 m of road, in sections that come and go; rnd() repeats per section.
  build(s){},          // what stands at s or spans the road
  // One side of the open road (d is -1 or 1), and of a tunnel where it opens to a
