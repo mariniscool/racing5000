@@ -45,15 +45,15 @@ soraTest('gas alone reaches the lighthouse',({check})=>{
  check(hits<=2,hits+' rail hits');
  reset();change('ready');clearInput()
 });
-soraTest('Azure City stays within the budget of a frame',({check})=>{
+soraTest('Azure Coast stays within the budget of a frame',({check})=>{
  if(!sunrise)return;
  const {info}=renderer,detail=landmarks.flatMap(g=>g.children).filter(o=>o.userData.detail);
  try{
   info.autoReset=false;
-  for(const s of [6900,7260,7480,7800]){
+  for(const s of [5100,5250,5560,5640,6400,6530,6800,6900,7260,7480,7800]){
    run.s=s;draw();info.reset();draw();const {calls,triangles}=info.render;
    check(graphics.level!==1||calls<=350&&triangles<=8e5,calls+' draws and '+triangles+' triangles at '+s)
   }
-  sparse(0);check(detail.length>9&&detail.every(o=>!o.visible),'small things of the city show on LOW')
+  sparse(0);check(detail.length>9&&detail.every(o=>!o.visible),'small things of the coast show on LOW')
  }finally{sparse(graphics.level);info.autoReset=true;reset();draw()}
 });

@@ -58,8 +58,8 @@ const across=[
  [4900,[17,95,32,86,84,52,180,8,250,-18,700,-40],[18,98,60,97,110,120,180,186,600,230],0,110],
  [5010,[15,79,40,48,100,4,160,-16,600,-40],[18,84,42,74,90,76,160,140,600,230],0,110],
  // The village above its harbour, then cliffs.
- [5200,[20,61,64,34,96,1,150,0,160,-16,600,-40],[24,65,44,72,80,96,150,142,600,220],0,110],
- [5440,[22,57,60,22,90,0,130,-1,142,-16,600,-40],[22,60,60,92,150,150,600,220],0,110],
+ [5200,[20,61,64,34,94,-5.2,146,-5.8,153,-16,600,-40],[24,65,44,72,80,96,150,142,600,220],0,110],
+ [5440,[22,57,60,22,90,-5.2,146,-5.8,153,-16,600,-40],[22,60,60,92,150,150,600,220],0,110],
  [5600,[15,53,30,12,46,-13,600,-40],[16,56,42,94,130,140,600,210],0,110],
  [5920,[15,47,30,8,46,-14,600,-40],[16,48,42,45,66,88,130,140,600,210],0,110],
  [6480,[15,40,32,6,48,-14,600,-40],[16,42,46,72,140,120,600,200],0,110],
@@ -193,52 +193,73 @@ function hangingBridge([a,b]){
   if(s>a+4&&s<b-4)box(s,d*L,line(s)/2,.14,line(s),.14,0x7a3426)
  }
 }
-// Something far off the road, k times as big, in its own frame: x runs across the
-// view from s, or turned from that, z away from it and y up from the sea. Places
-// along the road would spread it out in a bend.
+// The frame of something far off the road, k times as big: x runs across the view
+// from s, or turned from that, z away from it and y up from the sea. Places along
+// the road would spread it out in a bend.
 function afar(s,way,far,k,turned=0){
- const a=at(s),w=way+turned,q=(x,y,z)=>V(a.x+sin(way)*far+k*(sin(w)*z+cos(w)*x),k*y-8,a.z-cos(way)*far+k*(sin(w)*x-cos(w)*z));
- const put=(geo,x,y,z,w,h,d,col,made)=>{const c=new T.Color(col),p=geo.attributes.position;for(let i=0;i<p.count;i++)emit(made,q(x+w*p.getX(i),y+h*p.getY(i),z+d*p.getZ(i)),c)};
- return {q,put}
+ const a=at(s),w=way+turned;return new T.Matrix4().set(k*cos(w),0,k*sin(w),a.x+sin(way)*far,0,k,0,-8,k*sin(w),0,-k*cos(w),a.z-cos(way)*far,0,0,0,1)
 }
-const white=[0xf3ede0,0xe9e0cf,0xf6e4d2,0xf0e8dc];
-// A house of the white village at s, l on the land or on the street.
-function house(s,l,w,h,d,k,rot=0){
- const low=min(...[-1,1].flatMap(i=>[-1,1].map(j=>groundAt(s+i*d/2,l+j*w/2)))),top=max(groundAt(s,l),low+1)+h;
- box(s,l,(low-3+top)/2,w,top-low+3,d,white[floor(jag(k,1)*4)],surface.plaster,rot);
- if(jag(k,2)<.45)box(s,l,top+.35,w+.7,.7,d+.7,0xc06a44,surface.roof,rot);
- for(let y=top-2.2;y>low+2;y-=3.1)for(const j of [-1,1])for(const f of [-1,1])box(s+j*d*.24,l+f*w/2,y,.16,1.4,1.1,jag(k,y+j)<.5?0x2f6f9f:0x39444d,solid,rot)
-}
+// The white village: along the street, up the hill and down to its harbour.
 function village(){
- let k=0;
- // Along the street, on the hill behind it and down to the harbour.
- for(let s=5206;s<5452;s+=12.5)for(const d of [-1,1]){k++;if(abs(s-5330)<14)continue;const w=8+3*jag(k,4);house(s,d*(9.9+out(s,d)+w/2),w,d<0?4:6+floor(jag(k,5)*3)*3,11.5,k)}
- for(let s=5200;s<5450;s+=15)for(let i=0;i<4;i++){k++;if(jag(k,8)<.86)house(s+7*jag(k,6),32+i*15+5*jag(k,7),9+3*jag(k,9),5+floor(jag(k,3)*3)*2.6,9+3*jag(k,10),k,.5*jag(k,11)-.25)}
- for(let s=5210;s<5450;s+=17)for(let i=0;i<3;i++){k++;if(jag(k,8)<.8)house(s+7*jag(k,6),-(36+i*17+5*jag(k,7)),9+3*jag(k,9),4+floor(jag(k,3)*2)*2.6,9+3*jag(k,10),k,.5*jag(k,11)-.25)}
- // The church with its blue dome.
- const y=groundAt(5392,58);box(5392,58,y+5,15,17,15,white[0],surface.plaster);shape(dome,5392,58,y+13.4,7.4,7.4,7.4,0x2c6fb0);
- box(5400,49,y+10,5,28,5,white[0],surface.plaster);shape(dome,5400,49,y+24,2.6,3.4,2.6,0x2c6fb0);
- // Quay and boats.
- for(let s=5210;s<5440;s+=24){box(s,-140,-6.2-centers[s].y,4,1.6,24.6,0xcfc4ae,surface.rock);if(s%48===10)boat(s,-153-9*jag(s,1),.8)}
-}
-function boat(s,l,k,masts=1){
- const y=-8-centers[floor(s)].y;
- shape(cube,s,l,y+.8*k,3.2*k,2*k,9*k,0xf4efe4);box(s+k,l,y+2.3*k,2*k,1.4*k,3*k,0x7a5a40);
- if(masts)box(s,l,y+7*k,.2*k,12*k,.2*k,0x5a4636)
-}
-// A sailing ship before an arch of rock in the sea.
-function ship({q,put}){
- put(cube,0,2,0,30,5,7,0x5a3a2a,surface.wood);put(cube,0,4.8,0,31,.9,7.4,0xe8dcc0,surface.wood);
- for(const [x,h] of [[-10,24],[0,30],[9,25]]){
-  put(cube,x,h/2+4,0,.6,h,.6,0x4a3424,surface.wood);
-  for(let i=0;i<3;i++){const y=7+i*h*.27,w=h*(.34-.07*i);quad(surface.plaster,q(x-.8*w,y,-1),q(x+.8*w,y,-1),q(x+.62*w,y+h*.24,0),q(x-.62*w,y+h*.24,0),0xf6efe0)}
+ const {pen,stand,plant,pick}=azure;
+ // The front of a house at s, l: its ground there and at its back.
+ const put=(s,l,k,o,turned=0)=>{const g=groundAt(s,l),back=groundAt(s,l+(l<0?-1:1)*(turned?-o.d:o.d));azure.cottage(pen(stand(s,l,g,turned)),k,{...o,low:min(0,back-g)-3})};
+ for(let s=5208,k=0;s<5454;s+=12.6)for(const d of [-1,1]){
+  k++;if(abs(s-5330)<15||d<0&&k%5===1)continue;
+  put(s,d*(9.9+out(s,d)),k,{w:10.4+1.4*dice(k,8),d:9,h:d<0?3.6+3*floor(1.6*dice(k,9)):6.4+3*floor(3*dice(k,9))})
  }
+ for(let s=5196,k=100;s<5460;s+=14)for(let i=0;i<5;i++){k++;if(dice(k,8)<.82&&(abs(s-5290)>18||i>2))put(s+5*dice(k,6),29+i*14+5*dice(k,7),k,{w:8+3*dice(k,9),d:8,h:3.6+3*floor(2.4*dice(k,3))},.5*dice(k,11)-.25)}
+ for(let s=5200,k=300;s<5452;s+=15)for(let i=0;i<4;i++){k++;if(dice(k,8)<.78)put(s+6*dice(k,6),-(27+i*15+5*dice(k,7)),k,{w:8+3*dice(k,9),d:8,h:3.6+3*floor(2*dice(k,3))},.5*dice(k,11)-.25)}
+ // The harbour front, in all the colours of the coast, looks at the sea.
+ for(let s=5196,k=500;s<5452;s+=9.6,k++)put(s,-104-3*dice(k,1),k,{w:9.4,d:9,h:6.6+3*floor(2.5*dice(k,2)),col:pick([0xf6c4a0,0xf3d88c,0xf0a890,0xbfd8d0,0xfff2dc,0xe8b8b8],k)},PI);
+ azure.church(pen(stand(5290,40,groundAt(5290,40)+.5,-.35,1.15)),-12);
+ // Windmills on the ridge, with turning sails.
+ const mills=[[5148,60],[5168,82],[5192,100]].map(([s,l])=>stand(s,l,groundAt(s,l)+4,-1.1,1.25));
+ mills.forEach(m=>azure.mill(pen(m)));plant(azure.sails,mills.map(m=>m.clone().multiply(new T.Matrix4().makeTranslation(0,5.2,-6.1))),{key:'mill',code:'transformed.xy=rot(.45*t)*transformed.xy;'});
+ // Paving between the road and the doors.
+ for(let s=5196;s<5448;s+=4)for(const d of [-1,1]){const l=6.5+out(s,d),p=(s,l)=>at(s,d*l,groundAt(s,d*l)+.12);quad(surface.plaster,p(s,l+1),p(s,l+5),p(s+4,l+5),p(s+4,l+1),(s/4)%2?0xe0cba6:0xd4bc94)}
+ // Garlands and flower tubs in the street, and trees between the houses.
+ for(const s of [5222,5272,5312,5372,5422])azure.garland(pen(stand(s,0,0,PI/2)),2*(9.9+out(s,1)),6.6);
+ const green=[];for(let k=0;k<90;k++){const s=5190+270*dice(k,1),l=dice(k,2)<.55?26+80*dice(k,3):-(24+62*dice(k,3));green.push(stand(s,l,groundAt(s,l)-.4,6*dice(k,4),.8+.6*dice(k,5)))}
+ plant(azure.cypress,green,{detail:true});
+ // The quay with its boats.
+ const quay=[];
+ for(let s=5196;s<5452;s+=4){const y=-5.4-centers[s].y,p=(l,h)=>at(s,l,y+h),q=(l,h)=>at(s+4,l,y+h);quad(surface.plaster,p(-112,.3),p(-151,.3),q(-151,.3),q(-112,.3),0xe4d3b4);quad(surface.rock,p(-151,.3),p(-151,-9),q(-151,-9),q(-151,.3),0xc9b28e)}
+ for(let s=5206,k=0;s<5450;s+=30,k++){box(s,-166,-6.7-centers[s].y,30,.4,2.4,0xc9a878,surface.wood);for(let j=0;j<4;j++)for(const f of [-1,1])if(dice(k,j+f+4)<.8)quay.push([s+f*4.4,-(157+j*6.6),8*k+2*j+(f>0)])}
+ for(const v of [0,1,2,3,4])plant(azure.skiff,quay.filter(q=>q[2]%5===v).map(([s,l])=>stand(s,l,-8-centers[floor(s)].y,l%2?PI/2:-PI/2)),{k:v,key:'bob',code:bob})
 }
-function seaArch({q,put}){
- const n=10,loops=[[17,30,-8],[36,48,-12],[36,48,12],[17,30,8]];
- const ring=(j,[w,h,z])=>{const a=PI*j/n;return q(-(w+5*jag(j,w))*cos(a),h*sin(a)**.7+4*jag(j,h)-6,z)};
- for(let j=0;j<n;j++)for(let i=0;i<4;i++){const a=loops[i],b=loops[(i+1)%4];quad(surface.rock,ring(j,a),ring(j+1,a),ring(j+1,b),ring(j,b),i%2?0xc99a76:0xb98f6c)}
- put(stone,-52,-2,4,15,26,16,0xb98f6c,surface.rock);put(stone,58,-4,-6,12,20,13,0xc99a76,surface.rock)
+// A ship under sail before an arch of rock in the sea, among stacks.
+function seaRocks(){
+ const m=afar(5740,-.84,600,1.5,.35),p=azure.pen(m);
+ azure.rock(p,[[-46,-10,19],[-44,8,16],[-38,26,12],[-26,41,10],[-8,49,9.5],[12,48,10],[27,38,12],[36,22,14],[40,6,17],[42,-10,20]],3,undefined,20);
+ for(const [x,z,h,r,k] of [[-86,10,34,13,5],[82,-14,42,12,6],[112,24,22,11,7],[-122,-20,16,9,8]]){const q=azure.pen(m.clone().multiply(new T.Matrix4().makeTranslation(x,0,z)));azure.rock(q,[[0,-8,r*1.2],[1,h*.35,r],[-1,h*.7,r*.8],[1,h*.92,r*.62],[1,h,.6]],k,undefined,h*.6)}
+}
+// Stone pines on the cliffs between the village and the city.
+function pines(){
+ const {stand,plant}=azure,list=[];
+ for(let s=5476,k=0;s<6092;s+=17)for(const d of [-1,1])for(let i=0;i<(d<0?2:7);i++){
+  // None on the left before the view of the ship and the arch.
+  k++;const l=d*(13+out(s,d)+i*(i<3?11:16)+7*dice(k,1)),e=s+9*dice(k,2);if(bridge(e-14)||bridge(e+14)||dice(k,3)<(d<0?.55:.4)||d<0&&s<5950)continue;
+  list.push([stand(e,l,groundAt(e,l)-.5,6*dice(k,4),.85+.45*dice(k,5)),k%3])
+ }
+ for(const v of [0,1,2])plant(azure.pine,list.filter(p=>p[1]===v).map(p=>p[0]),{k:v+1})
+}
+// Terraces with lemon trees down to the bay: [from, to], metres from the road.
+function terraces(){
+ const {pen,stand,plant}=azure,trees=[],cypress=[],flowers=[];
+ for(const d of [-1,1])for(let j=0;j<(d<0?5:8);j++)for(let s=6512;s<6884;s+=6){
+  const bed=d<0?9:5.4,l=16+j*bed,g=(s,l)=>groundAt(s,d*l)+.15,[near,far]=[l,l+bed],high=d>0?far:near;if(bridge(s)||bridge(s+6))continue;
+  const p=(s,l,y)=>at(s,d*l,y),e=s+6,a=g(s,high),b=g(e,high),w=d>0?near:far;
+  if(abs(g(s,far)-g(s,near))<.4)continue;
+  quad(surface.grass,p(s,near,a),p(s,far,a),p(e,far,b),p(e,near,b),j%2?0x94a254:0x86984c);
+  quad(surface.rock,p(s,w,g(s,w)-1.2),p(e,w,g(e,w)-1.2),p(e,w,b+.35),p(s,w,a+.35),(s/6)%2?0xd2bd98:0xc6ae86);
+  if(d>0&&dice(s,j+20)<.16)flowers.push(stand(s+3,w,b+.45,0));
+  if(dice(s,j+9*d)<(d<0?.82:.6))trees.push(stand(s+3,d*(l+(d<0?bed/2:2.2)+1.6*dice(s,j)-.8),(a+b)/2,6*dice(s,j+3),.95+.35*dice(s,j+4)))
+ }
+ for(const v of [1,2,3])plant(azure.drape,flowers.filter((_,i)=>i%3===v-1),{k:v});
+ plant(azure.lemon,trees.filter((_,i)=>i%2),{k:1,detail:true});plant(azure.lemon,trees.filter((_,i)=>i%2===0),{k:2});
+ for(const [s,l,k] of [[6546,74,1],[6610,80,2],[6676,72,3],[6742,84,4],[6806,76,5],[6590,-74,6],[6720,-70,7],[6800,-72,8]]){azure.villa(pen(stand(s,l,groundAt(s,l)+.8,.3*dice(k,1)-.15)),k);for(let i=0;i<5;i++)cypress.push(stand(s-14+7*i,l+12*dice(k,i)-4,groundAt(s,l)-.6,k*i,1+.5*dice(k,i+5)))}
+ plant(azure.cypress,cypress,{detail:true})
 }
 // Azure City, from the models in props-azure.js: the front row along the boulevard
 // as [s, model, options], higher behind it, villas up the hill.
@@ -365,7 +386,8 @@ const quarters=[['city east',cityFrom-40,7300],['city',7300,7620],['city west',7
 function landmarks(){
  landmark('arch',()=>arch(1000));landmark('railway',()=>railway(1500));
  landmark('waterfall',()=>waterfall(3215));landmark('bridge',()=>hangingBridge(bridges[0]));
- landmark('village',village);landmark('sea arch',()=>{ship(afar(5740,-.9,430,1.5,.8));seaArch(afar(5740,-.84,620,1.7,.35))});
+ landmark('village',village);landmark('sea arch',seaRocks);landmark('ship',()=>azure.clipper(azure.pen(afar(5740,-.93,400,1.35,PI/2+.75))));landmark('terraces',terraces);landmark('pines',pines);
+ for(const [a,b] of bridges.slice(1))landmark('arches',()=>azure.arches(a,b,s=>groundAt(s,0)));
  landmark('lighthouse',lighthouse);landmark('cape',cape);landmark('fort',()=>{const p=at(8342,6),y=terrain.ground(p.x,p.z,{}).y-p.y;azure.fort(azure.pen(azure.stand(8322,6,y-3,-PI/2),30))});landmark('balloons',balloons);
  landmark('sail',()=>azure.sail(azure.pen(azure.stand(7492,104,.23,.12),50)));landmark('great wheel',greatWheel);
  quarters.forEach(([name,a,b])=>landmark(name,()=>quarter(a,b)))
@@ -382,7 +404,6 @@ function build(s){
  if(span){
   const w=9.5+out(s,1);
   box(s+1,0,-1,2*w,1.5,2.04,0xa89a86);for(const d of [-1,1])strip(s,s+2,d*w,d*w,-1.8,0xb8aa94,.25,surface.rock);
-  if(span[0]>4000&&(s-span[0])%20===10){const low=groundAt(s,0);box(s,0,(low-4)/2-1,2*w-2,abs(low)+4,4,0xb8aa94,surface.rock)}
  }
  if(tunnel(s))return;
  // Trees as high as towers in Mist Valley, clear of the view of the waterfall.
@@ -400,7 +421,7 @@ function build(s){
  }
  if(s>=cityFrom&&s<cityTo)boulevard(s)
 }
-addWorld('sunrise',{name:'Sunrise Pass',length:9000,
+addWorld('sunrise',{name:'Sunrise Pass',length:9000,board:'sunrise2',
  bends:[
   // Along the rim and down in long banked bends, to the arch at 1000.
   [-400,300,.38],[150,250,-.85,.16],[420,180,.45,.1],[620,180,-.6,.14],[800,170,.52,.12],
@@ -431,13 +452,13 @@ addWorld('sunrise',{name:'Sunrise Pass',length:9000,
  signs:[[1322,['MIST VALLEY',2700],['FINISH',9000]],[3300,['AZURE COAST',4900],['FINISH',9000]],[7020,['LIGHTHOUSE',8760],['FINISH',9000]]],
  streets:[[5200,5460],[7000,8300]],
  sights:[['arch',0,1000],['railway',1100,1500],['waterfall',2706,3215],['bridge',3060,3215],['village',5020,5300],
-  ['sea arch',5700,5740],['sail',5800,7492],['sail',6740,7492],['great wheel',7400,8064],['fort',8000,8330],['lighthouse',8506,8762],['balloons',8780,9000]],
+  ['ship',5700,5740],['sea arch',5700,5740],['sail',5800,7492],['sail',6740,7492],['great wheel',7400,8064],['fort',8000,8330],['lighthouse',8506,8762],['balloons',8780,9000]],
  surf:s=>.4*ease(s,4850,5000)+.6*ease(s,5480,5560),
  medals:[19464,17052,16545,16281],
  next:['?lang','Sunset Pass　⇄'],
  lamp:(s,d)=>s>6900&&s<8300||s>5180&&s<5460&&d>0,
  landmarks,build,side,land,
- forest:(s,d)=>s>2700&&s<(d<0?4280:6900),
+ forest:(s,d)=>s>2700&&s<(d<0?4280:5060),
  // Noon from behind on the left, so the walls and the coast on the right are lit, and
  // a clear view of what comes next. In the tunnel under the cape the day breaks:
  // the sun rises straight ahead of the finish. Below 0 the peaks are gone.

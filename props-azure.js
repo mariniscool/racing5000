@@ -10,7 +10,7 @@ let forms;
 const form=name=>(forms??={
  dome:new T.SphereGeometry(1,20,7,0,PI*2,0,PI/2).toNonIndexed(),ball:new T.IcosahedronGeometry(1,1),bud:new T.IcosahedronGeometry(1,0),stem:new T.CylinderGeometry(1,1,1,4,1,true).toNonIndexed(),
  tube:new T.CylinderGeometry(1,1,1,16,1,true).toNonIndexed(),drum:new T.CylinderGeometry(1,1,1,16).toNonIndexed(),post:new T.CylinderGeometry(1,1,1,6).toNonIndexed(),
- cone:new T.ConeGeometry(1,1,12).toNonIndexed()
+ cone:new T.ConeGeometry(1,1,12).toNonIndexed(),cap:new T.SphereGeometry(1,12,4,0,PI*2,0,PI/2).toNonIndexed()
 })[name];
 // The frame of something at s, l metres to the side: its front looks at the road.
 const stand=(s,l,y=0,turned=0,k=1)=>{
@@ -341,6 +341,109 @@ void main(){
 }`}));
  o.applyMatrix4(m);g.boundingSphere=new T.Sphere(V(0,130,0),340);group.add(o)
 }
+// The white village. A house of lime and blue wood: k picks its roof (a terrace, a
+// dome, a vault or tiles), its shutters and its flowers. The ground is y=0 before
+// it and may fall to y=low.
+const lime=[0xfffaf0,0xfbf2e2,0xfff5e6,0xf6ecdc],sea=0x2f74b0;
+function cottage(p,k,{w=9,d=9,h=6,low=-4,col}={}){
+ const wall=col??pick(lime,k),wood=pick([sea,0x3f8fa8,0x2f5f9a,0x5f8f6a],k,1),kind=dice(k,2),line=oblong(-w/2,0,w/2,d);
+ for(let i=0;i<4;i++){const [a,b]=[line[i],line[(i+1)%4]];p.face([a[0],low,a[1]],[b[0],low,b[1]],[b[0],h,b[1]],[a[0],h,a[1]],wall)}
+ // Windows on every side, each with its shutters, and a door in an arch.
+ const pane=(x,y,side,big)=>{const f=(u,v,out)=>side<2?[x+(side?-u:u),y+v,side?d+out:-out]:[(side<3?-1:1)*(w/2+out),y+v,x+u],t=(a,b,c,e,o,col)=>p.face(f(a,c,o),f(b,c,o),f(b,e,o),f(a,e,o),col,surface.plain);
+  if(big){t(-.62,.62,-1,1.15,.03,wood);for(let i=0;i<4;i++){const a=PI*i/4,b=PI*(i+1)/4;p.face(f(0,1.15,.03),f(.62*cos(a),1.15+.62*sin(a),.03),f(.62*cos(b),1.15+.62*sin(b),.03),f(0,1.15,.03),wood,surface.plain)}t(-.95,.95,-1.12,-1,.5,0xe6d8c0)}
+  else{t(-.42,.42,-.62,.62,.03,0x2b3a4a);t(-.86,-.44,-.68,.68,.07,wood);t(.44,.86,-.68,.68,.07,wood);if(side===0&&dice(k,x*3+y)<.4)p.put('bud',x,y-.8,-.2,.55,.24,.24,pick([0xe0457a,0xf27a4a,0xfff0f4],k,x+y),surface.leaf)}};
+ for(let y=h-1.7;y>low+1.5;y-=3)for(const side of [0,1,2,3]){if(y<1&&side!==1)continue;const long=side<2?w:d,n=max(1,floor(long/3.4));for(let i=0;i<n;i++){const x=(side<2?0:d/2)+(i-(n-1)/2)*3;if(side===0&&y<2.4&&i===(n>>1))pane(x,1,0,true);else if(dice(k,side*7+i+y)<.8)pane(x,y,side)}}
+ if(kind<.42){
+  p.ledge(line,h-.1,.75,.12,wall);p.lid(line,h+.1,0xe9dcc4);
+  if(kind<.22){for(const x of [-w*.35,w*.35])for(const z of [d*.3,d*.8])p.box(x,h+1.4,z,.14,2.7,.14,0x8a6a48);for(let i=0;i<6;i++)p.box(0,h+2.8,d*(.26+.115*i),w*.86,.1,.16,0x8a6a48);p.put('bud',w*.2,h+2.9,d*.5,w*.24,.4,d*.2,0xd8408a,surface.leaf)}
+ }else if(kind<.58){p.ledge(line,h-.1,.5,.1,wall);p.lid(line,h+.1,wall);p.put('cap',0,h+.1,d/2,w*.34,w*.34,w*.34,dice(k,3)<.5?sea:wall,surface.plaster)}
+ else if(kind<.72){for(let i=0;i<7;i++){const a=PI*i/7,b=PI*(i+1)/7,r=w/2,x=[r*cos(a),r*cos(b)],y=[h+r*.6*sin(a),h+r*.6*sin(b)];p.face([x[0],y[0],0],[x[1],y[1],0],[x[1],y[1],d],[x[0],y[0],d],wall);for(const z of [0,d])p.face([0,h,z],[x[0],y[0],z],[x[1],y[1],z],[0,h,z],wall)}}
+ else p.slope(grown(line,.55),h,oblong(-w/2+d/2.4,d/2-.05,w/2-d/2.4,d/2+.05),h+2.5,pick([0xc8693f,0xb95a38,0xd07a4c],k,4));
+ // Bougainvillea: up a corner and along the wall.
+ if(dice(k,5)<.4){const e=dice(k,6)<.5?-1:1;for(let i=0;i<9;i++){const u=i<5?0:(i-4)*.62;p.put('bud',e*(w/2-.35-u-.3*dice(k,i)),i<5?.5+i*.85:4.1+.35*dice(k,i+9),-.14,.5+.2*dice(k,i+3),.55+.15*dice(k,i+5),.3,[0xd8408a,0xe8609a,0xc03078,0x5a8f3f][floor(3.6*dice(k,i+7))],surface.leaf)}}
+ if(dice(k,7)<.4)p.box(w*.3,h+1.3,d*.7,.7,2.6,.7,wall,surface.plaster)
+}
+// Its church: a nave, a blue dome on a drum with windows, and an open bell tower.
+function church(p,low=-6){
+ const wall=lime[0];p.box(0,(9+low)/2,11,13,9-low,20,wall,surface.plaster);p.ledge(oblong(-6.5,1,6.5,21),8.8,.6,.3,wall);p.slope(oblong(-6.5,1,6.5,9),9.3,oblong(-.1,1,.1,9),12.6,wall,surface.plaster);p.face([-6.5,9.3,1],[6.5,9.3,1],[0,12.6,1],[0,12.6,1],wall);
+ for(const s of [-1,1])p.box(s*8,(5.5+low)/2,14,4,5.5-low,10,wall,surface.plaster),p.put('cap',s*8,5.5,14,2.6,2.2,2.6,sea,surface.plaster);
+ p.put('tube',0,11,14.6,5.4,4.4,5.4,wall,surface.plaster);for(let i=0;i<8;i++){const a=PI*(i+.5)/4;p.box(5.4*cos(a),11.2,14.6+5.4*sin(a),.3,2.2,1,0x2b3a4a,surface.plain,-a)}p.put('drum',0,13.3,14.6,5.9,.5,5.9,wall,surface.plaster);p.put('dome',0,13.5,14.6,5.5,5.6,5.5,sea,surface.plaster);
+ const cross=(x,y,z,k)=>{p.box(x,y+k*.9,z,.16*k,1.8*k,.16*k,gold);p.box(x,y+k*1.2,z,k,.16*k,.16*k,gold)};cross(0,19,14.6,1.1);
+ p.box(0,2.4,.9,2.4,4.8,.3,sea);p.put('cap',0,4.8,.95,1.2,1.2,.2,sea);for(let i=0;i<4;i++)p.box(0,.15+.25*i,-1.6+.6*i,7-i*.8,.3,1.2,0xefe4d0,surface.plaster);
+ // The tower: two open storeys with bells.
+ p.box(-10.5,(12+low)/2,3,4.6,12-low,4.6,wall,surface.plaster);p.ledge(oblong(-12.8,.7,-8.2,5.3),12,.5,.4,wall);
+ for(const [y,w] of [[12.4,4.2],[17.4,3.2]]){for(const x of [-1,1])for(const z of [-1,1])p.box(-10.5+x*w*.4,y+2,3+z*w*.4,w*.22,4,w*.22,wall,surface.plaster);p.box(-10.5,y+4.4,3,w*1.12,.8,w*1.12,wall,surface.plaster);p.put('cone',-10.5,y+2.8,3,w*.2,1.3,w*.2,gold)}
+ p.put('cap',-10.5,22.2,3,1.9,2.3,1.9,sea,surface.plaster);cross(-10.5,24.4,3,.9)
+}
+// A windmill, and its sails round the origin.
+function mill(p){
+ p.put('drum',0,.5,0,4.6,11,4.6,lime[0],surface.plaster);p.put('drum',0,6,0,4.9,.4,4.9,lime[1],surface.plaster);p.put('cone',0,8,0,5.1,3.8,5.1,0xb08a58,surface.wood);p.box(0,1.6,-4.6,1.3,2.6,.3,sea);p.box(0,4.3,-4.55,.9,1,.3,0x2b3a4a);p.put('stem',0,5.2,-5,.2,2.4,.2,0x7a5a3c,surface.wood,0,PI/2)
+}
+function sails(p){
+ for(let i=0;i<8;i++){const a=PI*i/4,c=cos(a),n=sin(a),at=(r,w)=>[r*c-w*n,r*n+w*c,.02*w];p.face(at(0,-.07),at(6.4,-.07),at(6.4,.07),at(0,.07),0x7a5a3c,surface.wood);p.face(at(1.6,.05),at(6.2,.05),at(6.2,1.9),at(6.2,1.9),0xfffaf0,surface.plain)}
+}
+// A fishing boat in bright paint.
+function skiff(p,k){
+ hull(p,7,2.5,1.1,pick([0x2f74b0,0xd8543a,0xf4efe4,0x3f9a7a,0xf2b84c],k));p.box(0,1.03,.1,2.42,.14,5.4,0xfffaf0);p.box(0,1.7,1.4,1.3,1.2,1.5,0xfffaf0);p.box(0,2.36,1.4,1.6,.12,1.9,pick([0x2f74b0,0xd8543a,0xf2b84c],k,1));p.put('stem',0,2.6,-.8,.05,3.4,.05,0x7a5a3c)
+}
+// A stone pine: a bare leaning trunk under a wide flat crown.
+function pine(p,k){
+ const h=8+3*dice(k,1),x=.9*(dice(k,2)-.5);p.put('stem',x*.6,h*.42,0,.3,h*.86,.3,0x8a5a3c,surface.wood,0,0);
+ for(let i=0;i<4;i++){const a=i*1.57+k,c=cos(a),n=sin(a);p.face([x*.6-.16*n,h*.66,.16*c],[x*.6+.16*n,h*.66,-.16*c],[x+1.9*c+.1*n,h-.2,1.9*n-.1*c],[x+1.9*c-.1*n,h-.2,1.9*n+.1*c],0x7a4e34,surface.wood)}
+ for(let i=0;i<6;i++){const a=i*1.26+k,r=i?2.3+.5*dice(k,i):0;p.put('bud',x+r*cos(a),h+(i?-.25+.4*dice(k,i+7):.55),r*sin(a),2.1+.5*dice(k,i+3),.95,2.1+.5*dice(k,i+4),[0x4c7f3a,0x5a8f42,0x3f7034][i%3],surface.leaf)}
+}
+// Bougainvillea over the edge of a wall, x along it.
+function drape(p,k){
+ for(let i=0;i<15;i++){const x=4.4*dice(k,i)-2.2,y=(1-(x/2.6)**2)*2.8*dice(k,i+20),r=.5+.3*dice(k,i+40);p.put('bud',x,.2-y,-.12,r,r*.85,.32,i%4?[0xd8408a,0xf08a3c,0xc03078][k%3]:0x5a8f3f,surface.leaf)}
+}
+// A lemon tree.
+function lemon(p,k){
+ p.put('stem',0,.7,0,.13,1.6,.13,0x7a5a3c,surface.wood);p.put('bud',0,2.2,0,1.35,1.2,1.35,0x4a8a3c,surface.leaf);p.put('bud',.5,2.7,.3,.9,.8,.9,0x5a9a44,surface.leaf);
+ for(let i=0;i<5;i++){const a=i*2.4,y=1.6+1.5*dice(k,i),r=1.38*sqrt(max(.1,1-((y-2.3)/1.4)**2));p.put('bud',r*cos(a),y,r*sin(a),.15,.19,.15,0xffd22e)}
+}
+// A tall ship under sail, bow toward -z, its waterline at y=0.
+function clipper(p){
+ hull(p,40,9,4.4,0x4a2f22,surface.wood);p.box(0,3.1,1,9.05,.7,33,0xf4e8d0);p.box(0,5.2,14,8,2.2,9,0x5a3a2a,surface.wood);p.box(0,6.4,14,8.4,.3,9.4,0xf4e8d0);p.put('stem',0,6.4,-24,.22,14,.22,0x6a4a30,surface.wood,0,-PI/2+.32);
+ [[-10,31],[2,36],[13,27]].forEach(([z,h],i)=>{
+  p.put('post',0,h/2+3,z,.34,h,.34,0x6a4a30,surface.wood);
+  for(let j=0;j<4;j++){
+   // Square sails, full of wind.
+   const y=6.5+j*(h-6)/4,t=(h-6)/4-.7,w=7.6-1.35*j-(i===2?.8:0),n=4;p.box(0,y+t,z-.3,2*w*.94,.26,.26,0x6a4a30,surface.wood);
+   for(let c=0;c<n;c++){const f=(c,u)=>{const x=(2*c/n-1);return [x*w*(1-.08*u),y+t*u,z-.5-1.9*(1-x*x*.6)*sin(PI*(.12+.76*u))]};p.face(f(c,0),f(c+1,0),f(c+1,.5),f(c,.5),0xfff4de,surface.plain);p.face(f(c,.5),f(c+1,.5),f(c+1,1),f(c,1),0xf6e8cc,surface.plain)}
+  }
+  p.face([0,h+3,z],[0,h+4.4,z],[0,h+3.7,z+4],[0,h+3.7,z+4],[0xd8543a,0x2f9aa8,0xf2b84c][i],surface.plain)
+ });
+ for(let i=0;i<3;i++)p.face([0,30-6*i,-10.4-i],[0,7.5+i,-29+4.4*i],[.4,8+i,-14-i*1.5],[.4,8+i,-14-i*1.5],0xfff4de,surface.plain)
+}
+// Rock along a line of points [x, y, radius] in the plane z=0, in layers of colour.
+function rock(p,line,k,cols=[0xc99a76,0xb5835f,0xd8b08c,0xa8755a],green){
+ const n=9,ring=line.map(([x,y,r],i)=>{
+  const [a,b]=[line[max(0,i-1)],line[min(line.length-1,i+1)]],l=Math.hypot(b[0]-a[0],b[1]-a[1]),u=[(b[1]-a[1])/l,(a[0]-b[0])/l];
+  return Array.from({length:n},(_,j)=>{const t=2*PI*j/n+.4*dice(k,i),q=r*(.72+.6*dice(i*n+j,k));return [x+u[0]*q*cos(t),y+u[1]*q*cos(t),q*sin(t)]})
+ });
+ for(let i=0;i<ring.length-1;i++)for(let j=0;j<n;j++){
+  const q=[ring[i][j],ring[i][(j+1)%n],ring[i+1][(j+1)%n],ring[i+1][j]],y=(q[0][1]+q[2][1])/2,flat=green&&abs((q[1][0]-q[0][0])*(q[3][2]-q[0][2])-(q[1][2]-q[0][2])*(q[3][0]-q[0][0]))>.8*Math.hypot(q[1][0]-q[0][0],q[1][1]-q[0][1],q[1][2]-q[0][2])*Math.hypot(q[3][0]-q[0][0],q[3][1]-q[0][1],q[3][2]-q[0][2]);
+  p.face(...q,flat&&y>green?0x7f9a4c:cols[floor(max(0,y+60)/5.5+dice(j,k))%cols.length],flat&&y>green?surface.grass:surface.rock)
+ }
+}
+// Arches of stone below a road from a to b. foot(s) is the height of the ground.
+function arches(a,b,foot,col=0xd2ba94){
+ const n=Math.round((b-a)/22),long=(b-a)/n,r=(long-3.6)/2,top=-1.7,spring=top-.9-r,m=12,c=(a+b)/2;
+ const w=s=>9.3+out(s,1);
+ for(let i=0;i<n;i++){
+  const s0=a+i*long,mid=s0+long/2,ring=j=>{const t=PI*j/m;return [mid-r*cos(t),spring+r*sin(t)]};
+  for(let j=0;j<m;j++){
+   const [s,y]=ring(j),[e,z]=ring(j+1);
+   for(const d of [-1,1]){quad(surface.rock,at(s,d*w(s),y),at(e,d*w(e),z),at(e,d*w(e),top),at(s,d*w(s),top),j%2?col:0xc8ae86);const [u,v]=[1.07,.55];quad(surface.rock,at(s,d*(w(s)+.12),y),at(e,d*(w(e)+.12),z),at(mid+(e-mid)*u,d*(w(e)+.12),z+v*sin(PI*(j+1)/m)),at(mid+(s-mid)*u,d*(w(s)+.12),y+v*sin(PI*j/m)),0xe6d3b0)}
+   quad(surface.rock,at(s,-w(s),y),at(s,w(s),y),at(e,w(e),z),at(e,-w(e),z),0xa88e6a)
+  }
+  // The piers, wider at the foot.
+  for(const [s,k] of i<n-1?[[s0,i]]:[[s0,i],[b,n]]){
+   if(!k||k===n)continue;const low=foot(s)-3,h=spring-low;
+   box(s,0,low+h/2,2*w(s),h,3.6,col,surface.rock);box(s,0,spring,2*w(s)+.7,.6,4.2,0xe6d3b0,surface.rock);box(s,0,low+min(6,h*.2),2*w(s)+1.6,min(12,h*.4),5.2,0xc2a880,surface.rock)
+  }
+ }
+}
 // The lighthouse on the cape: a white tower with red bands on a round base, a
 // gallery, the lamp behind glass, and the keeper's house with its walled garden.
 const lampAt=52;
@@ -446,5 +549,5 @@ function plant(make,places,{k=0,key,code,detail}={}){
   o.castShadow=m!==lit;o.userData.detail=detail;o.computeBoundingSphere();group.add(o)
  }
 }
-return {dice,pick,pen,stand,oblong,palace,deco,flats,tower,sail,casino,fountain,villa,palm,yacht,sloop,parasol,tub,cypress,bench,person,garland,fireworks,lighthouse,lampAt,beams,fort,balloon,flag,wheel,wheelLegs,wheelSize,plant}
+return {dice,pick,pen,stand,oblong,palace,deco,flats,tower,sail,casino,fountain,villa,palm,yacht,sloop,parasol,tub,cypress,bench,person,garland,fireworks,cottage,church,mill,sails,skiff,pine,drape,lemon,clipper,rock,arches,lighthouse,lampAt,beams,fort,balloon,flag,wheel,wheelLegs,wheelSize,plant}
 })();
