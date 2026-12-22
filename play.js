@@ -37,7 +37,7 @@ function change(m){
  if(finishing)celebrate(record);
  $('notice').style.color=record?'#ffda78':'';
  if(m==='finish'&&mode!=='finish'){
-  saveResult(run);best=soraBoard.best()
+  saveResult(run);bestLine.finish(run);best=soraBoard.best()
  }
  if(m==='pause'){
   run.drifting=run.ready=run.handDown=false;run.charge=run.hold=run.slide=0;
@@ -64,8 +64,8 @@ function change(m){
  soraBoard.state(m);volume();
 }
 function reset(){
- crashFX.stop();crashing=false;nitroPull=0;traffic.reset(practiceStart);resetSparks();run=createDrive();run.s=practiceStart;soraBoard.reset();
- gear=shiftEnd=kick=0;graphics.restore();
+ crashFX.stop();crashing=false;nitroPull=0;traffic.reset(practiceStart);resetSparks();run=createDrive();run.s=practiceStart;soraBoard.reset();bestLine.reset();
+ gear=shiftEnd=kick=0;headroom=retryDelay=0;graphics.restore();
  accumulator=beat=nextBeat=0;hazardActive=false;outro=finishSpeed=0;clearInput();
  cinema.amount=0;cinema.slow=1;flight=null;landedAt=-9;
 
@@ -435,7 +435,7 @@ function step(dt){
  const input=riding?0:Number(pressed('KeyD')||pressed('ArrowRight'))-Number(pressed('KeyA')||pressed('ArrowLeft'));
  const brake=!riding&&(pressed('KeyS')||pressed('ArrowDown'));
  const wasReady=run.ready,boosts=run.boosts,bumps=run.bumps,pad=run.pad,feedback=run.feedbackTime,parked=run.time===0,gas=!riding&&(pressed('KeyW')||pressed('ArrowUp'));
- const air=run.air,s0=run.s,o0=run.offset;
+ const air=run.air,s0=run.s,o0=run.offset,y0=run.y;
  if(parked&&rollingStart&&run.s===practiceStart&&gas&&!brake)run.speed=max(run.speed,rollingStart);
  driveStep(run,dt,input,brake,pressed('Space'),turn(run.s),practiceEnd,gas,ground);exhaust(run,dt,gas);
  if(run.air&&!air)takeoff();else if(air&&!run.air)touchdown();
@@ -466,11 +466,11 @@ function step(dt){
  const padded=!run.air&&run.y<.5&&onPad(run.s,run.offset)&&!onPad(s0,o0);
  if(padded)run.pad=padTime;
  if(run.boosts>boosts||run.pad>pad){kick=1;pose.pitchRate+=.35;effectSound(true)}
- if(run.bumps>bumps)bump();
+ if(run.bumps>bumps){run.chain=0;bump()}
  else if(run.impact===1){burst(false);bonk(.12)}
  else if(run.feedbackTime>feedback)bonk();
  tyres(dt,run);shower(run,dt);
- soraBoard.progress(run);
+ soraBoard.progress(run);bestLine.sample(run,s0,o0,y0,dt,boosts);
  if(run.s>=practiceEnd){finishSpeed=run.speed;change('finish')}
 }
 // A bump into a car: a thump and sparks where the two met, and a jolt.
@@ -622,27 +622,46 @@ const nightSpan=shortRide?total/7800:1,dusk=3000*nightSpan;
 // The shadow planes, at their heights over the surface under the car; all
 // but the shadow-map catcher shrink as the car rises.
 const shadowPlanes=[[shadow,.045,1],[low,.055,1],[graphics.shade.catcher,.035,0],[graphics.shade.contact,.05,1]];
+// The ranked car follows its centre. Render the four contact patches
+// separately, without feeding suspension or camera data back into driveStep.
+function chassisAngle(d,under,slope){
+ // Ease out of the dive as the surface approaches. The bus roof is flat.
+ const deckAngle=Math.atan(slope),travel=d.air&&d.vy>0?1:smoothstep(0,.8,d.y-under);
+ return mix(deckAngle+clamp(pose.air-deckAngle,-.035,.035),pose.air,travel)
+}
+function wheelHeight(d,x,z,localZ,angle,under,slope){
+ const free=-pose.droop-localZ*sin(angle);
+ if(d.air&&d.y-under>.8)return .36+free;
+ // The leading wheel can pass the lip before the centre takes off.
+ // Keep the lip tangent there instead of snapping to the lower road.
+ const deck=stunt(d.s-z,d.offset+x),plane=under-z*slope;
+ const surface=under===ROOF||abs(deck-plane)>.33?plane:deck;
+ const contact=surface-d.y;
+ return .36+(d.air?max(contact,free):clamp(contact,free-.13,free+.13))
+}
 function draw(){
  const {speed,offset,time,bank,follow,surge,impact}=run;
  const endEase=.5-.5*cos(PI*outro);
  const s=run.s+finishSpeed*.73*(1-(1-outro)**3);
- stream(s);traffic.draw(run);skyTime.value=time+2.19*outro+crashFX.age;night.value=clamp((s-dusk)/(4350*nightSpan));aurora.value=clamp((s-cityEnd)/900);
+ stream(s);traffic.draw(run);bestLine.frame(run,mode==='drive');skyTime.value=time+2.19*outro+crashFX.age;night.value=clamp((s-dusk)/(4350*nightSpan));aurora.value=clamp((s-cityEnd)/900);
  const a=heading(s),pitch=Math.atan((at(s+2).y-at(s-2).y)/4);
  car.position.copy(at(s,offset,.027+run.y));car.rotation.set(pitch,-a,0,'YXZ');
  const yaw=pose.yaw,spin=graphics.level?clamp((speed-6)/6):0;
- body.rotation.set(pose.pitch+pose.air,-yaw,pose.roll,'YXZ');body.position.y=pose.heave;
+ const surface=ground(run.s,offset),under=surface>run.y+.05?0:surface,lift=run.y-under,slope=under>0&&under!==ROOF?2*(under-stunt(run.s-.5,offset)):0;
+ const angle=chassisAngle(run,under,slope);
+ body.rotation.set(pose.pitch+angle,-yaw,pose.roll,'YXZ');body.position.y=pose.heave;
  for(let w of wheels){
   w.rotation.order="YXZ";w.rotation.y=-yaw-(w.userData.z<0?pose.wheel:0);
   w.position.x=w.userData.x*cos(yaw)-sin(yaw)*w.userData.z;
   w.position.z=w.userData.z*cos(yaw)+sin(yaw)*w.userData.x;
-  w.position.y=.36-pose.droop-w.userData.z*sin(pose.air);
+  w.position.y=wheelHeight(run,w.position.x,w.position.z,w.userData.z,angle,under,slope);
   w.userData.spokes.visible=spin<1;w.userData.blur.visible=spin>0;w.userData.blur.material.opacity=.55*spin
  }
  shadow.rotation.z=low.rotation.z=-yaw;
  // Shadows and the tail-light glows lie on the surface under the car (a ramp
  // deck or the road), the headlight pool on the road; with height they shrink
  // and fade, but a soft shadow stays to show the height.
- const under=ground(run.s,offset),lift=run.y-under,slope=under>0?2*(under-ground(run.s-.5,offset)):0,tilt=Math.atan(slope)-PI/2,fade=1/(1+.3*lift);
+ const tilt=Math.atan(slope)-PI/2,fade=1/(1+.3*lift);
  for(const [o,y,shrink] of shadowPlanes){o.position.y=y-lift;o.rotation.x=tilt;o.scale.setScalar(1-shrink*.35*(1-fade))}
  shadow.material.opacity=.99*fade;low.material.opacity=.81*fade;lightMap.material.opacity=.52*fade;lightMap.position.y=.092-run.y;
  const braking=pressed('ArrowDown')||pressed('KeyS');
@@ -690,8 +709,10 @@ function draw(){
  if(catcher.visible)catcher.material.opacity*=.5+.5*fade;
  nightLights.nightBeam.value*=fade;
  let snow=0;for(let d=-30;d<=30;d+=10)snow+=snowy(s+d)&&!tunnel(s+d);
+ showerFX.frame(s,run);
  flakes.material.uniforms.amount.value=snow/7;flakes.visible=snow>0&&graphics.level>0&&motionLevel>0;
  for(let part of parts)part.visible=part.userData.s<s+(renderer.getPixelRatio()<min(.7,maxRatio*.75)?270:395+further())&&part.userData.s>s-88-170*cine;
+ for(const part of parts)if(part.visible&&part.userData.lift)part.userData.lift.update(skyTime.value,motionLevel);
  hud('pedalHint','hidden',run.time>0);
  hud('timer','text',clock(time));hud('speed','text',Math.round(speed*3.6));
  hud('km','text',((run.s-practiceStart)/1000).toFixed(2));hud('bar','width',(run.s-practiceStart)/metres*100+'%');
@@ -703,8 +724,11 @@ function draw(){
  const show=mode==='drive'&&(run.drifting||boosting||warn||miss||aired||riding);
  hud('drift','opacity',show?1:0);
  const remaining=max(0,1.45-run.hold);
- hud('coach','text',miss?'✕ '+run.feedback:warn?'STEER BACK':riding?'BUS RIDE':aired?'AIR '+run.airTime.toFixed(1)+' s':boosting?(run.boost>0?'NITRO  ×'+run.boosts:'BOOST PAD'):run.ready?'RELEASE · '+remaining.toFixed(1)+' s':run.charge?'DRIFT':'STEER IN');
- const accent=miss||warn?'#ff8b76':aired||riding?'#ffd36e':boosting?'#77dcff':run.ready?'#71ffda':'#ffb857';
+ const grade=run.ready?exitGrade(exitBoost(run.peak,turn(run.s))):run.boost>0?run.grade:'';
+ const chain=run.chain>1?' ×'+run.chain:'';
+ const reward=run.boost>0?grade+' · '+run.boostLength.toFixed(2)+' S'+chain:'';
+ hud('coach','text',miss?'✕ '+run.feedback:warn?'STEER BACK':riding?'BUS RIDE':aired?'AIR '+run.airTime.toFixed(1)+' s':boosting?(run.boost>0?reward:'BOOST PAD'):run.ready?'RELEASE · '+grade+' · '+remaining.toFixed(1)+' s':run.charge?'DRIFT':'STEER IN');
+ const accent=miss||warn?'#ff8b76':aired||riding||grade==='PERFECT'?'#ffd36e':grade==='GREAT'?'#85ffe4':boosting?'#77dcff':run.ready?'#71ffda':'#ffb857';
  // A miss flashes the full bar in the accent colour, then fades it.
  hud('slip','width',100*(miss?1:riding?1-ride/RIDE:aired?min(1,run.airTime/2):boosting?(run.boost>0?run.boost/(run.boostLength||1.65):run.pad/padTime):run.ready?clamp(remaining/.91):run.charge)+'%');
  hud('slip','opacity',miss?clamp(run.feedbackTime/.8):1);
@@ -725,12 +749,20 @@ function draw(){
 let frames=0,budget=0,refresh=1/30,maxRatio=renderer.getPixelRatio();
 // Below 28 fps, first drop one graphics level, then lower the pixel ratio.
 // Raise the ratio again above 36 fps, or when frames come as fast as the
-// screen's measured refresh rate allows. The level returns on the next ride.
+// screen's measured refresh rate allows. Only retry the chosen level after
+// sustained headroom at the size cap. Back off if that proves too expensive.
+let headroom=0,retryDelay=0;
 function adapt(raw){
  refresh=max(1/240,min(refresh,raw||1));
  frames++;budget+=min(raw,.1);
  if(frames>=60||frames>=8&&budget>.64){
   const ratio=renderer.getPixelRatio(),average=budget/frames;let next=ratio;
+  if(graphics.level<graphics.chosen&&ratio>=maxRatio-.01&&average<1/50){
+   headroom+=budget;
+   if(headroom>=5+retryDelay){
+    graphics.restore();headroom=0;retryDelay=min(60,10+retryDelay*2)
+   }
+  }else headroom=0;
   if(average>1/28){if(!graphics.lower())next=max(min(.56,maxRatio),ratio*(average>.08?.68:.84))}
   else if(average<min(.9/28,max(1/36,refresh*1.2)))next=min(maxRatio,ratio*1.07);
   if(abs(next-ratio)>.01)renderer.setPixelRatio(next);

@@ -7,10 +7,17 @@ const GRAVITY=12.5,LAUNCH=9.5;
 // boost a pad gives (s left), apart from drift nitro (boost). y is the height
 // above the road, vy its rate; airTime the current or last flight (s);
 // landing the last touchdown's impact (0..1), fading out.
+function exitGrade(seconds){
+  return seconds>=2?'PERFECT':seconds>=1.6?'GREAT':'GOOD';
+}
+function exitBoost(peak,k){
+  const opening=Math.sign(k)!==Math.sign(peak)?1:1-Math.abs(k)/Math.max(.01,Math.abs(peak));
+  return 1.2+.8*Math.min(1,Math.max(0,opening/.5));
+}
 function createDrive() {
   return {s:0,speed:0,time:0,offset:2.15,lateral:0,slip:0,steer:0,
     hold:0,slide:0,impact:0,bumps:0,charge:0,boost:0,boosts:0,ready:false,spoiled:false,drifting:false,bank:0,follow:1.57,surge:0,accel:0,
-    feedback:"",feedbackTime:0,handDown:false,miss:"",carved:false,peak:0,boostLength:1.65,
+    feedback:"",feedbackTime:0,handDown:false,miss:"",carved:false,peak:0,boostLength:1.65,grade:"",perfect:0,chain:0,longest:0,
     pad:0,y:0,vy:0,air:false,airTime:0,landing:0};
 }
 // ground(s, offset), optional, gives the height above the road of the
@@ -115,11 +122,15 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false,ground) {
   if(released&&d.ready){
     d.feedbackTime=0;
     // Releasing as the bend opens up gives a longer boost (1.2 to 2 s).
-    const opening=Math.sign(k)!==Math.sign(d.peak)?1:1-Math.abs(k)/Math.max(.01,Math.abs(d.peak));
-    d.boostLength=1.2+.8*unit(opening/.5);
+    d.boostLength=exitBoost(d.peak,k);
+    d.grade=exitGrade(d.boostLength);
+    if(d.grade==='PERFECT')d.perfect++;
+    d.chain=d.grade==='GOOD'?0:d.chain+1;
+    d.longest=Math.max(d.longest,d.chain);
     d.boost=d.boostLength;
     d.boosts++;
   }
+  if(hit||released&&!d.ready)d.chain=0;
   if(!entry||d.spoiled){d.charge=0;d.ready=false}
   const power=unit(Math.max(d.boost,d.pad)/.4);
   // On the throttle the car holds its top speed through bends: only the

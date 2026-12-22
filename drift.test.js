@@ -299,6 +299,13 @@ function testDrift() {
       check(JSON.stringify(plain)===JSON.stringify(flat)&&plain.boosts===1,'flat ground changes nothing');
       check(plain.y===0&&plain.vy===0&&!plain.air&&!plain.airTime&&!plain.landing,'no ground, no flight');
     }
+    for(const [k,grade] of [[.18,'GOOD'],[.12,'GREAT'],[.08,'PERFECT']]){
+      const d=fresh();advance(d,.7);
+      const forecast=exitBoost(d.peak,k);
+      advance(d,dt,1,false,k);
+      check(d.boostLength===forecast&&d.grade===grade,'exit forecast '+grade);
+      check(d.perfect===Number(grade==='PERFECT')&&d.longest===Number(grade!=='GOOD'),'chain '+grade);
+    }
   }
   return passed;
 }

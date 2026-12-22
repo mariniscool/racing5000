@@ -108,7 +108,7 @@ void main(){gl_FragColor=finish(skyColor(normalize(ray),1.));}`
 }));
 // Drawn last of the solid objects, at the far plane, so only pixels that show
 // sky run its shader.
-sky.renderOrder=1;scene.add(sky);
+sky.renderOrder=2;scene.add(sky);
 // The sea. LOW keeps the original painted water. Above LOW, travelling waves
 // tilt the surface, which reflects the sky's own colour (Fresnel: more toward
 // the horizon) over a deep body colour; on HIGH it also mirrors the world
@@ -130,7 +130,7 @@ vec3 col=skyColor(r,.35);
 if(mirrored>0.){vec4 m=texture2D(mirror,mirrorUv.xy/mirrorUv.w+g*vec2(.35,.5));col=col*(1.-m.a)+m.rgb;}
 float f=.02+.98*pow(1.-max(dot(-v,n),0.),5.);
 gl_FragColor=finish(mix(mix(vec3(.2,.085,.24),vec3(.05,.045,.13),dusk),col,f));}`
-}));water.rotation.x=-PI/2;water.position.set(0,-8,-6300);scene.add(water);
+}));water.rotation.x=-PI/2;water.position.set(0,-8,-6300);water.renderOrder=1;scene.add(water);
 const ambient=new T.HemisphereLight(0xffe6f4,0xc086b5,1.63),sun=new T.DirectionalLight(0xffc19b,2.15);
 sun.position.set(5,6,-3);scene.add(ambient,sun);
 const roadLight=new T.PointLight(0xffc68c,19,12);scene.add(roadLight);
@@ -270,10 +270,10 @@ const shop=[
  signTex('GALAXY','#192361','#85efff'),signTex('NIGHT','#242047','#ff75a1')
 ],finish=signTex('FINISH','#191834','#adffe4');
 
-function tree(s,l,y,r){
+function tree(s,l,y,r,root=0){
 const tall=(s>3000&&s<4500)||s>=snowIn||rnd()<.17;
 if(tall){
- shape(trunk,s,l,y+2*r,.24*r,5.3*r,.24*r,0x382037);
+ shape(trunk,s,l,y+2*r-root/2,.24*r,5.3*r+root,.24*r,0x382037);
  let w=1.5+rnd()*.9;
  for(let j=0;j<4;j++){
   const radius=(w-j*.3)*r;
@@ -282,7 +282,7 @@ if(tall){
  return;
 }
 r*=.83+.33*rnd();
-shape(trunk,s,l,y+2.6*r,.22*r,5.6*r,.22*r,0x422039,solid,0,rnd()*.23-.11);
+shape(trunk,s,l,y+2.6*r-root/2,.22*r,5.6*r+root,.22*r,0x422039,solid,0,rnd()*.23-.11);
 let colors=[[0x562040,0xa43e53,0xe47569],[0x3c1b42,0x742956,0xbe4a67],[0x914454,0xd97565,0xffac76],[0x292242,0x4c2850,0x7d385d]][floor(rnd()*4)];
 for(let j=0;j<6;j++){
 let k=2.1*r*(.72+rnd()*.36);shape(leaf,s+r*cos(j*2.4),l+r*sin(j*2.4),y+(4.2+j*.45)*r,k,k*.93,k,colors[floor(j/2)],solid,rnd()*4,rnd()*2)}}
@@ -295,6 +295,13 @@ if(quiet){
  // A shaded pedestrian plaza behind the zebra keeps its silhouette readable.
  box(s,d*16,2.9,8,7.3,16,0x362b4a);
  box(s,d*12,6.6,.37,.11,15,0x976378);
+ if(!quay){
+  box(s,d*11.74,6.3,.14,.12,15,accent,lit);
+  for(let j of [-4,0,4]){
+   box(s+j,d*11.91,4.4,.15,1.9,3.2,0x51436c);
+   box(s+j,d*11.8,5.48,.21,.08,3.2,0xffcb98,lit)
+  }
+ }
  for(let j of [-6,-2,2,6])box(s+j,d*11.8,3,.6,6,.45,0x39314b);
  return
 }
@@ -449,6 +456,10 @@ if(wet>0.){
  vec3 glow=${nightQuality>1?'mirror(q,az,side*5.81,6.9,8.3,.02,false)+':''}mirror(q,az,side*8.15,.5,7.1,.012,true);
  // Fades in 10-22 m ahead of the car (keeps the car and HUD clear) and out into the distance.
  diffuseColor.rgb*=1.-.3*wet;
+ // Scattered neon and two broken tail-light reflections on wet aggregate.
+ float film=wet*clamp(.65+2.*(sampledDiffuseColor.g-.2),.2,1.);
+ float gap=abs(hw)-.74;
+ light+=film*(.24*reflected*neon+vec3(.55,.018,.052)*exp(-gap*gap*9.)*smoothstep(1.7,2.6,-f)*(1.-smoothstep(2.6,6.,-f)));
  light+=wet*smoothstep(10.,22.,hq.x)*(1.-smoothstep(90.,260.,q.x))*glow*(.3+1.5*sampledDiffuseColor.g);
 }
 // Capped at .5 on the brightest channel: keeps the light's colour and never clips to white.
@@ -1033,6 +1044,7 @@ seed=(start+71)*21317;
 group=new T.Group();group.userData.s=start;buffers=new Map();
 for(let s=start;s<start+64;s+=2){
 let e=s+2,t=tunnel(s),bridge=s>=4544&&s<4736;
+if(snowy(s))summit.build(s);
 const city=town(s),quay=city&&s<finalCity,nearZebra=crossings.some(x=>abs(s-x)<=12);
 const onZebra=crossings.some(x=>abs(s+1-x)<2);
 if(crossings.includes(s))zebra(s);
@@ -1128,7 +1140,7 @@ let r=.65+rnd()*.51;
 tree(s,d*((cliff?18:11)+rnd()*4),cliff?5.7:-.2,r);
 if(woods||s>140)tree(s,d*((cliff?25:18)+rnd()*4),cliff?9:1,r*1.3)}
 }else{strip(s,e,9*d,12*d,.2,ice?0x8a81ad:0x38243e,-13);
-if(s%22===0&&!causeway(s))tree(s,d*10,-1,.7)}
+if(s%22===0&&!causeway(s))tree(s,d*10,-1,.7,3.8)}
 if((woods||cliff)&&!ice&&s%12===0){
  for(let f=0;f<3;f++){
   let h=.2+rnd()*.55;
