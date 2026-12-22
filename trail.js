@@ -21,7 +21,7 @@ const bestLine=(()=>{
   let data=pending;
   if(!data||data.id!==score.id)try{data=JSON.parse(localStorage.getItem(key))}catch{return}
   const a=data?.samples;
-  if(!data||data.id!==score.id||data.time!==score.time||!Array.isArray(a)||a.length!==3*count)return;
+  if(data?.id!==score.id||!Array.isArray(a)||a.length!==3*count)return;
   for(let i=0;i<a.length;i+=3){
    if(!Number.isFinite(a[i])||a[i]<0||a[i]>Math.round(score.time*100)||i&&a[i]<a[i-3]||
       !Number.isInteger(a[i+1])||abs(a[i+1])>1200||!Number.isInteger(a[i+2])||abs(a[i+2])>2000)return
@@ -43,7 +43,7 @@ const bestLine=(()=>{
  function finish(d){
   if(practice||trace.length!==count*3)return;
   const score=soraBoard.load(world.board)[0];
-  if(!score||score.time!==d.time||score.id!==soraBoard.latestId())return;
+  if(!score||score.id!==soraBoard.latestId())return;
   pending={id:score.id,time:d.time,samples:trace,exits};
   try{localStorage.setItem(key,JSON.stringify(pending));pending=null}catch{}
  }
