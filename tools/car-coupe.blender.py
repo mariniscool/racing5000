@@ -1,4 +1,4 @@
-# SORA fastback. blender -b --factory-startup -t 4 --python tools/car-coupe.blender.py
+# SORA fastback. blender -b --factory-startup --python tools/car-coupe.blender.py
 # Append -- --preview scratch/preview to inspect the actual packed meshes.
 import bpy, sys, base64, re
 from math import sin, cos, pi, sqrt, exp, radians, atan, tan, acos
@@ -347,10 +347,12 @@ def body():
               (0,.013,.028,.045,.063,.085,.11,.2,.3,.4,.5,.6,.7,.8,.89,.915,.937,.955,.972,.987,1)]
     for i in range(5):
         patch('paint' if i<2 else 'gloss',[sill(s)[i:i+2] for s in length], -1, WHITE if i<2 else BLACK)
+    patch('gloss',[[sill(s)[5],(sill(s)[5][0],.16,s)] for s in length],-X,BLACK)
     for s,k in [(middle[0],-1),(middle[-1],1)]:
         p = sill(s)
         patch('gloss',[p[:3],p[5:2:-1]],Z*k,BLACK)
-    patch('matte',[[(0,floor_height(s),s),(.56,floor_height(s),s)] for s in [-1.878,-.922,.892,1.848]],-Y,RUBBER)
+    # A little under the side strip: their vertices don't match along .56.
+    patch('matte',[[(0,floor_height(s),s),(.565,floor_height(s),s)] for s in [-1.878,-.922,.892,1.848]],-Y,RUBBER)
     patch('matte',[[V((.56,.158,s)),side(s,.047/(belt(s)-.166))] for s in middle],-Y,RUBBER)
 
     def shoulder(s):
@@ -859,14 +861,14 @@ class End:
             patch('gloss',rows,-1,0x39394a)
         split = [[self.point(u,y+.045*smooth((u-.68)/.44),h) for u in seq(0,1.14,26)]
                  for y,h in [(.191,.116),(.18,-.034),(.166,-.044),(.139,-.04),(.13,.121)]]
-        for j in range(4): patch('gloss',split[j:j+2],1,BLACK)
+        for j in range(5): patch('gloss',[split[j],split[(j+1)%5]],1,BLACK)
         patch('gloss',[[r[-1] for r in split[:3]],[r[-1] for r in split[4:1:-1]]],X,BLACK)
 
 def exhaust():
     def ring(z,r):
         return [(.69+r*cos(a),.23+r*sin(a),z) for a in seq(0,2*pi,32)[:-1]]
     # Blend the inboard edge of the valance into the back of the outlet.
-    # The flame attachment remains unchanged.
+    # effects.js hangs its flames at x .69, y .23.
     socket = [V((x-.069,y+.052,1.885)) for x,y,z in ring(1.955,.074)]
     patch('gloss',[socket,ring(1.955,.084)],1,BLACK,cycle=True)
     patch('gloss',[socket,[(.621,.282,1.885)]*len(socket)],-1,BLACK,cycle=True)
@@ -911,7 +913,7 @@ def wheel():
     spin('brake',[(.04,.194),(.04,.19)],0x6a6770,40)
     spin('brake',[(.04,.19),(.04,.099),(.052,.085),(.052,.042)],
          lambda j,i:0x575360 if j>1 else 0xa39b98,40)
-    spin('brake',[(.013,.042),(.013,.217)],0x77737d,40)
+    spin('brake',[(.013,0),(.013,.217)],0x77737d,40)
     # Six concave bifurcated spokes, with a planed highlight on each branch.
     for a in seq(0,2*pi,6)[:-1]:
         radial = Y*cos(a)+Z*sin(a)

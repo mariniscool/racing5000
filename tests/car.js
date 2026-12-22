@@ -12,6 +12,8 @@ soraTest('the coupé keeps its budget, its sizes and the hull the driving uses',
  check(b.y>=1.23&&b.y<=1.33&&a.y>=.1&&a.y<=.17,'height '+say);
  check(wheels.length===4&&wheels.every(w=>abs(w.position.y-.36)<.2),'four wheels');
  for(const o of carMeshes(wheels[3])){o.geometry.computeBoundingBox();wheel.union(o.geometry.boundingBox)}
+ car.updateMatrixWorld(true);
+ check(wheels.every(w=>{const x=car.worldToLocal(new T.Box3().setFromObject(w.userData.spokes).getCenter(V())).x;return x*w.userData.x>0&&abs(x)>.93}),'the spokes face outward on both sides');
  check(abs(wheel.max.y-.36)<.006&&abs(wheel.min.y+.36)<.006&&wheel.max.x<=.15&&wheel.min.x>=-.15,'wheel '+[...wheel.min.toArray(),...wheel.max.toArray()].map(v=>v.toFixed(3)));
 });
 
@@ -52,6 +54,8 @@ soraTest('wheels turn and steer, the brake stands still and the tail lights answ
  const up=new T.Vector3(0,1,0),turned=o=>up.clone().transformDirection(o.matrixWorld);
  check(wheel.rotation.x!==0&&abs(wheel.rotation.y-wheels[3].rotation.y)>.01,'front wheel turns and steers');
  check(turned(wheel).dot(turned(body))<.999&&turned(brake[0]).dot(turned(car))>.99,'the brake spins along');
+ const lamps=carMeshes(body).filter(o=>o.material===red),shine=lamps[0]?.geometry.attributes.color.array||[];
+ check(lamps.length===1&&shine.some((v,i)=>i%3===0&&v>1),'the brake lights are dark');
  const calm=red.color.getHex();keys.KeyW=keys.KeyD=false;keys.KeyS=true;step(.01);draw();
  check(red.color.getHex()!==calm&&tail.every(f=>f.material.opacity===1),'brake lights');
  keys.KeyS=false;draw();check(red.color.getHex()===calm,'brake lights stay on');
