@@ -8,7 +8,7 @@ const dice=(a,b=0)=>{const x=sin(a*12.99+b*78.23)*4375.5;return x-floor(x)};
 const pick=(list,a,b)=>list[floor(dice(a,b)*list.length)];
 let forms;
 const form=name=>(forms??={
- dome:new T.SphereGeometry(1,20,7,0,PI*2,0,PI/2).toNonIndexed(),ball:new T.IcosahedronGeometry(1,1),bud:new T.IcosahedronGeometry(1,0),stem:new T.CylinderGeometry(1,1,1,4,1,true).toNonIndexed(),
+ dome:new T.SphereGeometry(1,20,7,0,PI*2,0,PI/2).toNonIndexed(),ball:new T.IcosahedronGeometry(1,1),bud:new T.IcosahedronGeometry(1,0),dot:new T.OctahedronGeometry(1),stem:new T.CylinderGeometry(1,1,1,4,1,true).toNonIndexed(),
  tube:new T.CylinderGeometry(1,1,1,16,1,true).toNonIndexed(),drum:new T.CylinderGeometry(1,1,1,16).toNonIndexed(),post:new T.CylinderGeometry(1,1,1,6).toNonIndexed(),
  cone:new T.ConeGeometry(1,1,12).toNonIndexed(),cap:new T.SphereGeometry(1,12,4,0,PI*2,0,PI/2).toNonIndexed()
 })[name];
@@ -281,10 +281,9 @@ function parasol(p,k,table){
  else for(const s of [-1,1]){p.box(s*1.1,.32,-.2,.66,.09,1.5,0xfffaf0);p.face([s*1.1-.33,.36,.55],[s*1.1+.33,.36,.55],[s*1.1+.33,.86,1.1],[s*1.1-.33,.86,1.1],0xfffaf0,surface.plain);p.box(s*1.1,.16,-.2,.5,.24,1.3,0xc9a072)}
 }
 // A stone tub with a clipped tree or flowers.
-function tub(p,k){
+function tub(p){
  p.box(0,.4,0,1.5,.8,1.5,0xe9dcc4,surface.plaster);p.box(0,.82,0,1.66,.12,1.66,white,surface.plaster);
- if(k%2){p.put('post',0,1.4,0,.07,1.2,.07,0x7a5a3c);p.put('ball',0,2.5,0,.85,.85,.85,0x3f7a3a,surface.leaf)}
- else for(let i=0;i<5;i++)p.put('ball',.38*cos(i*1.3),1.05+.12*(i%2),.38*sin(i*1.3),.36,.34,.36,[0xe0457a,0xf06a9a,0x4f8a3a,0xc93a72,0x5f9a44][i],surface.leaf)
+ p.put('post',0,1.4,0,.07,1.2,.07,0x7a5a3c);p.put('ball',0,2.5,0,.85,.85,.85,0x3f7a3a,surface.leaf)
 }
 // A slim cypress and a round tree beside it.
 function cypress(p){
@@ -399,7 +398,7 @@ function drape(p,k){
 // A lemon tree.
 function lemon(p,k){
  p.put('stem',0,.7,0,.13,1.6,.13,0x7a5a3c,surface.wood);p.put('bud',0,2.2,0,1.35,1.2,1.35,0x4a8a3c,surface.leaf);p.put('bud',.5,2.7,.3,.9,.8,.9,0x5a9a44,surface.leaf);
- for(let i=0;i<5;i++){const a=i*2.4,y=1.6+1.5*dice(k,i),r=1.38*sqrt(max(.1,1-((y-2.3)/1.4)**2));p.put('bud',r*cos(a),y,r*sin(a),.15,.19,.15,0xffd22e)}
+ for(let i=0;i<5;i++){const a=i*2.4,y=1.6+1.5*dice(k,i),r=1.38*sqrt(max(.1,1-((y-2.3)/1.4)**2));p.put('dot',r*cos(a),y,r*sin(a),.16,.21,.16,0xffd22e)}
 }
 // A tall ship under sail, bow toward -z, its waterline at y=0.
 function clipper(p){
@@ -474,7 +473,7 @@ function beams(long=420){
 }
 // An old fort: walls with battlements between round towers, a keep and a flag.
 function fort(p,w=64,d=40){
- const col=0xd8b98c,dark=0xbf9d74,low=-26;
+ const col=0xd8b98c,dark=0xbf9d74,low=-20;
  const wall=(x0,z0,x1,z1,h)=>{const long=Math.hypot(x1-x0,z1-z0),a=Math.atan2(-(z1-z0),x1-x0),n=Math.round(long/3.2);p.box((x0+x1)/2,(h+low)/2,(z0+z1)/2,long,h-low,2.6,col,surface.rock,a);p.box((x0+x1)/2,h-1.6,(z0+z1)/2,long,.5,3.2,dark,surface.rock,a);for(let i=0;i<n;i+=2){const t=(i+.5)/n;p.box(mix(x0,x1,t),h+.8,mix(z0,z1,t),long/n,1.6,2.6,col,surface.rock,a)}};
  wall(-w/2,0,w/2,0,11);wall(w/2,0,w/2,d,11);wall(w/2,d,-w/2,d,13);wall(-w/2,d,-w/2,0,11);
  const round=(x,z,r,h)=>{p.put('tube',x,(h+low)/2,z,r,h-low,r,col,surface.rock);p.put('drum',x,h-1.2,z,r+.7,1,r+.7,dark,surface.rock);for(let i=0;i<10;i++){const a=2*PI*i/10;p.box(x+(r+.2)*cos(a),h+.4,z+(r+.2)*sin(a),1.5,2.2,1.3,col,surface.rock,-a+PI/2)}p.lid(oval(x,z,r,r,12),h-.6,dark,surface.rock);p.box(x,h-6,z-r-.02,.9,2.6,.3,0xffca7a,lit)};
@@ -532,7 +531,7 @@ const cast=(make,k=0)=>{
 // meshes changes shader programs every frame.
 const own=new Map();
 function many(m,key='',code=''){
- const id=key+(m===solid?'solid':m===lit?'lit':'facade');
+ const id=key+(m===solid?'solid':'lit');
  if(!own.has(id)){
   const base=lasting.get(m);
   own.set(id,moving(Object.assign(base.clone(),{onBeforeCompile:base.onBeforeCompile,customProgramCacheKey:base.customProgramCacheKey}),'many'+key,code))
@@ -540,13 +539,14 @@ function many(m,key='',code=''){
  return own.get(id)
 }
 // Puts a model at each of the places, a matrix each, in the landmark being built.
-// `code` moves it (see moving() in scenery.js); detail leaves it out on LOW.
+// `code` moves it (see moving() in scenery.js), then without a shadow, which would
+// stand still; detail leaves it out on LOW. Not for models with a facade.
 function plant(make,places,{k=0,key,code,detail}={}){
  if(!places.length)return;
  for(const [m,g] of cast(make,k)){
-  const o=new T.InstancedMesh(g,m===facade?lasting.get(m):many(m,key,code),places.length);
+  const o=new T.InstancedMesh(g,many(m,key,code),places.length);
   places.forEach((p,i)=>o.setMatrixAt(i,p));
-  o.castShadow=m!==lit;o.userData.detail=detail;o.computeBoundingSphere();group.add(o)
+  o.castShadow=m!==lit&&!code;o.userData.detail=detail;o.computeBoundingSphere();group.add(o)
  }
 }
 return {dice,pick,pen,stand,oblong,palace,deco,flats,tower,sail,casino,fountain,villa,palm,yacht,sloop,parasol,tub,cypress,bench,person,garland,fireworks,cottage,church,mill,sails,skiff,pine,drape,lemon,clipper,rock,arches,lighthouse,lampAt,beams,fort,balloon,flag,wheel,wheelLegs,wheelSize,plant}

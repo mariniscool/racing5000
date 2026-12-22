@@ -21,7 +21,8 @@ soraTest('every highlight shows in time',({check})=>{
    // Points all over what rises above the road there; outside the picture is hidden.
    let free=0,points=0;const p=V(),view=V(),low=min(centers[place].y,box.max.y-size.y*.6);
    for(const mesh of mark.children){
-    // Of what stands in many places, points on every copy.
+    // Some 40 points; of what stands in many places, spread over the copies: a
+    // broken step doesn't hit the same corner of each.
     const a=mesh.geometry.attributes.position,all=a.count*(mesh.count||1),turned=new T.Matrix4();
     for(let i=0;i<all;i+=max(1,floor(all/40.7))){
      p.fromBufferAttribute(a,i%a.count);if(mesh.isInstancedMesh){mesh.getMatrixAt(floor(i/a.count),turned);p.applyMatrix4(turned)}
