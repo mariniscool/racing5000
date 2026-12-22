@@ -22,7 +22,7 @@ function burst(finish){
  for(let i=0;i<count;i++){
   const side=finish?(i%2?1:-1):Math.sign(run.offset);
   const a=heading(run.s),v=-side*(3+i%11)*motionLevel;
-  spark(at(run.s,side*(finish?4.8:6.7),finish?2:.38),cos(a)*v,(3+i%13)*motionLevel,sin(a)*v)
+  spark(at(run.s,side*(finish?4.8:6.7+out(run.s,side)),finish?2:.38),cos(a)*v,(3+i%13)*motionLevel,sin(a)*v)
  }
  if(count)for(const attr of Object.values(particleData))attr.needsUpdate=true
 }
@@ -376,11 +376,11 @@ function tyres(dt,d){
  const f=Math.random,out=yaw>0?-1:1,fx=sin(h),fz=-cos(h),rx=cos(h),rz=sin(h),i0=floor(d.s),slope=(centers[i0+2].y-centers[i0-2].y)/4;
  for(let j=0;j<2;j++){
   const side=j?1:-1,p=at(d.s-side*.94*sin(yaw)-1.38*cos(yaw),d.offset+side*.94*cos(yaw)-1.38*sin(yaw),.035+d.y);
-  const e=markEdge[j],w=.13+.11*abs(sin(yaw));
+  const e=markEdge[j],w=.13+.11*abs(sin(yaw)),fall=w*Math.tan(lean(d.s));
   if(slide<.05)markLive[j]=false;
   else if(!markLive[j]||(p.x-(e[0]+e[3])/2)**2+(p.z-(e[2]+e[5])/2)**2>=.25){
    const along=markLive[j]?e[6]+sqrt((p.x-(e[0]+e[3])/2)**2+(p.z-(e[2]+e[5])/2)**2):0;
-   markNext.set([p.x-rx*w,p.y,p.z-rz*w,p.x+rx*w,p.y,p.z+rz*w,along,slide,d.time]);
+   markNext.set([p.x-rx*w,p.y+fall,p.z-rz*w,p.x+rx*w,p.y-fall,p.z+rz*w,along,slide,d.time]);
    if(markLive[j]){
     const id=markIndex++%markCount,pos=marks.attributes.position.array,m=marks.attributes.mark.array;
     [e,e,markNext,e,markNext,markNext].forEach((g,v)=>{
@@ -435,7 +435,7 @@ function step(dt){
  const wasReady=run.ready,boosts=run.boosts,bumps=run.bumps,pad=run.pad,feedback=run.feedbackTime,parked=run.time===0,gas=!riding&&(pressed('KeyW')||pressed('ArrowUp'));
  const air=run.air,s0=run.s,o0=run.offset,y0=run.y;
  if(parked&&rollingStart&&run.s===practiceStart&&gas&&!brake)run.speed=max(run.speed,rollingStart);
- driveStep(run,dt,input,brake,pressed('Space'),turn(run.s),practiceEnd,gas,ground);exhaust(run,dt,gas);
+ driveStep(run,dt,input,brake,pressed('Space'),turn(run.s),practiceEnd,gas,ground,roadAt(run.s));exhaust(run,dt,gas);
  if(run.air&&!air)takeoff();else if(air&&!run.air)touchdown();
  // A flight onto the bus keeps its shot into the ride, which has its own.
  const p=run.air&&flight?run.airTime/flight.time:1,sig=run.air&&flight?flight.sig:0;
@@ -636,8 +636,9 @@ function draw(){
  const endEase=.5-.5*cos(PI*outro);
  const s=run.s+finishSpeed*.73*(1-(1-outro)**3);
  stream(s);traffic.draw(run);bestLine.frame(run,mode==='drive');skyTime.value=time+2.19*outro+crashFX.age;night.value=clamp((s-dusk)/nightfall);aurora.value=polar?clamp((s-polar[0])/polar[1]):0;
- const a=heading(s),pitch=Math.atan((at(s+2).y-at(s-2).y)/4);
- car.position.copy(at(s,offset,.027+run.y));car.rotation.set(pitch,-a,0,'YXZ');
+ // The car lies on the road: along its climb, and across it as it leans.
+ const a=heading(s),pitch=Math.atan((at(s+2,offset).y-at(s-2,offset).y)/4),roll=lean(s);
+ car.position.copy(at(s,offset,.027+run.y));car.rotation.set(pitch,-a,-roll,'YXZ');
  const yaw=pose.yaw,spin=graphics.level?clamp((speed-6)/6):0;
  const surface=ground(run.s,offset),under=surface>run.y+.05?0:surface,lift=run.y-under,slope=under>0&&under!==ROOF?2*(under-stunt(run.s-.5,offset)):0;
  const angle=chassisAngle(run,under,slope);
@@ -678,7 +679,7 @@ function draw(){
   along=r*cos(t);across=r*sin(t);up=mix(up,u1,cine);target.lerp(look,cine);fov=mix(fov,f1,cine)
  }
  camera.position.copy(at(s+along,offset+across,up));
- camera.lookAt(target);if(!reduceMotion)camera.rotateZ(motionLevel*(1-cine)*(-.35*bank-.012*turn(s)));
+ camera.lookAt(target);if(!reduceMotion)camera.rotateZ(motionLevel*(1-cine)*(-.35*bank-.012*turn(s)-.6*roll));
  camera.fov=fov;
  if(mode==='crash')crashFX.animate(run);
  camera.updateProjectionMatrix();sky.position.copy(camera.position);terrain.frame(camera.position);
@@ -703,7 +704,7 @@ function draw(){
  hud('km','text',((run.s-practiceStart)/1000).toFixed(2));hud('bar','width',(run.s-practiceStart)/metres*100+'%');
  hud('needle','dash',(speed*2.45)+' 240');
  hud('route','text',mode==='ready'?world.name:world.district(s));
- const warn=abs(offset)>4.85,boosting=max(run.boost,run.pad)>0,miss=run.feedbackTime>0,ride=traffic.bus()?.ride,riding=ride>=0&&ride<RIDE;
+ const warn=abs(offset)>4.85+out(s,offset),boosting=max(run.boost,run.pad)>0,miss=run.feedbackTime>0,ride=traffic.bus()?.ride,riding=ride>=0&&ride<RIDE;
  // A flight's air time shows for 1.6 s after landing, unless a drift needs the coach.
  const aired=!run.air&&run.airTime>.3&&run.time-landedAt<1.6&&!run.drifting;
  const show=mode==='drive'&&(run.drifting||boosting||warn||miss||aired||riding);

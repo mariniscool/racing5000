@@ -125,8 +125,8 @@ const graphics=(()=>{
    if(!u.mirrored.value)return;
    const w=max(1,renderer.domElement.width>>1),h=max(1,renderer.domElement.height>>1);
    if(target.width!==w||target.height!==h)target.setSize(w,h);
-   // The plane through the road under the car, along its slope, or the sea.
-   if(road){const a=at(seen.s-12),b=at(seen.s+30);up.set(0,1,0);ray.copy(b).sub(a).normalize();up.addScaledVector(ray,-ray.y).normalize();foot.copy(at(seen.s))}
+   // The plane through the road under the car, along its slope and its bank, or the sea.
+   if(road){const s=seen.s;ray.copy(at(s+30)).sub(at(s-12));up.copy(at(s,1)).sub(at(s,-1)).cross(ray).normalize();foot.copy(at(s))}
    else{up.set(0,1,0);foot.copy(water.position)}
    const k=foot.dot(up);
    look.set(0,0,-1).applyQuaternion(camera.quaternion).add(camera.position);
@@ -314,14 +314,14 @@ const graphics=(()=>{
  const places=[],white=new T.Color(1,1,1);let placed=null;
  function findLamps(s){
   const from=floor(s/8)*8-24;if(from===placed)return;placed=from;places.length=0;
-  const {lamp,tunnelLight}=world.colors,edge=s=>typeof half==='function'?half(s):7;
+  const {lamp,tunnelLight}=world.colors;
   // Lamps are paler than their glow; neon keeps its colour.
   const add=(s,l,h,color,power,reach,indoor=false,pale=.3)=>{const {r,g,b}=new T.Color(color).lerp(white,pale);places.push({s,p:at(s,l,h),r,g,b,power,reach,indoor})};
   for(let i=max(0,Math.ceil(from/8)*8);i<min(from+208,total+500);i+=8){
    if(tunnel(i)){if(i%16===0)add(i,0,6,tunnelLight[1],7,160,true);continue}
    if(i%32||nearZebra(i))continue;
    const sides=[-1,1].filter(d=>world.lamp(i,d));
-   for(const d of sides)add(i,d*(edge(i)-1.2),7.4,lamp[3],15,sides.length>1?104:168);
+   for(const d of sides)add(i,d*(5.8+out(i,d)),7.4,lamp[3],15,sides.length>1?104:168);
    for(const d of [-1,1]){const extra=world.neon(i,d);if(extra)add(i,extra[1],extra[2],extra[0],9,72,false,0)}
   }
  }

@@ -51,11 +51,12 @@ Reading, editing, building and running the tests need no go-ahead, so carry the 
 | `worlds.js` | What a world is: every field with its default, and which world a link opens |
 | `world-sunset.js` | Sunset Pass, long and short: route, scenery, land, light and colours |
 | `world-test.js` | A bare 500 m at `?world=test`, on no menu |
+| `world-roads.js` | Every road shape in turn at `?world=roads`, on no menu: 9 to 18 m wide, banked hairpins, climbs, walls, gravel shoulders |
 | `game.js` | Renderer, camera and small helpers |
 | `sky.js` | The light of every world: sky, sun, moon, clouds, haze and sea from the world's `light`, and the shared GLSL (`#include <air>`) for sun shadow, lamps and haze in every material |
 | `materials.js` | What things are made of: `solid`, `lit`, `pavement`, `facade`, and the `surface` textures (rock, grass, leaf, wood, plaster, roof, snow, sand, asphalt), made in code |
 | `scenery.js` | The builder of 64 m sections and the instanced props |
-| `road.js` | The road of any world: asphalt, rails, lamps, signs, crossings, tunnels, boost pads and ramps |
+| `road.js` | The road of any world: its width, bank and edges, asphalt, rails, walls, lamps, signs, crossings, tunnels, boost pads and ramps |
 | `car.js` | The player's car |
 | `summit.js` | Snow Peak: the cableway and the lodges |
 | `terrain.js` | The land round the route: mountains, hills, forests, the sea floor and islands, streamed as tiles round the camera. Visual only |
@@ -87,7 +88,7 @@ Light and materials work by themselves, on every level:
 - Own materials: three's lit ones get sun shadow, lamps and haze as they are. In a `ShaderMaterial`, `#include <air>` gives `lightOn(ray,normal)` and `haze(colour,ray)`, with `ray` from the camera to the surface. Write linear light and end with `#include <tonemapping_fragment>` and `#include <colorspace_fragment>`.
 - What shines on the road is a list, so say where it stands: `lamp` and `neon` in the world object.
 
-Read the route from `world` or from the globals `road.js` makes of it, never by testing which world it is: only a world's own file knows its places. Its records are kept under `board`, the id unless it says otherwise; an id with a dash needs a `board` of its own. Sunset Pass keeps 11000 and 2600, so older records stay.
+Read the route from `world` or from the globals `road.js` makes of it, never by testing which world it is: only a world's own file knows its places. The road is as wide and as banked as the world says: place things from `half(s)` and `out(s,side)`, lanes with `spread(s)`, and take heights from `at()`, never from 7 m or the centre line's y. Its records are kept under `board`, the id unless it says otherwise; an id with a dash needs a `board` of its own. Sunset Pass keeps 11000 and 2600, so older records stay.
 
 ## Build
 
@@ -104,7 +105,7 @@ When you add a new `.js` file, add a `<script src="...">` tag to `index.html`, a
 Run these before you call a change done:
 
 ```bash
-cat drive.js drift.test.js | node        # prints the check count (642), must not go down
+cat drive.js drift.test.js | node        # prints the check count (961), must not go down
 python3 build.py && python3 integration.test.py   # needs Chrome, Chromium or Edge
 python3 layout.test.py                            # HUD layout at desktop sizes
 ```
@@ -112,7 +113,7 @@ python3 layout.test.py                            # HUD layout at desktop sizes
 - On Windows use `python`, run the commands in Git Bash and pass the browser yourself: `python integration.test.py "C:/Program Files/Google/Chrome/Application/chrome.exe"`, the same for the layout test, and `--browser` for `tools/shots.py`.
 - Headless browsers draw on the processor and once froze the owner's PC. The scripts run two at a time at the lowest priority. `SORA_JOBS=4` runs four, for a cloud container; Windows never runs more than two, nor two scripts at once. Prefer the cloud, run only what your change touches and one script at a time. Start browsers through `tools/browsers.py` only; after changing it, run `python3 tools/browsers.py`, which needs no browser.
 - If you change behavior in `drive.js`, add or update a scenario in `drift.test.js`. Don't loosen a check to make it pass.
-- The integration test runs `?kort`, `?lang`, two practice modes and `?world=test`, each headless in a temporary profile, in about three minutes with `SORA_JOBS=4` on four cores. A bot drives the three rides in exactly 48.62 s, 197.47 s and 10.32 s; another time means the driving or the traffic changed. It also loads every `tests/*.js` file; add regressions for anything outside `drive.js` there (see `tests/README.md`). If no browser is available, say so instead of skipping silently.
+- The integration test runs `?kort`, `?lang`, two practice modes, `?world=test` and `?world=roads`, each headless in a temporary profile, in about three minutes with `SORA_JOBS=4` on four cores. A bot drives the four rides in exactly 48.62 s, 197.47 s, 10.32 s and 48.08 s; another time means the driving or the traffic changed. It also loads every `tests/*.js` file; add regressions for anything outside `drive.js` there (see `tests/README.md`). If no browser is available, say so instead of skipping silently.
 - The layout test loads the built game at desktop sizes (760×480 up to 1280×720) and fails on overlapping HUD text or buttons or anything off screen. SORA is desktop only: there are no touch controls. Run it after any change to `index.html` CSS or markup.
 
 ## Compare images

@@ -97,7 +97,7 @@ const crashFX=(()=>{
   if(!blast){
    const u=motion?clamp(t/1.26):0;
    const lateral=traffic.crossX();
-   const dest=lateral<0?-5.95:5.95;
+   const dest=Math.sign(lateral||1)*(half(traffic.crossS())-1.05);
    const bounce=motion?clamp((t-1.26)/.34):0;
    const p=at(traffic.crossS()+u*(5+4*level),mix(lateral,dest,u),.04);
    const alpha=(lateral<0?-1:1)*tau*u;

@@ -198,15 +198,16 @@ pavement.onBeforeCompile=shader=>{
  .replace('#include <color_fragment>',`#include <color_fragment>
 vec3 airRay0=(vec4(-vViewPosition,0.)*viewMatrix).xyz,place=airRay0+cameraPosition;
 ${dissolve}
-float lateral=vRoad.x,along=vRoad.y,inner=abs(lateral)+7.-vRoad.z;
+float lateral=vRoad.x,along=vRoad.y,wide=vRoad.z/7.,inner=abs(lateral)+7.-vRoad.z;
 vec4 skin=texture(surfaces,vec3(vRoad.xy/surfaceSize[9],9.));
 float worn=texture(surfaces,vec3(vRoad.yx*vec2(.031,.083),1.)).b,cloudy=texture(surfaces,vec3(vRoad.xy/31.+.3,5.)).b;
-// Tyres polish two tracks in every lane; the kerb gathers dirt.
-float track=min(abs(abs(inner-1.62)-.78),abs(abs(inner-4.72)-.78));track=exp(-track*track*9.);
+// Tyres polish two tracks in every lane, of which a narrow road has one each
+// way; the kerb gathers dirt.
+float track=wide<.786?abs(abs(abs(lateral)-3.5*wide)-.78):min(abs(abs(abs(lateral)-1.62*wide)-.78),abs(abs(abs(lateral)-4.72*wide)-.78));track=exp(-track*track*9.);
 // Repairs: one lane wide, up to 11 m long, newer and darker, sealed with tar.
-vec2 cell=vec2(floor(lateral/3.15),floor(along/13.)),in_=vec2(fract(lateral/3.15)*3.15,fract(along/13.)*13.);
+float lane=3.15*wide;vec2 cell=vec2(floor(lateral/lane),floor(along/13.)),in_=vec2(fract(lateral/lane)*lane,fract(along/13.)*13.);
 float pick=fract(sin(dot(cell,vec2(12.99,78.23)))*4375.5),longer=4.+7.*fract(pick*17.);
-vec2 edge=min(in_-vec2(.18,.5),vec2(2.95,longer)-in_);float inside=min(edge.x,edge.y),aa=fwidth(along)+.02;
+vec2 edge=min(in_-vec2(.18,.5),vec2(lane-.2,longer)-in_);float inside=min(edge.x,edge.y),aa=fwidth(along)+.02;
 float patched=step(.86,pick)*smoothstep(-aa,aa,inside),tar=step(.86,pick)*(1.-smoothstep(.035,.035+aa,abs(inside)));
 // Cracks along the edges of a coarse rock texture, sealed here and there.
 float crack=smoothstep(.36,.22,texture(surfaces,vec3(vRoad.xy/vec2(11.,17.),1.)).b)*(1.-patched)*(1.-smoothstep(20.,70.,length(airRay0)));

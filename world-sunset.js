@@ -545,7 +545,8 @@ return {
   const climb=clamp((i-8950)/2000);
   return (i>2500?8*(1-cos((i-2500)/232)):0)+2.7*sin(i/117)-2.4*sin(i/201)+1.4*cos(i/71)+100*climb*climb*(3-2*climb)
  },
- width:14,bank:0,
+ // Its records are from before hills counted in the driving.
+ hills:false,
  sectors:[[0,'Sun Pass'],[cityIn,'Harbor City'],[cityOut,'Mountain Road'],[finalCity,'Light City'],[cityEnd,'Summit Road']].filter(([s])=>s<total),
  district,
  // The first mountain is a headland, falling to the sea on the right.
