@@ -82,6 +82,21 @@ soraTest('a frame on MEDIUM stays within 350 draw calls and 800,000 triangles',(
  }finally{graphics.choose(was);reset()}
 });
 
+// A pixel that is not a number spreads into a black square in bloom and mirror.
+soraTest('every pixel of a frame is a number',({check})=>{
+ const was=graphics.chosen,gl=renderer.getContext(),w=240,h=136,to=new T.WebGLRenderTarget(w,h,{type:T.FloatType}),a=new Float32Array(4*w*h);
+ try{
+  graphics.choose(2);
+  for(let i=0;i<6;i++){
+   run.s=practiceStart+(practiceEnd-practiceStart)*(i+.5)/6;draw();
+   renderer.setRenderTarget(to);renderer.render(scene,camera);renderer.readRenderTargetPixels(to,0,0,w,h,a);renderer.setRenderTarget(null);
+   check(a.every(Number.isFinite),'not a number at '+Math.round(run.s)+' m')
+  }
+  // It came from faces seen exactly from their edge: see flatNormal in materials.js.
+  for(const p of renderer.info.programs)check(!/normalize\(\s*cross\(\s*(dFdx\([^)]*\),\s*dFdy\([^)]*\)|fdx, fdy)\s*\)\s*\)/.test(gl.getShaderSource(p.fragmentShader)),'a shader measures a flat normal without flatNormal')
+ }finally{renderer.setRenderTarget(null);to.dispose();graphics.choose(was);reset()}
+});
+
 soraTest('no WebGL errors at any level',({check})=>{
  const was=graphics.chosen,gl=renderer.getContext();
  try{

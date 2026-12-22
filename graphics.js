@@ -174,7 +174,7 @@ const graphics=(()=>{
   const bright=pass({frame:{value:null},texel:{value:new T.Vector2()},threshold:{value:0},exposure:{value:1}},`
    uniform sampler2D frame;uniform vec2 texel;uniform float threshold,exposure;varying vec2 coord;
    vec3 pick(vec2 o){
-    vec3 c=min(texture2D(frame,coord+o*texel).rgb*exposure,vec3(24.));float v=max(c.r,max(c.g,c.b));
+    vec3 c=texture2D(frame,coord+o*texel).rgb*exposure;if(any(isnan(c)))c=vec3(0.);c=min(c,vec3(24.));float v=max(c.r,max(c.g,c.b));
     return c*max(v-threshold,0.)/max(v,1e-4)/(1.+.12*v);
    }
    void main(){gl_FragColor=vec4((pick(vec2(-1.,-1.))+pick(vec2(1.,-1.))+pick(vec2(-1.,1.))+pick(vec2(1.,1.)))*.25,1.);}`);
