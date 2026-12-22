@@ -34,3 +34,27 @@ soraTest('every highlight shows in time',({check})=>{
   }
  }finally{reset();draw()}
 });
+// The lowest points of a landmark on either side of the road lie in the drawn land
+// or in the sea. Parts that end higher up need a look: only the waterfall's foot is
+// checked by itself.
+soraTest('every landmark stands on the ground',({check})=>{
+ if(!sunset)return;
+ const ray=new T.Raycaster(),down=V(0,-1,0),v=V();
+ try{
+  for(const [name,,place] of world.sights){
+   const {marks,things}=sightsFrom(place),mark=marks.find(m=>m.name===name),lands=things.filter(o=>o.material===terrain.landMat),sides={};
+   if(name==='Waterfall')check(new T.Box3().setFromObject(mark).min.y<=-8,'the waterfall stops above the sea');
+   for(const mesh of mark.children){
+    const a=mesh.geometry.attributes.position;
+    for(let i=0;i<a.count;i++){const p=V().fromBufferAttribute(a,i);(sides[Math.sign(toRoad(p,place,v).y)]??=[]).push(p)}
+   }
+   for(const side in sides){
+    const low=min(...sides[side].map(p=>p.y));
+    for(const p of sides[side])if(p.y<low+.5&&p.y>-8){
+     ray.set(p.clone().setY(p.y+300),down);const land=ray.intersectObjects(lands,false)[0]?.point.y;
+     check(land>p.y-.1,name+' floats '+(p.y-(land??-8)).toFixed(1)+' m above the ground at '+p.toArray().map(floor))
+    }
+   }
+  }
+ }finally{reset();draw()}
+});

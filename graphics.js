@@ -340,12 +340,14 @@ const graphics=(()=>{
  // Lights as the shaders want them, from the eye that looks at them.
  function placeLights(eye){
   const lamps=skyNow.dark[2],a=air.lampAt.value,c=air.lampHue.value;let n=0;
-  // The flames of a boost light the road, rails and walls beside the car.
+  // The flames of a boost light the road, rails and walls beside the car. One
+  // place is kept for them, so no lamp goes out as they start.
   const nitro=blaze.power.value*(9+7*blaze.burst.value);
+  const most=LAMPS-!nitro;
   if(nitro>0){const {x,y,z}=car.position,h=heading(seen.s);n=1;a[0]=x-3*sin(h)-eye.x;a[1]=y+.7-eye.y;a[2]=z+3*cos(h)-eye.z;a[3]=nitro;c[0]=.12;c[1]=.55;c[2]=1}
   for(const {s,p,r,g,b,power,reach,indoor} of places){
    const d=s-seen.s,far=clamp((reach-d)/30)*clamp((d+24)/8)*(indoor?1:lamps)*power;
-   if(far<.05||n===LAMPS)continue;
+   if(far<.05||n===most)continue;
    const i=n*4,j=3*n++;a[i]=p.x-eye.x;a[i+1]=p.y-eye.y;a[i+2]=p.z-eye.z;a[i+3]=far;c[j]=r;c[j+1]=g;c[j+2]=b
   }
   if(n<LAMPS)a[n*4+3]=0;

@@ -87,7 +87,7 @@ soraTest('misses look and sound different from prompts',({check})=>{
 });
 
 soraTest('surf follows the shore, gulls call only where gulls fly',({check})=>{
- if(sunset)check(shore(100)===1&&shore(tunnelRanges[0][0]+50)===0&&shore(cityOut+20)===0&&shore(cityIn+40)===.4&&shore(finalCity+40)===0,'shore levels');
+ if(sunset)check(shore(100)===1&&shore(tunnelRanges[0][0]+50)===0&&shore(valley+20)===0&&shore(cityIn+40)===.4&&shore(finalCity+40)===0,'shore levels');
  let s=null;
  for(let j=floor((practiceStart+32)/64);j*64-32<practiceEnd&&s===null;j++)if(detailItems(j*64-32).gull)s=j*64;
  if(s===null)return check(practice||!sunset,'no gulls');
@@ -140,7 +140,9 @@ soraTest('the camera is calm, with no setting for it',({check})=>{
  crashFX.stop();crashing=false
 });
 soraTest('a boost shows and sounds without any setting',({check,sim})=>{
- toggle();run.s=practiceStart+60;run.speed=54;run.surge=1;keys.KeyW=true;sim(.3);draw();
+ // Clear of pads, whose own boost would follow on this one, and of ramps.
+ let s=practiceStart+60;while([...pads,...ramps].some(([p])=>p>s-20&&p<s+260))s+=20;
+ toggle();run.s=s;run.speed=54;run.surge=1;keys.KeyW=true;sim(.3);draw();
  const calm=camera.fov;
  check(!gust.visible&&!boostPool.visible&&jets.every(j=>!j.jet.visible),'a boost before the boost');
  const lamps=[...air.lampAt.value.slice(0,4)];
@@ -155,11 +157,12 @@ soraTest('a boost shows and sounds without any setting',({check,sim})=>{
  sim(1);draw();check(!gust.visible&&!boostPool.visible&&abs(camera.fov-calm)<.6,'the boost goes on, view '+camera.fov.toFixed(1)+' from '+calm.toFixed(1));
 });
 
-soraTest('night arrives on both routes, the aurora on the long one',({check})=>{
+soraTest('night arrives with Light City, the aurora on Snow Peak',({check})=>{
  if(!sunset)return;
  run.s=practiceEnd-60;draw();
- if(practiceEnd===total)check(night.value>.8&&aurora.value===(shortRide?0:1),'night at the finish '+night.value+' aurora '+aurora.value);
- if(!shortRide){run.s=3000;draw();check(night.value===0&&aurora.value===0,'long route dusk moved')}
+ if(practiceEnd===total)check(night.value>.8&&aurora.value===1,'night at the finish '+night.value+' aurora '+aurora.value);
+ run.s=3000;draw();check(night.value===0&&aurora.value===0,'dusk before the cliffs');
+ run.s=finalCity+100;draw();check(night.value===1&&aurora.value===0,'no night in Light City')
  run.s=practiceStart;draw();
 });
 

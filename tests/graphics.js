@@ -184,7 +184,7 @@ soraTest('grade and vignette on MEDIUM and HIGH, no film grain',({check})=>{
   check([...u.lift.value].every((v,i)=>abs(v-mix(daySky.lift[i],nightSky.lift[i],night.value))<1e-6),'grade follows night');
   graphics.choose(2);graphicsFrames(2);
   check(!('grain' in u)&&!('grain' in tune),'no film grain on HIGH');
-  if(sunset&&!practice&&!shortRide){
+  if(sunset&&!practice){
    run.s=practiceEnd-5;graphicsFrames(1);
    check(night.value===1&&[...u.gain.value].every((v,i)=>abs(v-nightSky.gain[i])<1e-6),'night grade at the end of the route');
   }

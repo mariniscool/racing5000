@@ -28,7 +28,7 @@ const [daySky,nightSky=daySky]=pickLight(routeParams,world.light).map(flatSky);
 // The sky of this moment.
 const skyNow={};
 for(const k in daySky)if(k!=='from'&&k!=='tint')skyNow[k]=new Float32Array(daySky[k]);
-const LAMPS=16;
+const LAMPS=17;
 const air={
  airLow:{value:skyNow.low},airMid:{value:skyNow.mid},airTop:{value:skyNow.top},airGlow:{value:skyNow.glow},airShape:{value:skyNow.shape},airDark:{value:skyNow.dark},
  airSun:{value:V()},                                     // toward the disc

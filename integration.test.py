@@ -20,7 +20,7 @@ if not browser:
 page=(ROOT/'Sora.html').read_text(encoding='utf-8')
 assert '<script src=' not in page
 # Each query starts with the graphics level an earlier visit saved, or none.
-LEVELS={'?kort':None,'?lang':0,'?kort&practice=2':1,'?practice=5':2,'?world=test':2,'?world=roads':1,'?world=sunrise':1}
+LEVELS={'?lang':None,'?kort&practice=2':0,'?practice=5':2,'?world=test':2,'?world=roads':1,'?world=sunrise':1}
 visit = r"""<script>
 const soraSavedLevel=%s;
 if(soraSavedLevel!==null)localStorage.setItem('sora-quality',soraSavedLevel);
@@ -36,8 +36,8 @@ prelude = r"""
 const soraTests=[];
 function soraTest(name,fn){soraTests.push([name,fn])}
 // Tests of Sunset Pass's own places check sunset first; the rest runs in every world.
-const sunset=world.id.startsWith('sunset'),shortRide=world.id==='sunset-short';
-const [,cityIn,cityOut,finalCity]=sunset?sectorStarts:[];
+const sunset=world.id==='sunset';
+const [,cityIn,valley,finalCity]=sunset?sectorStarts:[];
 // A fingerprint of the roadside from tests/world.js. Separate loads of the
 // same world must agree; compared below.
 let soraDetail=0;
@@ -125,7 +125,7 @@ function testSession(){
   const t=run.time;
   // The bot drives the same ride every time. Another time means the driving
   // changed: see RANKED_VERSION in AGENTS.md.
-  const botTime={'sunset-short':46.30,sunset:193.33,test:10.32,roads:53.59,sunrise:159.70}[world.id];
+  const botTime={sunset:159.04,test:10.32,roads:53.59,sunrise:159.70}[world.id];
   check(abs(t-botTime)<.005,'bot time '+t.toFixed(2)+' instead of '+botTime);
   check(soraBoard.best()===Math.round(t*100)/100&&$('notice').querySelectorAll('.sectors span').length===sectorStarts.length,'result and splits');
   toggle();drive();
