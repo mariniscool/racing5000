@@ -149,11 +149,11 @@ void main(){gl_Position=projectionMatrix*viewMatrix*vec4(planted(),1.);}`,fragme
  for(const t of tunnelRanges)if(t[4]){
   const [a,b,,fall=.5,d]=t,pos=[],index=[],n=9;
   for(let s=a,k=0;k<=Math.ceil((b-a)/8);s=min(s+8,b),k++){
-   const rough=i=>s>a&&s<b&&i>2&&i<7?hash(s,i*31):.5;
-   [[-9,-4],[-9,7],[8.42,5.2],[8.4,8.4],[3.2],[-7.8],[-18.8],[-31],[-38]].forEach(([l,y],i)=>{
-    l+=(i<3?0:i<4?.8:2.4)*(rough(i)-.5);
+   const rough=(i,j)=>s>a&&s<b&&i>2&&i<7?hash(s,i*31+j)-.5:0;
+   [[-9,-4],[-9,7],[8.42,5.2],[8.2,8.4],[3.2],[-7.8],[-18.8],[-31],[-38]].forEach(([l,y],i)=>{
+    l+=(i<4?.4:2.4)*rough(i,0);
     y??=brow(t,s,l)-(i<7?0:i<8?.5:3+max(0,-d*fall)*7);
-    pos.push(...at(s,d*(i<2?l-out(s,-d):i<4?l+out(s,d):l),y+1.5*(rough(i+9)-.5)).toArray())
+    pos.push(...at(s,d*(i<2?l-out(s,-d):i<4?l+out(s,d):l),y+1.5*rough(i,7)).toArray())
    });
    for(let i=0;k&&i<n-1;i++)if(i!==1){
     const q=[k*n-n+i,k*n-n+i+1,k*n+i+1,k*n+i],order=hash(s,i)>.5?[0,1,2,0,2,3]:[0,1,3,1,2,3];

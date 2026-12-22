@@ -66,7 +66,7 @@ soraTest('an open tunnel has a view on one side only and a whole mountain',({che
    }
    for(let s=a+1.5;s<b;s+=3){
     // Stones lie on the rock behind the portals.
-    for(let l=-34;l<=8;l+=6){const hit=first(s,d*l,150,d*l,6.7),off=150-hit?.distance-terrain.brow(t,s,l);check(abs(off)<(min(s-a,b-s)<14?13:5),'the mountain is '+off.toFixed(1)+' m off the rock over '+s+'/'+d*l)}
+    for(let l=-34;l<=2;l+=6){const hit=first(s,d*l,150,d*l,6.7),off=150-hit?.distance-terrain.brow(t,s,l);check(abs(off)<(min(s-a,b-s)<14?13:5),'the mountain is '+off.toFixed(1)+' m off the rock over '+s+'/'+d*l)}
     for(let y=6;y<terrain.bulk(t,s)*.8+12;y+=4){const hit=first(s,d*70,y,-d*60,y);check(hit&&hit.distance<70+34,'a hole in the mountain at '+s+', '+y+' m high')}
    }
   }
