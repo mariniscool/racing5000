@@ -13,6 +13,20 @@ Browser racing game in plain JavaScript and Three.js r160. No framework, bundler
   - `Sora.html`, `Sora-source.zip`: `python3 build.py`. Rebuild and commit both with any game code change, even though `.gitignore` lists them.
   - `three.min.js`
 
+| File | Role |
+|---|---|
+| `drive.js` | Driving physics |
+| `game.js` | World, route, pads and ramps, sky, sea, car, renderer |
+| `terrain.js` | Land around the route |
+| `props.js`, `models.js` | Roadside props, traffic models |
+| `traffic.js` | Oncoming and same-direction cars, pedestrians, bus jump |
+| `crash.js` | Crash detection, camera and effects |
+| `play.js` | Race clock, camera, sound, game flow, practice |
+| `controls.js` | Keyboard input |
+| `sounds.js`, `effects.js` | Recorded loops; sparks, streaks, skid and jump sounds |
+| `graphics.js` | Quality levels, bloom, reflections |
+| `leaderboard.js` | Local top ten per route |
+
 ## Tests
 
 Run before calling a change done:
@@ -32,7 +46,6 @@ python3 layout.test.py                            # HUD layout, same browsers; f
 - Physics must be frame-rate independent: everything takes `dt`.
 - Ranked runs must be deterministic: fixed traffic per distance, replays must match. Practice may be random but must never write to the ranking.
 - Reduced motion and the camera-motion slider scale effects, not just switch them on or off.
-- Don't make the game harder without being asked: the steering assist and soft rail are for beginners.
 - Desktop only: no touch controls.
 - Match the existing compact style and don't reformat whole files.
 - Never send player names or scores anywhere: the leaderboard is localStorage only.
