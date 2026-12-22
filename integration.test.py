@@ -1,17 +1,18 @@
 """Run with python3 integration.test.py [chromium-based-browser].
 
-Runs the four modes side by side, each in a temporary browser profile, without
-touching the player's records.
+Runs the modes in LEVELS, two at a time, each in a temporary browser profile,
+without touching the player's records. SORA_JOBS sets another number
+(tools/browsers.py).
 Build the game first with python3 build.py.
 """
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import tempfile
-import subprocess
 import sys
 import shutil
 
 ROOT = Path(__file__).resolve().parent
+sys.path.append(str(ROOT/'tools'))
+from browsers import Browsers
 browser = sys.argv[1] if len(sys.argv)>1 else next(
     (p for p in ('chromium','google-chrome','microsoft-edge') if shutil.which(p)), None)
 if not browser:
@@ -19,7 +20,7 @@ if not browser:
 page=(ROOT/'Sora.html').read_text(encoding='utf-8')
 assert '<script src=' not in page
 # Each query starts with the graphics level an earlier visit saved, or none.
-LEVELS={'?kort':None,'?lang':0,'?kort&practice=2':1,'?practice=5':2}
+LEVELS={'?kort':None,'?lang':0,'?kort&practice=2':1,'?practice=5':2,'?world=test':2}
 visit = r"""<script>
 const soraSavedLevel=%s;
 if(soraSavedLevel!==null)localStorage.setItem('sora-quality',soraSavedLevel);
@@ -30,8 +31,11 @@ prelude = r"""
 // after the core session from a fresh ready state, in every query below.
 const soraTests=[];
 function soraTest(name,fn){soraTests.push([name,fn])}
+// Tests of Sunset Pass's own places check sunset first; the rest runs in every world.
+const sunset=world.id.startsWith('sunset'),shortRide=world.id==='sunset-short';
+const [,cityIn,cityOut,finalCity]=sunset?sectorStarts:[];
 // A fingerprint of the roadside from tests/world.js. Separate loads of the
-// same route must agree; compared below.
+// same world must agree; compared below.
 let soraDetail=0;
 // Bots keep clear of same-direction traffic: with a car under 70 m ahead they
 // steer for the other lane until past it. The steering keys to hold, or null.
@@ -73,9 +77,9 @@ function testSession(){
  $('mute').dispatchEvent(new KeyboardEvent('keydown',{code:'Space',bubbles:true}));
  check(!pressed('Space'),'focused button started a drift');
  if(practice){
-  const rankedBefore=localStorage.getItem(soraBoard.key(total));
+  const rankedBefore=localStorage.getItem(soraBoard.key(world.board));
   run.s=practiceEnd-1;run.speed=36;keys.KeyW=true;sim(.15);
-  check(mode==='finish'&&localStorage.getItem(soraBoard.key(total))===rankedBefore,'practice ranking');
+  check(mode==='finish'&&localStorage.getItem(soraBoard.key(world.board))===rankedBefore,'practice ranking');
   reset();check(run.s===practiceStart,'practice reset');
  }else{
   check(!soraBoard.best(),'record carried over');
@@ -84,21 +88,27 @@ function testSession(){
   toggle();toggle();keys.KeyW=true;sim(.1);
   check(!run.boosts&&!run.ready,'pause granted a boost');
   reset();
-  run.s=shortRide?400:338;run.speed=40;run.offset=-3.52;
-  traffic.tick(run,.01);run.s+=211;keys.KeyW=true;step(.01);
-  check(mode==='crash'&&crashReason==='car'&&!soraBoard.best(),'car collision');
-  $('fastRetry').click();
-  check(mode==='drive'&&run.s===0&&car.visible,'fast retry');
-  run.s=crossings[0]-140;run.speed=45;
-  for(let i=0;i<455;i++)traffic.tick(run,.01);
-  run.s=crossings[0]-2;run.offset=traffic.crossX();keys.KeyW=true;step(.01);
-  check(mode==='crash'&&crashReason==='walker'&&!soraBoard.best(),'crossing collision');
-  toggle();drive();
+  const oncoming=world.traffic.oncoming[0]?.[0];
+  if(oncoming){
+   run.s=oncoming;run.speed=40;run.offset=-3.52;
+   traffic.tick(run,.01);run.s+=211;keys.KeyW=true;step(.01);
+   check(mode==='crash'&&crashReason==='car'&&!soraBoard.best(),'car collision');
+   $('fastRetry').click();
+   check(mode==='drive'&&run.s===0&&car.visible,'fast retry')
+  }
+  if(crossings.length){
+   run.s=crossings[0]-140;run.speed=45;
+   for(let i=0;i<455;i++)traffic.tick(run,.01);
+   run.s=crossings[0]-2;run.offset=traffic.crossX();keys.KeyW=true;step(.01);
+   check(mode==='crash'&&crashReason==='walker'&&!soraBoard.best(),'crossing collision')
+  }
+  if(mode!=='drive')toggle();
+  drive();
   check(mode==='finish','ranked drive ended at '+run.s);
   const t=run.time;
   // The bot drives the same ride every time. Another time means the driving
   // changed: see RANKED_VERSION in AGENTS.md.
-  const botTime=shortRide?48.62:197.47;
+  const botTime={'sunset-short':48.62,sunset:197.47,test:10.32}[world.id];
   check(abs(t-botTime)<.005,'bot time '+t.toFixed(2)+' instead of '+botTime);
   check(soraBoard.best()===t&&$('notice').querySelectorAll('.sectors span').length===sectorStarts.length,'result and splits');
   toggle();drive();
@@ -111,12 +121,12 @@ function testSession(){
   fn({check:(ok,label)=>check(ok,name+': '+label),sim});
  }
  check(!renderer.getContext().getError(),'WebGL');
- console.log('SORA_TEST_OK',count,total,practiceStart,time,soraDetail);
+ console.log('SORA_TEST_OK',count,world.id,practiceStart,time,soraDetail);
 }
 testSession()
 </script>
 """
-def session(query):
+def session(pool,query):
     # Chrome can still be writing its profile when it exits.
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as work:
         path=Path(work)/'test.html'
@@ -127,14 +137,14 @@ def session(query):
               '--use-angle=swiftshader','--enable-unsafe-swiftshader',
               '--window-size=760,480','--screenshot='+work+'/check.png',
               path.as_uri()+query]
-        run=subprocess.run(args,capture_output=True,text=True,timeout=600)
+        run=pool.run(args,600)
     output=[line for line in run.stderr.splitlines() if 'CONSOLE' in line and 'SORA_TEST_OK' in line]
     if run.returncode or not output:
         raise SystemExit(query+' failed\n'+run.stderr[-2000:])
     return output[0].split('SORA_TEST_OK')[1].split('"')[0].split()
 details={}
-with ThreadPoolExecutor(len(LEVELS)) as pool:
-    for query,(count,total,start,time,detail) in zip(LEVELS,pool.map(session,LEVELS)):
-        print(query,count,total,start,f'{float(time):.2f}')
-        if details.setdefault(total,detail)!=detail:
-            raise SystemExit(query+' has other roadside detail than an earlier load of the same route')
+with Browsers() as pool:
+    for query,(count,world,start,time,detail) in zip(LEVELS,pool.map(lambda query:session(pool,query),LEVELS)):
+        print(query,count,world,start,f'{float(time):.2f}')
+        if details.setdefault(world,detail)!=detail:
+            raise SystemExit(query+' has other roadside detail than an earlier load of the same world')

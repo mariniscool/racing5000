@@ -16,7 +16,7 @@ In the settings you can adjust the camera motion and the graphics quality, and r
 
 ## Project
 
-drive.js calculates the driving behavior. game.js builds the world and the car, and terrain.js the land around the route. controls.js handles the keys. play.js runs the clock, camera, sound and game flow. With Python 3, `python3 build.py` rebuilds the offline HTML and the source zip. Three.js r160 is under the MIT license. See THREE-LICENSE.txt.
+drive.js calculates the driving behavior. world-sunset.js holds the route and its scenery (worlds.js explains the format), game.js draws the sky, the sea and the world, road.js builds the road, car.js the car and terrain.js the land around the route. controls.js handles the keys. play.js runs the clock, camera, sound and game flow. With Python 3, `python3 build.py` rebuilds the offline HTML and the source zip. Three.js r160 is under the MIT license. See THREE-LICENSE.txt.
 
 ## Sounds
 

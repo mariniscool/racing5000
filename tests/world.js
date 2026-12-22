@@ -1,10 +1,12 @@
-// Instanced roadside detail (game.js, graphics item 7).
+// Instanced roadside detail (game.js, graphics item 7). Worlds without any skip.
+const hasDetail=Array.from({length:Math.ceil(total/64)},(_,j)=>detailItems(j*64+32)).some(items=>Object.keys(items).length);
 // graphics.js calls worldDetail on a level change; calling it again is harmless.
 function worldLevel(q){graphics.choose(q);worldDetail(q)}
 function worldMeshes(){const out=[];scene.traverse(o=>{if(o.isInstancedMesh)out.push(o)});return out}
 function worldFrames(n){for(let i=0;i<n;i++)draw()}
 
 soraTest('LOW builds no instanced detail',({check})=>{
+ if(!hasDetail)return;
  const was=graphics.chosen;
  try{
   worldLevel(2);worldFrames(2);
@@ -19,6 +21,7 @@ soraTest('LOW builds no instanced detail',({check})=>{
 });
 
 soraTest('detail placement is deterministic',({check})=>{
+ if(!hasDetail)return;
  const was=graphics.chosen;
  try{
   worldLevel(2);worldFrames(1);
@@ -32,6 +35,7 @@ soraTest('detail placement is deterministic',({check})=>{
   check(seed===before,'detail moved the world seed');
   worldDetail(0);worldDetail(2);
   check(snap(part)===first,'rebuild after LOW differs');
+  if(!sunset)return;
   // A fixed section of this route must match other page loads.
   const fixed=build(1248);let h=0;
   check(fixed.length>0,'no detail at s 1248');
@@ -55,6 +59,7 @@ soraTest('detail is not reallocated per frame',({check})=>{
 });
 
 soraTest('MEDIUM is a prefix of HIGH',({check})=>{
+ if(!hasDetail)return;
  const was=graphics.chosen;
  try{
   worldLevel(2);worldFrames(2);
@@ -75,12 +80,13 @@ soraTest('detail keeps clear of road, bridge and crossings',({check})=>{
  for(let j=floor((practiceStart+32)/64);j*64-32<practiceEnd;j++){
   const items=detailItems(j*64-32);
   for(const k in items)for(const [,s,l] of items[k])
-   if(abs(l)<7.2||tunnel(s)||(s>=4544&&s<4736)||(abs(l)<20&&crossings.some(x=>abs(x-s)<26)))bad.push(k+' at '+s.toFixed(1)+'/'+l.toFixed(1));
+   if(abs(l)<7.2||tunnel(s)||sunset&&s>=4544&&s<4736||(abs(l)<20&&crossings.some(x=>abs(x-s)<26)))bad.push(k+' at '+s.toFixed(1)+'/'+l.toFixed(1));
  }
  check(!bad.length,bad.slice(0,5).join(', '));
 });
 
 soraTest('landmarks: mills with rotors, a diner, lights on lamps, boats, balloons and villages, wires from pylon tips',({check})=>{
+ if(!sunset)return;
  const count={},pairs=[['mill','rotor'],['lantern','globe'],['boat','mastlight'],['village','windows'],['balloon','burner']];let wired=null;
  for(let start=-32;start<total;start+=64){
   const items=detailItems(start);

@@ -2,7 +2,7 @@
 // Sample by distance, after traffic penalties. No physics objects or times
 // from the trace are ever fed back into a ride.
 const bestLine=(()=>{
- const key=soraBoard.key(total)+'-line',option=$('lineSetting'),delta=$('lineDelta');
+ const key=soraBoard.key(world.board)+'-line',option=$('lineSetting'),delta=$('lineDelta');
  const stride=4,count=total/stride+1;
  let trace=[],exits=[],reference=null,markers=null,pending=null;
  const geo=new T.BufferGeometry();
@@ -16,7 +16,7 @@ const bestLine=(()=>{
  function reset(){
   reference=markers=null;trace=[0,215,0];exits=[];road.visible=false;delta.hidden=true;
   if(practice)return;
-  const score=soraBoard.load(total)[0];
+  const score=soraBoard.load(world.board)[0];
   if(!score)return;
   let data=pending;
   if(!data||data.id!==score.id)try{data=JSON.parse(localStorage.getItem(key))}catch{return}
@@ -42,7 +42,7 @@ const bestLine=(()=>{
  }
  function finish(d){
   if(practice||trace.length!==count*3)return;
-  const score=soraBoard.load(total)[0];
+  const score=soraBoard.load(world.board)[0];
   if(!score||score.time!==d.time||score.id!==soraBoard.latestId())return;
   pending={id:score.id,time:d.time,samples:trace,exits};
   try{localStorage.setItem(key,JSON.stringify(pending));pending=null}catch{}

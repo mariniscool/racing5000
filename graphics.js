@@ -5,13 +5,8 @@
 // Nothing here reads or writes the simulation, so ranked runs are unchanged.
 const graphics=(()=>{
  const names=['LOW','MEDIUM','HIGH'];
- // Light values per look. Intensities: base, tunnel drop, night drop.
- const looks=[
-  {exposure:1,sky:0,fog:[0x935477,0x42295a,.0042],sun:[0xffc19b,2.15,1.7,.93],hemi:[0xffe6f4,0xc086b5,1.63,.48,.25],
-   road:[0xffc68c,0xff8fbd,22,59,.13],flash:1},
-  {exposure:1.05,sky:1.3,fog:[0x8a586a,0x4b365c,.0042],sun:[0xffa874,3.3,2.7,1.3],hemi:[0xffdcc8,0xbb6f92,2.1,.75,.4],
-   road:[0xffb26c,0xff7fb4,24,34,.05],flash:.35}
- ];
+ // Light values per look, LOW and above, from the world.
+ const looks=world.light;
  let chosen=graphicsLevel,level=chosen,look=looks[level?1:0],changed=false;
  // Set by play.js: adopts the new level's render size cap.
  let onLevel=null;

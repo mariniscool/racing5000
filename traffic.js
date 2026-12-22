@@ -42,7 +42,7 @@ const traffic=(()=>{
  // let go 12 m/s faster with a pad's boost and drives off its nose. After the
  // ride the bus falls back like the rest; after a jump too slow for its roof
  // it drives on.
- const coach=makeVehicle('bus',shortRide?0:1),lip=stunt(busJump,1.3),slope=lip-stunt(busJump-1,1.3);
+ const coach=makeVehicle('bus',world.traffic.bus),lip=stunt(busJump,1.3),slope=lip-stunt(busJump-1,1.3);
  coach.visible=false;scene.add(coach);
  let busDue=false,aim=false;
  // How far past the lip the bus is to be at take-off: the car's lead over
@@ -86,14 +86,16 @@ const traffic=(()=>{
  // at each end, within 1.2 m of its middle.
  function roof(s,o){const c=cars.find(c=>c.bus);return c&&abs(s-c.s)<5.6&&abs(o-c.offset)<1.2?ROOF:0}
  function lay(random,start,end){
-  let seed=shortRide?7:11;
+  let seed=world.traffic.seed;
   const rand=random?Math.random:()=>(seed=seed*16807%2147483647)/2147483647,order=[0,1,2,3,4,5,6];
   for(let i=6;i>0;i--){const j=floor(rand()*(i+1));[order[i],order[j]]=[order[j],order[i]]}
   const busy=[...crossings.map(c=>[c-95,c+60]),[busJump-90,busJump+260]];
   plan=[];
   for(let from=start+380,next=from;from+420<=end-150;from+=10){
    if(from<next||busy.some(([a,b])=>from+420>=a&&from<=b))continue;
-   const ramp=ramps.find(([lip])=>lip>from-20&&lip<from+440),pad=pads.find(([spot])=>spot>from+180&&spot<from+440);
+   const [ramp,...more]=ramps.filter(([lip])=>lip>from-20&&lip<from+440),pad=pads.find(([spot])=>spot>from+180&&spot<from+440);
+   // With ramps in both lanes there is none left for a car.
+   if(more.some(([,lane])=>lane!==ramp[1]))continue;
    let lane=rand()<.5?1.65:4.7,swerve=rand()<.45;
    if(ramp){lane=swap(ramp[1]);swerve=false;if(pad&&pad[1]===lane)continue}
    else if(pad)lane=swerve?pad[1]:swap(pad[1]);
@@ -179,10 +181,10 @@ const traffic=(()=>{
    if(!random)return (all?options:options.slice(0,1)).filter(ok);
    const c=options.filter(ok);return c.length?[c[floor(Math.random()*c.length)]]:[]
   };
-  passes=(shortRide?[[400,1200]]:[[338],[3450],[4910],[8420]])
+  passes=world.traffic.oncoming
     .flatMap(o=>pick(o.map(n=>n+(random?Math.random()*70-35:0)),n=>n>=start&&n+180<=end));
-  walks=(shortRide?[[0,1,-1,168]]:[[0,1,-1,168],[2,3,1,310]])
-    .flatMap(([i,j,side,lead])=>pick([crossings[i],crossings[j]],s=>s-start>=145&&s<end,true)
+  walks=world.crossings
+    .flatMap(({at,side,lead})=>pick(at,s=>s-start>=145&&s<end,true)
     .map(s=>({s,side:choose(side,-side),lead:random?155+Math.random()*160:lead})));
   warned=false;lay(random,start,end);cars=[];pace=0;contact=null;
   busDue=busJump>=start&&busJump+250<=end;aim=false;

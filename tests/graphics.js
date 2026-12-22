@@ -20,13 +20,14 @@ soraTest('LOW keeps the original look',({check})=>{
  const was=graphics.chosen;
  try{
   graphics.choose(0);graphicsFrames(3);
+  const {exposure,sky,sun:[,power,,drop],fog:[,,density]}=sunset?{exposure:1,sky:0,sun:[0,2.15,1.7,.93],fog:[0,0,.0042]}:world.light[0];
   const frames=graphics.stats.bloomFrames,body=car.children[0].children.filter(o=>o.isMesh);
   graphicsFrames(5);
-  check(renderer.toneMapping===T.NoToneMapping&&renderer.toneMappingExposure===1,'tone mapping at LOW');
+  check(renderer.toneMapping===T.NoToneMapping&&renderer.toneMappingExposure===exposure,'tone mapping at LOW');
   check(graphics.stats.bloomFrames===frames,'bloom ran at LOW');
-  check(grade.value===0&&!graphics.envMap,'sky grade or env map at LOW');
+  check(grade.value===sky&&!graphics.envMap,'sky grade or env map at LOW');
   check(body.some(o=>o.material===teal)&&!body.some(o=>o.material.isMeshPhysicalMaterial),'car paint at LOW');
-  check(sun.intensity===2.15-night.value*.93&&scene.fog.density===.0042,'light values at LOW');
+  check(sun.intensity===power-night.value*drop&&scene.fog.density===density,'light values at LOW');
   check(maxRatio===min(devicePixelRatio,1.5,1600/innerWidth)&&renderer.getPixelRatio()<=maxRatio,'render size cap at LOW');
   graphics.choose(2);graphicsFrames(2);
   check(renderer.toneMapping===T.ACESFilmicToneMapping&&graphics.stats.bloomFrames===frames+2,'HIGH pipeline');
@@ -81,14 +82,14 @@ soraTest('slow frames drop one level before the pixel ratio',({check})=>{
 });
 
 soraTest('sky reflection rebuild is not a hitch or a slow frame',({check})=>{
- if(practice)return;
+ if(practice||!world.dusk)return;
  const was=graphics.chosen;
  try{
   graphics.choose(2);toggle();keys.KeyW=true;last=1000;
   gameloopFrames(gameloopSteady(1000,5,1000/60));
   const builds=graphics.stats.envBuilds;
   // Jump to dusk so the next frame rebuilds the env map, then a 400 ms gap.
-  run.s=dusk+700*nightSpan;gameloopFrames([last+16]);
+  run.s=dusk+.16*nightfall;gameloopFrames([last+16]);
   check(graphics.stats.envBuilds===builds+1,'no env rebuild at dusk');
   gameloopFrames([last+400]);
   check(mode==='drive','env rebuild paused the ride');
@@ -120,11 +121,11 @@ soraTest('car shadow: none at LOW, contact on MEDIUM, shadow map on HIGH',({chec
   check(!casters,casters+' casters outside the car');
   // Measured by day, also for practice sectors that start at night.
   run.s=min(practiceStart,dusk);draw();const open=catcher.material.opacity;
-  run.s=(tunnelRanges[0][0]+tunnelRanges[0][1])/2;draw();
-  check(catcher.material.opacity<open*.1&&!catcher.visible&&!renderer.shadowMap.autoUpdate,'shadow and its depth pass off in tunnels');
+  if(tunnelRanges.length){run.s=(tunnelRanges[0][0]+tunnelRanges[0][1])/2;draw();
+  check(catcher.material.opacity<open*.1&&!catcher.visible&&!renderer.shadowMap.autoUpdate,'shadow and its depth pass off in tunnels')}
   // Practice sectors that end before full night skip the night check.
   run.s=practiceEnd-5;draw();
-  check(practiceEnd<dusk+2000*nightSpan||catcher.material.opacity<open*.5,'shadow fades at night');
+  check(practiceEnd<dusk+.46*nightfall||catcher.material.opacity<open*.5,'shadow fades at night');
  }finally{graphics.choose(was);reset()}
 });
 
@@ -141,7 +142,7 @@ soraTest('grade and vignette on MEDIUM and HIGH, no film grain',({check})=>{
   check(!('grain' in u)&&!('grain' in tune),'no film grain on HIGH');
   motionLevel=0;reduceMotion=true;graphicsFrames(1);
   check(u.vignette.value===tune.vignette,'reduced motion keeps the vignette');
-  if(!practice&&!shortRide){
+  if(sunset&&!practice&&!shortRide){
    run.s=practiceEnd-5;graphicsFrames(1);
    check(night.value===1&&u.gain.value.distanceTo(tune.gain[1])<1e-9,'night grade at the end of the route');
   }
@@ -152,16 +153,24 @@ soraTest('grade and vignette on MEDIUM and HIGH, no film grain',({check})=>{
 soraTest('shafts and heat haze: haze scaled by motion, HIGH only, none in tunnels',({check})=>{
  const was=graphics.chosen,m0=motionLevel,r0=reduceMotion,u=graphics.bloom.uniforms,{tune}=graphics;
  try{
-  // The first bend looks into the low sun on every route.
-  const view=()=>{run.s=95;graphicsFrames(1)};
+  // Sunset Pass's first bend looks into the low sun; elsewhere the first place that does, by day and outside a tunnel.
+  let place=95;
+  const view=()=>{run.s=place;graphicsFrames(1)};
   graphics.choose(2);motionLevel=1;reduceMotion=false;view();
-  check(u.shafts.value>0&&u.flare.value.z>0,'HIGH shafts and flare toward the sun: '+u.shafts.value+', '+u.flare.value.z);
+  const facing=()=>u.shafts.value>0&&u.flare.value.z>0;
+  if(!sunset){
+   const clear=()=>facing()&&!night.value&&!tunnelRanges.some(([a,b])=>place>a-10&&place<b+10);
+   while(!clear()&&place<total-50){place+=50;view()}
+   if(!clear())return
+  }
+  check(facing(),'HIGH shafts and flare toward the sun: '+u.shafts.value+', '+u.flare.value.z);
   check(renderer.info.programs.every(p=>!p.diagnostics||p.diagnostics.runnable),'a shader failed to compile');
   check(u.haze.value.z===tune.haze,'HIGH haze '+u.haze.value.z);
   motionLevel=.5;view();check(abs(u.haze.value.z-tune.haze*.5)<1e-9,'haze scales with motion: '+u.haze.value.z);
   motionLevel=0;reduceMotion=true;view();check(u.haze.value.z===0&&u.shafts.value>0,'reduced motion: haze '+u.haze.value.z);
   motionLevel=1;reduceMotion=false;
   graphics.choose(1);view();check(u.shafts.value>0&&u.haze.value.z===0,'MEDIUM: shafts only');
+  if(!tunnelRanges.length)return;
   run.s=(tunnelRanges[0][0]+tunnelRanges[0][1])/2;graphicsFrames(1);check(u.shafts.value===0&&u.flare.value.z===0,'no sun shafts or flare in tunnels');
  }finally{motionLevel=m0;reduceMotion=r0;graphics.choose(was);reset()}
 });
@@ -169,6 +178,7 @@ soraTest('shafts and heat haze: haze scaled by motion, HIGH only, none in tunnel
 // The sea mirrors the world above it on HIGH, by the sea and outside tunnels,
 // with the screen's own shader programs.
 soraTest('sea mirror: HIGH only, by the sea, none in tunnels, no extra shaders',({check})=>{
+ if(!shore(95))return;
  const was=graphics.chosen,u=water.material.uniforms,program=()=>renderer.properties.get(terrain.landMat).currentProgram;
  try{
   run.s=95;graphics.choose(1);graphicsFrames(2);
@@ -179,6 +189,7 @@ soraTest('sea mirror: HIGH only, by the sea, none in tunnels, no extra shaders',
   check(renderer.info.memory.textures===textures,'mirror allocates per frame');
   renderer.render(scene,camera);const main=program();graphics.mirror();
   check(main&&program()===main,'the mirror pass compiled its own shaders');
+  if(!tunnelRanges.length)return;
   run.s=(tunnelRanges[0][0]+tunnelRanges[0][1])/2;graphicsFrames(2);
   check(!u.mirrored.value,'mirror in a tunnel');
  }finally{graphics.choose(was);reset()}

@@ -9,7 +9,7 @@ const metres=practiceEnd-practiceStart;
 const rollingStart=practice&&practiceStart>0?45:0;
 const clock=t=>{let n=Math.round(t*100);return [floor(n/6000),floor(n/100)%60,n%100].map(n=>String(n).padStart(2,'0')).join(':').replace(/:(\d\d)$/,'.$1')};
 $('length').textContent='/ '+(metres/1000).toFixed(2)+' KM';
-if(shortRide){$('switch').href='?lang';$('switch').textContent='Long ride · 11.0 km　⇄'}
+[$('switch').href,$('switch').textContent]=world.next;
 function spark(p,x,y,z){
  const j=particle++%sparkCount;
  for(let n=j*6;n<j*6+6;n++){
@@ -145,7 +145,7 @@ function score(){
   [[40,47,55,59],[45,52,57,61],[38,45,54,57],[43,50,57,62]]
  ];
  const districtIndex=sectorStarts.filter(start=>run.s>=start).length-1;
- const chords=sections[districtIndex];
+ const chords=sections[districtIndex%sections.length];
  const patterns=[[2,-1,-1,1,-1,3,-1,2],[1,-1,2,-1,3,-1,0,-1],
    [3,-1,-1,2,-1,-1,1,-1],[0,-1,2,3,-1,1,-1,-1]];
  while(nextBeat<a.currentTime+.19){
@@ -190,9 +190,8 @@ function volume(){
  musicGain.gain.setTargetAtTime(active&&music?1:0,t,.12);score()
 }
 
-// How much sea the road runs along: the open bay, a calm harbour, none in
-// tunnels, the woods or the last city.
-const shore=s=>tunnel(s)||inWoods(s)||snowy(s)?0:!town(s)?1:s<finalCity?.4:0;
+// How much sea the road runs along, none in tunnels.
+const shore=s=>tunnel(s)?0:world.surf(s);
 // Gulls call where gulls fly (so never at LOW, which shows none): one to four
 // falling, raspy "kyow" notes from the sea side every few seconds, rarer by
 // night, nearer calls louder and brighter.
@@ -614,11 +613,8 @@ function hud(id,prop,value){
  if(prop==='text')e.textContent=value;else if(prop==='hidden')e.hidden=value;
  else if(prop==='dash')e.setAttribute('stroke-dasharray',value);else e.style[prop]=value
 }
-// Dusk follows route progress, so the short ride also reaches night.
-// Night falls over the same stretch on both rides: the long ride's last 3.2 km
-// (the Aurora Freeway and Snow Peak) run in full night, and an aurora rises
-// over the first 900 m of the causeway.
-const nightSpan=shortRide?total/7800:1,dusk=3000*nightSpan;
+// Dusk follows route progress.
+const [dusk,nightfall]=world.dusk||[1e5,1],polar=world.aurora;
 // The shadow planes, at their heights over the surface under the car; all
 // but the shadow-map catcher shrink as the car rises.
 const shadowPlanes=[[shadow,.045,1],[low,.055,1],[graphics.shade.catcher,.035,0],[graphics.shade.contact,.05,1]];
@@ -643,7 +639,7 @@ function draw(){
  const {speed,offset,time,bank,follow,surge,impact}=run;
  const endEase=.5-.5*cos(PI*outro);
  const s=run.s+finishSpeed*.73*(1-(1-outro)**3);
- stream(s);traffic.draw(run);bestLine.frame(run,mode==='drive');skyTime.value=time+2.19*outro+crashFX.age;night.value=clamp((s-dusk)/(4350*nightSpan));aurora.value=clamp((s-cityEnd)/900);
+ stream(s);traffic.draw(run);bestLine.frame(run,mode==='drive');skyTime.value=time+2.19*outro+crashFX.age;night.value=clamp((s-dusk)/nightfall);aurora.value=polar?clamp((s-polar[0])/polar[1]):0;
  const a=heading(s),pitch=Math.atan((at(s+2).y-at(s-2).y)/4);
  car.position.copy(at(s,offset,.027+run.y));car.rotation.set(pitch,-a,0,'YXZ');
  const yaw=pose.yaw,spin=graphics.level?clamp((speed-6)/6):0;
@@ -717,7 +713,7 @@ function draw(){
  hud('timer','text',clock(time));hud('speed','text',Math.round(speed*3.6));
  hud('km','text',((run.s-practiceStart)/1000).toFixed(2));hud('bar','width',(run.s-practiceStart)/metres*100+'%');
  hud('needle','dash',(speed*2.45)+' 240');
- hud('route','text',mode==='ready'?'Sunset Pass':district(s));
+ hud('route','text',mode==='ready'?world.name:world.district(s));
  const warn=abs(offset)>4.85,boosting=max(run.boost,run.pad)>0,miss=run.feedbackTime>0,ride=traffic.bus()?.ride,riding=ride>=0&&ride<RIDE;
  // A flight's air time shows for 1.6 s after landing, unless a drift needs the coach.
  const aired=!run.air&&run.airTime>.3&&run.time-landedAt<1.6&&!run.drifting;

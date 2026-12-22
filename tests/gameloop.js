@@ -91,10 +91,10 @@ soraTest('hazard cue differs from the drift chime',({check})=>{
 });
 
 soraTest('surf follows the shore, gulls call only where gulls fly',({check})=>{
- check(shore(100)===1&&shore(tunnelRanges[0][0]+50)===0&&shore(cityOut+20)===0&&shore(cityIn+40)===.4&&shore(finalCity+40)===0,'shore levels');
+ if(sunset)check(shore(100)===1&&shore(tunnelRanges[0][0]+50)===0&&shore(cityOut+20)===0&&shore(cityIn+40)===.4&&shore(finalCity+40)===0,'shore levels');
  let s=null;
  for(let j=floor((practiceStart+32)/64);j*64-32<practiceEnd&&s===null;j++)if(detailItems(j*64-32).gull)s=j*64;
- if(s===null)return;
+ if(s===null)return check(practice||!sunset,'no gulls');
  const calls=()=>gameloopFakeAudio(()=>{nextCall=0;gulls(1)}).filter(o=>o.type==='sawtooth');
  // The flock's detail at HIGH and at LOW without a level change: a change
  // rebuilds the sky on the next frame, and the frame loop excuses that frame
@@ -111,11 +111,12 @@ soraTest('surf follows the shore, gulls call only where gulls fly',({check})=>{
 });
 
 soraTest('hazard banner hidden outside driving',({check})=>{
- if(practice)return;
+ if(practice||!crossings.length)return;
  toggle();
  run.s=crossings[0]-140;run.speed=45;run.time=1;
  for(let i=0;i<100;i++)traffic.tick(run,.01);
- draw();
+ // At dusk that frame can rebuild the sky, which excuses the next from pausing.
+ draw();graphics.settled();
  const shown=()=>getComputedStyle($('hazard')).display!=='none';
  check(shown(),'banner not shown while driving');
  last=1000;gameloopFrames([2500]);
@@ -153,6 +154,7 @@ soraTest('crash camera scales with motion setting',({check})=>{
 });
 
 soraTest('night arrives on both routes, the aurora on the long one',({check})=>{
+ if(!sunset)return;
  run.s=practiceEnd-60;draw();
  if(practiceEnd===total)check(night.value>.8&&aurora.value===(shortRide?0:1),'night at the finish '+night.value+' aurora '+aurora.value);
  if(!shortRide){run.s=3000;draw();check(night.value===0&&aurora.value===0,'long route dusk moved')}
