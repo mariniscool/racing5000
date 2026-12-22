@@ -14,7 +14,7 @@ SORA is being rebuilt in work packages: more worlds, new light and materials, ne
 
 - Big changes are fine inside a package, also visible ones. "Small, focused changes" and "ship the simple version" don't apply to what the package asks for. The rest of How to work does.
 - Branch from `overhaul` and open the pull request against `overhaul`. `main` stays the playable game of today and only moves when the owner approves.
-- Only touch the files your package names, plus your own `tests/*.js` and the `<script>` line of a new file. Need something elsewhere? Ask the coordinator instead of changing it.
+- Only touch the files your package names, plus your own `tests/*.js` and the `<script>` line of a new file. Need something elsewhere? Ask the coordinator instead of changing it. Changed driving always includes its scenario in `drift.test.js`. Ranked times only change after the owner's go-ahead, and then `RANKED_VERSION` and `leaderboard.js` come along.
 - Build locally to test, but don't commit `Sora.html` or `Sora-source.zip`: every pull request would conflict. The coordinator builds them on `overhaul` after merging.
 - Put the summary from `tools/shots.py` in the pull request and show its sheets to the reviewer (see Compare images). On MEDIUM a frame stays within 350 draw calls and 800,000 triangles.
 - The other model (Claude or Astra) reviews the pull request and runs the tests again.
@@ -85,6 +85,7 @@ python3 build.py && python3 integration.test.py   # needs Chrome, Chromium or Ed
 python3 layout.test.py                            # HUD layout at desktop sizes
 ```
 
+- On Windows use `python`, run the commands in Git Bash and pass the browser yourself: `python integration.test.py "C:/Program Files/Google/Chrome/Application/chrome.exe"`, the same for the layout test, and `--browser` for `tools/shots.py`.
 - If you change behavior in `drive.js`, add or update a scenario in `drift.test.js`. Don't loosen a check to make it pass.
 - The integration test runs `?kort`, `?lang` and two practice modes side by side, each headless in a temporary profile, in about three minutes on four cores. A bot drives both rides in exactly 48.62 s and 197.47 s; another time means the driving or the traffic changed. It also loads every `tests/*.js` file; add regressions for anything outside `drive.js` there (see `tests/README.md`). If no browser is available, say so instead of skipping silently.
 - The layout test loads the built game at desktop sizes (760×480 up to 1280×720) and fails on overlapping HUD text or buttons or anything off screen. SORA is desktop only: there are no touch controls. Run it after any change to `index.html` CSS or markup.

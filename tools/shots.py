@@ -53,11 +53,12 @@ localStorage.setItem('sora-quality',%d);localStorage.setItem('sora-motion',1);
 SHOOT = r"""<script>{
 const shots=[],places=%s,moments=%s;
 const shoot=name=>{
- // Count every pass of the frame, not only the last one.
- renderer.info.autoReset=false;renderer.info.reset();draw();
+ // The first frame at a place can rebuild the car's reflections once. Count the
+ // next one, with every pass of the frame and not only the last.
+ draw();renderer.info.autoReset=false;renderer.info.reset();draw();
  const {calls,triangles}=renderer.info.render;
  if(renderer.getContext().getError())throw Error('WebGL error at '+name);
- shots.push({name,calls,triangles,png:renderer.domElement.toDataURL().split(',')[1]})
+ return {name,calls,triangles,png:renderer.domElement.toDataURL().split(',')[1]}
 };
 const start=()=>{reset();change('ready');toggle()};
 const drive=()=>{
@@ -68,11 +69,16 @@ const drive=()=>{
 };
 muted=true;
 for(const s of places||Array.from({length:10},(_,i)=>Math.round(total*(i+.5)/10))){
- // The start as a player finds it; elsewhere a second at speed settles the
- // car, the camera and the traffic.
- if(s){start();run.s=s-45;run.speed=45;run.time=s/50;for(let i=0;i<100;i++)drive()}
- if(s&&mode!=='drive')throw Error('No clear drive to '+s+' m: '+mode);
- shoot(String(s).padStart(5,'0')+' m')
+ // The start as a player finds it; elsewhere the last 45 m at speed settle the
+ // car, the camera and the traffic. Place and clock are exact, so a change to
+ // the driving doesn't move the camera or the sky.
+ if(s){
+  start();run.s=s-45;run.speed=45;run.time=s/50;
+  for(let i=0;i<2000&&run.s<s&&mode==='drive';i++)drive();
+  if(run.s<s||mode!=='drive')throw Error('No clear drive to '+s+' m: '+mode+' at '+run.s);
+  run.s=s;run.time=s/50+2
+ }
+ shots.push(shoot(String(s).padStart(5,'0')+' m'))
 }
 if(moments){
  const wanted=[
@@ -82,19 +88,22 @@ if(moments){
   ['traffic',()=>traffic.flow().some(c=>!c.bus&&c.s-run.s>6&&c.s-run.s<16)],
   ['walker',()=>traffic.crossS()!==null&&traffic.crossS()-run.s<18],
   ['bus ride',()=>traffic.bus()?.ride>1]
- ];
+ ],taken={};
  start();
  for(let i=0,held=0;i<26000&&mode==='drive';i++){
   held=abs(turn(run.s))>.1?held+.01:0;keys.Space=held>0&&held<.75;
   drive();
-  for(let j=wanted.length;j--;)if(wanted[j][1]()){shoot(wanted[j][0]);wanted.splice(j,1)}
+  for(const [name,now] of wanted)if(!taken[name]&&now())taken[name]=shoot(name)
  }
- if(wanted.length||mode!=='finish')throw Error('The drive ended in '+mode+' without '+wanted.map(w=>w[0]));
- outro=.6;shoot('finish');
+ const missed=wanted.filter(([name])=>!taken[name]);
+ if(missed.length||mode!=='finish')throw Error('The drive ended in '+mode+' without '+missed.map(w=>w[0]));
+ // In a fixed order: both versions are compared one by one.
+ shots.push(...wanted.map(([name])=>taken[name]));
+ outro=.6;shots.push(shoot('finish'));
  // Head-on into the first oncoming car.
  start();run.s=400;run.speed=40;run.offset=-3.52;traffic.tick(run,.01);run.s+=211;drive();
  if(mode!=='crash')throw Error('No crash but '+mode);
- crashFX.advance(.4);shoot('crash')
+ crashFX.advance(.4);shots.push(shoot('crash'))
 }
 // Losing focus pauses a drive, which needs the page this replaces.
 reset();change('ready');
@@ -109,6 +118,7 @@ const sheet=canvas(3*w,names.length*(h+top));
 sheet.fillStyle='#111';sheet.fillRect(0,0,3*w,names.length*(h+top));sheet.font='15px Arial';
 const changed=names.map((name,i)=>{
  const pair=[images[2*i],images[2*i+1]],y=i*(h+top),{width:W,height:H}=pair[1],c=canvas(W,H);
+ if(pair[0].width!==W||pair[0].height!==H)throw Error('Other image size at '+name);
  const [a,b]=pair.map(image=>{c.drawImage(image,0,0);return c.getImageData(0,0,W,H)});
  let count=0;
  for(let p=0;p<b.data.length;p+=4){
@@ -198,7 +208,7 @@ def main():
                '|---|---|---|---|---|---|']
     detail = ['| Route | Level | Place | Changed pixels | Draw calls | Triangles |', '|---|---|---|---|---|---|']
     differs, over = False, []
-    arrow = lambda a, b: f'{b:,}' if a == b else f'{a:,} → {b:,}'
+    arrow = lambda a, b: f'{b:,}' if a == b else f'{a:,} -> {b:,}'
     # A change too small for the rounding still has to show.
     percent = lambda x: '0' if not x else f'{100 * x:.2f}%' if x >= .0001 else '<0.01%'
     for (route, level), before, after, result in results:
