@@ -58,7 +58,7 @@ const terrain=(()=>{
   // the land keeps to the side without the view, and near the road it follows the
   // road below the crag.
   for(const t of tunnelRanges){
-   const [a,b,,fall=.5,open]=t,q=flanked(t)?mix(s,sz,smooth(40,220,d)):sz,rise=bulk(t,q);
+   const [a,b,,fall=.5,open]=t,q=world.flanks?mix(s,sz,smooth(40,220,d)):sz,rise=bulk(t,q);
    if(side===open)continue;
    if(d<31){if(s>a+6&&s<b-6){y=open?yr+brow(t,q,-d)-6*(1-smooth(16,31,d)):max(y,yr+13+rise);flag=2}}
    else y+=ramp(q,a,b,25)*max(0,yr+13+rise-max(0,side*fall)*(d-31)-y)
@@ -159,6 +159,13 @@ void main(){gl_Position=projectionMatrix*viewMatrix*vec4(planted(),1.);}`,fragme
     const q=[k*n-n+i,k*n-n+i+1,k*n+i+1,k*n+i],order=hash(s,i)>.5?[0,1,2,0,2,3]:[0,1,3,1,2,3];
     index.push(...(d<0?order:order.reverse()).map(m=>q[m]))
    }
+  }
+  // Both ends closed, just inside the portals and leaning back, but for the road.
+  for(const [s,to] of [[a,1],[b,-1]]){
+   const k=pos.length/3;
+   [[-8.6,-30,-3],[-9.4,7,1],[8.2,8.4],[3.2],[-7.8],[-18.8],[-31],[-38,3]].forEach(([l,y,n=3],i)=>
+    pos.push(...at(s+n*to,d*(i<2?l-out(s,-d):i<3?l+out(s,d):l),y??brow(t,s,l)-.3).toArray()));
+   for(const [p,q] of [[2,3],[3,4],[4,5],[5,6],[6,7],[7,0]])index.push(...(d*to<0?[k+1,k+q,k+p]:[k+1,k+p,k+q]))
   }
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(index);
   g.computeBoundingSphere();g.boundingSphere.radius*=1.2;

@@ -551,6 +551,7 @@ return {
  sectors:[[0,'Sun Pass'],[cityIn,'Harbor City'],[cityOut,'Mountain Road'],[finalCity,'Light City'],[cityEnd,'Summit Road']].filter(([s])=>s<total),
  district,
  // The first mountain is a headland, falling to the sea on the right.
+ flanks:false,       // its three tunnels lie straight ahead, in mountains of their own
  tunnels:[[288,400,48,.7],[3328,3568,64,.45],[9632,9792,64,.45]].filter(([s])=>s<total),
  crossings:short?[{at:[900,2220],side:-1,lead:168}]:[{at:[1570,2640],side:-1,lead:168},{at:[6200,7100],side:1,lead:310}],
  pads:short?[[1265,1.65],[1445,4.7],[1860,1.65]]:
