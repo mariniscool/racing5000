@@ -127,11 +127,11 @@ if(old||rnd()>.6)return;
 boxOut(s+5,d*9,5.7,1.4,4,.32,accent,lit);
 for(let j=0;j<4;j++)boxOut(s+4.8,d*9,4.5+j*.8,.92,.16,.08,0xffd890,lit)}
 function tower(s,d){
- const size=12+rnd()*7,h=19+38*rnd(),l=kerb(s,d*(28+rnd()*21)),wall=[0x3a2c5a,0x4a2f60,0x2f2a52][floor(rnd()*3)];
+ const size=12+rnd()*7,h=19+38*rnd(),l=kerb(s,d*(28+rnd()*21)),wall=[0x3a2c5a,0x4a2f60,0x2f2a52][floor(rnd()*3)],foot=-9-at(s).y;
  const corners=[[s-size/2,l-size/2],[s-size/2,l+size/2],[s+size/2,l+size/2],[s+size/2,l-size/2]];
  for(let j=0;j<4;j++){
    const [a,b]=[corners[j],corners[(j+1)%4]],c=new T.Color(wall);
-   for(const [p,u,y] of [[a,0,-7],[b,1,-7],[b,1,h],[b,1,h],[a,0,h],[a,0,-7]])emit(facade,at(...p,y),c,u*size,y+7);
+   for(const [p,u,y] of [[a,0,foot],[b,1,foot],[b,1,h],[b,1,h],[a,0,h],[a,0,foot]])emit(facade,at(...p,y),c,u*size,y-foot);
  }
  box(s,l,h,size,.33,size,0xeb6392,lit);
  box(s,l,h+1.6,.33,3.2,.33,0x342040);
@@ -220,7 +220,7 @@ function ferrisWheel(s){
 }
 function spire(s){
  const l=kerb(s,-21);
- box(s,l,24,7,48,7,0x211831);
+ box(s,l,21,7,54,7,0x211831);
  for(const d of [-1,1])box(s,l+d*3.53,26,.22,46,7,0x6baaff,lit);
  for(let i=0;i<5;i++){
   const w=14-abs(2-i)*2;
