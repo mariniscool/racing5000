@@ -93,7 +93,7 @@ soraTest('hazard cue differs from the drift chime',({check})=>{
 });
 
 soraTest('surf follows the shore, gulls call only where gulls fly',({check})=>{
- if(sunset)check(shore(100)===1&&shore(tunnelRanges[0][0]+50)===0&&shore(cityOut+20)===0&&shore(cityIn+40)===.4&&shore(finalCity+40)===0,'shore levels');
+ if(sunset)check(shore(100)===1&&shore(tunnelRanges[0][0]+50)===0&&shore(valley+20)===0&&shore(cityIn+40)===.4&&shore(finalCity+40)===0,'shore levels');
  let s=null;
  for(let j=floor((practiceStart+32)/64);j*64-32<practiceEnd&&s===null;j++)if(detailItems(j*64-32).gull)s=j*64;
  if(s===null)return check(practice||!sunset,'no gulls');

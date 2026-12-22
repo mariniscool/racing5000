@@ -202,7 +202,7 @@ function ferrisWheel(s){
    beam(0,0,z*.8,d*33,d<0?-hub-2:-hub-9,z*1.6,1.1,0x7a4a66,solid);
    beam(d*16,-32,z*1.2,d*17,-32,z*1.2,1.4,0xffb491)
   }
-  box(s,d*33,d<0?.5:-6,7,d<0?3:9,28,0x38283f)
+  box(s,d*33,d<0?-1.5:-6,7,d<0?7:9,28,0x38283f)
  }
  box(s,0,hub,4.2,4.2,15,0x613451);
  for(const z of [-2.6,2.6])for(let j=0;j<48;j++){
@@ -326,7 +326,7 @@ if(onPeak(s))summit.build(s);
 if(city&&s>=finalCity&&!quay(s)&&s%24===0&&!underpass(s,24))tower(s,1);
 if(s>=cityIn&&s<quayEnd)freeway(s,e,bayway(s),bayway(e),-1.2);
 if(overpasses.includes(s))overpass(s);
-if(quay(s+50)&&s>=cityIn&&s%36===0&&clearOfWheel)yacht(s);
+if(quay(s)&&quay(s+50)&&s%36===0&&clearOfWheel)yacht(s);
 if(s>=market[0]&&s<market[1]&&s%12===0&&!nearZebra(s))lanterns(s);
 if(onBridge(s))span(s)
 }
@@ -358,7 +358,7 @@ function lanterns(s){
 // The way into Light City: a frame of light over the road.
 function neonGate(s){
  for(const d of [-1,1]){
-  boxOut(s,d*11.5,15,4,34,4,0x231a38);
+  boxOut(s,d*11.5,10,4,44,4,0x231a38);
   for(const [k,c] of [[-2.1,0x47d5fd],[2.1,0xfe4379]])boxOut(s+k,d*9.4,15,.24,33,.3,c,lit);
   flare(group,atOut(s-2,d*9.4,31),12,d<0?0x47d5fd:0xfe4379,.8)
  }
@@ -394,13 +394,13 @@ if(!clear||s%32||!tube)return;
 const [c]=tube;
 boxOut(s,d*8.15,3.8,.08,6.6,.15,c,lit);
 flare(group,atOut(s,d*8.03,4.2),5,c,.41);
-if(neonCity)for(const y of [6.8,7.24,7.68])for(let n=0;n<8;n++){
+if(neonCity&&neon(s+32,d)&&!nearZebra(s+32))for(const y of [6.8,7.24,7.68])for(let n=0;n<8;n++){
 const A=atOut(s+n*4,d*7.46,y-.7*sin(n*PI/8)),B=atOut(s+n*4+4,d*7.46,y-.7*sin((n+1)*PI/8));
 quad(lit,A,B,B.clone().add(V(0,.045,0)),A.clone().add(V(0,.045,0)),0x271e36)}
 }
 // Star Bridge: a deck 60 m above the fjord between two pairs of pylons. Main cables
-// hang from their tops to 8 m over the deck and down to both ends.
-const cable=s=>{const [a,b]=pylons,mid=(a+b)/2;return s<a?2+44*((s-bridgeIn)/(a-bridgeIn))**1.6:s>b?2+44*((bridgeOut-s)/(bridgeOut-b))**1.6:8+38*((s-mid)/(b-mid))**2};
+// hang from their tops to 8 m over the deck and down into both ends of it.
+const cable=s=>{const [a,b]=pylons,mid=(a+b)/2;return s<a?-1+47*((s-bridgeIn)/(a-bridgeIn))**1.6:s>b?-1+47*((bridgeOut-s)/(bridgeOut-b))**1.6:8+38*((s-mid)/(b-mid))**2};
 function span(s){
 for(const d of [-1,1]){
  strip(s,s+2,d*9.5,d*9.5,.2,0x6a3a52,-2.6);
@@ -429,14 +429,14 @@ for(const d of [-1,1]){
 }
 for(const y of [15,44])box(s,0,y,21,3.2,3.4,0x9a4456)
 }
-// The waterfall drops down the far wall of the fjord, left of the bridge.
+// The waterfall drops down the far wall of the fjord, left of the bridge, to the sea.
 function waterfall(s){
  const spot={},ribbon=(l,w,col,lift)=>{
-  const p=i=>{const q=at(s+12-4*i,l);q.y=max(-8,terrain.ground(q.x,q.z,spot).y)+lift;return q},side=V(w*cos(angles[s]),0,w*sin(angles[s]));
-  for(let i=0;i<14;i++){const a=p(i),b=p(i+1);quad(surface.plain,a.clone().sub(side),a.clone().add(side),b.clone().add(side),b.clone().sub(side),col)}
+  const p=i=>{const q=at(s+12-4*i,l);q.y=max(-8.5,terrain.ground(q.x,q.z,spot).y+lift);return q},side=V(w*cos(angles[s]),0,w*sin(angles[s]));
+  for(let i=0;i<22;i++){const a=p(i),b=p(i+1);quad(surface.plain,a.clone().sub(side),a.clone().add(side),b.clone().add(side),b.clone().sub(side),col)}
  };
- for(let j=0;j<9;j++)ribbon(-104+2.6*j,1.2+.9*rnd(),[0xd4eaf4,0xf4fbff,0xb4d4e4][j%3],3+rnd());
- for(const l of [-104,-94,-84])flare(group,at(s-42,l).setY(-2),26,0x9fc4d6,.5)
+ for(let j=0;j<9;j++)ribbon(-104+2.6*j,1.5+.8*rnd(),[0xd4eaf4,0xf4fbff,0xb4d4e4][j%3],3+rnd());
+ for(const l of [-104,-94,-84])flare(group,at(s-70,l).setY(-3),30,0x9fc4d6,.5)
 }
 // The land beside the open road. The left is a cliff and the right a drop to the
 // sea, or to the lake in Pine Valley.
@@ -535,7 +535,7 @@ function detail(start,{put,light,add}){
  // Landmarks come after the loop so the trees keep their places. All sit on
  // ground the sections build: the ridge step (to 46 m left) and the sea drop.
  const j=(start+32)/64,mid=start+32,away=s=>!town(s)&&!tunnel(s-40)&&!tunnel(s+40)&&!(s>=bridgeIn-40&&s<bridgeOut+20)&&!onPeak(s)&&s>60;
- const sea=s=>away(s)&&!inValley(s),stops=[4895];
+ const sea=s=>away(s)&&!inValley(s),stops=[4896];
  // Wind farms on the ridge of Sun Pass, turned to face the
  // oncoming car; the rotor shares the mast's transform.
  if(j%6===2||j%6===3)for(const s of [mid-16,mid+16])
@@ -627,9 +627,9 @@ function land({d,side,z:sz},yr,M,x,z){
   const lake=sea-isle+(max(0,d-280)*.25+110*M*smooth(280,700,d))*ramp(sz,cityOut,bridgeIn,60);
   y=mix(lake+isle*(1-ramp(sz,cityOut,bridgeIn,60)),max(-34,yr-.5-max(0,d-300)*.25),ramp(sz,quayEnd,cityOut,40)+ramp(sz,finalCity,promenade,50));
   y=mix(y,-34+isle,gorge);
-  // The island under the lighthouse.
-  const c=at(lighthouseAt,capeAt);
-  y=max(y,c.y+lampAt-46-.7*Math.hypot(x-c.x,z-c.z)+30*(M-.5))
+  // The island under the lighthouse, flat on top: a tile has a point every 16 m.
+  const c=at(lighthouseAt,capeAt),r=Math.hypot(x-c.x,z-c.z);
+  y=max(y,c.y+lampAt-46-.7*max(0,r-26)+30*(M-.5)*smooth(26,60,r))
  }
  return sz>cityEnd-60?mix(y,peak(x,z,sz,d,M),smooth(cityEnd-60,cityEnd+60,sz)):y
 }

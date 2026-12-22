@@ -141,7 +141,7 @@ soraTest('same-direction traffic plan',({check})=>{
  if(!practice){
   traffic.reset();
   check(JSON.stringify(traffic.plan())===JSON.stringify(plan),'ranked plan changes between rides');
-  if(sunset)check(count>=8&&plan.some(p=>p.swerve),count+' cars, '+plan.filter(p=>p.swerve).length+' change lanes');
+  if(sunset)check(count>=10&&plan.some(p=>p.swerve),count+' cars, '+plan.filter(p=>p.swerve).length+' change lanes');
  }
  plan.forEach((p,i)=>{
   const end=p.from+420,label='car at '+p.from;

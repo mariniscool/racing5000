@@ -20,7 +20,7 @@ if not browser:
 page=(ROOT/'Sora.html').read_text(encoding='utf-8')
 assert '<script src=' not in page
 # Each query starts with the graphics level an earlier visit saved, or none.
-LEVELS={'?lang':None,'?kort&practice=2':1,'?practice=5':2,'?world=test':2,'?world=roads':1,'?world=sunrise':1}
+LEVELS={'?lang':None,'?kort&practice=2':0,'?practice=5':2,'?world=test':2,'?world=roads':1,'?world=sunrise':1}
 visit = r"""<script>
 const soraSavedLevel=%s;
 if(soraSavedLevel!==null)localStorage.setItem('sora-quality',soraSavedLevel);
@@ -35,7 +35,7 @@ const soraTests=[];
 function soraTest(name,fn){soraTests.push([name,fn])}
 // Tests of Sunset Pass's own places check sunset first; the rest runs in every world.
 const sunset=world.id==='sunset';
-const [,cityIn,cityOut,finalCity]=sunset?sectorStarts:[];
+const [,cityIn,valley,finalCity]=sunset?sectorStarts:[];
 // A fingerprint of the roadside from tests/world.js. Separate loads of the
 // same world must agree; compared below.
 let soraDetail=0;

@@ -1,6 +1,6 @@
 'use strict';
 // Snow Peak. Build in a rigid frame at the centre of each landmark so roofs,
-// windows and wires stay joined even on the two tightest hairpins.
+// windows and wires stay joined where the road bends.
 const summit=(()=>{
  const lift=7846;
  const lodges=new Map([[7752,0],[7774,1],[7800,2],[7892,1],[7916,0]]);
