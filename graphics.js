@@ -310,19 +310,19 @@ const graphics=(()=>{
  // Every lamp that lights what stands round it: street lamps and the lights
  // beside them every 32 m, tunnel lamps every 16 m. Each fades in ahead and out
  // behind by its own distance along the road, so none switches on in view. Lamps
- // on both sides reach less far, which keeps them within LAMPS.
+ // on both sides and neon reach less far, which keeps them within LAMPS.
  const places=[],white=new T.Color(1,1,1);let placed=null;
  function findLamps(s){
   const from=floor(s/8)*8-24;if(from===placed)return;placed=from;places.length=0;
   const {lamp,tunnelLight}=world.colors,edge=s=>typeof half==='function'?half(s):7;
   // Lamps are paler than their glow; neon keeps its colour.
   const add=(s,l,h,color,power,reach,indoor=false,pale=.3)=>{const {r,g,b}=new T.Color(color).lerp(white,pale);places.push({s,p:at(s,l,h),r,g,b,power,reach,indoor})};
-  for(let i=max(0,Math.ceil(from/8)*8);i<min(from+290,total+500);i+=8){
+  for(let i=max(0,Math.ceil(from/8)*8);i<min(from+208,total+500);i+=8){
    if(tunnel(i)){if(i%16===0)add(i,0,6,tunnelLight[1],7,160,true);continue}
    if(i%32||nearZebra(i))continue;
    const sides=[-1,1].filter(d=>world.lamp(i,d));
-   for(const d of sides)add(i,d*(edge(i)-1.2),7.4,lamp[3],15,sides.length>1?104:250);
-   for(const d of [-1,1]){const extra=world.neon(i,d);if(extra)add(i,extra[1],extra[2],extra[0],9,104,false,0)}
+   for(const d of sides)add(i,d*(edge(i)-1.2),7.4,lamp[3],15,sides.length>1?104:168);
+   for(const d of [-1,1]){const extra=world.neon(i,d);if(extra)add(i,extra[1],extra[2],extra[0],9,72,false,0)}
   }
  }
  // Lights as the shaders want them, from the eye that looks at them.
