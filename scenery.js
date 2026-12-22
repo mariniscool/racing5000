@@ -194,6 +194,7 @@ function addDetail(part,lv){
 // Adapts built sections to a new graphics level (called from graphics.js).
 // Down or up between MEDIUM and HIGH only changes counts; LOW drops the meshes.
 function worldDetail(lv){
+ sparse(lv);
  for(const part of parts){
   const list=part.userData.detail;
   if(!lv){if(list)for(const o of list){part.remove(o);o.dispose()}part.userData.detail=null}
@@ -220,8 +221,10 @@ leaves.onBeforeRender=()=>{
 };
 // Something big that is always there, unlike the sections, and doesn't dissolve or
 // sink with the distance: make() builds it with the usual box, shape and quad. One
-// mesh per material, in a group with this name.
+// mesh per material, in a group with this name. What make() adds to the group itself
+// and marks with userData.detail stays away on LOW.
 let lasting,standing=false;
+const landmarks=[],sparse=lv=>{for(const g of landmarks)for(const o of g.children)if(o.userData.detail)o.visible=lv>0};
 function landmark(name,make){
  lasting??=new Map([[solid,surfaceMaterial()],[lit,glowMaterial()]].map(([m,own])=>{
   const base=own.onBeforeCompile,key=own.customProgramCacheKey();
@@ -235,7 +238,7 @@ function landmark(name,make){
   for(const [key,list,n] of [['position',b.p,3],['color',b.c,3],['uv',b.uv,2]])g.setAttribute(key,new T.Float32BufferAttribute(list,n));
   const o=new T.Mesh(g,lasting.get(m)||m);o.castShadow=m!==lit;group.add(o)
  }
- scene.add(group);[group,buffers]=section
+ scene.add(group);landmarks.push(group);sparse(typeof graphics==='object'?graphics.level:graphicsLevel);[group,buffers]=section
 }
 // One 64 m section: the road (road.js) and what the world puts round it.
 function makeSection(start){
