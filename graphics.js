@@ -43,7 +43,7 @@ const graphics=(()=>{
  }
 
  // A lost and restored graphics card takes the picture of the sky with it.
- renderer.domElement.addEventListener('webglcontextrestored',()=>{envKey=-1});
+ renderer.domElement.addEventListener('webglcontextrestored',()=>{envKey=-1;requestAnimationFrame(draw)});
 
  // Sun shadows. Three's own shadow pass draws one map per range, side by side;
  // the surfaces read them with sunShade (sky.js). Every range has a fixed size
@@ -347,10 +347,10 @@ const graphics=(()=>{
    const i=n*4,j=3*n++;a[i]=p.x-eye.x;a[i+1]=p.y-eye.y;a[i+2]=p.z-eye.z;a[i+3]=far;c[j]=r;c[j+1]=g;c[j+2]=b
   }
   if(n<LAMPS)a[n*4+3]=0;
-  const beam=air.beamAt.value,yaw=heading(seen.s)-body.rotation.y;
-  air.beamWay.value.set(sin(yaw),-.035,-cos(yaw)).normalize();
+  const beam=air.beamAt.value,yaw=heading(seen.s)-body.rotation.y,climb=car.rotation.x-.035;
+  air.beamWay.value.set(sin(yaw)*cos(climb),sin(climb),-cos(yaw)*cos(climb));
   beam.set(car.position.x-eye.x,car.position.y+.6-eye.y,car.position.z-eye.z,car.visible?lamps*(1-.8*seen.inside)*3.4:0);
-  beam.x+=air.beamWay.value.x*2.3;beam.z+=air.beamWay.value.z*2.3
+  beam.x+=air.beamWay.value.x*2.3;beam.y+=2.3*sin(car.rotation.x);beam.z+=air.beamWay.value.z*2.3
  }
 
  let warmCrash;
@@ -382,7 +382,7 @@ const graphics=(()=>{
  }
  function save(){try{localStorage.setItem('sora-quality',String(chosen))}catch{}}
  // The settings choice. Adaptive resolution may sit one level below it.
- function choose(q){chosen=level=clamp(Math.round(q),0,2);save();apply()}
+ function choose(q){chosen=level=clamp(Math.round(q),0,topLevel);save();apply()}
  function lower(){if(!level||level<chosen)return false;level--;apply();return true}
  function restore(){if(level!==chosen){level=chosen;apply()}}
  // False once after a level change or env rebuild, for the frame that paid for it.
@@ -393,7 +393,7 @@ const graphics=(()=>{
  car.remove(shadow,low,lightMap);
  apply();
  return {set onLevel(f){onLevel=f},tune,choose,lower,restore,lighting,render,settled,stats,names,shade,post,places,
-  // crash.js: the paint of a car part, and how bright its flash is.
-  carMaterial:m=>m,look:{get flash(){return level?.5:1}},
+  // crash.js: the paint of a car part, and how much brighter than white fire is.
+  carMaterial:m=>m,look:{get fire(){return level?4:1}},
   get level(){return level},get chosen(){return chosen},get envMap(){return env&&env.texture}}
 })();

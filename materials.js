@@ -204,7 +204,7 @@ vec4 skin=texture(surfaces,vec3(vRoad.xy/surfaceSize[9],9.));
 float worn=texture(surfaces,vec3(vRoad.yx*vec2(.031,.083),1.)).b,cloudy=texture(surfaces,vec3(vRoad.xy/31.+.3,5.)).b;
 // Tyres polish two tracks in every lane, of which a narrow road has one each
 // way; the kerb gathers dirt.
-float track=wide<.786?abs(abs(abs(lateral)-3.5*wide)-.78):min(abs(abs(abs(lateral)-1.62*wide)-.78),abs(abs(abs(lateral)-4.72*wide)-.78));track=exp(-track*track*9.);
+float track=vRoad.z<5.49?abs(abs(abs(lateral)-3.5*wide)-.78):min(abs(abs(abs(lateral)-1.62*wide)-.78),abs(abs(abs(lateral)-4.72*wide)-.78));track=exp(-track*track*9.);
 // Repairs: one lane wide, up to 11 m long, newer and darker, sealed with tar.
 float lane=3.15*wide;vec2 cell=vec2(floor(lateral/lane),floor(along/13.)),in_=vec2(fract(lateral/lane)*lane,fract(along/13.)*13.);
 float pick=fract(sin(dot(cell,vec2(12.99,78.23)))*4375.5),longer=4.+7.*fract(pick*17.);

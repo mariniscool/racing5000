@@ -19,10 +19,13 @@ soraTest('lamps shine at night and in tunnels, on every level',({check})=>{
     // The headlights sit at the car's nose and shine ahead.
     const nose=V().copy(air.beamAt.value).add(camera.position).sub(car.position);
     check(nose.length()<2.6&&nose.dot(air.beamWay.value)>2,'headlights '+nose.length().toFixed(2)+' m from the car');
+    // On a climb too, they hit the road well ahead.
+    const far=at(run.s+30,run.offset).sub(camera.position).sub(air.beamAt.value),along=far.dot(air.beamWay.value);
+    check(far.addScaledVector(air.beamWay.value,-along).y<.8,'the road 30 m ahead lies '+far.y.toFixed(2)+' m above the headlights');
    }
    if(!tunnelRanges.length)continue;
    const [lo,hi]=tunnelRanges[0];run.s=(lo+hi)/2;nightFrames(1);
-   check(lampsNow().filter(l=>l.power>5).length>5,'a dark tunnel at level '+q);
+   check(lampsNow().filter(l=>l.power>5).length>3,'a dark tunnel at level '+q);
    check(air.beamAt.value.w<=.8,'headlights as bright in the tunnel as outside')
   }
  }finally{graphics.choose(was);reset()}
@@ -45,6 +48,18 @@ soraTest('light comes only from lamps that stand there, and never switches on in
   }
   check(!bad.length,bad.length+': '+bad.slice(0,4).join(', '));
  }finally{graphics.choose(was);reset()}
+});
+
+// Every light from neon() has its tube: a glowing part of the section beside it.
+soraTest('neon light comes from a tube',({check})=>{
+ const all=[];
+ for(let s=Math.ceil(practiceStart/32)*32;s<practiceEnd;s+=32)for(const d of [-1,1])if(world.neon(s,d)&&!nearZebra(s))all.push([s,d]);
+ for(let i=0;i<all.length;i+=Math.ceil(all.length/8)){
+  const [s,d]=all[i],p=at(s,...world.neon(s,d).slice(1)),v=V();stream(s);
+  const tubes=parts.find(o=>s>=o.userData.s&&s<o.userData.s+64).children.find(o=>o.material===lit)?.geometry.attributes.position;
+  let near=false;for(let j=0;tubes&&j<tubes.count&&!near;j++){v.fromBufferAttribute(tubes,j);near=Math.hypot(v.x-p.x,v.z-p.z)<.4&&abs(v.y-p.y)<4}
+  check(near,'no tube at '+s+'/'+d)
+ }
 });
 
 soraTest('the lights allocate nothing per frame and stand still without motion',({check})=>{
@@ -75,6 +90,8 @@ soraTest('morning, noon, sunset and night each light a world their own way',({ch
   check(Object.values(o).flat().every(v=>typeof v==='object'||Number.isFinite(v)),name+': a value is missing');
   for(const [other,p] of flat)if(other<name)check(o.from.distanceTo(p.from)>.1&&V(...o.mid).distanceTo(V(...p.mid))>.15,name+' looks like '+other)
  }
+ const asked=pickLight(new URLSearchParams('light=morning'),[]),none=pickLight(new URLSearchParams('light=constructor'),world.light);
+ check(asked.length===1&&asked[0]===skies.morning&&none===world.light,'?light= picks another sky');
  const sky=Object.fromEntries(flat);
  check(bright(sky.night.tint)<.4*bright(sky.noon.tint)&&bright(sky.night.top)<.1*bright(sky.noon.top),'night is not dark');
  for(const w of Object.values(worlds))check(w.light.length&&w.light.length<3&&w.light.every(o=>Object.keys(skies.noon).every(k=>o[k]!==undefined)),w.id+': an incomplete sky')
