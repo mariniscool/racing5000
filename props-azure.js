@@ -359,8 +359,8 @@ function cottage(p,k,{w=9,d=9,h=6,low=-4,col}={}){
  }else if(kind<.58){p.ledge(line,h-.1,.5,.1,wall);p.lid(line,h+.1,wall);p.put('cap',0,h+.1,d/2,w*.34,w*.34,w*.34,dice(k,3)<.5?sea:wall,surface.plaster)}
  else if(kind<.72){for(let i=0;i<7;i++){const a=PI*i/7,b=PI*(i+1)/7,r=w/2,x=[r*cos(a),r*cos(b)],y=[h+r*.6*sin(a),h+r*.6*sin(b)];p.face([x[0],y[0],0],[x[1],y[1],0],[x[1],y[1],d],[x[0],y[0],d],wall);for(const z of [0,d])p.face([0,h,z],[x[0],y[0],z],[x[1],y[1],z],[0,h,z],wall)}}
  else p.slope(grown(line,.55),h,oblong(-w/2+d/2.4,d/2-.05,w/2-d/2.4,d/2+.05),h+2.5,pick([0xc8693f,0xb95a38,0xd07a4c],k,4));
- // Bougainvillea: up a corner and along the wall.
- if(dice(k,5)<.4){const e=dice(k,6)<.5?-1:1;for(let i=0;i<9;i++){const u=i<5?0:(i-4)*.62;p.put('bud',e*(w/2-.35-u-.3*dice(k,i)),i<5?.5+i*.85:4.1+.35*dice(k,i+9),-.14,.5+.2*dice(k,i+3),.55+.15*dice(k,i+5),.3,[0xd8408a,0xe8609a,0xc03078,0x5a8f3f][floor(3.6*dice(k,i+7))],surface.leaf)}}
+ // Bougainvillea: up a corner in a thin stem of leaves, wide in flower at the top.
+ if(dice(k,5)<.4){const e=dice(k,6)<.5?-1:1,x=w/2-.5;p.box(e*x,1.4,-.1,.14,2.8,.12,0x6a5238,surface.wood);for(let i=0;i<13;i++){const u=(i+dice(k,i+9))/13,v=(i*.618+dice(k,9))%1,y=1.7+3.1*u;p.put('bud',e*(x+.3-(.7+2.7*u)*v),y,-.16,.36+.2*u,.32+.16*u,.3,i%4===3?0x5a8f3f:dice(k,8)<.7?[0xd8408a,0xc03078,0xe8609a][i%3]:[0xf08a3c,0xf2a04c,0xe8703a][i%3],surface.leaf)}}
  if(dice(k,7)<.4)p.box(w*.3,h+1.3,d*.7,.7,2.6,.7,wall,surface.plaster)
 }
 // Its church: a nave, a blue dome on a drum with windows, and an open bell tower.
