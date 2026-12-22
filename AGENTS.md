@@ -1,6 +1,6 @@
 # AGENTS.md — SORA (racing5000)
 
-Instructions for coding agents (Codex, Claude Code and others) working in this repo.
+Instructions for coding agents (Codex, Claude Code and others) working in this repo. `CLAUDE.md` only imports this file, so shared rules go here.
 
 ## What this is
 
@@ -9,6 +9,28 @@ SORA — Sunset Pass is a browser racing game built with plain JavaScript and Th
 `three.min.js` → `drive.js` → `props.js` → `game.js` → `terrain.js` → `leaderboard.js` → `sounds.js` → `effects.js` → `models.js` → `graphics.js` → `traffic.js` → `crash.js` → `play.js` → `controls.js`
 
 All scripts share one global scope, so later files use globals defined by earlier ones. Keep that order in mind when moving code, and don't add `import`/`export` or modules.
+
+## How to work
+
+Work like a lazy senior developer: efficient, not careless. The best code is the code never written. Asked for a date picker, write `<input type="date">` instead of adding a library and a wrapper.
+
+Read the task and the code it touches, and trace the real flow end to end. Then stop at the first of these that holds:
+
+1. It doesn't need to be built. Skip it.
+2. A helper, util or pattern in this codebase covers it. Reuse it.
+3. JavaScript's or Python's standard library does it.
+4. A browser feature does it.
+5. Three.js r160 does it. Don't add new dependencies.
+6. Otherwise, write the minimum code that works.
+
+- Fix the root cause, not the symptom. Check every caller of the function you're about to change: one guard in the shared function beats one per caller, and patching only the reported path leaves the others broken.
+- Prefer deletion over addition, boring over clever and few files over many. Add abstractions or scaffolding only when asked.
+- When two approaches are the same size, pick the one that gets the edge cases right.
+- For a complex request, ship the simple version, then say what you skipped and offer the full one. If the user wants the full version, build it without arguing again.
+- Validation, error handling, security, accessibility, data-loss protection and real edge cases are never what you skip.
+- Leave one runnable check behind for non-trivial logic. Trivial one-liners need none.
+
+Reading, editing, building and running the tests need no go-ahead, so carry the task through to passing tests. Ask before adding a dependency, making the game harder or doing anything that would lose players' saved records.
 
 ## Files
 
@@ -44,19 +66,20 @@ When you add a new `.js` file, add a `<script src="...">` tag to `index.html`, a
 Run these before you call a change done:
 
 ```bash
-cat drive.js drift.test.js | node        # prints the check count (456), must not go down
+cat drive.js drift.test.js | node        # prints the check count (606), must not go down
 python3 build.py && python3 integration.test.py   # needs Chrome, Chromium or Edge
 python3 layout.test.py                            # HUD layout at desktop sizes
 ```
 
 - If you change behavior in `drive.js`, add or update a scenario in `drift.test.js`. Don't loosen a check to make it pass.
-- The integration test runs `?kort`, `?lang` and two practice modes headless in a temporary profile. If no browser is available, say so instead of skipping silently.
+- The integration test runs `?kort`, `?lang` and two practice modes headless in a temporary profile. It also loads every `tests/*.js` file; add regressions for anything outside `drive.js` there (see `tests/README.md`). If no browser is available, say so instead of skipping silently.
 - The layout test loads the built game at desktop sizes (760×480 up to 1280×720) and fails on overlapping HUD text or buttons or anything off screen. SORA is desktop only: there are no touch controls. Run it after any change to `index.html` CSS or markup.
 
 ## Conventions
 
 - **Player-facing text is English** (`README.md`, on-screen messages like `RELEASED TOO EARLY`, `AT LEAST 69 KM/H`). Keep new UI text in the same short, uppercase style, with decimal points (`2.6 km`). The `?kort` and `?lang` URL parameters stay as they are so old links keep working.
 - Keep physics frame-rate independent: everything takes `dt`, and the tests run at 30–240 Hz.
+- Bump `RANKED_VERSION` in `drive.js` on any change that alters ranked finish times, and recalibrate the medal targets in `leaderboard.js`. Older times move to the archive.
 - Ranked runs must stay deterministic (fixed traffic per distance, replays must match). Practice runs may use random traffic and must never write to the ranking.
 - Respect accessibility settings: reduced motion and the camera-motion slider should scale effects, not just switch them on/off.
 - Keep the relaxed feel: the steering assist and soft rail are for beginners, so don't make the game harder without being asked.
@@ -64,7 +87,7 @@ python3 layout.test.py                            # HUD layout at desktop sizes
 
 ## Reviews
 
-`AUDIT.md` and `SORA-review-f6399c2.md` contain open findings with file and line references. When fixing one, mention the finding number in the commit or PR.
+`AUDIT-2026-12-15.md` is the latest audit, with a table of what became of earlier findings. `AUDIT.md` (in Dutch), `AUDIT-2026-12-14.md` and `SORA-review-f6399c2.md` are older. Many findings are fixed and line numbers have moved, so check a finding against the current code and `git log` first. When fixing one, mention the finding number in the commit or PR.
 
 ## Working alongside other agents
 
