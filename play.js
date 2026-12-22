@@ -1,6 +1,6 @@
 'use strict';
 let mode='ready',run=createDrive(),keys={},held={},last=0,muted=false,music=false;
-let crashing=false,crashReason='',accumulator=0,hazardActive=false;
+let crashing=false,crashReason='',accumulator=0;
 let outro=0,finishSpeed=0;
 function pressed(k){return !!keys[k]}
 const metres=practiceEnd-practiceStart;
@@ -18,13 +18,13 @@ function spark(p,x,y,z){
  }
 }
 function burst(finish){
- const count=reduceMotion?0:Math.round((finish?48:8)*motionLevel);
+ const count=finish?48:8;
  for(let i=0;i<count;i++){
   const side=finish?(i%2?1:-1):Math.sign(run.offset);
-  const a=heading(run.s),v=-side*(3+i%11)*motionLevel;
-  spark(at(run.s,side*(finish?4.8:6.7+out(run.s,side)),finish?2:.38),cos(a)*v,(3+i%13)*motionLevel,sin(a)*v)
+  const a=heading(run.s),v=-side*(3+i%11);
+  spark(at(run.s,side*(finish?4.8:6.7+out(run.s,side)),finish?2:.38),cos(a)*v,3+i%13,sin(a)*v)
  }
- if(count)for(const attr of Object.values(particleData))attr.needsUpdate=true
+ for(const attr of Object.values(particleData))attr.needsUpdate=true
 }
 function celebrate(record){
  burst(true);
@@ -52,20 +52,20 @@ function change(m){
  $('switch').hidden=m==='drive'||m==='pause'||crashing;
  $('fastRetry').hidden=!(m==='crash'&&crashing);
  if(m==='crash'){
-  const cause=crashReason==='walker'?'Crossing · brake below 90 km/h':'Oncoming car · keep right';
+  const cause=crashReason==='walker'?'Pedestrian · steer around her':'Oncoming car · keep right';
   $('notice').innerHTML='CRASH<small>'+cause+'<br>'+Math.round(run.s-practiceStart)+' m driven</small>'
  }else $('notice').innerHTML=m==='pause'?'PAUSED':m==='finish'?soraBoard.summary(run):'';
  $('start').textContent=(m==='crash'||m==='finish')?'RETRY　❯❯':m==='pause'?'RESUME　❯❯':'START RIDE　❯❯';
  $('pause').textContent=m==='drive'?'Ⅱ':'▶';
  $('pause').ariaLabel=m==='drive'?'Pause':'Drive';
- if(m!=='drive'){hud('shade','boxShadow','');clearInput();hud('drift','opacity',0)}
+ if(m!=='drive'){clearInput();hud('drift','opacity',0)}
  soraBoard.state(m);volume();
 }
 function reset(){
  crashFX.stop();crashing=false;nitroPull=0;traffic.reset(practiceStart);resetSparks();run=createDrive();run.s=practiceStart;soraBoard.reset();bestLine.reset();
  gear=shiftEnd=kick=0;headroom=retryDelay=0;graphics.restore();
- accumulator=beat=nextBeat=0;hazardActive=false;outro=finishSpeed=0;clearInput();
- cinema.amount=0;cinema.slow=1;flight=null;landedAt=-9;
+ accumulator=beat=nextBeat=0;outro=finishSpeed=0;clearInput();
+ landedAt=-9;
 
  clearTyres();Object.assign(pose,{yaw:0,yawRate:0,roll:0,rollRate:0,pitch:0,pitchRate:0,slip:0,wheel:0,air:0,airRate:0,droop:0,heave:0,heaveRate:0,lift:0,liftRate:0});
 }
@@ -77,7 +77,7 @@ function toggle(){
 function clearInput(){keys={}}
 // A recorded engine, wind, tyre wash and an optional original ambient loop.
 let filter,finishBus,gear=0,shiftEnd=0,layers=[],busEngine,busLoop;
-let audio,engine,hiss,wind,musicGain,echo,sea,nextBeat=0,beat=0,nextCall=0;
+let audio,engine,hiss,wind,roar,roarBand,musicGain,echo,sea,nextBeat=0,beat=0,nextCall=0;
 function sound(){
  if(!window.AudioContext)return;
  if(!audio){
@@ -99,6 +99,9 @@ function sound(){
   let n=a.createBufferSource();wind=a.createBiquadFilter();wind.type='lowpass';
   initFX(a,noise);
   n.buffer=noise;n.loop=true;n.connect(wind).connect(hiss);n.start();
+  // The roar of a boost, through a band that climbs as it pulls.
+  roar=a.createGain();roar.gain.value=0;roarBand=a.createBiquadFilter();roarBand.type='bandpass';roarBand.Q.value=.8;
+  n.connect(roarBand).connect(roar).connect(fxBus);
   // The bus's recorded engine, by how near it is.
   busEngine=a.createGain();busEngine.gain.value=0;busEngine.connect(fxBus);
   recording(a,recordings.bus,b=>{const s=busLoop=a.createBufferSource();s.buffer=b;s.loop=true;s.connect(busEngine);s.start()});
@@ -161,28 +164,27 @@ function volume(){
  if(!audio)return;
  const t=audio.currentTime,active=mode==='drive'&&!muted,d=run;
  fxBus.gain.setTargetAtTime(active?1:0,t,.017);
- // Slow motion plays the car's sounds like a slowed tape, lower and duller.
- const tape=.55+.45*cinema.slow;
  skidBus.gain.setTargetAtTime(d.drifting?clamp(abs(d.slip)*.3,0,.19):0,t,.044);
- squeal?.playbackRate.setTargetAtTime((.9+abs(d.slip)*.3)*tape,t,.05);
+ squeal?.playbackRate.setTargetAtTime(.9+abs(d.slip)*.3,t,.05);
  // Off the ground the wheels spin free and the engine flares under throttle.
- const pitch=enginePitch(d.speed),gas=pressed('KeyW')||pressed('ArrowUp'),rpm=pitch.rpm*(1+nitroPull*.06+(d.air&&gas?.12:0));
+ const pitch=enginePitch(d.speed),gas=pressed('KeyW')||pressed('ArrowUp'),rpm=pitch.rpm*(1+nitroPull*.1+(d.air&&gas?.12:0));
  if(active&&pitch.gear>gear)shiftEnd=t+.07;
  gear=pitch.gear;
  // Each loop plays at rpm/its rpm; the two nearest the rpm share the sound.
  layers.forEach((layer,i)=>{
   const next=layers[rpm>layer.rpm?i+1:i-1],x=next?Math.log(rpm/layer.rpm)/Math.log(next.rpm/layer.rpm):0;
   layer.gain.gain.setTargetAtTime(cos(clamp(x)*PI/2),t,.04);
-  layer.source?.playbackRate.setTargetAtTime(rpm/layer.rpm*tape,t,.03)
+  layer.source?.playbackRate.setTargetAtTime(rpm/layer.rpm,t,.03)
  });
- filter.frequency.setTargetAtTime((gas||nitroPull>.1?9000:1500)*cinema.slow,t,.07);
+ filter.frequency.setTargetAtTime(gas||nitroPull>.1?9000:1500,t,.07);
  engine.gain.setTargetAtTime(active?(t<shiftEnd?.35:1)*(gas?.45:.34):0,t,.016);
  const bus=traffic.bus(),near=bus?clamp(1-abs(bus.s-d.s)/90):0;
  busEngine.gain.setTargetAtTime(active?.5*near*near:0,t,.1);
- busLoop?.playbackRate.setTargetAtTime((.8+.2*(bus?bus.v:BUS)/BUS)*tape,t,.1);
+ busLoop?.playbackRate.setTargetAtTime(.8+.2*(bus?bus.v:BUS)/BUS,t,.1);
  finishBus.gain.setTargetAtTime(mode==='finish'&&!muted?1:0,t,.01);
  wind.frequency.setTargetAtTime(480+d.speed*12+abs(d.slip)*1850,t,.1);
  hiss.gain.setTargetAtTime(active?nitroPull*.084+d.speed*.00073+abs(d.slip)*.24+d.impact*.14:0,t,.09);
+ roar.gain.setTargetAtTime(.34*nitroPull,t,.05);roarBand.frequency.setTargetAtTime(420+1300*nitroPull,t,.12);
  echo.gain.setTargetAtTime(active&&tunnel(d.s)?.38:0,t,.14);
  sea.gain.setTargetAtTime(.24*shore(d.s),t,.7);gulls(t);
  musicGain.gain.setTargetAtTime(active&&music?1:0,t,.12);score()
@@ -260,7 +262,7 @@ lines.frustumCulled=false;
 // speed, slow down, swell and rise, lit like the world by the sky, the lamps and
 // the sun (wrapped: light passes through smoke) and glowing where they stand in
 // front of it. One instanced quad per puff; dead puffs leave the view in
-// the vertex shader. Rise and swirl follow the camera-motion setting.
+// the vertex shader.
 const smokeCount=320,smoke=new T.InstancedBufferGeometry();
 smoke.setIndex([0,1,2,0,2,3]);
 smoke.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));
@@ -289,16 +291,16 @@ const puffMap=(()=>{
  return t
 })();
 const plume=new T.Mesh(smoke,new T.ShaderMaterial({transparent:true,depthWrite:false,
- uniforms:{seconds:skyTime,puff:{value:puffMap},motion:{get value(){return motionLevel}},carAt:{value:V()}},
+ uniforms:{seconds:skyTime,puff:{value:puffMap},carAt:{value:V()}},
  vertexShader:`#include <air>
- attribute vec4 from,move;attribute vec3 look;uniform float seconds,motion;uniform vec3 carAt;
+ attribute vec4 from,move;attribute vec3 look;uniform float seconds;uniform vec3 carAt;
  varying vec2 uv0,corner,spin,screen,hero;varying vec3 ray,sunView,upView,shine,glow;varying float alpha,front,lift;
  void main(){
   float life=1.1+.9*fract(move.w*7.31),t=seconds-from.w,age=t/life;
   if(t<0.||age>=1.){gl_Position=vec4(0.,0.,2.,1.);return;}
   // The wake carries a puff along at first; drag slows it while it swells.
-  float calm=.45+.55*motion,a=move.w*6.283+(move.w-.5)*1.4*t,r=look.x*(.3+.7*(1.-exp(-4.5*t)))*(.75+.25*calm);
-  vec3 p=from.xyz+move.xyz*(1.-exp(-1.5*t))/1.5+vec3(.5*sin(move.w*40.+t),.9,.5*cos(move.w*29.+t))*.5*t*t/(1.+.5*t)*calm;
+  float a=move.w*6.283+(move.w-.5)*1.4*t,r=look.x*(.3+.7*(1.-exp(-4.5*t)));
+  vec3 p=from.xyz+move.xyz*(1.-exp(-1.5*t))/1.5+vec3(.5*sin(move.w*40.+t),.9,.5*cos(move.w*29.+t))*.5*t*t/(1.+.5*t);
   spin=vec2(cos(a),sin(a));corner=mat2(spin,-spin.y,spin.x)*position.xy;
   vec4 v=viewMatrix*vec4(p,1.);v.xy+=corner*r;
   uv0=position.xy*.5+.5;ray=p-cameraPosition;
@@ -348,14 +350,13 @@ function clearTyres(){
  markIndex=markSent=puffIndex=puffSent=0;markLive.fill(false);puffDue.fill(0)
 }
 // Snowfall in Snow Peak above LOW: flakes in a 60 m box that follows the
-// camera, falling and swaying with the clock at the camera-motion speed,
-// thinning toward the edge of the snow and out of tunnels. None with camera
-// motion off. They are drawn only while there is snow to show.
+// camera, falling and swaying with the clock, thinning toward the edge of the
+// snow and out of tunnels. They are drawn only while there is snow to show.
 const flakes=new T.Points(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(Array.from({length:4500},(_,i)=>dr()*(i%3===1?24:60)),3)),new T.ShaderMaterial({
- uniforms:{clock:skyTime,motion:{get value(){return motionLevel}},pixels:heightPixels,amount:{value:0}},transparent:true,depthWrite:false,
- vertexShader:`uniform float clock,motion,pixels,amount;varying float a;
+ uniforms:{clock:skyTime,pixels:heightPixels,amount:{value:0}},transparent:true,depthWrite:false,
+ vertexShader:`uniform float clock,pixels,amount;varying float a;
  void main(){
-  vec3 q=position+vec3(1.6*sin(position.y*.7+clock*.8),-2.4*clock,1.6*cos(position.x*.6+clock*.7))*motion;
+  vec3 q=position+vec3(1.6*sin(position.y*.7+clock*.8),-2.4*clock,1.6*cos(position.x*.6+clock*.7));
   vec3 p=cameraPosition+mod(q-cameraPosition+vec3(30,8,30),vec3(60,24,60))-vec3(30,8,30);
   vec4 v=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*v;
   gl_PointSize=clamp(pixels*projectionMatrix[1][1]*.07/max(.2,-v.z),1.,10.);
@@ -397,20 +398,6 @@ function tyres(dt,d){
   }
  }
 }
-// A low square double beep, unlike the rising sine drift chime.
-function warnDriver(){
- if(!audio||muted)return;
- const t=audio.currentTime;
- for(const delay of [0,.16]){
-  const ping=audio.createOscillator(),gain=audio.createGain();
-  ping.type='square';ping.frequency.value=392;
-  gain.gain.setValueAtTime(0,t+delay);
-  gain.gain.linearRampToValueAtTime(.026,t+delay+.01);
-  gain.gain.setValueAtTime(.026,t+delay+.08);
-  gain.gain.exponentialRampToValueAtTime(.0001,t+delay+.12);
-  ping.connect(gain).connect(fxBus);ping.start(t+delay);ping.stop(t+delay+.13)
- }
-}
 // A short low thud for a failed drift, unlike any of the chimes.
 function bonk(length=.2){
  if(!audio||muted)return;
@@ -435,21 +422,14 @@ function step(dt){
  if(parked&&rollingStart&&run.s===practiceStart&&gas&&!brake)run.speed=max(run.speed,rollingStart);
  driveStep(run,dt,input,brake,pressed('Space'),turn(run.s),practiceEnd,gas,ground,roadAt(run.s));exhaust(run,dt,gas);
  if(run.air&&!air)takeoff();else if(air&&!run.air)touchdown();
- // A flight onto the bus keeps its shot into the ride, which has its own.
- const p=run.air&&flight?run.airTime/flight.time:1,sig=run.air&&flight?flight.sig:0;
- cinema.amount=riding?min(1,cinema.amount+dt*2):sig?sig*smoothstep(0,.25,p)*(flight.bus?1:1-smoothstep(.75,1,p)):max(0,cinema.amount-dt*2);
- cinema.slow=run.air?1-.65*motionLevel*sig*smoothstep(.03,.38,p)*(1-smoothstep(.62,.97,p)):min(1,cinema.slow+dt*3);
  // The clock starts when the car leaves its start, also for later sectors.
  if(parked&&run.s===practiceStart&&!run.speed)run.time=0;
  for(let w of wheels)w.rotation.x=(w.rotation.x-run.speed*dt/.36)%(2*PI);
  settle(dt,run,turn(run.s));
  const collision=traffic.tick(run,dt);
- const active=traffic.hazard();
- if(active&&!hazardActive&&!collision)warnDriver();
- hazardActive=active;
  if(collision){
   crashReason=collision;crashFX.begin(collision,run.speed);crashing=true;
-  run.boost=run.pad=run.speed=nitroPull=run.y=run.vy=cinema.amount=0;run.air=false;cinema.slow=1;
+  run.boost=run.pad=run.speed=run.y=run.vy=0;run.air=false;
   change('crash');return;
  }
  // Fast initial pull, a short hold and a longer recovery.
@@ -471,24 +451,19 @@ function step(dt){
 }
 // A bump into a car: a thump and sparks where the two met, and a jolt.
 function bump(){
- const b=traffic.bumped(),a=heading(b.s),n=reduceMotion?0:Math.round(12*motionLevel);
+ const b=traffic.bumped(),a=heading(b.s);
  thump(.45);pose.rollRate+=.8*b.side;pose.heaveRate-=.6;
- for(let i=0;i<n;i++){
-  const v=-b.side*(2+i%5)*motionLevel,up=(2+i%4)*motionLevel,ahead=run.speed*(.5+.05*(i%6));
+ for(let i=0;i<12;i++){
+  const v=-b.side*(2+i%5),up=2+i%4,ahead=run.speed*(.5+.05*(i%6));
   spark(at(b.s,b.offset,.45),cos(a)*v+sin(a)*ahead,up,sin(a)*v-cos(a)*ahead)
  }
- if(n)for(const attr of Object.values(particleData))attr.needsUpdate=true
+ for(const attr of Object.values(particleData))attr.needsUpdate=true
 }
-// Jumps. At take-off the flight is foreseen to its landing on the same
-// surface: that picks the shot, the same for each ramp on every ride, and how
-// much of a moment it is (sig, none for a hop). cinema.amount (0..1) blends
-// the chase camera into the shot and brings in the letterbox; cinema.slow
-// scales the real time fed to the simulation, down to .35 round the apex and
-// back to 1 by touchdown. Both follow the camera-motion setting, and the race
-// clock is simulation time, so slow motion never costs time.
-const cinema={amount:0,slow:1},padTime=1.4;
-let flight=null,landedAt=-9;
+// How long a pad boosts (s), and when the last jump came down.
+const padTime=1.4;
+let landedAt=-9;
 const smoothstep=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)};
+// Jumps. At take-off the flight is foreseen to its landing on the same surface.
 function takeoff(){
  // Where the car comes down (s) and after how long (t); onto the bus's roof
  // height on the way down if roof.
@@ -500,23 +475,22 @@ function takeoff(){
   }
   return [s,t]
  };
- // Off the bus ramp with 0.6 m to spare over the roof, the bus is aimed at
- // the landing and the crane behind keeps it in view. Leaving the roof is no
- // moment of its own: the ride's shot plays out.
- const onto=abs(run.s-busJump)<9&&run.y+run.vy**2/2/GRAVITY>ROOF+.6&&foresee(true),bus=onto&&traffic.aim(...onto);
- const [s,t]=bus?onto:foresee(false),i=ramps.findIndex(([lip])=>abs(run.s-lip)<9);
- flight={time:run.airTime+t,land:s,offset:run.offset,shot:i<0?2:i%3,sig:run.y>ROOF-.5?0:clamp((t-.45)/.5),bus};
- if(flight.sig>0)liftoff()
+ // Off the bus ramp with 0.6 m to spare over the roof, the bus is aimed at the
+ // landing.
+ const onto=abs(run.s-busJump)<9&&run.y+run.vy**2/2/GRAVITY>ROOF+.6&&foresee(true);
+ if(onto)traffic.aim(...onto);
+ // Neither a hop nor driving off the bus's nose sounds like a jump.
+ if(run.y<ROOF-.5&&(onto||foresee(false))[1]>.45)liftoff()
 }
 // Landing: a thump, sparks off the underbody and dust at the wheels by how
 // hard the car came down, and the body sinks on its springs.
 function touchdown(){
- const k=run.landing,a=heading(run.s),f=Math.random,n=reduceMotion?0:Math.round(26*k*motionLevel);
+ const k=run.landing,a=heading(run.s),f=Math.random,n=Math.round(26*k);
  landedAt=run.time;pose.heaveRate-=2*k;
  if(k>.1)thump(k);
  for(let i=0;i<n;i++){
-  const side=i%2?1:-1,v=side*(1+i%5)*motionLevel,ahead=run.speed*(.4+.05*(i%7));
-  spark(at(run.s-.5*(i%4),run.offset+side*.55,.1+run.y),cos(a)*v+sin(a)*ahead,(1+i%4)*motionLevel,sin(a)*v-cos(a)*ahead)
+  const side=i%2?1:-1,v=side*(1+i%5),ahead=run.speed*(.4+.05*(i%7));
+  spark(at(run.s-.5*(i%4),run.offset+side*.55,.1+run.y),cos(a)*v+sin(a)*ahead,1+i%4,sin(a)*v-cos(a)*ahead)
  }
  if(n)for(const attr of Object.values(particleData))attr.needsUpdate=true;
  const i0=floor(run.s),slope=(centers[i0+2].y-centers[i0-2].y)/4,u=smoke.attributes;
@@ -526,22 +500,6 @@ function touchdown(){
   u.move.setXYZW(i,sin(a)*ahead+cos(a)*out,.5+.6*f(),-cos(a)*ahead+sin(a)*out,f());
   u.look.setXYZ(i,1.8+1.2*f(),.5*k,slope)
  }
-}
-// The jump's shot relative to the car: along and across the road, the height
-// above it, where it looks and the field of view. 0 tracks low on the left,
-// from the front; 1 waits low beside the landing for the car to fly at it and
-// past; 2 cranes up behind.
-function jumpShot(s,offset){
- const f=flight,p=run.air?clamp(run.airTime/f.time):1,y=run.y,ride=traffic.bus()?.ride;
- // On the bus the camera comes down from the crane that filmed the jump,
- // swings out round the car's left and back behind it as the ride ends.
- if(ride>=0&&ride<RIDE+1){
-  const q=clamp(ride/RIDE),u=smoothstep(0,.3,q),w=sin(PI*q),a=-2.19-.35*q+1.3*w,r=8.6+2.9*q-2.5*w;
-  return [r*cos(a),r*sin(a),y+3.7-1.5*u,at(s+3-3*u,offset,mix(.5*y,y+.6,u)),54-4*u]
- }
- if(f.shot===0)return [4-8*p,-9,1.4+.3*y,at(s,offset,y+.5),46];
- if(f.shot===1){const a=s+14,b=f.land-8;return [(a+b-Math.hypot(a-b,12))/2-s,f.offset-6.5-offset,1.1,at(s,offset,y+.5),40]}
- return [-8+3*p,-7,1.2+y+2.5*p,at(s+3,offset,.5*y),54]
 }
 // Sample the rendered frame only during nitro. The HUD stays in the DOM.
 // The centre of the road and the projected car have separate sharp zones.
@@ -558,7 +516,7 @@ const rushPass=(()=>{
    uniform float amount,aspect;
    void main(){
     vec2 ray=coord-focus;
-    float rim=smoothstep(.15,.55,length(ray));
+    float rim=smoothstep(.2,.62,length(ray));
     float clearCar=smoothstep(.125,.22,length((coord-hero)*vec2(aspect,1.35)));
     float strength=rim*clearCar*amount;
     vec3 base=texture2D(frame,coord).rgb;
@@ -567,7 +525,7 @@ const rushPass=(()=>{
     for(int i=0;i<10;i++){
      if(i>=samples)break;
      float t=float(i)/float(samples-1);
-     vec3 col=texture2D(frame,coord-ray*strength*t*.127).rgb;
+     vec3 col=texture2D(frame,coord-ray*strength*t*.085).rgb;
      trail+=col*(1.+.38*smoothstep(.64,1.,max(col.r,col.b)));
     }
     vec3 rgb=mix(base,trail/float(samples),min(.88,strength*1.35));
@@ -630,7 +588,7 @@ function wheelHeight(d,x,z,localZ,angle,under,slope){
  return .36+(d.air?max(contact,free):clamp(contact,free-.13,free+.13))
 }
 function draw(){
- const {speed,offset,time,bank,follow,surge,impact}=run;
+ const {speed,offset,time,follow,surge}=run;
  const endEase=.5-.5*cos(PI*outro);
  const s=run.s+finishSpeed*.73*(1-(1-outro)**3);
  stream(s);traffic.draw(run);bestLine.frame(run,mode==='drive');skyTime.value=time+2.19*outro+crashFX.age;night.value=clamp((s-dusk)/nightfall);aurora.value=polar?clamp((s-polar[0])/polar[1]):0;
@@ -657,28 +615,17 @@ function draw(){
  const braking=pressed('ArrowDown')||pressed('KeyS');
  for(let f of tail)f.material.opacity=braking?1:.76;
  red.color.set(braking?0xff555a:0xff114c);
- // A damped chase camera keeps looking down the route as the rear swings out.
- const boostPower=boostVisual(run);
- const rush=mode==='drive'?nitroPull*motionLevel*(hazardActive?.16:1):0;
- const fast=mix(.55,clamp(surge),motionLevel),wide=clamp(camera.aspect-.55);
- const punch=mode==='drive'&&!reduceMotion?kick*kick*motionLevel:0;
+ // A calm chase camera that looks down the route. With speed it eases back and
+ // widens a little, and a boost widens it 6 degrees more. It stays level and
+ // never shakes, swings or cuts away; how fast a boost is shows round it.
+ boostVisual(run,nitroPull,tilt,lift);
+ const driving=mode==='drive',punch=driving?kick*kick:0;
+ const fast=clamp(surge),wide=clamp(camera.aspect-.55);
  hud('speed','scale',1+.18*punch);
- const back=7.49-.6*punch+fast*1.66+1.54*rush+max(0,1-camera.aspect)*4-1.11*endEase;
- // Jumps: the chase camera rises with the car and swings round the car's
- // left into the jump's shot (in polar terms, so it never passes through
- // the car); a landing shakes it. All with the camera-motion setting.
- const cine=cinema.amount*motionLevel,shake=motionLevel*(impact*.035*sin(time*63)+run.landing*.08*sin(time*41));
- let along=-back,across=follow+wide*4.25*endEase-offset,up=2.38+fast*.49-.19*rush+shake-endEase*.89+.8*pose.lift;
- const target=at(s+9+4*fast,offset*.76,.04+fast*.09+.55*pose.lift);
- target.lerp(at(s,offset,1.22),endEase);
- let fov=54+5*punch+19*clamp((1.3-camera.aspect)*1.6)+fast*6.2+fast**4*3+rush*(camera.aspect<1?10:12.5);
- if(cine>0){
-  const [a1,c1,u1,look,f1]=jumpShot(s,offset),t0=Math.atan2(across,along),t=mix(t0>0?t0-2*PI:t0,Math.atan2(c1,a1),cine),r=mix(Math.hypot(along,across),Math.hypot(a1,c1),cine);
-  along=r*cos(t);across=r*sin(t);up=mix(up,u1,cine);target.lerp(look,cine);fov=mix(fov,f1,cine)
- }
- camera.position.copy(at(s+along,offset+across,up));
- camera.lookAt(target);if(!reduceMotion)camera.rotateZ(motionLevel*(1-cine)*(-.35*bank-.012*turn(s)-.6*roll));
- camera.fov=fov;
+ const back=7.7+1.1*fast+max(0,1-camera.aspect)*4-1.11*endEase;
+ camera.position.copy(at(s-back,follow+wide*4.25*endEase,2.4+.42*fast-.89*endEase+.8*pose.lift));
+ camera.lookAt(at(s+9+4*fast,offset*.76,.04+.09*fast+.55*pose.lift).lerp(at(s,offset,1.22),endEase));
+ camera.fov=55+6*fast+6*nitroPull+19*clamp((1.3-camera.aspect)*1.6);
  if(mode==='crash')crashFX.animate(run);
  camera.updateProjectionMatrix();sky.position.copy(camera.position);terrain.frame(camera.position);
  let inside=0;
@@ -696,9 +643,9 @@ function draw(){
  graphics.lighting(s,inside);
  let snow=0;for(let d=-30;d<=30;d+=10)snow+=snowy(s+d)&&!tunnel(s+d);
  showerFX.frame(s,run);
- flakes.material.uniforms.amount.value=snow/7;flakes.visible=snow>0&&graphics.level>0&&motionLevel>0;
- for(let part of parts)part.visible=part.userData.s<s+sight&&part.userData.s>s-88-170*cine;
- for(const part of parts)if(part.visible&&part.userData.lift)part.userData.lift.update(skyTime.value,motionLevel);
+ flakes.material.uniforms.amount.value=snow/7;flakes.visible=snow>0&&graphics.level>0;
+ for(let part of parts)part.visible=part.userData.s<s+sight&&part.userData.s>s-88;
+ for(const part of parts)if(part.visible&&part.userData.lift)part.userData.lift.update(skyTime.value);
  hud('pedalHint','hidden',run.time>0);
  hud('timer','text',clock(time));hud('speed','text',Math.round(speed*3.6));
  hud('km','text',((run.s-practiceStart)/1000).toFixed(2));hud('bar','width',(run.s-practiceStart)/metres*100+'%');
@@ -722,14 +669,10 @@ function draw(){
  hud('slip','boxShadow','0 0 15px '+accent);
  hud('coach','color',miss?'#ff9d8a':run.ready||boosting||aired||riding?accent:'#fff');
  hud('speed','color',boosting?'#83edff':'');
- hud('shade','boxShadow',boostPower?'inset 0 0 9vw rgba(31,195,255,'+.42*boostPower+')':'');
- // Letterbox bars and a darker edge while a jump is filmed.
- const bars=(11*cine).toFixed(2);
- hud('cinema','boxShadow',cine>.002?'inset 0 '+bars+'vh #000,inset 0 -'+bars+'vh #000,inset 0 0 16vw rgba(8,2,20,'+(.55*cine).toFixed(3)+')':'');
  plume.material.uniforms.carAt.value.copy(car.position).y+=.8;
  upload(marks,['position','mark'],markSent,markIndex,markCount,6);markSent=markIndex;
  upload(smoke,['from','move','look'],puffSent,puffIndex,smokeCount,1);puffSent=puffIndex;
- heightPixels.value=renderer.domElement.height;volume();rushPass(rush,s)
+ heightPixels.value=renderer.domElement.height;volume();rushPass(driving?nitroPull:0,s)
 }
 
 let frames=0,budget=0,refresh=1/30,maxRatio=renderer.getPixelRatio();
@@ -769,10 +712,10 @@ function tick(now){
  if(mode==='finish'&&outro<1){
   outro=reduceMotion?1:min(1,outro+dt/2.19);
   run.speed=finishSpeed*(1-outro)**2;
-  // A ride that ends in the air comes down, and the jump's shot lets go.
+  // A ride that ends in the air comes down, and a boost lets go.
   if(run.air){run.vy-=GRAVITY*dt;run.y=outro<1?max(0,run.y+run.vy*dt):0;run.air=run.y>0}
-  cinema.amount=outro<1?max(0,cinema.amount-dt*2):0;cinema.slow=1;
-  for(let name of ['slip','steer','bank','accel','offset','follow','surge'])run[name]*=exp(-dt*3.2);
+  nitroPull*=exp(-dt*3.2);
+  for(let name of ['slip','steer','accel','offset','follow','surge'])run[name]*=exp(-dt*3.2);
   for(let t=dt;t>1e-6;t-=.01)settle(min(.01,t),run,0);
   for(let w of wheels)w.rotation.x-=run.speed*dt/.36;
   draw()
@@ -786,7 +729,7 @@ function tick(now){
    accumulator=0
   }else{
    adapt(raw);
-   accumulator+=raw*cinema.slow;
+   accumulator+=raw;
    while(accumulator>=.01&&mode==='drive'){step(.01);accumulator-=.01}
   }
   draw()

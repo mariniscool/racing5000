@@ -24,7 +24,9 @@ LEVELS={'?kort':None,'?lang':0,'?kort&practice=2':1,'?practice=5':2,'?world=test
 visit = r"""<script>
 const soraSavedLevel=%s;
 if(soraSavedLevel!==null)localStorage.setItem('sora-quality',soraSavedLevel);
-// Times of earlier and later versions (tests/leaderboard.js).
+// A setting that is gone (tests/gameloop.js), and times of earlier and later
+// versions (tests/leaderboard.js).
+localStorage.setItem('sora-motion','0');
 for(const k of ['top10-2600','v2-11000','ranked-v3-11000','ranked-v7-2600-sectors','ranked-v8-other','ranked-v9-later'])localStorage.setItem('sora-'+k,'[{"time":1}]');
 </script>"""
 prelude = r"""
@@ -39,9 +41,24 @@ const [,cityIn,cityOut,finalCity]=sunset?sectorStarts:[];
 // A fingerprint of the roadside from tests/world.js. Separate loads of the
 // same world must agree; compared below.
 let soraDetail=0;
-// Bots keep clear of same-direction traffic: with a car under 70 m ahead they
-// steer for the other lane until past it. The steering keys to hold, or null.
+// Bots never brake: they steer round a walker left (-1) or right (1), or else on
+// the side that was nearer `ahead` seconds before they meet, and stick to it. The
+// steering keys to hold, or null.
+let soraWay=0;
+function soraPassWalker(ahead=2.5,way=0){
+ const cross=traffic.crossS(),gap=cross-run.s;
+ if(cross===null||gap<-3||gap>ahead*run.speed){soraWay=0;return null}
+ // Where the walker is by then, and the room the rails leave.
+ const x=traffic.crossX()+traffic.direction()*WALK*max(0,gap)/max(run.speed,1);
+ soraWay=way||soraWay||[-1,1].filter(w=>w*x+2.3<4.9+out(cross,w)).sort((a,b)=>abs(x+2.5*a-run.offset)-abs(x+2.5*b-run.offset))[0];
+ const to=x+2.5*soraWay;
+ if(soraWay<0?run.offset<to:run.offset>to)return null;
+ return {KeyD:run.offset<to,KeyA:run.offset>to}
+}
+// They keep clear of same-direction traffic too: with a car under 70 m ahead they
+// steer for the other lane until past it.
 function soraDodge(){
+ const walker=soraPassWalker();if(walker)return walker;
  const c=traffic.flow().filter(c=>!c.bus&&c.s-run.s>-4&&c.s-run.s<70).sort((a,b)=>a.s-b.s)[0];
  if(!c)return null;
  const wide=spread(run.s),target=((c.move?c.to:c.place)<3.2?4.7:1.65)*wide;
@@ -65,8 +82,6 @@ function testSession(){
   for(let i=0;i<26000&&mode==='drive';i++){
    const k=turn(run.s),dodge=soraDodge();
    keys.KeyD=dodge?dodge.KeyD:k>.1;keys.KeyA=dodge?dodge.KeyA:k<-.1;keys.KeyW=true;
-   // Brake for a walker until below 90 km/h, as the warning asks.
-   if(traffic.crossS()!==null&&!traffic.calm()){keys.KeyS=true;keys.KeyW=false}else keys.KeyS=false;
    h=Math.abs(k)>.1?h+.01:0;
    keys.Space=h>0&&h<.75;
    step(.01)
@@ -110,7 +125,7 @@ function testSession(){
   const t=run.time;
   // The bot drives the same ride every time. Another time means the driving
   // changed: see RANKED_VERSION in AGENTS.md.
-  const botTime={'sunset-short':48.62,sunset:197.47,test:10.32,roads:48.08}[world.id];
+  const botTime={'sunset-short':46.30,sunset:193.33,test:10.32,roads:46.15}[world.id];
   check(abs(t-botTime)<.005,'bot time '+t.toFixed(2)+' instead of '+botTime);
   check(soraBoard.best()===Math.round(t*100)/100&&$('notice').querySelectorAll('.sectors span').length===sectorStarts.length,'result and splits');
   toggle();drive();

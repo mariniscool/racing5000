@@ -90,15 +90,14 @@ const crashFX=(()=>{
   root.visible=true;soundHit()
  }
  function animate(d){
-  const t=elapsed,blast=type==='car',motion=!reduceMotion;
+  const t=elapsed,blast=type==='car';
   const impact=at(d.s+1,d.offset,.11);
   const walker=traffic.walker;
-  let focus=impact.clone().add(V(0,1,0));
   if(!blast){
-   const u=motion?clamp(t/1.26):0;
+   const u=clamp(t/1.26);
    const lateral=traffic.crossX();
    const dest=Math.sign(lateral||1)*(half(traffic.crossS())-1.05);
-   const bounce=motion?clamp((t-1.26)/.34):0;
+   const bounce=clamp((t-1.26)/.34);
    const p=at(traffic.crossS()+u*(5+4*level),mix(lateral,dest,u),.04);
    const alpha=(lateral<0?-1:1)*tau*u;
    p.y+=4*u*(1-u)*(2.2+1.6*level)+.31*sin(PI*bounce);
@@ -108,14 +107,13 @@ const crashFX=(()=>{
    walker.position.copy(p).add(pivot).sub(pivot.clone().applyQuaternion(walker.quaternion));
    walker.userData.walk(3*PI*u);
    walker.children.forEach(o=>{if(o.isMesh&&o.material.transparent)o.visible=u===0||bounce>=1});
-   focus=p.clone().add(V(0,1,0));
    root.position.copy(p)
   }else{
    root.position.copy(impact);
    scorch(t>.11);
-   const roll=motion?ease(t/.68):0;
+   const roll=ease(t/.68);
    car.rotation.y+=roll*.33;
-   car.position.y+=motion?.49*sin(PI*clamp(t/.64)):0;
+   car.position.y+=.49*sin(PI*clamp(t/.64));
    body.rotation.z+=roll*.14;
    body.position.y=-.095*roll;
    otherBody.rotation.y-=roll*.46;
@@ -124,10 +122,10 @@ const crashFX=(()=>{
   root.rotation.y=-heading(d.s);
   light.position.copy(root.position);light.position.y+=2;
   const flash=blast?clamp(1-t/.87):0;
-  light.intensity=flash*(26+119*motionLevel);glow.visible=flash>0;glow.material.opacity=flash*(.16+.47*motionLevel);
+  light.intensity=flash*145;glow.visible=flash>0;glow.material.opacity=flash*.63;
   for(let {o,smoke,x,z,delay,size,lift} of puffs){
    let a=(t-delay)/(smoke?3.32:.81);
-   o.visible=blast&&motion&&a>0&&a<1;
+   o.visible=blast&&a>0&&a<1;
    if(!o.visible)continue;
    const r=ease(a*1.65)*(smoke?1.13:1.72);
    o.position.set(x*r,.57+lift*ease(a)+(smoke?1.7*a:0),z*r);
@@ -135,11 +133,11 @@ const crashFX=(()=>{
    o.material.rotation=x*3+z*a;
    o.material.opacity=clamp((1-a)*1.58)*(smoke?.44:.42);
    o.material.color.set(smoke?0x241e30:0xfff7a9).lerp(smoke?ash:flame,clamp(a*(1.15+.62*lift)-.16*size));
-   if(!smoke)o.material.color.multiplyScalar(1+(graphics.look.fire-1)*motionLevel*(1-min(1,1.5*a)))
+   if(!smoke)o.material.color.multiplyScalar(1+(graphics.look.fire-1)*(1-min(1,1.5*a)))
   }
   for(const {o,x,y,z} of bits){
    const h=.68+y*t-8.6*t*t;
-   o.visible=motion&&blast&&h>0&&t<1.38;
+   o.visible=blast&&h>0&&t<1.38;
    if(!o.visible)continue;
    o.position.set(x*t,h,z*t);
    o.lookAt(o.getWorldPosition(V()).add(V(x,y-17*t,z).applyQuaternion(root.quaternion)));
@@ -147,21 +145,12 @@ const crashFX=(()=>{
   }
   for(let i=0;i<stars.length;i++){
    const o=stars[i],a=t*5+i*tau/6;
-   o.visible=motion&&t<1.95;
+   o.visible=t<1.95;
    if(blast){
     const r=3.4*ease(t/.51);
     o.position.set(r*cos(a),2.8+.65*sin(2*a),r*sin(a))
    }else o.position.set(1.04*cos(a),2.18+.23*sin(a),.73*sin(a));
    o.rotation.z=t*4+i;o.scale.setScalar(clamp((1.95-t)*3))
-  }
-  // Shake, tracking and zoom scale with the camera-motion setting.
-  if(motionLevel>0){
-   const k=ease(t/.45)*motionLevel;
-   const shake=blast?.18*motionLevel*sin(55*t)*clamp(1-t/.43):0;
-   const follow=blast?0:ease(t/1.53);
-   camera.position.lerp(at(d.s-7.9+follow*10,d.offset*.65+shake,3.06+shake-.9*follow),k);
-   camera.lookAt(at(d.s+6,d.offset,1).lerp(focus,k*.85));
-   camera.fov=mix(camera.fov,58+17*clamp(1.3-camera.aspect)-follow*12,k)
   }
  }
  function advance(dt){

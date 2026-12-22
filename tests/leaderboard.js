@@ -72,7 +72,7 @@ soraTest('times from before the overhaul are gone',({check})=>{
 soraTest('medal boundaries, live splits and daily bests',({check})=>{
  if(practice){check(!soraBoard.goalText(),'practice target');return}
  if(!sunset)return check(!world.medals===!soraBoard.medal(50),'medals');
- const t=shortRide?[55.13,51.50,50.17,48.82]:[236.67,207.35,201.19,197.97];
+ const t=shortRide?[52.97,49.34,47.85,46.50]:[233.34,204.02,197.05,193.83];
  t.forEach((v,i)=>check(soraBoard.medal(v).startsWith(['BRONZE','SILVER','GOLD','SORA'][i]),'tier '+i));
  check(soraBoard.medal(t[3]+.01).includes('0.01 S TO GO'),'next medal');
  const k=boardKey(),today=goalDay()%sectorStarts.length;

@@ -1,6 +1,6 @@
 // Ranked times are not comparable across versions; bump on any change that
 // alters ranked finish times.
-const RANKED_VERSION=8;
+const RANKED_VERSION=9;
 // Arcade gravity in the air (m/s²) and the steepest climb off a lip (m/s).
 const GRAVITY=12.5,LAUNCH=9.5;
 // Distances in metres, steering in [-1, 1], angles in radians. pad is the
@@ -16,7 +16,7 @@ function exitBoost(peak,k){
 }
 function createDrive() {
   return {s:0,speed:0,time:0,offset:2.15,lateral:0,slip:0,steer:0,
-    hold:0,slide:0,impact:0,bumps:0,charge:0,boost:0,boosts:0,ready:false,spoiled:false,drifting:false,bank:0,follow:1.57,surge:0,accel:0,
+    hold:0,slide:0,impact:0,bumps:0,charge:0,boost:0,boosts:0,ready:false,spoiled:false,drifting:false,follow:1.57,surge:0,accel:0,
     feedback:"",feedbackTime:0,handDown:false,miss:"",carved:false,peak:0,boostLength:1.65,grade:"",perfect:0,chain:0,longest:0,
     pad:0,y:0,vy:0,air:false,airTime:0,landing:0};
 }
@@ -163,7 +163,6 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false,ground,road=plainRoad
   d.accel=follow(d.accel,a,5);
   d.speed=Math.max(0,d.speed+a*dt);
   if(brake&&!air&&d.speed<.18)d.speed=0;
-  d.bank=follow(d.bank,limit((d.steer*.028+k*.09)*pace,.054),6);
   d.follow=follow(d.follow,d.offset*.73-d.slip*1.55,5);
   d.surge=follow(d.surge,d.speed/56,3.8);
   if(d.s>0||d.speed>0)d.time+=dt;

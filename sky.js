@@ -34,8 +34,8 @@ const air={
  airSun:{value:V()},                                     // toward the disc
  sunWay:{value:V()},sunTint:{value:V()},                 // toward the light, and its strength
  skyLight:{value:skyNow.skyLight},groundLight:{value:skyNow.groundLight},
- // 1 while the camera is in a tunnel, how far the road shows, and a clock for
- // clouds, stars and waves that the motion setting slows down.
+ // 1 while the camera is in a tunnel, how far the road shows, and the clock for
+ // clouds, stars and waves.
  airState:{value:new T.Vector4(0,400,0)},
  // Lamps near the camera, nearest first: place from the camera and strength.
  lampAt:{value:new Float32Array(4*LAMPS)},lampHue:{value:new Float32Array(3*LAMPS)},
@@ -154,7 +154,7 @@ function setSky(n,inside=0){
  const {smoothstep}=T.MathUtils,one=daySky===nightSky,day=n<.5||one,from=day?daySky:nightSky,power=one?1:day?1-smoothstep(n,.15,.5):smoothstep(n,.5,.85);
  air.sunWay.value.copy(from.from);air.sunTint.value.fromArray(from.tint).multiplyScalar(power);
  toward(skyNow.sunAt[0],skyNow.sunAt[1],air.airSun.value);
- air.airState.value.x=inside;air.airState.value.z=skyTime.value*motionLevel;
+ air.airState.value.x=inside;air.airState.value.z=skyTime.value;
  sun.position.copy(from.from).multiplyScalar(10);sun.color.setRGB(...air.sunTint.value);
  ambient.color.fromArray(skyNow.skyLight);ambient.groundColor.fromArray(skyNow.groundLight);
  scene.fog.color.fromArray(skyNow.low);scene.fog.density=skyNow.shape[1]

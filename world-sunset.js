@@ -267,7 +267,7 @@ shop=[
 ];
 // Freeway traffic as light ribbons: uv.y is metres along the road, uv.x runs up
 // the ribbon. Green-free tints (tail lights) drive with the player, the others
-// against; cars move with the clock at the camera-motion speed.
+// against; cars move with the clock.
 trails=new T.ShaderMaterial({vertexColors:true,...added,side:T.DoubleSide,
  fog:false,
  vertexShader:`varying vec3 tint,ray;varying vec2 lane;
@@ -535,11 +535,11 @@ return {
  // Records are kept by distance, as they were before there were worlds.
  board:total,
  next:short?['?lang','Long ride · 11.0 km　⇄']:['?kort','Short ride · 2.6 km　⇄'],
- // Calibrated for RANKED_VERSION 8 (traffic in the player's lanes, the bus
- // ride), bots braking below 90 km/h for walkers and steering round cars
- // (steering 51.10 / 205.60 s, drifting 48.62 / 197.47 s), with the
- // RANKED_VERSION 7 margins; gas only (52.10 / 219.60 s) still earns bronze.
- medals:short?[5513,5150,5017,4882]:[23667,20735,20119,19797],
+ // Calibrated for RANKED_VERSION 9 (walkers cross in one go, so nobody
+ // brakes), bots steering round walkers and cars (steering 48.94 / 202.27 s,
+ // drifting 46.30 / 193.33 s), with the margins of versions 7 and 8; gas only
+ // (49.70 / 205.82 s) still earns bronze.
+ medals:short?[5297,4934,4785,4650]:[23334,20402,19705,19383],
  bends,
  // Snow Peak climbs 100 m to the finish.
  height(i){
