@@ -3,6 +3,9 @@
 // asphalt, kerbs, rails, lamps, signs, crossings and tunnels of each section.
 // Everything comes from the world's own data (worlds.js).
 const centers=[],angles=[],{bends,pads,ramps,tunnels:tunnelRanges}=world;
+// Per metre like the two above: half the road's width, its soft shoulder left
+// and right, and its fall to the right per metre, from the bends' own banks.
+const halves=[],shoulders=[[],[]],tilts=[];
 // Without a bus jump its lip lies far before the start.
 const busJump=world.busJump??-1e5,crossings=world.crossings.flatMap(c=>c.at);
 const within=(ranges,s)=>ranges.some(([a,b])=>s>=a&&s<b);
@@ -13,13 +16,40 @@ for(const [start,len,turn] of bends)
 a+=turn*(.5-.5*cos(PI*clamp((s-start)/len)));
 return a}
 for(let i=-45,x=0,z=45;i<=total+660;i++){
-const a=heading(i);centers[i]=V(x,world.height(i),z);angles[i]=a;x+=sin(a);z-=cos(a)}
-function at(s,l=0,h=0){let i=floor(s),a=mix(angles[i],angles[i+1],s-i);return centers[i].clone().lerp(centers[i+1],s-i).add(V(cos(a)*l,h,sin(a)*l))}
+const a=heading(i);centers[i]=V(x,world.height(i),z);angles[i]=a;x+=sin(a);z-=cos(a);
+halves[i]=(typeof world.width==='function'?world.width(i):world.width)/2;
+for(const j of [0,1])shoulders[j][i]=world.shoulder(i,2*j-1);
+tilts[i]=Math.tan(bends.reduce((t,[start,len,turn,bank=0])=>t+Math.sign(turn)*bank*sin(PI*clamp((i-start)/len))**2,0))}
+const between=(list,s)=>{const i=floor(s);return mix(list[i],list[i+1],s-i)};
+const half=s=>between(halves,s);
+// Lanes spread with the road: 1.65, 4.7 and -3.52 are places on a 14 m road.
+const spread=s=>half(s)/7;
+// How much further out the edge is than on a 14 m road, on side d (-1 or 1).
+// All that stands along the road counts from there: d*(9.5+out(s,d)).
+const out=(s,d)=>half(s)-7+between(shoulders[d<0?0:1],s);
+// How far the surface lies below the centre line at l: the road and its verges
+// lean as one, and the slopes beside them level out again up to 43 m away.
+function drop(s,l){
+ const t=between(tilts,s);if(!t)return 0;
+ const d=l<0?-1:1,edge=9.5+out(s,d),a=abs(l);
+ return t*d*(a<edge?a:edge*clamp((43-a)/(43-edge)))
+}
+function at(s,l=0,h=0){let i=floor(s),a=mix(angles[i],angles[i+1],s-i);return centers[i].clone().lerp(centers[i+1],s-i).add(V(cos(a)*l,h-drop(s,l),sin(a)*l))}
+// The angle the road leans to the right, for all that lies or stands on it.
+const lean=s=>Math.atan(between(tilts,s));
+// The road under the car, for driveStep. One object, filled again each step.
+const underCar={...plainRoad};
+function roadAt(s){
+ const i=floor(s);
+ underCar.half=half(s);underCar.left=between(shoulders[0],s);underCar.right=between(shoulders[1],s);
+ underCar.tilt=between(tilts,s);underCar.slope=world.hills?centers[i+1].y-centers[i].y:0;
+ return underCar
+}
 const turn=s=>angles[floor(s+24)]-angles[floor(s-7)];
 // Road coordinates of a world point near distance s, without allocating.
-function toRoad(p,s,out){
- for(let k=0;k<2;k++){const i=floor(s),c=centers[i],a=angles[i],dx=p.x-c.x,dz=p.z-c.z;s=i+dx*sin(a)-dz*cos(a);out.set(s,dx*cos(a)+dz*sin(a),p.y-c.y)}
- return out
+function toRoad(p,s,to){
+ for(let k=0;k<2;k++){const i=floor(s),c=centers[i],a=angles[i],dx=p.x-c.x,dz=p.z-c.z;s=i+dx*sin(a)-dz*cos(a);const l=dx*cos(a)+dz*sin(a);to.set(s,l,p.y-mix(c.y,centers[i+1].y,s-i)+drop(s,l))}
+ return to
 }
 // Whether a point near distance s keeps r metres from every road point up to
 // `reach` metres along, so no other bend runs through what stands there.
@@ -34,13 +64,14 @@ const deck=(x,len,top)=>{const c=len-3,m=top/(c/2+3);return x<=0||x>len?0:x<c?m*
 // to a 1.25 m lip, and the bus jump 3.5 m wide from just over the centre
 // line, 22 m to a 2 m lip, leaving the outer lane to the bus. The car rides
 // a deck with its centre up to half a metre past the edge.
+const rampLanes=ramps.map(([s,lane])=>[s,lane*spread(s)]),padLanes=pads.map(([s,lane])=>[s,lane*spread(s)]);
 function stunt(s,o){
  let h=0;
- for(const [lip,lane] of ramps)if(abs(o-lane)<1.9)h=max(h,deck(s-lip+15,15,1.25));
+ for(const [lip,lane] of rampLanes)if(abs(o-lane)<1.9)h=max(h,deck(s-lip+15,15,1.25));
  return abs(o-1.3)<2.25?max(h,deck(s-busJump+22,22,2)):h
 }
 // A pad is 5.6 m long round its s and 2.6 m wide.
-const onPad=(s,o)=>pads.some(([p,lane])=>abs(s-p)<2.8&&abs(o-lane)<1.4);
+const onPad=(s,o)=>padLanes.some(([p,lane])=>abs(s-p)<2.8&&abs(o-lane)<1.4);
 const pedestrianSign=new T.MeshBasicMaterial({side:T.DoubleSide,map:texture(192,192,c=>{
  c.fillStyle='#ffcb48';c.fillRect(0,0,192,192);
  c.fillStyle='#13234b';c.fillRect(9,9,174,174);
@@ -52,17 +83,18 @@ const pedestrianSign=new T.MeshBasicMaterial({side:T.DoubleSide,map:texture(192,
  for(let i=0;i<6;i++)c.fillRect(49+i*16,144,10,6)
 })});
 function zebra(s){
+ const w=s=>half(s)-7;
  for(let d of [-1,1]){
-  const l=7.65*d;
+  const l=(7.65+w(s-5))*d;
   box(s-5,l,2.1,.12,4,.12,0x231832);
   box(s-5,l,3.54,1.81,1.81,.15,0x272139);
   const a=(x,y)=>at(s-5.1,l+x,y);
   quad(pedestrianSign,a(-.87,2.67),a(.87,2.67),a(.87,4.41),a(-.87,4.41),0xffffff);
   box(s-5,l,4.56,1.42,.16,.17,0xffcb43,lit);
   flare(group,at(s-5.15,l,4.57),4,0xffac20,.65);
-  for(let n=0;n<6;n++)box(s-11-3*n,d*6.53,.042,.15,.035,.43,0xffb33e,lit)
+  for(let n=0;n<6;n++)box(s-11-3*n,d*(6.53+w(s-11-3*n)),.042,.15,.035,.43,0xffb33e,lit)
  }
- strip(s-4,s-3.68,-6.25,6.25,.025,0xfff3cf);
+ strip(s-4,s-3.68,-6.25-w(s-4),6.25+w(s-4),.025,0xfff3cf);
 }
 // Gantries over the open road sign two places with the distance to go.
 function roadSign(name,km){
@@ -72,8 +104,9 @@ function roadSign(name,km){
 }
 const gantries=new Map(world.signs.map(([s,...signs])=>[s,signs.map(([name,to])=>roadSign(name,((to-s)/1000).toFixed(1)+' KM'))]));
 function gantry(s){
- for(const d of [-1,1]){box(s,d*8.7,4.75,.5,9.5,.5,0x2a1b37);box(s,d*8.7,.3,1,.6,1,0x3a2e46)}
- for(const y of [6.15,9.35])box(s+.45,0,y,17.9,.3,.3,0x2c2340);
+ const L=out(s,-1),R=out(s,1);
+ for(const d of [-1,1]){const l=d*(8.7+out(s,d));box(s,l,4.75,.5,9.5,.5,0x2a1b37);box(s,l,.3,1,.6,1,0x3a2e46)}
+ for(const y of [6.15,9.35])box(s+.45,(R-L)/2,y,17.9+L+R,.3,.3,0x2c2340);
  gantries.get(s).forEach((sign,i)=>{
   const l=7.2*i-3.6;
   box(s+.2,l,7.75,6.9,3.6,.14,0x191834);
@@ -149,77 +182,99 @@ function jumpRamp(lip,lane,w,len,top,bus){
 // Both lanes' ramps, the bus jump and the pads that start in a section.
 function stunts(start){
  const here=s=>s>=start&&s<start+64;
- for(const [lip,lane] of ramps)if(here(lip))jumpRamp(lip,lane,1.4,15,1.25);
+ for(const [lip,lane] of rampLanes)if(here(lip))jumpRamp(lip,lane,1.4,15,1.25);
  if(here(busJump))jumpRamp(busJump,1.3,1.75,22,2,true);
- for(const [p,lane] of pads)if(here(p))boostPad(p,lane)
+ for(const [p,lane] of padLanes)if(here(p))boostPad(p,lane)
 }
 const finish=signTex('FINISH','#191834','#adffe4');
+// A beam over the road or a part of it leans with it, end to end.
+const span=(s,l,y,w,h,d,col,mat)=>box(s,l,y,w/cos(lean(s)),h,d,col,mat,0,-lean(s));
 const nearZebra=s=>crossings.some(x=>abs(s-x)<=12);
-// The road from s to s+2.
+// The road from s to s+2. Its numbers are those of a 14 m road: w and w2 widen
+// it at the near and the far end, and a pair for each side moves the edge.
 function roadStep(s){
 const e=s+2,t=tunnel(s),clear=!nearZebra(s),onZebra=crossings.some(x=>abs(s+1-x)<2);
-const {line,zebra:stripes,verge,rail,lamp,bend,tunnel:walls,tunnelLight:glow,portal}=world.colors;
+const {line,zebra:stripes,verge,gravel,rail,wall,lamp,bend,tunnel:walls,tunnelLight:glow,portal}=world.colors;
+const w=half(s)-7,w2=half(e)-7,lane=spread(s),narrow=half(s)<5.5;
 if(crossings.includes(s))zebra(s);
-if(onZebra)for(let i=-6;i<=6;i++)strip(s,e,i-.325,i+.325,.028,stripes);
+if(onZebra)for(let n=floor(6.1+w),i=-n;i<=n;i++)strip(s,e,i-.325,i+.325,.028,stripes);
 if(gantries.has(s))gantry(s);
-quad(pavement,at(s,-7),at(s,7),at(e,7),at(e,-7),tint(s),s/14,e/14,tint(e));
+// The asphalt's u counts metres from the centre, 14 to a tile; half the width goes
+// along for the shader.
+const near=tint(s),far=tint(e),surface=(s,l,c)=>emit(pavement,at(s,l),c,.5+l/14,s/14,half(s));
+// Where the lean changes the asphalt twists: narrow lanes keep it under the lines.
+for(let i=0,n=tilts[s]===tilts[e]?1:14;i<n;i++){
+ const u=2*i/n-1,v=2*(i+1)/n-1,l=u*(7+w),r=v*(7+w),l2=u*(7+w2),r2=v*(7+w2);
+ surface(s,l,near);surface(s,r,near);surface(e,r2,far);surface(e,r2,far);surface(e,l2,far);surface(s,l,near)
+}
+// One lane each way has a dashed centre line, two have the double one.
+if(narrow&&!onZebra&&!(s&4))strip(s,e,-.06,.06,.012,line[0]);
+// A strip along the edge on side d, l to r metres out on a 14 m road, h high at r.
+const edge=(d,l,r,y,col,h,m)=>{const o=out(s,d),o2=out(e,d);strip(s,e,d*(l+o),d*(r+o),y,col,h,m,d*(l+o2),d*(r+o2))};
 for(const d of [-1,1]){
-if(onZebra)strip(s,e,7*d,9.5*d,.01,verge[2],.23);
+const o=out(s,d),o2=out(e,d);
+if(onZebra)edge(d,7,9.5,.01,verge[2],.23);
 else{
- strip(s,e,d*.06,d*.15,.012,line[0]);
- strip(s,e,d*6.28,d*6.4,.013,line[1]);
- if(s%10===0&&clear)strip(s,s+3,d*3.1,d*3.18,.014,line[2]);
- strip(s,e,7*d,7.15*d,0,verge[0],.23);strip(s,e,7.15*d,9.5*d,.23,verge[1])
+ if(!narrow)strip(s,e,d*.06,d*.15,.012,line[0]);
+ strip(s,e,d*(6.28+w),d*(6.4+w),.013,line[1],undefined,undefined,d*(6.28+w2),d*(6.4+w2));
+ if(!narrow&&s%10===0&&clear)strip(s,s+3,d*3.1*lane,d*(3.1*lane+.08),.014,line[2]);
+ if(o>w||o2>w2)strip(s,e,d*(7+w),d*(7+o),.004,gravel[s/2&1],.02,undefined,d*(7+w2),d*(7+o2));
+ edge(d,7,7.15,0,verge[0],.23);edge(d,7.15,9.5,.23,verge[1])
 }
 if(t){
- strip(s,e,7.8*d,7.8*d,.2,walls[1],7);strip(s,e,7.72*d,7.72*d,1,walls[2],1.3);
- strip(s,e,7.74*d,7.74*d,4.9,walls[3],5.1);
- if(s%8===0){box(s,7.67*d,3.35,.2,6.7,.16,walls[4]);box(s,d*3,6.49,.38,.07,5,glow[0],lit);flare(group,at(s,d*3,6.3),4,glow[1],.55)}
+ edge(d,7.8,7.8,.2,walls[1],7);edge(d,7.72,7.72,1,walls[2],1.3);
+ edge(d,7.74,7.74,4.9,walls[3],5.1);
+ if(s%8===0){box(s,(7.67+o)*d,3.35,.2,6.7,.16,walls[4]);box(s,d*3*lane,6.49,.38,.07,5,glow[0],lit);flare(group,at(s,d*3*lane,6.3),4,glow[1],.55)}
  continue
 }
 world.side(s,d);
-if(world.rail(s,d)){
+const guard=!onZebra&&world.rail(s,d);
+if(guard==='wall'){
+ // A low stone wall with a lighter coping, and every other stone darker.
+ edge(d,7.22,7.22,.1,wall[s/2&1],.78);edge(d,7.16,7.66,.78,wall[2],.78);edge(d,7.16,7.16,.7,wall[2],.78);edge(d,7.6,7.6,-.4,wall[1],.78)
+}else if(guard){
  for(const y of [.53,.95]){
-  strip(s,e,d*7.28,d*7.28,y,rail[0],y+.18);
-  strip(s,e,d*7.17,d*7.35,y+.18,rail[1])
+  edge(d,7.28,7.28,y,rail[0],y+.18);
+  edge(d,7.17,7.35,y+.18,rail[1])
  }
- if(s%4===0){box(s,d*7.37,.67,.2,1.34,.2,rail[2]);box(s,d*7.23,1.14,.16,.13,.22,rail[3],lit)}
+ if(s%4===0){box(s,d*(7.37+o),.67,.2,1.34,.2,rail[2]);box(s,d*(7.23+o),1.14,.16,.13,.22,rail[3],lit)}
 }
 if(clear&&s%32===0&&world.lamp(s,d)){
- box(s,d*7.45,3.9,.13,7.8,.13,lamp[0]);
- box(s,d*6.58,7.78,1.9,.12,.12,lamp[1]);
- box(s,d*5.81,7.68,.7,.14,.53,lamp[2],lit);
- flare(group,at(s,d*5.81,7.52),5.5,lamp[3],.9)
+ box(s,d*(7.45+o),3.9,.13,7.8,.13,lamp[0]);
+ span(s,d*(6.58+o),7.78,1.9,.12,.12,lamp[1]);
+ span(s,d*(5.81+o),7.68,.7,.14,.53,lamp[2],lit);
+ flare(group,at(s,d*(5.81+o),7.52),5.5,lamp[3],.9)
 }
 if(clear&&turn(s+5)*d<-.06&&arrows.has(s)){
- const p=(n,h)=>at(s+n,d*7.38,h),q=(n,h)=>at(s+n,d*7.31,h);
+ const p=(n,h)=>at(s+n,d*(7.38+o),h),q=(n,h)=>at(s+n,d*(7.31+o),h);
  quad(lit,p(-2,1.27),p(2,1.27),p(2,3.55),p(-2,3.55),bend[0]);
  for(const f of [-1,1])quad(lit,q(-1.6,2.4+f*.95),q(-.32,2.4+f*.95),q(1.7,2.4),q(.5,2.4),bend[1]);
- flare(group,at(s,d*7.2,2.4),5,bend[2],.48)
+ flare(group,at(s,d*(7.2+o),2.4),5,bend[2],.48)
 }
 }
+const L=out(s,-1),R=out(s,1),mid=(R-L)/2,more=L+R;
 if(t){
- strip(s,e,-8,8,6.6,walls[5]);
+ strip(s,e,-8-L,8+R,6.6,walls[5],undefined,undefined,-8-out(e,-1),8+out(e,1));
  for(const d of [-1,1]){
-  strip(s,e,7.61*d,7.61*d,1.44,glow[2],1.51);
-  strip(s,e,7.6*d,6.35*d,5.51,walls[6],6.58);
-  strip(s,e,7.36*d,7.36*d,.32,glow[3],.43);
-  if(s%8===0)box(s,d*7.57,3.03,.22,2.31,.15,glow[4],lit)
+  edge(d,7.61,7.61,1.44,glow[2],1.51,lit);
+  edge(d,7.6,6.35,5.51,walls[6],6.58);
+  edge(d,7.36,7.36,.32,glow[3],.43,lit);
+  if(s%8===0)box(s,d*(7.57+out(s,d)),3.03,.22,2.31,.15,glow[4],lit)
  }
- if(s%8===0)box(s,0,6.49,15.7,.2,.16,walls[7])
+ if(s%8===0)span(s,mid,6.49,15.7+more,.2,.16,walls[7])
 }
 // Portals: a headwall wide and tall enough to hide where the mountain over
 // the tunnel (terrain.js) meets the road's cutting. The rock face is set back
 // round a pale concrete frame; in the snow it wears some.
 if(t!==tunnel(s-1)){
  const ice=snowy(s);
- box(s+.6,0,12.4,64,11.8,2.4,ice?0x544c70:portal[0]);for(const d of [-1,1])box(s+.6,20*d,-4.5,24,22,2.4,ice?0x5f577e:portal[1]);
- box(s-.4,0,7.35,19.4,1.5,1.4,portal[2]);for(const d of [-1,1])box(s-.4,9*d,3.3,1.4,6.6,1.4,portal[3]);
- box(s-1.15,0,6.74,16,.22,.11,portal[4],lit);
+ box(s+.6,mid,12.4,64+more,11.8,2.4,ice?0x544c70:portal[0]);for(const d of [-1,1])box(s+.6,(20+out(s,d))*d,-4.5,24,22,2.4,ice?0x5f577e:portal[1]);
+ box(s-.4,mid,7.35,19.4+more,1.5,1.4,portal[2]);for(const d of [-1,1])box(s-.4,(9+out(s,d))*d,3.3,1.4,6.6,1.4,portal[3]);
+ box(s-1.15,mid,6.74,16+more,.22,.11,portal[4],lit);
  for(const [l,w,h] of [[-27,10,8],[-14,9,6],[-1,11,7],[12,8,6],[25,11,9]])shape(stone,s+1.5,l,17.6,w,h,6,ice?0xcdc6e2:portal[0],solid,l*.3,.2)
 }
-if(s===6||s===total)for(let j=0;j<3;j++)for(let m=-14;m<14;m++)strip(s+j*.5,s+j*.5+.5,m*.5,m*.5+.5,.024,(j+m)%2?0x241a32:0xffe1c9);
-if(s===total){for(const d of [-1,1])box(s,6.9*d,4,.45,8,.45,0x241933);quad(finish,at(s,-7,5),at(s,7,5),at(s,7,8.5),at(s,-7,8.5),0xffffff)}
+if(s===6||s===total)for(let j=0;j<3;j++)for(let n=floor(14+2*w),m=-n;m<n;m++)strip(s+j*.5,s+j*.5+.5,m*.5,m*.5+.5,.024,(j+m)%2?0x241a32:0xffe1c9);
+if(s===total){for(const d of [-1,1])box(s,(6.9+out(s,d))*d,4,.45,8,.45,0x241933);quad(finish,at(s,-7-L,5),at(s,7+R,5),at(s,7+R,8.5),at(s,-7-L,8.5),0xffffff)}
 }
 // Now the world can make its own materials and one-off pieces.
 world.setup();

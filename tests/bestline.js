@@ -104,7 +104,7 @@ soraTest('summit lift stays anchored across detail levels and restarts',({check}
 
 soraTest('wheel contact on decks, touchdown and bus',({check})=>{
  if(!ramps.length)return;
- const d=createDrive(),[lip,lane]=ramps[0],saved={...pose};
+ const d=createDrive(),[lip,lane]=rampLanes[0],saved={...pose};
  try{
   d.s=lip-6;d.offset=lane;d.y=stunt(d.s,lane);
   const slope=2*(d.y-stunt(d.s-.5,lane));

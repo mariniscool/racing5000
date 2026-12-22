@@ -20,9 +20,15 @@ function createDrive() {
     feedback:"",feedbackTime:0,handDown:false,miss:"",carved:false,peak:0,boostLength:1.65,grade:"",perfect:0,chain:0,longest:0,
     pad:0,y:0,vy:0,air:false,airTime:0,landing:0};
 }
+// The road at a place, in metres: half its width, the soft shoulder past the
+// asphalt on each side, tilt (its fall to the right per metre) and slope (its
+// climb per metre). Everything below is measured on this plain 14 m road and
+// shifts with the real one: lanes by the width, the rail and what lies near it
+// by how far out the edge is.
+const plainRoad={half:7,left:0,right:0,tilt:0,slope:0};
 // ground(s, offset), optional, gives the height above the road of the
 // surface there (0 off ramps). Without it the car never leaves the road.
-function driveStep(d,dt,input,brake,hand,k,total,gas=false,ground) {
+function driveStep(d,dt,input,brake,hand,k,total,gas=false,ground,road=plainRoad) {
   const follow=(v,target,rate)=>v+(target-v)*(1-Math.exp(-rate*dt));
   const unit=x=>Math.min(1,Math.max(0,x));
   const limit=(v,m)=>Math.max(-m,Math.min(m,v));
@@ -30,6 +36,7 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false,ground) {
   d.steer=follow(d.steer,input,9);
   const alignment=d.steer*Math.sign(k);
   const grip=unit((d.speed-9)/15);
+  const {half}=road,shoulder=d.offset<0?road.left:road.right,out=half-7+shoulder;
   // Off the ground: no drift, no tyre forces, and the steering only trims.
   const air=d.air,s0=d.s,o0=d.offset;
   d.feedbackTime=Math.max(0,d.feedbackTime-dt);
@@ -60,19 +67,23 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false,ground) {
   const excess=unit((d.hold-1.05)/.85);
   d.impact=Math.max(0,d.impact-dt*2.7);
   d.landing=Math.max(0,d.landing-dt*2.5);
-  if(Math.abs(d.offset)<4.56)d.contact=false;
+  if(Math.abs(d.offset)<4.56+out)d.contact=false;
   d.boost=Math.max(0,d.boost-dt);
   d.pad=brake&&!air?0:Math.max(0,d.pad-dt);
-  const edge=unit((Math.abs(d.offset)-3.85)/1.58);
+  const edge=unit((Math.abs(d.offset)-3.85-out)/1.58);
   // Side velocity follows the steering. With less rear grip the car carries
   // its sideways momentum longer. Countersteering helps settle it.
   const counter=d.lateral*d.steer<0;
   const damping=3.1-d.slide*1.52+(counter?1.6:0);
-  const assist=air?0:(input===0?1.42:.78)+edge*3.4;
-  const drive=air?d.steer*4.4:d.steer*14.8-k*35*(.38+.62*pace);
+  // The assist keeps the car in the same share of the road at any width.
+  const assist=air?0:((input===0?1.42:.78)+edge*3.4)*(7/half);
+  // A bend pushes the car out. A road that leans into it takes some of that
+  // push away, or all of it, but never pulls the car in; leaning out adds.
+  const outward=k*35*(.38+.62*pace),carried=limit(road.tilt*52,Math.abs(outward));
+  const drive=air?d.steer*4.4:d.steer*14.8-(outward-carried);
   // Bias the released steering gently to the right, with less correction
   // on curves. Active steering can still use the full width of the road.
-  const bias=input===0?2.15-.95*bend:0;
+  const bias=input===0?(2.15-.95*bend)*(half/7):0;
   const push=drive*(1-.18*d.slide)-(d.offset-bias)*assist;
   d.lateral+=(push*pace-d.lateral*damping)*dt;
   d.offset+=d.lateral*pace*dt;
@@ -83,7 +94,7 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false,ground) {
   // onto the road's lateral axis before limiting the centre position.
   const halfWidth=1.13*Math.cos(d.slip)+2.25*Math.abs(Math.sin(d.slip));
   let hit=false;
-  const railLimit=Math.min(5.48,7.10-halfWidth);
+  const railLimit=Math.min(5.48+out,7.10+out-halfWidth);
   // In the air the rails only hold the car on the road, without contact.
   if(Math.abs(d.offset)>railLimit){
     d.offset=Math.sign(d.offset)*railLimit;
@@ -92,10 +103,10 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false,ground) {
   }
   // Charge only for sustained steering into a real corner. The release
   // is a single event, even when both fingers lift in the same frame.
-  if(!air&&(brake||d.impact>0||Math.abs(d.offset)>5.12||d.speed<19)){
+  if(!air&&(brake||d.impact>0||Math.abs(d.offset)>5.12+out||d.speed<19)){
     if((d.drifting||released||hand)&&!d.spoiled){
       d.miss=brake?'BRAKE PRESSED':d.impact>0?'HIT THE RAIL':
-        Math.abs(d.offset)>5.12?'TOO CLOSE TO RAIL':'AT LEAST 69 KM/H';
+        Math.abs(d.offset)>5.12+out?'TOO CLOSE TO RAIL':'AT LEAST 69 KM/H';
     }
     d.spoiled=true;
     d.boost=0;
@@ -135,18 +146,20 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false,ground) {
   const power=unit(Math.max(d.boost,d.pad)/.4);
   // On the throttle the car holds its top speed through bends: only the
   // player (brake, lifting, drifting), nitro, rail hits and running wide
-  // (over 3.5 m to the outside of a bend), so steering into bends pays.
-  const wide=unit(-Math.sign(k)*d.offset-3.5);
-  const target=55+power*18-d.slide*(2+excess*12)-wide*12;
+  // (past half the outer side of a bend), so steering into bends pays. Hills
+  // do too, and wheels on a soft shoulder.
+  const wide=unit(-Math.sign(k)*d.offset-half/2);
+  const soft=shoulder>0?unit(Math.abs(d.offset)+.95-half):0,pull=9.81*road.slope;
+  const target=55+power*18-d.slide*(2+excess*12)-wide*12-soft*14-road.slope*35;
   // No throttle means rolling resistance, even when steering assist
   // straightens the car. Only active nitro can drive it on its own.
-  const coast=-(2.4+.00165*d.speed*d.speed+1.6*d.slide);
+  const coast=-(2.4+.00165*d.speed*d.speed+1.6*d.slide+4*soft);
   // Above the target (after nitro or while drifting), lifting the throttle
   // must never be faster than staying on it. Only braking exceeds coasting.
   const engine=limit((target-d.speed)*1.75,15+power*7);
   // In the air nothing changes the speed.
   const a=air?0:brake?limit(-d.speed*3.5,23):
-    (gas||power>0?Math.max(coast,engine):coast);
+    (gas||power>0?Math.max(coast,engine):coast)-pull;
   d.accel=follow(d.accel,a,5);
   d.speed=Math.max(0,d.speed+a*dt);
   if(brake&&!air&&d.speed<.18)d.speed=0;

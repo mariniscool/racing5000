@@ -20,7 +20,7 @@ if not browser:
 page=(ROOT/'Sora.html').read_text(encoding='utf-8')
 assert '<script src=' not in page
 # Each query starts with the graphics level an earlier visit saved, or none.
-LEVELS={'?kort':None,'?lang':0,'?kort&practice=2':1,'?practice=5':2,'?world=test':2}
+LEVELS={'?kort':None,'?lang':0,'?kort&practice=2':1,'?practice=5':2,'?world=test':2,'?world=roads':1}
 visit = r"""<script>
 const soraSavedLevel=%s;
 if(soraSavedLevel!==null)localStorage.setItem('sora-quality',soraSavedLevel);
@@ -42,7 +42,7 @@ let soraDetail=0;
 function soraDodge(){
  const c=traffic.flow().filter(c=>!c.bus&&c.s-run.s>-4&&c.s-run.s<70).sort((a,b)=>a.s-b.s)[0];
  if(!c)return null;
- const target=(c.move?c.to:c.offset)<3.2?4.7:1.65;
+ const wide=spread(run.s),target=((c.move?c.to:c.place)<3.2?4.7:1.65)*wide;
  return {KeyD:run.offset<target-.35,KeyA:run.offset>target+.35}
 }
 </script>
@@ -108,7 +108,7 @@ function testSession(){
   const t=run.time;
   // The bot drives the same ride every time. Another time means the driving
   // changed: see RANKED_VERSION in AGENTS.md.
-  const botTime={'sunset-short':48.62,sunset:197.47,test:10.32}[world.id];
+  const botTime={'sunset-short':48.62,sunset:197.47,test:10.32,roads:48.08}[world.id];
   check(abs(t-botTime)<.005,'bot time '+t.toFixed(2)+' instead of '+botTime);
   check(soraBoard.best()===t&&$('notice').querySelectorAll('.sectors span').length===sectorStarts.length,'result and splits');
   toggle();drive();

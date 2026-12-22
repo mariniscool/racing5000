@@ -299,6 +299,110 @@ function testDrift() {
       check(JSON.stringify(plain)===JSON.stringify(flat)&&plain.boosts===1,'flat ground changes nothing');
       check(plain.y===0&&plain.vy===0&&!plain.air&&!plain.airTime&&!plain.landing,'no ground, no flight');
     }
+    // Roads of other shapes. go() drives on gas for some seconds along a road
+    // that is the same all the way, or road(s) and curve(s).
+    const lies=(road,extra)=>({...plainRoad,...road,...extra});
+    function go(d,seconds,road,curve=0,steer=0,rate=hz,gas=true){
+      let slowest=Infinity,fair=true;const begun=d.time;
+      for(let i=0;i<Math.round(seconds*rate);i++){
+        const r=typeof road==='function'?road(d.s):road;
+        driveStep(d,1/rate,steer,false,false,typeof curve==='function'?curve(d.s):curve,1e9,gas,undefined,r);
+        slowest=Math.min(slowest,d.speed);
+        const reach=1.13*Math.cos(d.slip)+2.25*Math.abs(Math.sin(d.slip));
+        fair=fair&&Math.abs(d.offset)+reach<=.1+r.half+(d.offset<0?r.left:r.right)+1e-6;
+      }
+      return {d,slowest,fair,hits:Math.round((d.time-begun-Math.round(seconds*rate)/rate)*2)};
+    }
+    const at=extra=>({...createDrive(),speed:55,...extra});
+    // Sunset Pass drives as it did before roads had shapes. These places, speeds
+    // and times come from that version: a minute of bends with drifts and their
+    // boosts, coasting, braking, the rail and ramps, at the game's own 100 Hz.
+    if(hz===100){
+      const d=createDrive(),went=[];let held=0;
+      for(let i=1;i<=6000;i++){
+        const t=i/100,k=.3*Math.sin(t*.9),steer=t%13>11?1:Math.abs(k)>.1?Math.sign(k):0;
+        held=Math.abs(k)>.1?held+.01:0;
+        driveStep(d,.01,steer,t%17>16.5,held>0&&held<1.1,k,1e9,t%11<9.5,s=>s%600>585?(s%600-585)/12:0);
+        if(i%1000===0)went.push(d.s,d.speed,d.time,d.offset,d.lateral);
+      }
+      const before=[473.002697,62.635691,10,3.003332,2.089107,1008.593781,66.827669,20.5,-1.488579,-1.724176,
+        1574.02773,65.282839,31,2.598542,1.172725,2138.797343,51.776321,41,1.384653,-4.180541,
+        2719.227196,54.224488,51,-.92386,3.153177,3298.932226,55.600629,61,3.359185,-1.580516];
+      check(d.boosts===13&&d.airTime>1&&went.every((v,i)=>Math.abs(v-before[i])<2e-6),'Sunset Pass drives as before: '+went.map(v=>v.toFixed(6)));
+    }
+    // And that is what a plain road is, given or not.
+    {
+      const old=at(),now=at();
+      for(let i=0;i<3*hz;i++){const a=[dt,i<hz?1:-1,false,i>hz/2&&i<hz,i<hz?.2:-.2,1e9,true];driveStep(old,...a);driveStep(now,...a,undefined,lies())}
+      check(JSON.stringify(old)===JSON.stringify(now),'a plain road changes nothing');
+    }
+    // On gas alone, from 9 to 18 m wide: from a standstill, through bends both
+    // ways, and out of the rail, the car never gets stuck nor off its road.
+    for(let width=9;width<=18;width+=1.5){
+      const r=lies({half:width/2}),bends=s=>.25*Math.sin(s/60);
+      const start=go(createDrive(),6,r),ride=go(start.d,20,r,bends);
+      check(start.d.speed>50&&ride.slowest>42&&!ride.hits&&ride.fair,'gas only on '+width+' m: '+ride.slowest.toFixed(1)+' m/s, '+ride.hits+' hits');
+      const lane=go(at({offset:0}),15,r).d.offset;
+      check(Math.abs(lane-2.15*width/14)<.05,'keeps its lane on '+width+' m: '+lane.toFixed(2));
+      for(const side of [-1,1]){
+        const hit=go(at({offset:side*(width/2-1),lateral:side*12}),.5,r,0,side);
+        const after=go(hit.d,3,r);
+        check(hit.hits===1&&hit.fair&&after.d.speed>50&&!after.hits,'out of the rail on '+width+' m');
+      }
+    }
+    // A road that narrows moves a car in the outer lane over in time.
+    {
+      const taper=s=>lies({half:7-2.5*Math.min(1,Math.max(0,(s-60)/50))});
+      const j=go(at({offset:4.7}),3,taper);
+      check(!j.hits&&j.fair&&j.d.speed>54,'narrows from 14 to 9 m over 50 m');
+    }
+    // Banked bends: a hairpin too sharp for a level road holds, hands off or
+    // not, at the same speed. The bank never pulls the car in, nor on a straight.
+    for(const side of [-1,1]){
+      const bank=lies({tilt:side*.2}),level=lies();
+      const flat=go(at(),4,level,side*.8,side),held=go(at(),4,bank,side*.8,side);
+      check(!held.hits&&held.slowest>54.5&&flat.slowest<46,'banked hairpin holds: '+held.slowest.toFixed(1)+' m/s, level '+flat.slowest.toFixed(1));
+      const idle=go(at(),4,level,side*.7),loose=go(at(),4,bank,side*.7);
+      check(idle.hits>0&&!loose.hits,'banked hairpin without steering: '+loose.hits+' hits, level '+idle.hits);
+      const wrong=go(at(),12,lies({tilt:-side*.2}),side*.18),mild=go(at(),12,level,side*.18),kind=go(at(),12,bank,side*.18);
+      check(side*(mild.d.offset-wrong.d.offset)>.5&&side*(kind.d.offset-mild.d.offset)>.5,'leaning in helps, leaning out does not');
+      check(Math.abs(kind.d.offset-(2.15-.95*.75))<.05,'a bank never pulls the car in: '+kind.d.offset.toFixed(2));
+      check(JSON.stringify(go(at(),2,bank).d)===JSON.stringify(go(at(),2,level).d),'no pull on a straight');
+    }
+    // Hills: slower up, faster down, off the line on both, and a parked or
+    // braking car stays put. Lifting never beats the throttle.
+    {
+      const [down,flat,up]=[-.2,0,.2].map(slope=>go(at(),6,lies({slope})).d.speed);
+      check(up>45&&up<49&&flat===55&&down>61&&down<65,'top speed up '+up.toFixed(1)+', down '+down.toFixed(1));
+      check(go(createDrive(),5,lies({slope:.2})).d.speed>40,'pulls away uphill');
+      for(const slope of [-.2,.2]){
+        const r=lies({slope});
+        check(go(createDrive(),2,r,0,0,hz,false).d.speed===0,'parked on '+slope);
+        const stop=at();for(let i=0;i<5*hz;i++)driveStep(stop,dt,0,true,false,0,1e9,false,undefined,r);
+        check(stop.speed===0,'brakes to a halt on '+slope);
+        check(go(at({speed:70}),2,r).d.speed>=go(at({speed:70}),2,r,0,0,hz,false).d.speed,'gas beats coasting on '+slope);
+      }
+    }
+    // A soft shoulder: room to run wide that costs speed, not time. The rail
+    // is at its far edge.
+    {
+      const r=lies({right:3}),on=go(at({offset:7.6}),1,r,0,1);
+      check(!on.hits&&on.d.speed<49&&on.d.speed>35,'gravel slows: '+on.d.speed.toFixed(1)+' m/s');
+      check(go(at({offset:7.6}),1,lies({half:10}),0,1).d.speed===55,'asphalt there does not');
+      check(go(at({offset:7.6}),4,r).d.speed>53,'back on the road by itself');
+      const far=go(at({offset:8,lateral:14}),.5,r,0,1),near=go(at({offset:-5,lateral:-14}),.5,r,0,-1);
+      check(far.hits===1&&far.fair&&near.hits===1&&near.fair,'a rail behind the gravel, and on the other side at the road');
+    }
+    // The same ride at any frame rate, over every shape in turn.
+    {
+      const wave=(s,a,b)=>a<s&&s<b?Math.sin(Math.PI*(s-a)/(b-a))**2:0;
+      const curve=s=>.5*wave(s,100,350)-.62*wave(s,400,650)+.2*wave(s,800,1000);
+      const road=s=>lies({half:7-2.5*wave(s,50,450)+2*wave(s,450,900),tilt:.2*wave(s,100,350)-.2*wave(s,400,650),
+        slope:.18*wave(s,300,700)-.18*wave(s,700,1100),left:2*wave(s,700,1100)});
+      const ride=rate=>go(at(),22,road,curve,0,rate),j=ride(hz),ref=ride(240);
+      check(!j.hits&&!ref.hits&&j.fair&&Math.abs(j.d.s-ref.d.s)<4&&Math.abs(j.d.speed-ref.d.speed)<.1&&Math.abs(j.d.offset-ref.d.offset)<.1,
+        'every shape at any frame rate: '+(j.d.s-ref.d.s).toFixed(2)+' m apart');
+    }
     for(const [k,grade] of [[.18,'GOOD'],[.12,'GREAT'],[.08,'PERFECT']]){
       const d=fresh();advance(d,.7);
       const forecast=exitBoost(d.peak,k);
