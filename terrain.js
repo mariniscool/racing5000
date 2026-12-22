@@ -55,7 +55,8 @@ const terrain=(()=>{
    if(d<31){if(s>a+6&&s<b-6){y=max(y,yr+13+h*bell);flag=2}}
    else y+=ramp(sz,a,b,25)*max(0,yr+13+h*bell-(side>0)*(d-31)*fall-y)
   }
-  if(d<31&&!flag){y=min(y,yr-3);flag=1}
+  // Under the road, and as much lower where a banked one falls away.
+  if(d<31&&!flag){y=min(y,yr-3-max(0,side*tilts[s]*9.5));flag=1}
   out.y=y;out.flag=flag;out.d=d;out.forest=world.forest(sz,side);
   return out
  }
@@ -63,13 +64,8 @@ const terrain=(()=>{
  // Colours are written as sRGB and used as linear light, like the rest of the scene.
  const lin=h=>{const c=new T.Color(h);return `vec3(${c.r.toFixed(4)},${c.g.toFixed(4)},${c.b.toFixed(4)})`};
  const paint=world.colors,either=([a,b])=>`mix(${lin(a)},${lin(b)},r)`;
- const uniforms={grade,dusk:night,
-  sunColor:{value:sun.color},sunPower:{get value(){return sun.intensity}},skyColor:{value:ambient.color},groundColor:{value:ambient.groundColor},skyPower:{get value(){return ambient.intensity}}};
- // Shared GLSL: sink beyond 1 km, flat facet normals and the scene's two
- // lights, plus a warm glow on faces turned to the low sun. Distance fades the
- // land toward the sky at the horizon (the sky shader's own gradient, sun glow
- // and the mist at the foot of its ranges), less so higher up, and fully
- // before the tiles end; it is mixed after the tone mapping, like the sky.
+ // Shared GLSL: sink beyond 1 km, flat facet normals and the haze of the sky,
+ // fully closed before the tiles end.
  const sink=`p.y-=pow(max(0.,distance(p.xz,cameraPosition.xz)-1e3),2.)*4e-4;`;
  // Along the world's snow (the route runs toward -z) it lies down to the shore,
  // past the finish too when it lasts until there.
@@ -78,61 +74,61 @@ const terrain=(()=>{
   const parts=world.snow.map(([a,b])=>`(1.-${before(a,w)})`+(b<total?'*'+before(b,w):''));
   return parts.length>1?`min(1.,${parts.join('+')})`:parts[0]||'0.'
  };
- const common=`uniform vec3 sunColor,skyColor,groundColor;uniform float dusk,sunPower,skyPower;
-varying vec3 world,ray;varying float depth;${graded}
+ const common=`#include <air>
+#include <surface>
+varying vec3 world,ray;
 vec3 facet(){vec3 n=normalize(cross(dFdx(world),dFdy(world)));return n.y<0.?-n:n;}
-vec3 shade(vec3 albedo,vec3 n){
- vec3 hemi=mix(groundColor,skyColor,.5+.5*n.y)*skyPower;
- vec3 c=albedo*(hemi+sunColor*sunPower*max(dot(n,vec3(.597,.717,-.358)),0.))*.3183;
- c+=albedo*vec3(1.,.42,.24)*pow(max(dot(n,vec3(.355,.2,-.913)),0.),2.)*(1.-.8*dusk)*.9;
- return mix(c,c*vec3(.5,.56,1.),.6*dusk);
-}
-vec3 horizon(){
- vec3 d=normalize(ray);float h=max(d.y,0.);
- vec3 col=mix(vec3(1.,.51,.48),vec3(.69,.2,.44),smoothstep(.01,.21,h));
- col=mix(col,vec3(.13,.055,.265),smoothstep(.14,.49,h));
- col+=vec3(.32,.33,.13)*exp(-4.*distance(d,normalize(vec3(.39,.119-dusk*.088,-1.))));
- col=mix(col,vec3(1.,.55,.52),.3);
- return mix(col,col*vec3(.41,.44,.74),dusk);
-}
-void haze(){
- float d=.0011*depth,f=1.-exp(-d*d*exp(-max(world.y-12.,0.)/160.));
- gl_FragColor.rgb=mix(gl_FragColor.rgb,finish(horizon()).rgb,max(f,smoothstep(${RANGE-480}.,${RANGE-60}.,depth)));
+void finish(vec3 c){
+ float far=length(ray);
+ // Tops stand out of the haze, and land beyond the last tile is all sky.
+ c=mix(c,airColor(normalize(vec3(ray.x,max(ray.y,.012*far),ray.z))),max(hazeAmount(ray*.75),smoothstep(${RANGE-480}.,${RANGE-60}.,far)));
+ gl_FragColor=vec4(c,1.);
 }`;
- const landMat=new T.ShaderMaterial({uniforms,extensions:{derivatives:true},
-  vertexShader:`varying vec3 world,ray;varying float depth;
-void main(){vec3 p=position;world=p;${sink}ray=p-cameraPosition;vec4 v=viewMatrix*vec4(p,1.);depth=-v.z;gl_Position=projectionMatrix*v;}`,
+ const landMat=new T.ShaderMaterial({fog:false,
+  vertexShader:`varying vec3 world,ray;
+void main(){vec3 p=position;world=p;${sink}ray=p-cameraPosition;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
   fragmentShader:`${common}
 void main(){
  // r varies from facet to facet but is smooth in the normal, so it stays steady across one.
- vec3 n=facet();float r=.5+.5*sin(n.x*29.+n.z*23.),steep=1.-n.y,h=world.y+50.*(r-.5),snowy=${snowOn('world')};
- // Meadow and forest floor, rock on steep faces, pale rock up high, snow
- // on the tops where it can lie, wet sand along the water.
- vec3 c=${either(paint.land.soil)};
- c=mix(c,${either(paint.land.rock)},smoothstep(.3,.5,steep));
- c=mix(c,${either(paint.land.peak)},smoothstep(150.,230.,h)*(1.-smoothstep(.55,.75,steep)));
- c=mix(c,${either(paint.land.snow)},smoothstep(mix(265.,-6.,snowy),mix(300.,8.,snowy),h)*(1.-smoothstep(.45,.62,steep)));
- c=mix(${lin(paint.land.shore)},c,smoothstep(-7.5,-5.,world.y));
- gl_FragColor=vec4(shade(c,n),1.);
+ vec3 n=facet();vec2 spot;float r=.5+.5*sin(n.x*29.+n.z*23.),steep=1.-n.y,near=1./(1.+.004*length(ray));
+ // Rock breaks through where it is steep, along its own bumps.
+ vec4 stone=surfaceAt(1,world*.55,n,spot),turf=surfaceAt(2,world,n,spot);
+ float h=world.y+50.*(r-.5)+14.*(stone.b-1.),snowy=${snowOn('world')};
+ vec3 c=${either(paint.land.soil)}*turf.b*meadow(world.xz);vec4 skin=turf;
+ float bare=smoothstep(.26,.44,steep+.22*(stone.b-1.)),pale=smoothstep(150.,230.,h)*(1.-smoothstep(.55,.75,steep)),
+  white=smoothstep(mix(265.,-6.,snowy),mix(300.,8.,snowy),h)*(1.-smoothstep(.45,.62,steep+.25*(1.-stone.b)));
+ c=mix(c,${either(paint.land.rock)}*stone.b,bare);
+ c=mix(c,${either(paint.land.peak)}*stone.b,pale);
+ c=mix(c,${either(paint.land.snow)},white);
+ // Wet sand along the water, foam where the waves reach.
+ float beach=1.-smoothstep(-7.4,-5.2,world.y+.5*(turf.b-1.));
+ c=mix(c,${lin(paint.land.shore)}*(.85+.15*turf.b)*mix(.55,1.,smoothstep(-7.95,-7.3,world.y)),beach);
+ c=mix(c,vec3(.85),beach*(1.-smoothstep(.05,.26,abs(world.y+7.83-.13*sin(airState.z*.9+world.x*.21+world.z*.17))))*.8);
+ n=bumped(n,bare+pale>.5?stone:skin,(1.-white)*(1.-beach)*near*1.2);
+ finish(c*lightOn(ray,n));
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
- haze();
 }`});
  // A conifer: two open six-sided cones, 1 m tall, on its own instanced
  // attributes (place and height, colour), so the world's InstancedMesh detail
  // stays as it is.
  const cone=(r,h,y)=>[...new T.ConeGeometry(r,h,6,1,true).translate(0,y,0).toNonIndexed().attributes.position.array];
  const conifer=[...cone(.36,.62,.36),...cone(.27,.5,.68)];
- const treeMat=new T.ShaderMaterial({uniforms,extensions:{derivatives:true},
-  vertexShader:`attribute vec4 spot;attribute vec3 tint;varying vec3 world,ray,paint;varying float depth;
-void main(){float a=fract(spot.x*.137+spot.z*.71)*6.283;vec3 p=position*spot.w;p.xz=mat2(cos(a),sin(a),-sin(a),cos(a))*p.xz;
-p+=spot.xyz;world=p;paint=mix(tint,vec3(.78,.74,.9),smoothstep(.55,.8,position.y)*(${snowOn('spot')}))*(.75+.5*position.y);${sink}ray=p-cameraPosition;vec4 v=viewMatrix*vec4(p,1.);depth=-v.z;gl_Position=projectionMatrix*v;}`,
+ const treePlace=`attribute vec4 spot;
+vec3 planted(){float a=fract(spot.x*.137+spot.z*.71)*6.283;vec3 p=position*spot.w;p.xz=mat2(cos(a),sin(a),-sin(a),cos(a))*p.xz;return p+spot.xyz;}`;
+ const treeMat=new T.ShaderMaterial({fog:false,
+  vertexShader:`${treePlace}attribute vec3 tint;varying vec3 world,ray,paint;
+void main(){vec3 p=planted();world=p;paint=mix(tint,vec3(.62,.66,.78),smoothstep(.55,.8,position.y)*(${snowOn('spot')}))*(.6+.65*position.y);${sink}ray=p-cameraPosition;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
   fragmentShader:`${common}varying vec3 paint;
-void main(){gl_FragColor=vec4(shade(paint,facet()),1.);
+void main(){vec3 n=facet();vec2 spot;vec4 skin=surfaceAt(3,world*.7,n,spot);
+ vec3 c=paint*skin.b,glow=sunTint*pow(max(dot(normalize(ray),sunWay),0.),6.)*.25;
+ finish(c*(lightOn(ray,bumped(n,skin,1./(1.+.008*length(ray))))+glow));
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
- haze();
 }`});
+ // The same trees for the shadow maps.
+ const treeDepth=new T.ShaderMaterial({fog:false,vertexShader:`${treePlace}
+void main(){gl_Position=projectionMatrix*viewMatrix*vec4(planted(),1.);}`,fragmentShader:'void main(){gl_FragColor=vec4(1.);}'});
  const treeTints=paint.trees.map(h=>new T.Color(h));
  // Share of the forest drawn per graphics level (LOW, MEDIUM, HIGH).
  const share=[.3,.6,1];
@@ -150,6 +146,12 @@ void main(){gl_FragColor=vec4(shade(paint,facet()),1.);
    // tree line and where the world has them.
    open[k]=probe.d>52&&!probe.flag&&probe.y>-4&&probe.y<200&&probe.forest?1:0
   }
+  // The sea reads its depth from a map that wraps round the world: 1 at the
+  // surface and above, 0 at 24 m deep.
+  for(let b=0;b<N;b++)for(let a=0;a<N;a++){
+   const u=(i*N+a)&255,v=(j*N+b)&255;seaFloor.image.data[v*256+u]=255*clamp(1+(pos[(b*n+a)*3+1]-water.position.y)/24)
+  }
+  seaFloor.needsUpdate=true;
   const index=[],trees=[],y=k=>pos[k*3+1];
   for(let b=0;b<N;b++)for(let a=0;a<N;a++){
    const k=b*n+a,q=[k,k+1,k+n+1,k+n],flip=hash(i*N+a+999,j*N+b)>.5;
@@ -181,7 +183,8 @@ void main(){gl_FragColor=vec4(shade(paint,facet()),1.);
   tile.userData.wet=wet&&new T.Sphere(V(i*TILE+TILE/2,water.position.y,j*TILE+TILE/2),TILE*.72);
   if(index.length){
    const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setIndex(index);g.computeBoundingSphere();
-   g.boundingSphere.radius*=1.2;tile.add(new T.Mesh(g,landMat))
+   g.boundingSphere.radius*=1.2;
+   const land=new T.Mesh(g,landMat);land.castShadow=true;tile.add(land)
   }
   if(trees.length){
    trees.sort((m,o)=>m[0]-o[0]);
@@ -203,7 +206,7 @@ void main(){gl_FragColor=vec4(shade(paint,facet()),1.);
    g.userData.halfHeight=box.y*.5;
    g.userData.mid=g.boundingSphere.center.y;
    g.userData.reach=Math.hypot(box.x,box.z)*.5;
-   tile.add(new T.Mesh(g,treeMat))
+   const trunks=new T.Mesh(g,treeMat);trunks.castShadow=true;trunks.customDepthMaterial=treeDepth;tile.add(trunks)
   }
   root.add(tile);tiles.set(i+','+j,tile)
  }

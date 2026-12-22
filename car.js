@@ -1,6 +1,6 @@
 'use strict';
 // The player's car. car-coupe.js holds the shape of its parts, this file gives
-// them materials, lights and shadows. Local +Z points toward the rear.
+// them materials, wheels and lights. Local +Z points toward the rear.
 const car=new T.Group(),body=new T.Group(),wheels=[],tail=[];
 scene.add(car);car.add(body);
 function mesh(geo,mat,parent=body,x=0,y=0,z=0){
@@ -49,12 +49,5 @@ function paintCar(color){teal.color.set(color)}
 }
 const plate=signTex('SORA','#ffe7b5','#26182d');plate.vertexColors=false;
 mesh(new T.PlaneGeometry(.44,.135),plate,body,0,coupe.plate[0],coupe.plate[1]+.004).rotation.x=-coupe.plate[2];
-// Soft grounded shadow under the rocker panels and rear bumper.
-const shadow=mesh(new T.PlaneGeometry(3.8,7.2),new T.MeshBasicMaterial({map:spriteTex,color:0x130a25,transparent:true,opacity:.99,depthWrite:false}),car,0,.045,0);
-shadow.rotation.x=-PI/2;
+// The red pool of the tail lamps on the road; play.js lays it there.
 const tailGlow=[-1,1].map(()=>{let glow=mesh(new T.PlaneGeometry(1.38,2.77),new T.MeshBasicMaterial({map:spriteTex,transparent:true,color:0xff1349,depthWrite:false,blending:T.AdditiveBlending}),car);glow.rotation.x=-PI/2;return glow});
-const footprint=texture(128,256,c=>{
- c.filter='blur(8px)';c.fillStyle='#fff';c.fillRect(17,19,94,218)
-});
-const low=mesh(new T.PlaneGeometry(2.74,5.08),new T.MeshBasicMaterial({map:footprint,color:0x13091b,transparent:true,opacity:.81,depthWrite:false}),car,0,.055,0);low.rotation.x=-PI/2;
-const lightMap=mesh(new T.PlaneGeometry(12,21),new T.MeshBasicMaterial({map:spriteTex,color:0xffceac,blending:T.AdditiveBlending,transparent:true,opacity:.52,depthWrite:false}),car,0,.092,-7.8);lightMap.rotation.x=-PI/2;

@@ -1,4 +1,4 @@
-// Instanced roadside detail (game.js, graphics item 7). Worlds without any skip.
+// Instanced roadside detail (scenery.js). Worlds without any skip.
 const hasDetail=Array.from({length:Math.ceil(total/64)},(_,j)=>detailItems(j*64+32)).some(items=>Object.keys(items).length);
 // graphics.js calls worldDetail on a level change; calling it again is harmless.
 function worldLevel(q){graphics.choose(q);worldDetail(q)}
@@ -80,7 +80,7 @@ soraTest('detail keeps clear of road, bridge and crossings',({check})=>{
  for(let j=floor((practiceStart+32)/64);j*64-32<practiceEnd;j++){
   const items=detailItems(j*64-32);
   for(const k in items)for(const [,s,l] of items[k])
-   if(abs(l)<7.2||tunnel(s)||sunset&&s>=4544&&s<4736||(abs(l)<20&&crossings.some(x=>abs(x-s)<26)))bad.push(k+' at '+s.toFixed(1)+'/'+l.toFixed(1));
+   if(abs(l)<7.2+out(s,l)||tunnel(s)||sunset&&s>=4544&&s<4736||(abs(l)<20&&crossings.some(x=>abs(x-s)<26)))bad.push(k+' at '+s.toFixed(1)+'/'+l.toFixed(1));
  }
  check(!bad.length,bad.slice(0,5).join(', '));
 });

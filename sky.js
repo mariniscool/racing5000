@@ -1,0 +1,281 @@
+'use strict';
+// The light of the world: its sky, sun or moon, haze and sea, all from the
+// world's `light` (worlds.js). Every material shares the uniforms in `air` and
+// the GLSL below: three's own lit materials through its shader chunks, the
+// game's own shaders with #include <air>. So whatever is built, in any file,
+// stands in the same sun, shadow, lamp light and haze.
+const skyTime={value:0},night={value:0},aurora={value:0};
+// One sky as plain numbers, so two can be mixed. Colours as linear light.
+const flatSky=o=>{
+ const rgb=(c,k=1)=>{const {r,g,b}=new T.Color(c);return [r*k,g*k,b*k]},[az,el]=o.light;
+ return {low:rgb(o.sky[0]),mid:rgb(o.sky[1]),top:rgb(o.sky[2]),ground:rgb(o.sky[3]),glow:rgb(o.glow[0],o.glow[1]),
+  // How tight the glow is, haze density, one over its height, cloud cover.
+  shape:[o.glow[2],o.haze[0],1/o.haze[1],o.clouds[2]],
+  // Stars, size of the painted mountains, lamps, brightness of the moon.
+  dark:[o.stars,o.peaks[0],o.lamps,o.moon[2]],
+  disc:rgb(o.sun[2],o.sun[3]),cloudLit:rgb(o.clouds[0]),cloudShade:rgb(o.clouds[1]),
+  peakFoot:rgb(o.peaks[1]),peakLit:rgb(o.peaks[2]),peakSnow:rgb(o.peaks[3]),
+  skyLight:rgb(o.ambient[0],o.ambient[2]),groundLight:rgb(o.ambient[1],o.ambient[2]),
+  sunAt:o.sun.slice(0,2),moonAt:o.moon.slice(0,2),
+  lift:o.lift,gamma:o.gamma,gain:o.gain,look:[o.exposure,o.saturation],
+  // Not mixed: the sun goes down before the moon takes over.
+  from:toward(az,el),tint:rgb(o.light[2],o.light[3])}
+};
+const toward=(az,el,out=V())=>out.set(sin(az)*cos(el),sin(el),-cos(az)*cos(el));
+// The skies of a ride: the world's own, or the one a link asks for.
+const pickLight=(params,own)=>Object.hasOwn(skies,params.get('light'))?[skies[params.get('light')]]:own;
+const [daySky,nightSky=daySky]=pickLight(routeParams,world.light).map(flatSky);
+// The sky of this moment.
+const skyNow={};
+for(const k in daySky)if(k!=='from'&&k!=='tint')skyNow[k]=new Float32Array(daySky[k]);
+const LAMPS=16;
+const air={
+ airLow:{value:skyNow.low},airMid:{value:skyNow.mid},airTop:{value:skyNow.top},airGlow:{value:skyNow.glow},airShape:{value:skyNow.shape},airDark:{value:skyNow.dark},
+ airSun:{value:V()},                                     // toward the disc
+ sunWay:{value:V()},sunTint:{value:V()},                 // toward the light, and its strength
+ skyLight:{value:skyNow.skyLight},groundLight:{value:skyNow.groundLight},
+ // 1 while the camera is in a tunnel, how far the road shows, and a clock for
+ // clouds, stars and waves that the motion setting slows down.
+ airState:{value:new T.Vector4(0,400,0)},
+ // Lamps near the camera, nearest first: place from the camera and strength.
+ lampAt:{value:new Float32Array(4*LAMPS)},lampHue:{value:new Float32Array(3*LAMPS)},
+ beamAt:{value:new T.Vector4()},beamWay:{value:V(0,0,-1)},// headlights: place from the camera, strength
+ // Sun shadows (graphics.js): maps side by side, from near to far.
+ shadeMap:{value:null},shadeMatrix:{value:new Float32Array(48)},shadeInfo:{value:new T.Vector4()},
+ surfaces:{value:null}                                   // textures (materials.js)
+};
+const airCode=`
+#ifndef AIR
+#define AIR
+uniform vec3 airLow,airMid,airTop,airGlow,airSun,sunWay,sunTint,skyLight,groundLight,lampHue[${LAMPS}],beamWay;
+uniform vec4 airShape,airDark,airState,lampAt[${LAMPS}],beamAt,shadeInfo;
+uniform mat4 shadeMatrix[3];uniform highp sampler2DShadow shadeMap;
+// How much sun and sky reaches a surface: 0 deep inside a tunnel.
+float openSky=1.;
+// The sky without clouds, sun or mountains, for a direction. Haze takes this
+// colour too, so land and road fade into the sky behind them.
+vec3 airColor(vec3 d){
+ float h=max(d.y,0.);
+ return mix(mix(airLow,airMid,smoothstep(0.,.21,h)),airTop,smoothstep(.12,.62,h))+airGlow*exp(-airShape.x*distance(d,airSun));
+}
+// ray: from the camera to the surface, here and below.
+float hazeAmount(vec3 ray){
+ float q=length(ray)*airShape.y;
+ return 1.-exp(-q*q*exp(-max(cameraPosition.y+ray.y-12.,0.)*airShape.z)-.25*q*exp(-max(cameraPosition.y+ray.y,0.)*airShape.z));
+}
+vec3 haze(vec3 c,vec3 ray){
+ vec3 d=normalize(ray);
+ return mix(c,airColor(normalize(vec3(d.x,max(d.y,.012),d.z)))*(1.-.6*airState.x),hazeAmount(ray));
+}
+// 1 in the sun, 0 in shadow: nine soft taps in the first map that holds the
+// place. Each map fades over its edge into the next, the last one into sun.
+float sunShade(vec3 ray,vec3 n){
+ float shade=1.,left=1.;
+ for(int i=0;i<3;i++){
+  if(float(i)>=shadeInfo.x)break;
+  // Off the surface by two and a half texels of this map, more at a slant.
+  float texel=2.5/(length(vec3(shadeMatrix[i][0][1],shadeMatrix[i][1][1],shadeMatrix[i][2][1]))*shadeInfo.y);
+  vec3 q=(shadeMatrix[i]*vec4(ray+n*texel*(1.4-dot(n,sunWay)),1.)).xyz;
+  vec2 e=abs(q.xy-.5);float w=1.-smoothstep(.42,.485,max(e.x,e.y));
+  if(w<=0.||q.z<0.||q.z>1.)continue;
+  float sum=0.,step=1.4/shadeInfo.y;
+  for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++)
+   sum+=texture(shadeMap,vec3((q.x+float(x)*step+float(i))/shadeInfo.x,q.y+float(y)*step,q.z));
+  shade+=left*w*(sum/9.-1.);left*=1.-w;
+  if(left<.01)break;
+ }
+ return shade;
+}
+// Street and tunnel lamps and the car's headlights, as light on a surface.
+vec3 glowLight(vec3 ray,vec3 n){
+ vec3 sum=vec3(0.);
+ for(int i=0;i<${LAMPS};i++){
+  if(lampAt[i].w<=0.)break;
+  vec3 l=lampAt[i].xyz-ray;float q=dot(l,l),far=1.-q/900.;
+  if(far>0.)sum+=lampHue[i]*(lampAt[i].w*far*far/(1.+.05*q)*max(.25+.75*dot(n,l)*inversesqrt(q),0.));
+ }
+ vec3 b=ray-beamAt.xyz;float f=dot(b,beamWay);
+ if(beamAt.w>0.&&f>0.&&f<120.){
+  vec3 off=b-beamWay*f;float w=1.+.3*f,x=length(off.xz)/w,y=max(off.y,0.)/(.7+.1*f);
+  sum+=vec3(1.,.93,.8)*beamAt.w*exp(-x*x-y*y)*smoothstep(0.,7.,f)*(1.-smoothstep(50.,120.,f))/(1.+.0012*f*f)*(.4+.6*max(-dot(n,b)/length(b),0.));
+ }
+ return sum;
+}
+// Everything that lights a matt surface.
+vec3 lightOn(vec3 ray,vec3 n){
+ return (mix(groundLight,skyLight,.5+.5*n.y)+sunTint*max(dot(n,sunWay),0.)*sunShade(ray,n)+glowLight(ray,n))*.31831;
+}
+#endif
+`;
+// Bright colours keep their hue and roll off softly toward white (after the
+// Khronos neutral tone mapper), so a red roof stays red in full sun.
+const toneCode=`vec3 filmic(vec3 c){
+ float low=min(c.r,min(c.g,c.b)),peak;c-=low<.08?low-6.25*low*low:.04;
+ peak=max(c.r,max(c.g,c.b));if(peak<.72)return c;
+ float top=1.-.0784/(peak-.44);c*=top/peak;
+ return mix(c,vec3(top),1.-1./(.12*(peak-top)+1.));
+}`;
+{
+ const C=T.ShaderChunk,swap=(name,from,to)=>{if(!C[name].includes(from))throw Error('three.js changed: '+name);C[name]=C[name].replace(from,to)};
+ C.air=airCode;
+ // Haze in linear light, before the tone mapping, with the ray it needs.
+ C.fog_pars_vertex='#ifdef USE_FOG\nvarying vec3 vAir;\n#endif';
+ C.fog_vertex='#ifdef USE_FOG\nvAir=mvPosition.xyz;\n#endif';
+ C.fog_pars_fragment=`#ifdef USE_FOG\nvarying vec3 vAir;\n${airCode}\n#endif`;
+ C.fog_fragment='';
+ C.tonemapping_fragment='#ifdef USE_FOG\ngl_FragColor.rgb=haze(gl_FragColor.rgb,(vec4(vAir,0.)*viewMatrix).xyz);\n#endif\n'+C.tonemapping_fragment;
+ swap('tonemapping_pars_fragment','vec3 CustomToneMapping( vec3 color ) { return color; }',toneCode+'\nvec3 CustomToneMapping(vec3 color){return filmic(color*toneMappingExposure);}');
+ // Sun shadows, lamps and headlights on every lit material. In a tunnel sun and
+ // sky are shut out: by place where a surface knows it, else with the camera.
+ C.lights_pars_begin+=airCode;
+ swap('lights_fragment_begin','vec3 geometryNormal = normal;',`vec3 geometryNormal = normal;
+vec3 airRay=(vec4(-vViewPosition,0.)*viewMatrix).xyz,airNormal=(vec4(normal,0.)*viewMatrix).xyz;
+#ifndef SURFACE
+openSky=1.-.88*airState.x;
+#endif`);
+ swap('lights_fragment_begin','getDirectionalLightInfo( directionalLight, directLight );','getDirectionalLightInfo( directionalLight, directLight );\n\t\tdirectLight.color*=openSky*sunShade(airRay,airNormal);');
+ swap('lights_fragment_begin','#if defined( RE_IndirectSpecular )','#if defined( RE_IndirectDiffuse )\n\tirradiance=irradiance*openSky+glowLight(airRay,airNormal);\n#endif\n#if defined( RE_IndirectSpecular )');
+ // The sky lights surfaces through the hemisphere light on every level; the
+ // reflected sky adds only its shine.
+ swap('lights_fragment_maps','iblIrradiance += getIBLIrradiance( geometryNormal );','');
+ swap('lights_fragment_maps','#ifdef USE_CLEARCOAT','radiance*=openSky;\n\t#ifdef USE_CLEARCOAT');
+ swap('lights_fragment_maps','clearcoatRadiance += getIBLRadiance( geometryViewDir, geometryClearcoatNormal, material.clearcoatRoughness );','clearcoatRadiance+=openSky*getIBLRadiance(geometryViewDir,geometryClearcoatNormal,material.clearcoatRoughness);');
+ // Runs for every material before its own onBeforeCompile.
+ T.Material.prototype.onBuild=(o,shader)=>{Object.assign(shader.uniforms,air)}
+}
+scene.fog=new T.FogExp2(0,.002);
+const ambient=new T.HemisphereLight(),sun=new T.DirectionalLight();
+scene.add(ambient,sun);
+// The sky at this place on the ride: n is how far night has fallen. The sun
+// has set by the time the moon starts to give light, so shadows never turn.
+function setSky(n,inside=0){
+ for(const k in skyNow){const a=daySky[k],b=nightSky[k],c=skyNow[k];for(let i=0;i<c.length;i++)c[i]=a[i]+(b[i]-a[i])*n}
+ const {smoothstep}=T.MathUtils,one=daySky===nightSky,day=n<.5||one,from=day?daySky:nightSky,power=one?1:day?1-smoothstep(n,.15,.5):smoothstep(n,.5,.85);
+ air.sunWay.value.copy(from.from);air.sunTint.value.fromArray(from.tint).multiplyScalar(power);
+ toward(skyNow.sunAt[0],skyNow.sunAt[1],air.airSun.value);
+ air.airState.value.x=inside;air.airState.value.z=skyTime.value*motionLevel;
+ sun.position.copy(from.from).multiplyScalar(10);sun.color.setRGB(...air.sunTint.value);
+ ambient.color.fromArray(skyNow.skyLight);ambient.groundColor.fromArray(skyNow.groundLight);
+ scene.fog.color.fromArray(skyNow.low);scene.fog.density=skyNow.shape[1]
+}
+setSky(0);
+// The dome: clouds, the sun, stars, the moon, an aurora and mountains beyond
+// the land, over airColor.
+const skyMaterial=()=>new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,
+uniforms:{aurora,ground:{value:skyNow.ground},solid:{value:0},disc:{value:skyNow.disc},cloudLit:{value:skyNow.cloudLit},cloudShade:{value:skyNow.cloudShade},
+ peakFoot:{value:skyNow.peakFoot},peakLit:{value:skyNow.peakLit},peakSnow:{value:skyNow.peakSnow},moonWay:{value:V()}},
+vertexShader:`varying vec3 ray;void main(){ray=position;gl_Position=(projectionMatrix*modelViewMatrix*vec4(position,1.)).xyww;}`,
+fragmentShader:`#include <air>
+varying vec3 ray;uniform float aurora,solid;uniform vec3 ground,disc,cloudLit,cloudShade,peakFoot,peakLit,peakSnow,moonWay;
+float hash(vec2 p){return fract(sin(dot(mod(p,1000.),vec2(23.53,54.38)))*43758.54);}
+float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
+float puffs(vec2 p){float n=0.,a=.53;for(int i=0;i<4;i++){n+=a*noise(p);p=mat2(1.7,1.2,-1.2,1.7)*p+3.1;a*=.5;}return n;}
+// Straight ridges between peaks every 1/k radians, a V notch where the sun sets
+// (azimuth .37), lower toward the right. Returns height and slope.
+float notch(float a){return mix(.13,1.,smoothstep(.03,.36,abs(a-.37)))*(1.-.6*smoothstep(.55,1.6,a))*(1.+.25*(1.-smoothstep(-.9,-.1,a)));}
+vec2 crest(float a,float k,float seed){float x=a*k,n=floor(x),v=notch(n/k)*hash(vec2(n,seed)),w=notch((n+1.)/k)*hash(vec2(n+1.,seed));
+return vec2(mix(v,w,x-n),(w-v)*k);}
+// An aurora curtain: a wavy sheet hanging ahead (-z) whose foot runs across
+// the world about far units away and one unit up. Fixed-point steps find
+// where the ray's ground track meets it. Rays run up the sheet, green at the
+// foot and pink at the top; finer than a pixel they blur to a glow.
+vec3 curtain(vec3 d,float far,float t){
+float l=max(length(d.xz),1e-4),D=far,x;vec2 u=d.xz/l;
+for(int i=0;i<3;i++){x=D*u.x;D=(far+.8*sin(x*.5+t)+.35*sin(x*1.3-t*1.4))/max(-u.y,.2);}
+x=D*u.x;float y=D*d.y/l-1.3-.12*sin(x*2.1+t*3.),rays=pow(.5+.5*sin(x*8.+2.*sin(x*2.3+t*2.)),3.);
+rays=mix(rays,.3,clamp(fwidth(x)*8.-.5,0.,1.));
+return mix(vec3(.02,1.,.32),vec3(.6,.06,.85),smoothstep(0.,1.2,y))*smoothstep(-.04,.03,y)*exp(-1.6*max(y,0.))
+*(.3+.7*rays)*(.35+.65*smoothstep(-.7,.7,sin(x*.4-t)))*smoothstep(.35,.7,-u.y);}
+void main(){
+ vec3 d=normalize(ray),col=airColor(d);float h=d.y,a=atan(d.x,-d.z),seconds=airState.z,dark=airDark.x;
+ // The Milky Way, a mottled band with a dark lane. Stars sit one to a cell
+ // of a grid at a random spot: mostly faint, a few bright, warm or blue,
+ // twinkling and denser in the band.
+ if(dark>0.){vec2 p=vec2(a,h);
+ float mw=dot(d,normalize(vec3(.3,1.,.31))),band=exp(-mw*mw*40.)*(.4+.6*noise(p*vec2(8.,16.))+.3*noise(p*vec2(23.,41.)));
+ float lane=(mw+.025*noise(p*11.))*24.;band*=1.-.7*exp(-lane*lane);
+ float shown=smoothstep(.12,.36,h)*dark;col+=shown*band*vec3(.035,.03,.07);
+ vec2 g=p*150.,c=floor(g),f=g-c-.25-.5*vec2(hash(c+5.),hash(c+7.));float b=pow(hash(c+3.),7.),px=fwidth(g.y);
+ col+=shown*step(hash(c),.03+.12*band)*(.3+4.*b)*(.7+.3*sin(seconds*(1.+3.*hash(c+9.))+6.3*hash(c)))
+ *exp(-dot(f,f)/(px*px*(.5+.5*b)))*(1.-smoothstep(.2,.6,px))*mix(vec3(.6,.75,1.),vec3(1.,.75,.5),hash(c+11.));}
+ // The moon: lit from the sun's side, a few dark seas and a halo.
+ float mq=distance(d,moonWay),moon=airDark.w;
+ if(mq<.07&&moon>0.){vec3 mx=normalize(cross(moonWay,vec3(0,1,0))),my=cross(mx,moonWay);vec2 m=vec2(dot(d,mx),dot(d,my))/.06;float r=dot(m,m);
+ vec3 n=m.x*mx+m.y*my-sqrt(max(1.-r,0.))*moonWay;float lit=smoothstep(-.02,.25,dot(n,normalize(airSun-.6*moonWay)));
+ col+=moon*(1.-.3*smoothstep(.45,.7,noise(m*2.6+4.)))*(lit*vec3(2.4,2.2,1.8)+.03*vec3(.4,.5,1.))*(1.-smoothstep(.9,1.,r));}
+ col+=moon*vec3(.05,.07,.16)*(exp(-mq*9.)+1.5*exp(-mq*40.));
+ // The sun's disc, a little darker and redder at its edge.
+ float q=distance(d,airSun);
+ col+=disc*mix(vec3(1.),vec3(1.,.7,.4),q*q/.0022)*(1.-smoothstep(.042,.047,q));
+ if(aurora>0.)col+=aurora*.55*smoothstep(0.,.08,h)*(curtain(d,6.,seconds*.06)+.6*curtain(d,9.,seconds*.05+2.));
+ // Clouds in a flat layer, lit on the side of the sun and rimmed near it.
+ if(h>.015&&airShape.w>0.){
+  vec2 p=d.xz/(h+.1)*.85+seconds*vec2(.004,.0015);float n=puffs(p),shadow=puffs(p+airSun.xz*.22),cover=1.-airShape.w;
+  float mask=smoothstep(cover,cover+.2,n)*smoothstep(.015,.16,h);
+  vec3 c=mix(cloudShade,cloudLit,clamp(.55+(n-shadow)*2.6,0.,1.))+airGlow*exp(-2.6*q)*(1.4-mask);
+  col=mix(col,c,mask*.92);
+ }
+ // Three ranges, far to near. Faces that turn toward the sun are lighter and
+ // carry snow, and mist fills each valley.
+ float size=airDark.y;
+ if(h<.4*size)for(int j=0;j<3;j++){float i=float(j),amp=(.23-.075*i)*size;
+ float top=.01-.018*i+amp*(crest(a,6.+5.*i,i).x+.22*crest(a,21.+12.*i,i+5.).x),depth=top-h;
+ if(depth>0.){
+ // Facet edges run down from every peak and saddle, away from the sun.
+ vec2 face=crest(a+depth*sign(.37-a)*1.3,6.+5.*i,i);float lit=step(0.,face.y*(a-.37));
+ vec3 c=mix(peakFoot,peakLit,.25+.5*lit)*(1.-.3*i);
+ float snow=min(top-(.12-.035*i)*size,.07*size)*(.6+.8*crest(a,40.,i+9.).x);
+ if(i<2.&&depth<snow)c=mix(peakFoot,peakSnow,.35+.65*lit);
+ col=mix(c,airColor(normalize(vec3(d.x,.012,d.z))),(.72-.16*i)*(1.-smoothstep(-.015,max(top*.8,-.014),h)));}}
+ // The reflections on the car and the road see the ground too.
+ col=mix(col,ground*(skyLight+sunTint*.5)*.32,solid*(1.-smoothstep(-.06,.02,h)));
+ gl_FragColor=vec4(col,1.);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+}`});
+const sky=new T.Mesh(new T.SphereGeometry(1100,48,32),skyMaterial());
+sky.onBeforeRender=()=>toward(skyNow.moonAt[0],skyNow.moonAt[1],sky.material.uniforms.moonWay.value);
+// Drawn last of the solid objects, at the far plane, so only pixels that show
+// sky run its shader.
+sky.renderOrder=2;scene.add(sky);
+
+// The depth of the sea round the camera, one texel per terrain facet: terrain.js
+// writes the heights of each tile it builds, the sea wraps them round the world.
+const seaFloor=new T.DataTexture(new Uint8Array(256*256).fill(0),256,256,T.RedFormat);
+seaFloor.wrapS=seaFloor.wrapT=T.RepeatWrapping;seaFloor.minFilter=seaFloor.magFilter=T.LinearFilter;seaFloor.needsUpdate=true;
+// The sea: travelling waves tilt the surface, which reflects the sky (more
+// toward the horizon) over a body that turns lighter where the floor is near.
+// On HIGH it also mirrors the world above it (graphics.js).
+const water=new T.Mesh(new T.PlaneGeometry(9000,20000),new T.ShaderMaterial({fog:false,
+uniforms:{mirror:{value:null},mirrored:{value:0},mirrorMatrix:{value:new T.Matrix4()},seaFloor:{value:seaFloor},
+ deep:{value:new T.Color(world.colors.sea[0])},shallow:{value:new T.Color(world.colors.sea[1])}},
+vertexShader:`varying vec3 p;void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+fragmentShader:`#include <air>
+varying vec3 p;uniform sampler2D mirror,seaFloor;uniform mat4 mirrorMatrix;uniform float mirrored;uniform vec3 deep,shallow;
+// The slope of one travelling wave, faded out before it gets finer than a pixel.
+vec2 wave(vec2 dir,float k,float speed,float slope){float ph=dot(p.xz,dir)*k+airState.z*speed;
+return dir*slope*cos(ph)*(1.-smoothstep(.5,1.5,fwidth(ph)));}
+void main(){
+ vec3 ray=p-cameraPosition,v=normalize(ray);
+ vec2 swell=wave(vec2(.8,.6),.23,.9,.05)+wave(vec2(-.53,.85),.61,1.5,.045)+wave(vec2(.28,-.96),1.37,2.2,.04),
+  g=swell+wave(vec2(.97,.24),2.9,3.,.034)+wave(vec2(-.45,-.89),6.1,4.3,.028)+wave(vec2(.6,-.8),11.3,5.8,.022);
+ vec3 n=normalize(vec3(-g.x,1.,-g.y)),r=reflect(v,n);r.y=abs(r.y);
+ // Metres of water, up to 24; the bottom shows through the first few.
+ float depth=24.*(1.-texture2D(seaFloor,(p.xz/16.+.5)/256.).r),clear=exp(-depth*.22);
+ float shade=sunShade(ray,vec3(0.,1.,0.)),lit=max(sunWay.y,0.);
+ vec3 light=(skyLight+sunTint*lit*shade)*.31831;
+ vec3 body=mix(deep,shallow,clear)*light;
+ // Waves that stand against the light let some of it through.
+ body+=shallow*light*.35*max(0.,.5*dot(v.xz,g)*6.);
+ vec3 col=airColor(r);
+ if(mirrored==1.){vec4 q=mirrorMatrix*vec4(p,1.);vec4 m=texture2D(mirror,q.xy/q.w+(swell+.3*(g-swell))*vec2(.16,.34));m.a=min(m.a,1.);col=col*(1.-m.a)+m.rgb;}
+ // The sun or moon breaks up into glitter on the waves.
+ float s=max(dot(r,sunWay),0.);col+=sunTint*shade*(pow(s,420.)*9.+pow(s,60.)*.25);
+ col=mix(body,col,.02+.98*pow(1.-clamp(dot(-v,n),0.,1.),5.));
+ // Foam that rolls in where the water ends.
+ float line=.5+.5*sin(depth*3.2-airState.z*1.1+sin(p.x*.31+p.z*.23)*1.6);
+ col=mix(col,vec3(.9)*light,.5*(1.-smoothstep(.6,2.6,depth))*smoothstep(.55,.95,line));
+ gl_FragColor=vec4(haze(col,ray),1.);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+}`}));water.rotation.x=-PI/2;water.position.set(0,-8,-6300);water.renderOrder=1;scene.add(water);

@@ -2,8 +2,10 @@
 // tick() is driven with synthetic timestamps; requestAnimationFrame is
 // stubbed meanwhile so the real loop is not scheduled twice.
 function gameloopFrames(times){
- const raf=window.requestAnimationFrame;window.requestAnimationFrame=()=>0;
- try{for(const t of times)tick(t)}finally{window.requestAnimationFrame=raf}
+ // These tests are about time, so the frames aren't drawn: on a processor that
+ // would take minutes.
+ const raf=window.requestAnimationFrame,{render}=graphics;window.requestAnimationFrame=()=>0;graphics.render=()=>{};
+ try{for(const t of times)tick(t)}finally{window.requestAnimationFrame=raf;graphics.render=render}
 }
 const gameloopSteady=(from,count,ms)=>Array.from({length:count},(_,i)=>from+(i+1)*ms);
 // A minimal stand-in for the Web Audio graph that records oscillators.

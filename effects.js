@@ -38,7 +38,8 @@ const sparks=new T.Mesh(particleGeo,new T.ShaderMaterial({
  void main(){
    float core=1.-abs(side);
    vec3 c=kind>1.5?vec3(.11,.76,1.):kind>.5?vec3(.07,1.,.75):vec3(1.,.43,.055);
-   gl_FragColor=vec4(c+core*core*vec3(.63,.44,.28),fade*core);
+   gl_FragColor=vec4(pow(c+core*core*vec3(.63,.44,.28),vec3(2.2))*2.5,fade*core);
+   #include <colorspace_fragment>
  }`
 }));
 sparks.frustumCulled=false;sparks.renderOrder=3;scene.add(sparks);
@@ -80,26 +81,26 @@ function shower(d,dt){
 }
 function rndSeed(i){return (i*37%61)*.00025}
 // The glows at the exhausts reach below the road: they fade toward it rather
-// than end in a hard line where the road hides them.
-const roadY={value:0};
-function grounded(glow){
+// than end in a hard line where the road hides them, on each side its own.
+const roadY=[{value:0},{value:0}];
+function grounded(glow,i){
  glow.material.onBeforeCompile=s=>{
-  s.uniforms.roadY=roadY;
+  s.uniforms.roadY=roadY[i];
   s.vertexShader='uniform float roadY;varying float lift;\n'+s.vertexShader.replace('mvPosition.xy += rotatedPosition;',
    'mvPosition.xy += rotatedPosition;lift=modelMatrix[3].y+rotatedPosition.x*viewMatrix[1][0]+rotatedPosition.y*viewMatrix[1][1]-roadY;');
   s.fragmentShader='varying float lift;\n'+s.fragmentShader.replace('#include <alphatest_fragment>','diffuseColor.a*=smoothstep(0.,.3,lift);\n#include <alphatest_fragment>')
  };
  return glow
 }
-const jets=[-1,1].map(side=>{
- const glow=grounded(flare(body,V(side*.695,.242,2.38),1.55,0x44dbff,.95));
+const jets=[-1,1].map((side,i)=>{
+ const glow=grounded(flare(body,V(side*.695,.242,2.38),1.55,0x44dbff,.95),i);
  const jet=mesh(new T.ConeGeometry(.104,1,9),basic(0x82faff),body,side*.69,.23,2.2);
  jet.rotation.x=PI/2;
  return {jet,glow}
 });
 // Exhaust pops: lifting off the throttle at speed fires a few cracks with
 // orange flashes at the pipes for about half a second. Sound and light only.
-const pops=[-1,1].map(side=>grounded(flare(body,V(side*.69,.23,2.38),1.1,0xff9442,0)));
+const pops=[-1,1].map((side,i)=>grounded(flare(body,V(side*.69,.23,2.38),1.1,0xff9442,0),i));
 function exhaust(d,dt,gas){
  if(gasWas&&!gas&&d.speed>22){popEnd=d.time+.55;popNext=d.time+.04}
  gasWas=gas;popLight=max(0,popLight-dt*16);
@@ -114,7 +115,10 @@ function crack(){
 }
 function boostVisual(d){
  const power=mode==='drive'?clamp(max(d.boost,d.pad)/.35):0,pop=mode==='drive'?popLight:0;
- roadY.value=car.position.y-d.y;
+ for(const i of [0,1]){
+  const x=1.38*i-.69,z=2.38,yaw=pose.yaw;
+  roadY[i].value=at(d.s-z*cos(yaw)-x*sin(yaw),d.offset+x*cos(yaw)-z*sin(yaw),.027).y
+ }
  for(const p of pops){p.visible=pop>0;p.material.opacity=pop}
  for(const {jet,glow} of jets){
   glow.visible=jet.visible=power>0;
