@@ -2,7 +2,7 @@
 // the road, pads give a boost of their own, and a jump's slow motion, camera
 // and letterbox come back to rest. Rides without a ramp or pad skip.
 function stuntJump(motion){
- const ramp=ramps.find(([lip])=>lip-40>=practiceStart&&lip+150<practiceEnd);
+ const ramp=rampLanes.find(([lip])=>lip-40>=practiceStart&&lip+150<practiceEnd);
  if(!ramp)return null;
  const [lip,lane]=ramp,saved=[motionLevel,reduceMotion],out={flew:0,top:0,slow:1,amount:0,frames:0};
  motionLevel=motion;reduceMotion=!motion;
@@ -44,7 +44,7 @@ soraTest('no slow motion or camera move with camera motion off',({check})=>{
  check(j.landed&&j.rest,'landing');
 });
 soraTest('a boost pad gives its own boost, not a drift boost',({check})=>{
- const pad=pads.find(([s])=>s-30>=practiceStart&&s+60<practiceEnd);
+ const pad=padLanes.find(([s])=>s-30>=practiceStart&&s+60<practiceEnd);
  if(!pad)return check(practice||!sunset,'no boost pad');
  const [s,lane]=pad;
  toggle();run.s=s-20;run.offset=lane;run.speed=50;keys.KeyW=true;

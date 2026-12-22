@@ -314,7 +314,23 @@ function testDrift() {
       return {d,slowest,fair,hits:Math.round((d.time-begun-Math.round(seconds*rate)/rate)*2)};
     }
     const at=extra=>({...createDrive(),speed:55,...extra});
-    // A plain road changes nothing: Sunset Pass drives as it always did.
+    // Sunset Pass drives as it did before roads had shapes. These places, speeds
+    // and times come from that version: a minute of bends with drifts and their
+    // boosts, coasting, braking, the rail and ramps, at the game's own 100 Hz.
+    if(hz===100){
+      const d=createDrive(),went=[];let held=0;
+      for(let i=1;i<=6000;i++){
+        const t=i/100,k=.3*Math.sin(t*.9),steer=t%13>11?1:Math.abs(k)>.1?Math.sign(k):0;
+        held=Math.abs(k)>.1?held+.01:0;
+        driveStep(d,.01,steer,t%17>16.5,held>0&&held<1.1,k,1e9,t%11<9.5,s=>s%600>585?(s%600-585)/12:0);
+        if(i%1000===0)went.push(d.s,d.speed,d.time,d.offset,d.lateral);
+      }
+      const before=[473.002697,62.635691,10,3.003332,2.089107,1008.593781,66.827669,20.5,-1.488579,-1.724176,
+        1574.02773,65.282839,31,2.598542,1.172725,2138.797343,51.776321,41,1.384653,-4.180541,
+        2719.227196,54.224488,51,-.92386,3.153177,3298.932226,55.600629,61,3.359185,-1.580516];
+      check(d.boosts===13&&d.airTime>1&&went.every((v,i)=>Math.abs(v-before[i])<2e-6),'Sunset Pass drives as before: '+went.map(v=>v.toFixed(6)));
+    }
+    // And that is what a plain road is, given or not.
     {
       const old=at(),now=at();
       for(let i=0;i<3*hz;i++){const a=[dt,i<hz?1:-1,false,i>hz/2&&i<hz,i<hz?.2:-.2,1e9,true];driveStep(old,...a);driveStep(now,...a,undefined,lies())}

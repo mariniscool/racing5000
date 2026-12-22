@@ -55,7 +55,8 @@ const terrain=(()=>{
    if(d<31){if(s>a+6&&s<b-6){y=max(y,yr+13+h*bell);flag=2}}
    else y+=ramp(sz,a,b,25)*max(0,yr+13+h*bell-(side>0)*(d-31)*fall-y)
   }
-  if(d<31&&!flag){y=min(y,yr-3);flag=1}
+  // Under the road, and as much lower where a banked one falls away.
+  if(d<31&&!flag){y=min(y,yr-3-max(0,side*tilts[s]*9.5));flag=1}
   out.y=y;out.flag=flag;out.d=d;out.forest=world.forest(sz,side);
   return out
  }

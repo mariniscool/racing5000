@@ -170,7 +170,7 @@ soraTest('bumping a car costs half a second, never the ride',({check})=>{
  check(run.speed<=c.v+.01&&c.s-run.s>=vehicleSizes[['hatch','sedan','taxi','van','pickup','truck','sports'][c.kind]][0]/2+2.14,'drove through the car');
  // Followed closely it moves over, once past a ramp in the other lane.
  const held=()=>ramps.some(([lip,lane])=>lane!==c.lane&&lip>c.s-30&&lip<c.s+150);
- for(let i=0;i<300&&!c.move;i+=!held())step(.01);
+ for(let i=0,all=0;i<300&&all<3000&&!c.move;i+=!held(),all++)step(.01);
  check(c.move>0&&c.to!==c.lane,'car never moved over');
  // Held up behind it the whole time: one bump, and it never slowed down.
  check(run.bumps===1&&c.v>=v-.01,'bumps '+run.bumps+', car '+v.toFixed(1)+' to '+c.v.toFixed(1)+' m/s');

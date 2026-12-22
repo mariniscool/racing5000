@@ -82,19 +82,21 @@ const pedestrianSign=new T.MeshBasicMaterial({side:T.DoubleSide,map:texture(192,
  c.beginPath();for(let i=0;i<path.length;i+=2)c.lineTo(path[i],path[i+1]);c.stroke()}
  for(let i=0;i<6;i++)c.fillRect(49+i*16,144,10,6)
 })});
+// A box that spans the road or a part of it leans with it, end to end.
+const span=(s,l,y,w,h,d,col,mat)=>box(s,l,y,w/cos(lean(s)),h,d,col,mat,0,-lean(s));
 function zebra(s){
- const w=half(s)-7;
+ const w=s=>half(s)-7;
  for(let d of [-1,1]){
-  const l=(7.65+w)*d;
+  const l=(7.65+w(s-5))*d;
   box(s-5,l,2.1,.12,4,.12,0x231832);
-  box(s-5,l,3.54,1.81,1.81,.15,0x272139);
+  span(s-5,l,3.54,1.81,1.81,.15,0x272139);
   const a=(x,y)=>at(s-5.1,l+x,y);
   quad(pedestrianSign,a(-.87,2.67),a(.87,2.67),a(.87,4.41),a(-.87,4.41),0xffffff);
-  box(s-5,l,4.56,1.42,.16,.17,0xffcb43,lit);
+  span(s-5,l,4.56,1.42,.16,.17,0xffcb43,lit);
   flare(group,at(s-5.15,l,4.57),4,0xffac20,.65);
-  for(let n=0;n<6;n++)box(s-11-3*n,d*(6.53+w),.042,.15,.035,.43,0xffb33e,lit)
+  for(let n=0;n<6;n++)box(s-11-3*n,d*(6.53+w(s-11-3*n)),.042,.15,.035,.43,0xffb33e,lit)
  }
- strip(s-4,s-3.68,-6.25-w,6.25+w,.025,0xfff3cf);
+ strip(s-4,s-3.68,-6.25-w(s-4),6.25+w(s-4),.025,0xfff3cf);
 }
 // Gantries over the open road sign two places with the distance to go.
 function roadSign(name,km){
@@ -106,12 +108,12 @@ const gantries=new Map(world.signs.map(([s,...signs])=>[s,signs.map(([name,to])=
 function gantry(s){
  const L=out(s,-1),R=out(s,1);
  for(const d of [-1,1]){const l=d*(8.7+out(s,d));box(s,l,4.75,.5,9.5,.5,0x2a1b37);box(s,l,.3,1,.6,1,0x3a2e46)}
- for(const y of [6.15,9.35])box(s+.45,(R-L)/2,y,17.9+L+R,.3,.3,0x2c2340);
+ for(const y of [6.15,9.35])span(s+.45,(R-L)/2,y,17.9+L+R,.3,.3,0x2c2340);
  gantries.get(s).forEach((sign,i)=>{
   const l=7.2*i-3.6;
-  box(s+.2,l,7.75,6.9,3.6,.14,0x191834);
+  span(s+.2,l,7.75,6.9,3.6,.14,0x191834);
   quad(sign,at(s,l-3.3,6.05),at(s,l+3.3,6.05),at(s,l+3.3,9.45),at(s,l-3.3,9.45),0xffffff);
-  box(s-.5,l,9.8,5.6,.12,.3,0xfff0c4,lit);flare(group,at(s-.6,l,9.7),4,0xfff0c4,.45)
+  span(s-.5,l,9.8,5.6,.12,.3,0xfff0c4,lit);flare(group,at(s-.6,l,9.7),4,0xfff0c4,.45)
  })
 }
 // Three boards per bend, away from the pedestrian approaches.
@@ -226,7 +228,7 @@ if(t){
  continue
 }
 world.side(s,d);
-const guard=world.rail(s,d);
+const guard=!onZebra&&world.rail(s,d);
 if(guard==='wall'){
  // A low stone wall with a lighter coping, and every other stone darker.
  edge(d,7.22,7.22,.1,wall[s/2&1],.78);edge(d,7.16,7.66,.78,wall[2],.78);edge(d,7.16,7.16,.7,wall[2],.78);edge(d,7.6,7.6,-.4,wall[1],.78)
@@ -239,8 +241,8 @@ if(guard==='wall'){
 }
 if(clear&&s%32===0&&world.lamp(s,d)){
  box(s,d*(7.45+o),3.9,.13,7.8,.13,lamp[0]);
- box(s,d*(6.58+o),7.78,1.9,.12,.12,lamp[1]);
- box(s,d*(5.81+o),7.68,.7,.14,.53,lamp[2],lit);
+ span(s,d*(6.58+o),7.78,1.9,.12,.12,lamp[1]);
+ span(s,d*(5.81+o),7.68,.7,.14,.53,lamp[2],lit);
  flare(group,at(s,d*(5.81+o),7.52),5.5,lamp[3],.9)
 }
 if(clear&&turn(s+5)*d<-.06&&arrows.has(s)){
@@ -259,7 +261,7 @@ if(t){
   edge(d,7.36,7.36,.32,glow[3],.43,lit);
   if(s%8===0)box(s,d*(7.57+out(s,d)),3.03,.22,2.31,.15,glow[4],lit)
  }
- if(s%8===0)box(s,mid,6.49,15.7+more,.2,.16,walls[7])
+ if(s%8===0)span(s,mid,6.49,15.7+more,.2,.16,walls[7])
 }
 // Portals: a headwall wide and tall enough to hide where the mountain over
 // the tunnel (terrain.js) meets the road's cutting. The rock face is set back
@@ -272,7 +274,7 @@ if(t!==tunnel(s-1)){
  for(const [l,w,h] of [[-27,10,8],[-14,9,6],[-1,11,7],[12,8,6],[25,11,9]])shape(stone,s+1.5,l,17.6,w,h,6,ice?0xcdc6e2:portal[0],solid,l*.3,.2)
 }
 if(s===6||s===total)for(let j=0;j<3;j++)for(let n=floor(14+2*w),m=-n;m<n;m++)strip(s+j*.5,s+j*.5+.5,m*.5,m*.5+.5,.024,(j+m)%2?0x241a32:0xffe1c9);
-if(s===total){for(const d of [-1,1])box(s,(6.9+w)*d,4,.45,8,.45,0x241933);quad(finish,at(s,-7-w,5),at(s,7+w,5),at(s,7+w,8.5),at(s,-7-w,8.5),0xffffff)}
+if(s===total){for(const d of [-1,1])box(s,(6.9+out(s,d))*d,4,.45,8,.45,0x241933);quad(finish,at(s,-7-L,5),at(s,7+R,5),at(s,7+R,8.5),at(s,-7-L,8.5),0xffffff)}
 }
 // Now the world can make its own materials and one-off pieces.
 world.setup();

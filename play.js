@@ -377,11 +377,11 @@ function tyres(dt,d){
  const f=Math.random,out=yaw>0?-1:1,fx=sin(h),fz=-cos(h),rx=cos(h),rz=sin(h),i0=floor(d.s),slope=(centers[i0+2].y-centers[i0-2].y)/4;
  for(let j=0;j<2;j++){
   const side=j?1:-1,p=at(d.s-side*.94*sin(yaw)-1.38*cos(yaw),d.offset+side*.94*cos(yaw)-1.38*sin(yaw),.035+d.y);
-  const e=markEdge[j],w=.13+.11*abs(sin(yaw));
+  const e=markEdge[j],w=.13+.11*abs(sin(yaw)),fall=w*Math.tan(lean(d.s));
   if(slide<.05)markLive[j]=false;
   else if(!markLive[j]||(p.x-(e[0]+e[3])/2)**2+(p.z-(e[2]+e[5])/2)**2>=.25){
    const along=markLive[j]?e[6]+sqrt((p.x-(e[0]+e[3])/2)**2+(p.z-(e[2]+e[5])/2)**2):0;
-   markNext.set([p.x-rx*w,p.y,p.z-rz*w,p.x+rx*w,p.y,p.z+rz*w,along,slide,d.time]);
+   markNext.set([p.x-rx*w,p.y+fall,p.z-rz*w,p.x+rx*w,p.y-fall,p.z+rz*w,along,slide,d.time]);
    if(markLive[j]){
     const id=markIndex++%markCount,pos=marks.attributes.position.array,m=marks.attributes.mark.array;
     [e,e,markNext,e,markNext,markNext].forEach((g,v)=>{

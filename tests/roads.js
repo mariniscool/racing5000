@@ -6,10 +6,12 @@ soraTest('every road keeps to shapes that drive well',({check})=>{
   for(let s=0;s<w.length;s+=2){
    check(width(s)>=9&&width(s)<=18&&abs(width(s+10)-width(s))<=1,name(s)+width(s).toFixed(1)+' m wide, '+width(s+10).toFixed(1)+' m 10 m on');
    check(abs(w.height(s+1)-w.height(s))<=.2,name(s)+'climbs '+(w.height(s+1)-w.height(s)).toFixed(3));
-   for(const d of [-1,1])check(w.shoulder(s,d)>=0&&w.shoulder(s,d)<=3,name(s)+'shoulder '+w.shoulder(s,d));
+   for(const d of [-1,1])check(w.shoulder(s,d)>=0&&w.shoulder(s,d)<=3&&abs(w.shoulder(s+10,d)-w.shoulder(s,d))<=1,name(s)+'shoulder '+w.shoulder(s,d)+', '+w.shoulder(s+10,d)+' m 10 m on');
   }
   for(const s of w.crossings.flatMap(c=>c.at))for(let x=s-12;x<=s+12;x++)check(!w.shoulder(x,-1)&&!w.shoulder(x,1),name(s)+'a crossing over a shoulder');
   for(const [s] of [...w.pads,...w.ramps])check(width(s)>=11,name(s)+'a pad or ramp on one lane');
+  for(const [s] of w.ramps)check(width(s)>=12.5,name(s)+'no room beside the ramp');
+  for(const s of w.tunnels.flatMap(t=>t.slice(0,2)))check(!w.bends.some(([from,len,,bank])=>bank&&s>from&&s<from+len),name(s)+'a tunnel mouth on a banked road');
   if(w.busJump)for(let s=w.busJump-90;s<=w.busJump+260;s++)check(width(s)===14,name(s)+'the bus needs 14 m');
  }
 });
@@ -25,7 +27,7 @@ soraTest('Sunset Pass has the road it always had',({check})=>{
 const shaped=world.id==='roads';
 soraTest('the land stays under the road, its shoulders and its verges',({check})=>{
  if(!shaped)return;
- const ray=new T.Raycaster(),down=V(0,-1,0);
+ const ray=new T.Raycaster(),down=V(0,-1,0);let land=0;
  try{
   for(let s=0,from=-1e3;s<total;s+=6){
    if(s-from>600){from=s;terrain.frame(at(s+300),true);terrain.root.updateMatrixWorld(true)}
@@ -33,9 +35,10 @@ soraTest('the land stays under the road, its shoulders and its verges',({check})
    for(const d of [-1,1])for(const l of [0,half(s),7+out(s,d),9.5+out(s,d)]){
     const p=at(s,d*l);ray.set(p.clone().setY(p.y+60),down);
     const hit=ray.intersectObjects([...terrain.tiles.values()].map(t=>t.children[0]).filter(o=>o?.material===terrain.landMat))[0];
-    check(!hit||hit.point.y<p.y-.05,'land '+(hit?.point.y-p.y).toFixed(2)+' m over the road at '+s+'/'+(d*l).toFixed(1))
+    land+=!!hit;check(!hit||hit.point.y<p.y-.05,'land '+(hit?.point.y-p.y).toFixed(2)+' m over the road at '+s+'/'+(d*l).toFixed(1))
    }
   }
+  check(land>1000,'the land was seen '+land+' times')
  }finally{draw()}
 });
 soraTest('car, wheels and camera lie with the road',({check})=>{
@@ -60,12 +63,21 @@ soraTest('car, wheels and camera lie with the road',({check})=>{
   check(leaned>.15&&climbed>.15,'leaned '+leaned.toFixed(2)+', climbed '+climbed.toFixed(2));
  }finally{[motionLevel,reduceMotion]=motion}
 });
+// Hands off the wheel from start to finish. Only the walker is braked for, and a
+// slower car in the way holds the ride up without ending it.
 soraTest('gas alone reaches the finish over every shape',({check})=>{
  if(!shaped)return;
- let hits=0,contact=false,slowest=99;
- const r=trafficRide({thr:9,each(){hits+=run.contact&&!contact;contact=run.contact;if(run.s>300&&!keys.KeyS&&!run.bumps)slowest=min(slowest,run.speed)}});
- check(r.mode==='finish','ended at '+r.s.toFixed(0)+' '+r.why);
- check(hits<=1,hits+' rail hits');
+ let hits=0,contact=false,slowest=99,free=0;
+ toggle();
+ for(let i=0;i<20000&&mode==='drive'&&run.s<total-1;i++){
+  keys.KeyS=traffic.crossS()!==null&&!traffic.calm();keys.KeyW=!keys.KeyS;step(.01);
+  hits+=run.contact&&!contact;contact=run.contact;
+  free=keys.KeyS||traffic.flow().some(c=>c.touch)?0:free+1;
+  if(run.s>300&&free>600)slowest=min(slowest,run.speed)
+ }
+ check(run.s>=total-1,'ended at '+run.s.toFixed(0)+' '+crashReason);
+ check(hits<=1&&slowest>40&&slowest<99,hits+' rail hits, at least '+slowest.toFixed(1)+' m/s');
+ reset();change('ready');clearInput()
 });
 soraTest('traffic keeps to its side at any width, slower cars off the narrow street',({check})=>{
  if(!shaped)return;
@@ -86,6 +98,10 @@ soraTest('traffic keeps to its side at any width, slower cars off the narrow str
  // The walker starts at the kerb of a wide road and leaves it at the other.
  traffic.reset(crossings[0]-200);run.s=crossings[0]-150;run.speed=30;run.offset=2;traffic.tick(run,.01);
  check(abs(traffic.crossX())>half(crossings[0])&&abs(traffic.crossX())<half(crossings[0])+1,'walker starts at '+traffic.crossX());
+ const from=traffic.crossX();let to=from;run.speed=0;
+ for(let i=0;i<4000&&traffic.crossS()!==null;i++){to=traffic.crossX();traffic.tick(run,.01)}
+ check(traffic.crossS()===null&&to*from<0&&abs(to)>half(crossings[0])&&abs(to)<half(crossings[0])+1,'walker ends at '+to);
+ traffic.reset()
 });
 soraTest('the best line lies on a banked road',({check})=>{
  if(!shaped)return;

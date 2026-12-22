@@ -128,7 +128,8 @@ const traffic=(()=>{
   }
   if(busDue&&busJump-d.s<=765){
    busDue=false;
-   cars.push({bus:true,s:max(d.s+150,busJump+reach(55)-(busJump-d.s)*BUS/55),offset:4.7,lane:4.7,to:4.7,lat:0,mesh:coach,move:0,shove:0,yaw:0,gap:AHEAD,touch:false,v:BUS,ride:-1,rel:0});
+   const s=max(d.s+150,busJump+reach(55)-(busJump-d.s)*BUS/55);
+   cars.push({bus:true,s,offset:4.7*spread(s),lane:4.7,to:4.7,lat:0,mesh:coach,move:0,shove:0,yaw:0,gap:AHEAD,touch:false,v:BUS,ride:-1,rel:0});
   }
   for(const c of cars){
    const before=c.offset,[L,W,H]=vehicleSizes[c.mesh.userData.type];
@@ -263,7 +264,7 @@ const traffic=(()=>{
    distance=carAt-d.s;
    // Shout when less than 1.1 m is left between the two, on a 14 m road left of
    // the centre line.
-   if(distance>0&&distance<200){shout=d.offset<oncomingX()+3.22;label=shout?'Oncoming car · KEEP RIGHT':'Oncoming car · keep right'}
+   if(distance>0&&distance<200){shout=d.offset<oncomingX()-lane-.3;label=shout?'Oncoming car · KEEP RIGHT':'Oncoming car · keep right'}
   }
   if(walker.visible){
    walker.position.copy(at(road,side*across,abs(across)>7.13+kerb()?.24:.034));
