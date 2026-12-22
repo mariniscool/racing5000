@@ -12,11 +12,11 @@ P pauses, R restarts, M toggles the sound and N controls the optional music.
 
 Choose Practice and pick Sun Pass, Harbor City, Mountain Road, Light City or, on the long ride, Summit Road. Only that sector is driven. Practice rides have changing traffic and don't count for the leaderboard. On a full ride the traffic pattern is fixed per distance. After the finish you see your sector times.
 
-In the settings you can adjust the camera motion and the graphics quality, and read how drifting works. LOW keeps the original look. MEDIUM and HIGH add bloom, reflections on the car, the low sun's glare on the road and a lens flare; HIGH also mirrors the world in the sea.
+In the settings you can adjust the camera motion and the graphics quality, and read how drifting works. LOW draws the same world in the same light, without sun shadows. MEDIUM adds shadows near the car, bloom, light shafts and reflections on the car; HIGH shows shadows far into the distance and mirrors the world in the sea and on wet roads.
 
 ## Project
 
-drive.js calculates the driving behavior. world-sunset.js holds the route and its scenery (worlds.js explains the format), game.js draws the sky, the sea and the world, road.js builds the road, car.js the car and terrain.js the land around the route. controls.js handles the keys. play.js runs the clock, camera, sound and game flow. With Python 3, `python3 build.py` rebuilds the offline HTML and the source zip. Three.js r160 is under the MIT license. See THREE-LICENSE.txt.
+drive.js calculates the driving behavior. world-sunset.js holds the route and its scenery (worlds.js explains the format), sky.js gives every world its light, its sky and its sea, materials.js makes the surfaces and scenery.js builds what stands along the road, road.js builds the road, car.js the car and terrain.js the land around the route. controls.js handles the keys. play.js runs the clock, camera, sound and game flow. With Python 3, `python3 build.py` rebuilds the offline HTML and the source zip. Three.js r160 is under the MIT license. See THREE-LICENSE.txt.
 
 ## Sounds
 

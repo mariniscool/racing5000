@@ -1,7 +1,9 @@
 // Low-poly traffic. Bake solid parts into a single draw per moving joint.
+// The soft dark under all traffic (graphics.js sets how dark).
+const underShade=new T.MeshBasicMaterial({map:spriteTex,color:0x05030a,transparent:true,depthWrite:false});
 function trafficParts(){
   const cube=new T.BoxGeometry(),sphere=new T.SphereGeometry(1,14,10);
-  const shaded=new T.MeshPhongMaterial({vertexColors:true,flatShading:true,shininess:14,specular:0x49364a});
+  const shaded=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.42,metalness:.05});
   const bright=new T.MeshBasicMaterial({vertexColors:true});
   const groups=new Map();
   function add(parent,geo,col,x,y,z,w,h,d,rx=0,ry=0,rz=0,lit=false){
@@ -21,13 +23,11 @@ function trafficParts(){
       g.setAttribute('position',new T.InterleavedBufferAttribute(data,3,0));
       g.setAttribute('color',new T.InterleavedBufferAttribute(data,3,3));
       g.computeVertexNormals();
-      parent.add(new T.Mesh(g,i?bright:shaded))
+      const m=new T.Mesh(g,i?bright:shaded);m.castShadow=!i;parent.add(m)
     })
   }
   function shadow(root,w,d){
-    const spot=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshBasicMaterial({
-      map:spriteTex,color:0x10051b,transparent:true,opacity:.88,depthWrite:false
-    }));
+    const spot=new T.Mesh(new T.PlaneGeometry(w,d),underShade);
     spot.rotation.x=-Math.PI/2;spot.position.y=.045;root.add(spot)
   }
   return {add,finish,shadow,box:(...a)=>add(a.shift(),cube,...a),oval:(...a)=>add(a.shift(),sphere,...a)}

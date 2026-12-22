@@ -64,7 +64,7 @@
  const qualityButtons=[...document.querySelectorAll('#quality button')];
  function showQuality(){
   qualityButtons.forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.quality===graphics.chosen)));
-  $('qualityText').textContent=['Classic','Glow','Full'][graphics.chosen]
+  $('qualityText').textContent=['Fast','Balanced','Full'][graphics.chosen]
  }
  qualityButtons.forEach(b=>b.onclick=()=>{graphics.choose(+b.dataset.quality);showQuality();draw()});
  showQuality();

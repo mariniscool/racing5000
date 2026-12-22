@@ -201,11 +201,11 @@ if(onZebra)for(let n=floor(6.1+w),i=-n;i<=n;i++)strip(s,e,i-.325,i+.325,.028,str
 if(gantries.has(s))gantry(s);
 // The asphalt's u counts metres from the centre, 14 to a tile; half the width goes
 // along for the shader.
-const near=tint(s),far=tint(e),surface=(s,l,c)=>emit(pavement,at(s,l),c,.5+l/14,s/14,half(s));
+const near=tint(s),far=tint(e),asphalt=(s,l,c)=>emit(pavement,at(s,l),c,.5+l/14,s/14,half(s));
 // Where the lean changes the asphalt twists: narrow lanes keep it under the lines.
 for(let i=0,n=tilts[s]===tilts[e]?1:14;i<n;i++){
  const u=2*i/n-1,v=2*(i+1)/n-1,l=u*(7+w),r=v*(7+w),l2=u*(7+w2),r2=v*(7+w2);
- surface(s,l,near);surface(s,r,near);surface(e,r2,far);surface(e,r2,far);surface(e,l2,far);surface(s,l,near)
+ asphalt(s,l,near);asphalt(s,r,near);asphalt(e,r2,far);asphalt(e,r2,far);asphalt(e,l2,far);asphalt(s,l,near)
 }
 // One lane each way has a dashed centre line, two have the double one.
 if(narrow&&!onZebra&&!(s&4))strip(s,e,-.06,.06,.012,line[0]);
@@ -218,7 +218,7 @@ else{
  if(!narrow)strip(s,e,d*.06,d*.15,.012,line[0]);
  strip(s,e,d*(6.28+w),d*(6.4+w),.013,line[1],undefined,undefined,d*(6.28+w2),d*(6.4+w2));
  if(!narrow&&s%10===0&&clear)strip(s,s+3,d*3.1*lane,d*(3.1*lane+.08),.014,line[2]);
- if(o>w||o2>w2)strip(s,e,d*(7+w),d*(7+o),.004,gravel[s/2&1],.02,undefined,d*(7+w2),d*(7+o2));
+ if(o>w||o2>w2)strip(s,e,d*(7+w),d*(7+o),.004,gravel[s/2&1],.02,surface.asphalt,d*(7+w2),d*(7+o2));
  edge(d,7,7.15,0,verge[0],.23);edge(d,7.15,9.5,.23,verge[1])
 }
 if(t){
@@ -231,7 +231,7 @@ world.side(s,d);
 const guard=!onZebra&&world.rail(s,d);
 if(guard==='wall'){
  // A low stone wall with a lighter coping, and every other stone darker.
- edge(d,7.22,7.22,.1,wall[s/2&1],.78);edge(d,7.16,7.66,.78,wall[2],.78);edge(d,7.16,7.16,.7,wall[2],.78);edge(d,7.6,7.6,-.4,wall[1],.78)
+ edge(d,7.22,7.22,.1,wall[s/2&1],.78,surface.rock);edge(d,7.16,7.66,.78,wall[2],.78);edge(d,7.16,7.16,.7,wall[2],.78);edge(d,7.6,7.6,-.4,wall[1],.78)
 }else if(guard){
  for(const y of [.53,.95]){
   edge(d,7.28,7.28,y,rail[0],y+.18);

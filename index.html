@@ -211,10 +211,10 @@ try{const savedMotion=localStorage.getItem('sora-motion');
  if(savedMotion!==null&&Number.isFinite(+savedMotion))motionLevel=Math.min(1,Math.max(0,+savedMotion));
 }catch{}
 let reduceMotion=motionLevel===0;
-// Graphics quality: 0 LOW (the original look), 1 MEDIUM, 2 HIGH.
+// Graphics quality: 0 LOW, 1 MEDIUM, 2 HIGH.
 let graphicsLevel=2;
 try{const savedQuality=localStorage.getItem('sora-quality');
  if(['0','1','2'].includes(savedQuality))graphicsLevel=+savedQuality;
 }catch{}
 </script>
-<script src="game.js"></script><script src="road.js"></script><script src="car.js"></script><script src="summit.js"></script><script src="terrain.js"></script><script src="leaderboard.js"></script><script src="trail.js"></script><script src="sounds.js"></script><script src="effects.js"></script><script src="models.js"></script><script src="graphics.js"></script><script src="traffic.js"></script><script src="crash.js"></script><script src="weather.js"></script><script src="play.js"></script><script src="controls.js"></script></body></html>
+<script src="game.js"></script><script src="sky.js"></script><script src="materials.js"></script><script src="scenery.js"></script><script src="road.js"></script><script src="car.js"></script><script src="summit.js"></script><script src="terrain.js"></script><script src="leaderboard.js"></script><script src="trail.js"></script><script src="sounds.js"></script><script src="effects.js"></script><script src="models.js"></script><script src="graphics.js"></script><script src="traffic.js"></script><script src="crash.js"></script><script src="weather.js"></script><script src="play.js"></script><script src="controls.js"></script></body></html>

@@ -19,7 +19,7 @@ def linear(hexcolor, glow=1.0):
 
 class Prop:
     def __init__(self, **anchors):
-        # Anchors: named three.js points (x, y, z) that game.js needs, written
+        # Anchors: named three.js points (x, y, z) that scenery.js needs, written
         # next to the triangles.
         self.tris, self.anchors = [], anchors
     def add(self, build, color, matrix=Matrix(), glow=1.0, jitter=None):
@@ -116,7 +116,7 @@ props['rock'] = p
 
 # Wind turbine for the ridges of Sun Pass and Lighthouse Bay: tapered mast,
 # nacelle and a red night light. The rotor is its own prop, built in the same
-# frame, so game.js can spin it around `hub` (it faces -Y, the oncoming car).
+# frame, so scenery.js can spin it around `hub` (it faces -Y, the oncoming car).
 hub = (0, -1.25, 24.6)
 p = Prop().add(cyl(.85, .4, 24, 8, False), 0xe6cfd6, at(z=12))
 p.add(cube, 0xe6cfd6, at(0, .6, 24.6, 1.3, 3.2, 1.3))
@@ -130,7 +130,7 @@ for j in range(3):
 props['rotor'] = p
 
 # Lattice pylon for Pine Valley's power line: four tapered legs, braced faces,
-# two cross arms with insulators. game.js strings wires between the `tips`.
+# two cross arms with insulators. scenery.js strings wires between the `tips`.
 steel = 0x3a2a4a
 half = lambda z: 2.3 - z * .068
 corners = ((1, 1), (1, -1), (-1, -1), (-1, 1))
@@ -152,7 +152,7 @@ for x, z in ((6, 17.8), (4.4, 22.3)):
         p.add(cyl(.15, .15, 1.1, 6, False), 0xd8b8c4, at(s * (x - .4), 0, z - .65))
 props['pylon'] = p
 
-# One metre of cable along X: game.js stretches it from point to point.
+# One metre of cable along X: scenery.js stretches it from point to point.
 props['wire'] = Prop().add(cube, 0x2a1b37, at(sx=1, sy=.1, sz=.1))
 
 # Roadside diner on a deck over the sea drop. The origin is the deck's front
@@ -191,7 +191,7 @@ for j, y in enumerate((-3.5, 1, 5.5)):
     p.add(cyl(1.5, 0, .55, 8), (0xe47569, 0x4fc9c4)[j % 2], at(3.4, y, 2.6))
 props['diner'] = p
 
-# Lights drawn unlit by game.js (its `lit` material) so they shine at night.
+# Lights drawn unlit by scenery.js (its `lit` material) so they shine at night.
 # They use the window colours exactly, which `lit` brightens further at night.
 window_a, window_b = 0xffab79, 0xfa886b
 
@@ -242,7 +242,7 @@ p.add(face((0, .8, 9.4), (0, 3.4, 1.2), (0, .8, 1.3)), 0xffd7cf)
 props['boat'] = p
 props['mastlight'] = Prop().add(cube, window_a, at(0, .6, 10.75, .2, .2, .2))
 
-# Life that game.js moves in the vertex shader (noses point +Y, wings along X).
+# Life that scenery.js moves in the vertex shader (noses point +Y, wings along X).
 # A gull with dark wing tips, 1.9 m across before scaling, flaps its wings
 # by their distance from the body.
 white = 0xf6ecef
@@ -276,7 +276,7 @@ props['balloon'] = p
 props['burner'] = Prop().add(cube, window_a, at(0, 0, 2.3, .4, .4, .5))
 
 # Lighthouse beam: two cones from the lamp that fade to black, drawn additive
-# by game.js (black adds nothing) and turned about the lamp.
+# by scenery.js (black adds nothing) and turned about the lamp.
 p = Prop()
 for d in (-1, 1):
     for i, c in enumerate((0xd9b48c, 0x7a5c42, 0x3c2e22, 0x14100c)):

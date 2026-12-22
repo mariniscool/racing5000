@@ -46,7 +46,7 @@ const crashFX=(()=>{
  const starGeo=new T.ShapeGeometry(shape);
  for(let i=0;i<6;i++)stars.push(mesh(starGeo,hot[1+i%2],root));
  const charred=new T.MeshPhongMaterial({color:0x302336,specular:0x705669,side:T.DoubleSide,flatShading:true});
- // Flames and embers keep their painted colours above LOW; only bloom adds to them.
+ // On LOW flames and embers keep their painted colours.
  root.traverse(o=>{if(o.material)o.material.toneMapped=false});
  const surfaces=[],lights=[];
  car.traverse(o=>{
@@ -124,9 +124,7 @@ const crashFX=(()=>{
   root.rotation.y=-heading(d.s);
   light.position.copy(root.position);light.position.y+=2;
   const flash=blast?clamp(1-t/.87):0;
-  // Tone mapping and bloom already brighten the flash above LOW.
-  const f=flash*graphics.look.flash;
-  light.intensity=f*(26+119*motionLevel);glow.visible=flash>0;glow.material.opacity=f*(.16+.47*motionLevel);
+  light.intensity=flash*(26+119*motionLevel);glow.visible=flash>0;glow.material.opacity=flash*(.16+.47*motionLevel);
   for(let {o,smoke,x,z,delay,size,lift} of puffs){
    let a=(t-delay)/(smoke?3.32:.81);
    o.visible=blast&&motion&&a>0&&a<1;
@@ -136,7 +134,8 @@ const crashFX=(()=>{
    o.scale.setScalar(size*clamp(a*6)*(smoke?2.45+1.6*a:3.26-1.75*a));
    o.material.rotation=x*3+z*a;
    o.material.opacity=clamp((1-a)*1.58)*(smoke?.44:.42);
-   o.material.color.set(smoke?0x241e30:0xfff7a9).lerp(smoke?ash:flame,clamp(a*(1.15+.62*lift)-.16*size))
+   o.material.color.set(smoke?0x241e30:0xfff7a9).lerp(smoke?ash:flame,clamp(a*(1.15+.62*lift)-.16*size));
+   if(!smoke)o.material.color.multiplyScalar(1+(graphics.look.fire-1)*motionLevel*(1-min(1,1.5*a)))
   }
   for(const {o,x,y,z} of bits){
    const h=.68+y*t-8.6*t*t;
