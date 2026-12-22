@@ -2,7 +2,8 @@
 // Every shape a road can have, one after the other, only at ?world=roads: a
 // walled 9 m street, an 18 m boulevard with traffic, banked hairpins up and down
 // a hill, a tunnel, a sweeper between gravel shoulders and a tunnel open to the
-// sea. Tests and tools drive it; it isn't on any menu.
+// sea. It is night, noon and night again on the way, and a green area lies between
+// grey ones. Tests and tools drive it; it isn't on any menu.
 (()=>{
 const ease=(s,a,b)=>{const t=clamp((s-a)/(b-a));return t*t*(3-2*t)};
 // How far the land on the left has fallen away to the sea: 0 to 1.
@@ -20,6 +21,8 @@ addWorld('roads',{name:'Road Shapes',board:'roads2',length:2800,hidden:true,
  pads:[[760,1.65],[2060,4.7]],ramps:[[860,4.7]],
  traffic:{seed:7,bus:0,oncoming:[[90]]},
  surf:s=>cove(s,-1),
+ light:[[0,0,skies.night],[480,440,skies.noon],[1964,60,skies.night],[2070,400,skies.noon]],
+ areas:[[1000,400,{slope:0x5f8a3c,road:0xa8a49a,land:{soil:[0x4f7a34,0x6a9444]},trees:[0x4a7038,0x5c8242],sea:[0x0e4a4a,0x4f9a86]}],[1960,80,{}]],
  // The default slope and land, except where they drop off to the sea.
  side(s,d){
   const p=(s,l,y)=>at(s,d*(l+out(s,d)),y),low=s=>[mix(43,27,cove(s,d)),mix(5,-22,cove(s,d))];

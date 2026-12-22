@@ -157,11 +157,12 @@ scene.add(ambient,sun);
 // A share t on the way from sky a to sky b. Between two skies in the sun it moves
 // and shadows turn with it. Between sun and moon one light goes out before the other
 // comes on, or shadows would swing right round.
+const nextTint=V();
 function mixSky(a,b,t,inside=0){
  for(const k in skyNow){const p=a[k],q=b[k],c=skyNow[k];for(let i=0;i<c.length;i++)c[i]=p[i]+(q[i]-p[i])*t}
- const {smoothstep}=T.MathUtils,p=a.beam,q=b.beam,same=p.sunny===q.sunny,x=same?t:+(t>=.5),power=same?1:x?smoothstep(t,.5,.85):1-smoothstep(t,.15,.5);
+ const {smoothstep}=T.MathUtils,p=a.beam,q=b.beam,same=p.sunny===q.sunny,x=same?t:+(t>=.5),power=same?1:x?smoothstep(t,.5,1):1-smoothstep(t,.1,.5);
  toward(mix(p.way[0],q.way[0],x),mix(p.way[1],q.way[1],x),air.sunWay.value);
- air.sunTint.value.set(...p.tint.map((v,i)=>mix(v,q.tint[i],x)*power));
+ air.sunTint.value.fromArray(p.tint).lerp(nextTint.fromArray(q.tint),x).multiplyScalar(power);
  toward(skyNow.sunAt[0],skyNow.sunAt[1],air.airSun.value);
  night.value=skyNow.dark[2];aurora.value=skyNow.aurora[0];
  air.airState.value.x=inside;air.airState.value.z=skyTime.value*motionLevel;

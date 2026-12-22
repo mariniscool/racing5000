@@ -117,7 +117,7 @@ soraTest('hazard banner hidden outside driving',({check})=>{
  toggle();
  run.s=crossings[0]-140;run.speed=45;run.time=1;
  for(let i=0;i<100;i++)traffic.tick(run,.01);
- // At dusk that frame can rebuild the sky, which excuses the next from pausing.
+ // The first frame of a level is excused from pausing.
  draw();graphics.settled();
  const shown=()=>getComputedStyle($('hazard')).display!=='none';
  check(shown(),'banner not shown while driving');
@@ -155,13 +155,14 @@ soraTest('crash camera scales with motion setting',({check})=>{
  }finally{[motionLevel,reduceMotion]=saved;reset();change('ready')}
 });
 
-soraTest('night arrives with Light City, the aurora on Snow Peak',({check})=>{
+soraTest('Sunset Pass: night in both cities, day between them, the aurora on Snow Peak',({check})=>{
  if(!sunset)return;
- run.s=practiceEnd-60;draw();
- if(practiceEnd===total)check(night.value>.8&&aurora.value===1,'night at the finish '+night.value+' aurora '+aurora.value);
- run.s=3000;draw();check(night.value===0&&aurora.value===0,'dusk before the cliffs');
- run.s=finalCity+100;draw();check(night.value===1&&aurora.value===0,'no night in Light City')
- run.s=practiceStart;draw();
+ const at=s=>{run.s=s;draw();return night.value+' '+aurora.value};
+ check(at(cityIn+10)==='1 0'&&at(3000)==='1 0','no night in Harbor City');
+ check(at(valley)==='0 0'&&at(3900)==='0 0','no day over Star Bridge');
+ check(at(finalCity+100)==='1 0','no night in Light City');
+ check(at(total-60)==='1 1','no aurora at the finish');
+ reset();draw()
 });
 
 soraTest('practice clock starts on departure',({check,sim})=>{

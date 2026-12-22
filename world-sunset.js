@@ -441,20 +441,20 @@ function waterfall(s){
 // The land beside the open road. The left is a cliff and the right a drop to the
 // sea, or to the lake in Pine Valley.
 function slopes(s,d){
-const e=s+2,cliff=d<0,foot=9.5+out(s,d),foot2=9.5+out(e,d);
+const e=s+2,cliff=d<0,foot=9.5+out(s,d),foot2=9.5+out(e,d),{soil:[grass,dry],rock:[,crag]}=colorsAt(s).land;
 if(cliff&&inMeadows(s)){
  strip(s,e,-foot,-43,.2,0x6a6a34,-.6,undefined,-foot2);
  if(s%8===0)shape(leaf,s,-(12+rnd()*24),-.1,2+rnd()*2,.8+rnd(),2+rnd()*2,rnd()>.5?0x8a5a3a:0x7a4a34,solid,rnd()*3,.1);
  if(s%32===16)tree(s,-(20+rnd()*16),-.4,.8+rnd()*.4)
 }else if(cliff){
-strip(s,e,d*foot,d*43,.2,0x57542f,17,undefined,d*foot2);
-strip(s,e,-14,-18,.12,0x8a6450,7);
-strip(s,e,-18,-26,7,0x5e5632,11);
-strip(s,e,-26,-46,11,0x645a36,14);
+strip(s,e,d*foot,d*43,.2,grass,17,undefined,d*foot2);
+strip(s,e,-14,-18,.12,crag,7);
+strip(s,e,-18,-26,7,grass,11);
+strip(s,e,-26,-46,11,dry,14);
 if(s%8===0){
 let h=5+rnd()*5;
-shape(stone,s,21*d,h*.38,10,h,12,0x8d6a58,solid,rnd()*.3,.1);
-shape(leaf,s,d*15.3,1,5,4+rnd()*4,6,0x8a5a3a,solid,rnd(),.19)}
+shape(stone,s,21*d,h*.38,10,h,12,crag,solid,rnd()*.3,.1);
+shape(leaf,s,d*15.3,1,5,4+rnd()*4,6,inValley(s)?0x46663a:0x8a5a3a,solid,rnd(),.19)}
 if(s%6===0&&(s>115||s%18===0)){
 let r=.65+rnd()*.51;
 tree(s,d*(18+rnd()*4),5.7,r);
@@ -467,7 +467,7 @@ if(cliff&&s%12===0){
   shape(pine,s+f*.42,8.48*d,h*.5,.135,h,.12,f===0?0xe68863:0xae5362,solid,.43,d*(.15+rnd()*.25))
  }
 }
-if(s%4===0)shape(leaf,s,9.3*d,.3,.85,.4+rnd(),1.7,rnd()>.5?0xa85a3c:0x6a6a34,solid,rnd(),.15)
+if(s%4===0)shape(leaf,s,9.3*d,.3,.85,.4+rnd(),1.7,rnd()>.5?inValley(s)?0x4e7040:0xa85a3c:0x6a6a34,solid,rnd(),.15)
 }
 // Snow Peak is one slope toward -z: its ground is as high as the road is at the
 // same z, so between the hairpins it always runs from one bend up to the next.
@@ -649,6 +649,7 @@ function peak(x,z,sz,d,M){
 }
 // Trees stay out of the cities, off the water and below the top.
 const forest=(s,side)=>s<8450&&(side<0?terrain.ramp(s,cityIn,cityOut,60):0)+terrain.ramp(s,quayEnd,cityOut,60)*(side>0)+terrain.ramp(s,finalCity,cityEnd,60)<.3;
+const sunset={...skies.sunset,haze:[.0009,160]},night={...skies.night,haze:[.0011,140]};
 addWorld('sunset',{
  name:'Sunset Pass',length:total,
  next:['?world=sunrise','Sunrise Pass　⇄'],
@@ -674,8 +675,6 @@ addWorld('sunset',{
  streets:[[cityIn,cityOut],[finalCity,cityEnd]],
  rain:[[finalCity,snowIn]],neon,
  snow:[[snowIn,1e5]],
- dusk:[4700,700],
- aurora:[cityEnd,1750],
  leaves:s=>!town(s)&&!onBridge(s)&&!onPeak(s),
  // The open bay, a calm harbour, none by the lake, in the streets or on the mountain.
  surf:s=>quay(s)?.4:town(s)||inValley(s)||onPeak(s)?0:onBridge(s)?.3:1,
@@ -683,7 +682,11 @@ addWorld('sunset',{
  lamp:(s,d)=>d<0||onBridge(s)||town(s),
  sights:[['Ferris wheel',412,wheel],['Star Bridge',valley+2,pylons[0]],['Waterfall',bridgeIn-60,bridgeOut],['Lighthouse',bridgeIn+20,lighthouseAt],['Light City',4640,gate],['Observatory',8060,total]],
  setup,landmarks,build,side,detail,land,forest,
- light:[{...skies.sunset,haze:[.0009,160]},{...skies.night,haze:[.0011,140]}],
+ // A sunset over the bay, night in Harbor City and a bright day at the end of the
+ // tunnel behind it. Along the cliffs the sun sinks again, through a golden afternoon
+ // into the haze over Light City. There it is night, with the aurora over Snow Peak.
+ light:[[0,0,sunset],[960,540,night],[cityOut+20,120,{...skies.noon,haze:[.0008,220]}],
+  [bridgeOut+20,400,{...skies.afternoon,haze:[.0009,160]}],[4540,400,sunset],[4960,440,night],[cityEnd,1750,{...night,aurora:1}]],
  colors:{
   road:0x9d929c,line:[0xffb860,0xfff0dc,0xe0cfc4],zebra:0xffefda,verge:[0x8a7c80,0x665a62,0x9a8c90],
   rail:[0x5a5460,0xd8c0b8,0x3c3644,0xffbd66],lamp:[0x34303c,0x302c38,0xfff0c4,0xff975e],bend:[0x381c38,0xffbd5a,0xff5d19],
@@ -693,6 +696,10 @@ addWorld('sunset',{
   land:{soil:[0x57502f,0x6a5c36],rock:[0x7a5a4c,0x967060],peak:[0x86707a,0x9c8690],snow:[0xe8e2ea,0xf8f0f0],shore:0xc09a78},
   trees:[0x2a3f30,0x36503a,0x5a4a2c,0x7a5230,0x24382e]
  },
+ // Pine Valley in the daylight: granite and fresh green.
+ areas:[[cityOut,240,{portal:[0x74726e,0x7e7c76,0xb0aca4,0xa09c94,0xffc28a],
+  land:{soil:[0x466430,0x64803e],rock:[0x74716c,0x96928a],peak:[0x8c8a90,0xa6a4a8],snow:[0xeef2f8,0xfafcff],shore:0xb8ac94},trees:[0x2a4c36,0x2f5433,0x24442e,0x3d6338]}],
+  [bridgeOut,600,{}]],
  tints:{round:[0xb8463c,0xdc8a48,0x9c3a48,0x7a7a3c,0xd0604e],pine:[0x385840,0x2a4434,0x4d6e4a],cypress:[0x3c5a3e,0x2e4a38,0x5e6a34],rock:[0x8d6a58,0x7a5a4c,0x9a7a66,0x6e5648]}
 });
 })();

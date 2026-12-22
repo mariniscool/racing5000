@@ -21,7 +21,7 @@ soraTest('the road runs on without a gap',({check})=>{
 soraTest('Sunset Pass keeps its links and has its records',({check})=>{
  // Tests skip what a world doesn't have. Sunset Pass has it all.
  const w=worlds.sunset;
- check([w.crossings,w.ramps,w.pads,w.tunnels,w.traffic.oncoming,w.streets,w.rain,w.dusk].every(a=>a?.length)&&w.busJump>0&&w.medals.length===4&&w.surf(95)===1,w.id+' lost something the tests drive past');
+ check([w.crossings,w.ramps,w.pads,w.tunnels,w.traffic.oncoming,w.streets,w.rain,w.light,w.areas].every(a=>a?.length)&&w.busJump>0&&w.medals.length===4&&w.surf(95)===1,w.id+' lost something the tests drive past');
  check(!sunset||hasDetail,'no instanced detail');
  check(['','?lang','?kort','?practice=2','?kort&practice=2','?world=nowhere','?world=toString','?world=__proto__','?world=sunset-short','?world=test']
   .map(q=>pickWorld(new URLSearchParams(q)).id).join()==='sunset,sunset,sunset,sunset,sunset,sunset,sunset,sunset,sunset,test','a link opens another world');

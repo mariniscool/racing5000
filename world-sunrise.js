@@ -430,6 +430,7 @@ function build(s){
  }
  if(s>=cityFrom&&s<cityTo)boulevard(s)
 }
+const flat={peaks:[-1,0,0,0]},day=from=>({...skies.noon,sun:[from,.95,0xfff6e2,12],light:[from,.85,0xfff0d6,4.1],haze:[.0006,300],...flat});
 addWorld('sunrise',{name:'Sunrise Pass',length:9000,board:'sunrise2',
  bends:[
   // Along the rim and down in long banked bends, to the arch at 1000.
@@ -468,13 +469,25 @@ addWorld('sunrise',{name:'Sunrise Pass',length:9000,board:'sunrise2',
  lamp:(s,d)=>s>6900&&s<8300||s>5180&&s<5460&&d>0,
  landmarks,build,side,land,
  forest:(s,d)=>s>2700&&s<(d<0?4280:5060),
- // Noon from behind on the left, so the walls and the coast on the right are lit, and
- // a clear view of what comes next. In the tunnel under the cape the day breaks:
- // the sun rises straight ahead of the finish. Below 0 the peaks are gone.
- light:[{...skies.noon,sun:[-2.2,.95,0xfff6e2,12],light:[-2.2,.85,0xfff0d6,4.1],haze:[.0006,300],peaks:[-1,0x9dbdd6,0xc2d4de,0xe9f1f6]},
-  {...skies.morning,sun:[.27,.035,0xffd9a0,11],light:[.5,.36,0xffb070,3.6],sky:[0xffb27c,0xf09a86,0x5a7cc0,0x7c6a5c],glow:[0xff9a50,.8,3],
-   haze:[.0005,160],peaks:[-1,0xc9c4cc,0xeed6c4,0xfff1e2],lamps:.3}],
- dusk:[8330,140],
+ // Noon in the canyon, from behind on the left, so the walls on the right are lit; a
+ // sandstorm; a misty morning in the forest behind the tunnel. The mist lifts toward
+ // the ridge, and the coast lies in the midday sun with a clear view of what comes
+ // next. The sun sinks into the sea from the Sea Gallery on, Azure City has its night,
+ // and in the tunnel under the cape the day breaks, straight ahead of the finish.
+ // Below 0 the peaks are gone.
+ light:[[0,0,{...day(-2.2),sky:[0xf0dcbc,0x8cbfe2,0x2a6cbe,0x9a8a68]}],[1850,400,{...skies.sandstorm,sun:[-2.2,.8,0xffd9a0,1.5],light:[-2.2,.8,0xffc888,2]}],
+  [2520,110,{...skies.mist,sun:[-.5,.3,0xfff0cc,7],light:[-.6,.5,0xffe6b4,3.4],...flat}],[4200,500,day(-1.9)],
+  [5850,600,{...skies.sunset,sun:[-.75,.1,0xffc070,10],light:[-1,.4,0xff9a58,3.7],haze:[.0007,160],...flat}],
+  [6600,450,{...skies.night,sun:[-.75,-.16,0xff9a58,0],haze:[.0007,160],...flat}],[8330,140,{...skies.sunrise,haze:[.0005,160],...flat}]],
+ areas:[
+  // Mist Valley.
+  [2520,160,{slope:0x55733c,portal:[0x6e7468,0x7a8072,0xb8b8a8,0xa4a694,0xffd8a0],sea:[0x0e4a4a,0x4f9a86],
+   land:{soil:[0x4a6a38,0x5f7d44],rock:[0x7d7364,0x93887a],peak:[0x8a8a80,0xa6a49a],shore:0x9a9474}}],
+  // The coast: pale limestone and olive green.
+  [4350,450,{slope:0x8a9a50,portal:[0xc4ab8a,0xccb494,0xe4d8c0,0xd6c8ac,0xffc28a],
+   land:{soil:[0x7c8a48,0x97a05a],rock:[0xc4ab8a,0xd8c4a4],peak:[0xcdbb9e,0xe0d2b8],shore:0xe6d5ad},
+   trees:[0x4a7038,0x5c8242,0x3a5c34,0x6f8f4c,0x4f7a3e]}]
+ ],
  colors:{slope:0x7d8b4c,portal:[0xb07a54,0xb98660,0xd8c4a4,0xc9b492,0xffc28a],wall:[0xb9a88c,0xad9c80,0xd8cab0],sea:[0x04506e,0x35c2b8],
   land:{soil:[0x9c7a48,0xae8c58],rock:[0xa8644a,0xc28a68],peak:[0xb08a6c,0xc7a684],shore:0xdcc79c},
   trees:[0x35582f,0x43693a,0x2c4a2b,0x587a40,0x3a6238]}

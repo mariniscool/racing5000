@@ -396,5 +396,5 @@ const graphics=(()=>{
  return {set onLevel(f){onLevel=f},tune,choose,lower,restore,lighting,render,settled,stats,names,shade,post,places,
   // crash.js: the paint of a car part, and how much brighter than white fire is.
   carMaterial:m=>m,look:{get fire(){return level?4:1}},
-  get level(){return level},get chosen(){return chosen},get envMap(){return env&&env.texture}}
+  get level(){return level},get chosen(){return chosen},get env(){return env},get envMap(){return env&&env.texture}}
 })();
