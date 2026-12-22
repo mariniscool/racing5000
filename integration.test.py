@@ -20,7 +20,7 @@ if not browser:
 page=(ROOT/'Sora.html').read_text(encoding='utf-8')
 assert '<script src=' not in page
 # Each query starts with the graphics level an earlier visit saved, or none.
-LEVELS={'?kort':None,'?lang':0,'?kort&practice=2':1,'?practice=5':2,'?world=test':2,'?world=roads':1}
+LEVELS={'?kort':None,'?lang':0,'?kort&practice=2':1,'?practice=5':2,'?world=test':2,'?world=roads':1,'?world=sunrise':1}
 visit = r"""<script>
 const soraSavedLevel=%s;
 if(soraSavedLevel!==null)localStorage.setItem('sora-quality',soraSavedLevel);
@@ -114,7 +114,7 @@ function testSession(){
    check(mode==='drive'&&run.s===0&&car.visible,'fast retry')
   }
   if(crossings.length){
-   run.s=crossings[0]-140;run.speed=45;
+   run.s=crossings[0]-140;run.speed=45;traffic.reset(run.s-10);
    for(let i=0;i<455;i++)traffic.tick(run,.01);
    run.s=crossings[0]-2;run.offset=traffic.crossX();keys.KeyW=true;step(.01);
    check(mode==='crash'&&crashReason==='walker'&&!soraBoard.best(),'crossing collision')
@@ -125,7 +125,7 @@ function testSession(){
   const t=run.time;
   // The bot drives the same ride every time. Another time means the driving
   // changed: see RANKED_VERSION in AGENTS.md.
-  const botTime={'sunset-short':46.30,sunset:193.33,test:10.32,roads:53.59}[world.id];
+  const botTime={'sunset-short':46.30,sunset:193.33,test:10.32,roads:53.59,sunrise:159.70}[world.id];
   check(abs(t-botTime)<.005,'bot time '+t.toFixed(2)+' instead of '+botTime);
   check(soraBoard.best()===Math.round(t*100)/100&&$('notice').querySelectorAll('.sectors span').length===sectorStarts.length,'result and splits');
   toggle();drive();

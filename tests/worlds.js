@@ -7,6 +7,9 @@ soraTest('every world keeps to the format',({check})=>{
   check(w.id===id&&w.name&&w.length>0&&w.length%4===0,id+': name or length '+w.length);
   check(w.sectors[0][0]===0&&even(w).every(s=>s%2===0&&s>=0&&s<w.length),id+': a place is odd or off the road');
   check([...w.pads,...w.ramps].every(([s,lane])=>Number.isInteger(s)&&s>0&&s<w.length&&(lane===1.65||lane===4.7)),id+': a pad or ramp off its lane');
+  check(![...w.pads,...w.ramps].some(([s])=>w.bends.some(([from,len])=>s>from&&s<from+len)),id+': a pad or ramp in a bend');
+  // A car that sets out meets the player within 215 m, and 35 further in practice.
+  check(!w.traffic.oncoming.flat().some(s=>w.crossings.some(c=>c.at.some(x=>x>s&&x<s+250))),id+': an oncoming car drives over a crossing');
   check(!w.medals||w.medals.length===4&&w.medals.every((t,i)=>!i||t<w.medals[i-1]),id+': medals');
   let angle=0;for(const [,,turn] of w.bends){angle+=turn;check(abs(angle)<1.4,id+': turns back')}
  }
