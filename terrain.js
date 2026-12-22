@@ -194,7 +194,7 @@ void main(){gl_Position=projectionMatrix*viewMatrix*vec4(planted(),1.);}`,fragme
   }
   seaFloor.needsUpdate=true;
   const index=[],trees=[],y=k=>pos[k*3+1];
-  for(let b=0;b<N;b++)for(let a=0;a<N;a++){
+  for(let b=0;b<N;b++)for(let a=0,tints=colorsAt(along(pos[3*b*n+2])).trees.map(c=>new T.Color(c));a<N;a++){
    const k=b*n+a,q=[k,k+1,k+n+1,k+n],flip=hash(i*N+a+999,j*N+b)>.5;
    for(const t of flip?[[0,3,1],[1,3,2]]:[[0,3,2],[0,2,1]]){
     const v=t.map(m=>q[m]),f=v.map(m=>flags[m]);
@@ -214,9 +214,8 @@ void main(){gl_Position=projectionMatrix*viewMatrix*vec4(planted(),1.);}`,fragme
     const px=pos[3*k]*t0+pos[3*q[1]]*t1+pos[3*q[2]]*t2+pos[3*q[3]]*t3;
     const pz=pos[3*k+2]*t0+pos[3*q[1]+2]*t1+pos[3*q[2]+2]*t2+pos[3*q[3]+2]*t3;
     const py=hs[0]*t0+hs[1]*t1+hs[2]*t2+hs[3]*t3-.6;
-    const {trees:tints}=colorsAt(along(pz));
     // Random order, so a lower level draws an even share of the trees.
-    trees.push([hash(i*N+a+t,j*N+b+t*3),px,py,pz,(9+9*hash(i*N+a*3+t,j*N+b*5))*(1-.4*smooth(120,200,py)),new T.Color(tints[floor(hash(i*N+a+t*5,j*N+b*3)*tints.length)])])
+    trees.push([hash(i*N+a+t,j*N+b+t*3),px,py,pz,(9+9*hash(i*N+a*3+t,j*N+b*5))*(1-.4*smooth(120,200,py)),tints[floor(hash(i*N+a+t*5,j*N+b*3)*tints.length)]])
    }
   }
   const tile=new T.Group();

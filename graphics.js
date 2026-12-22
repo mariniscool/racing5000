@@ -48,10 +48,11 @@ const graphics=(()=>{
 
  // Sun shadows. Three's own shadow pass draws one map per range, side by side;
  // the surfaces read them with sunShade (sky.js). Every range has a fixed size
- // and moves in whole texels, so edges stand still while you drive under one sky. Ranges: half the width of each, how far ahead its middle
- // lies, and how far toward the sun things still cast: on HIGH as far for each,
- // or a tall tower would lose its shadow in the nearest map. What reaches beyond
- // that is pressed flat onto the map's near side instead of cut off.
+ // and moves in whole texels, so edges stand still while you drive under one sky.
+ // Ranges: half the width of each, how far ahead its middle lies, and how far
+ // toward the sun things still cast: on HIGH as far for each, or a tall tower
+ // would lose its shadow in the nearest map. What reaches beyond that is pressed
+ // flat onto the map's near side instead of cut off.
  T.ShaderLib.depth.vertexShader=T.ShaderLib.depth.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\ngl_Position.z=max(gl_Position.z,-gl_Position.w);');
  const shade=(()=>{
   const plans=[null,{size:2048,ranges:[[58,42,190]]},{size:2048,ranges:[[13,3,420],[54,40,420],[200,160,420]]}];

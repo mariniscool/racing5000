@@ -16,9 +16,10 @@
 // The sea lies at y -8.
 
 // Skies for a world's `light`. Take one and change what differs:
-// {...skies.noon,haze:[.002,200]}. ?light=<name> shows any world in one of these. A place in the sky is [azimuth, elevation] in radians: azimuth 0 is
-// straight ahead along the route (-z) and positive is to the right, so 2.4 is
-// behind you. Strengths may go above 1; what is brighter than white blooms.
+// {...skies.noon,haze:[.002,200]}. ?light=<name> shows any world in one of these.
+// A place in the sky is [azimuth, elevation] in radians: azimuth 0 is straight
+// ahead along the route (-z) and positive is to the right, so 2.4 is behind you.
+// Strengths may go above 1; what is brighter than white blooms.
 //  exposure  how bright the picture gets
 //  sun       azimuth and elevation of the disc, its colour and brightness
 //  light     where light and shadows come from, colour and strength. Keep it .35
