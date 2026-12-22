@@ -587,14 +587,15 @@ function detail(start,{put,light,add}){
  // the bay a balloon every third section with paragliders between, above the
  // gulls. Both stay over their section's middle, so their paths never meet.
  const harbor=quay(mid)&&abs(mid-wheel)>80;
- if((sea(mid)||harbor)&&!tunnel(mid-40)&&!tunnel(mid+40)&&dr()<.6){
+ const flock=abs(mid-1090)<160;
+ if((sea(mid)||harbor)&&!flock&&!tunnel(mid-40)&&!tunnel(mid+40)&&dr()<.6){
   const s=mid+dr()*40-20,l=26+dr()*24,y=10+dr()*10,n=3+floor(dr()*4);
   for(let i=0;i<n;i++){const k=1.2+dr()*.5;put('gull',i<3?1:2,s+dr()*12-6,l+dr()*12-6,y+dr()*5,k,k,k,dr()*6)}
  }
- if(sea(mid)&&j%3===1&&dr()<.8)light('burner',put('balloon',1,mid,70+dr()*90,16+dr()*30,1,1,1,dr()*6));
+ if(sea(mid)&&!flock&&j%3===1&&dr()<.8)light('burner',put('balloon',1,mid,70+dr()*90,16+dr()*30,1,1,1,dr()*6));
  if(sea(mid)&&j%3!==1&&dr()<.35)put('glider',1,mid,40+dr()*30,33+dr()*12,1,1,1,dr()*6);
- // The jump over the bay flies past a flock of balloons.
- for(const [s,l,y] of [[1010,46,2],[1060,30,17],[1100,64,9],[1130,34,26],[1165,52,14]])if(s>=start&&s<start+64)light('burner',put('balloon',1,s,l,y,1,1,1,dr()*6));
+ // The jump over the bay flies past a flock of balloons, all in one section.
+ if(mid===1088)for(const [s,l,y] of [[1010,46,2],[1060,30,17],[1100,64,9],[1130,34,26],[1165,52,14]])light('burner',put('balloon',1,s,l,y,1,1,1,dr()*6));
  if(lighthouseAt>=start&&lighthouseAt<start+64)put('beam',1,lighthouseAt,capeAt,lampAt,2.6);
 }
 // The shape of the land (terrain.js).
@@ -659,7 +660,7 @@ addWorld('sunset',{
  ramps:[[1090,1.65],[3900,4.7],[8630,1.65]],
  busJump:6690,
  // One car in the bay, one in the tunnel, one on the cliffs, one in the village.
- traffic:{seed:11,bus:1,oncoming:[[860],[2990],[4740],[7690]]},
+ traffic:{seed:11,bus:1,oncoming:[[770],[2990],[4740],[7690]]},
  signs,
  streets:[[cityIn,cityOut],[finalCity,cityEnd]],
  rain:[[finalCity,snowIn]],neon,

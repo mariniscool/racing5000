@@ -109,7 +109,8 @@ if(moments){
 }
 // Losing focus pauses a drive, which needs the page this replaces.
 reset();change('ready');
-document.body.textContent=JSON.stringify(shots)
+// Hidden: laying out megabytes of text costs gigabytes of memory.
+document.body.hidden=true;document.body.textContent=JSON.stringify(shots)
 }</script>"""
 
 # Compares pairs of images and lays them out as one sheet.
