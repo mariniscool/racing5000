@@ -21,7 +21,7 @@ soraTest('lamps shine at night and in tunnels, on every level',({check})=>{
     check(nose.length()<2.6&&nose.dot(air.beamWay.value)>2,'headlights '+nose.length().toFixed(2)+' m from the car');
     // On a climb too, they hit the road well ahead.
     const far=at(run.s+30,run.offset).sub(camera.position).sub(air.beamAt.value),along=far.dot(air.beamWay.value);
-    check(far.addScaledVector(air.beamWay.value,-along).y<.8,'the road 30 m ahead lies '+far.y.toFixed(2)+' m above the headlights');
+    check(far.addScaledVector(air.beamWay.value,-along).y<.6,'the road 30 m ahead lies '+far.y.toFixed(2)+' m above the headlights');
    }
    if(!tunnelRanges.length)continue;
    const [lo,hi]=tunnelRanges[0];run.s=(lo+hi)/2;nightFrames(1);
@@ -57,7 +57,7 @@ soraTest('neon light comes from a tube',({check})=>{
  for(let i=0;i<all.length;i+=Math.ceil(all.length/8)){
   const [s,d]=all[i],p=at(s,...world.neon(s,d).slice(1)),v=V();stream(s);
   const tubes=parts.find(o=>s>=o.userData.s&&s<o.userData.s+64).children.find(o=>o.material===lit)?.geometry.attributes.position;
-  let near=false;for(let j=0;tubes&&j<tubes.count&&!near;j++){v.fromBufferAttribute(tubes,j);near=Math.hypot(v.x-p.x,v.z-p.z)<.4&&abs(v.y-p.y)<4}
+  let near=false;for(let j=0;tubes&&j<tubes.count&&!near;j++){v.fromBufferAttribute(tubes,j);near=Math.hypot(v.x-p.x,v.z-p.z)<.2&&abs(v.y-p.y)<4}
   check(near,'no tube at '+s+'/'+d)
  }
 });

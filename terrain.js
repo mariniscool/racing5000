@@ -77,7 +77,7 @@ const terrain=(()=>{
  const common=`#include <air>
 #include <surface>
 varying vec3 world,ray;
-vec3 facet(){vec3 n=normalize(cross(dFdx(world),dFdy(world)));return n.y<0.?-n:n;}
+vec3 facet(){vec3 n=flatNormal(world);return n.y<0.?-n:n;}
 void finish(vec3 c){
  float far=length(ray);
  // Tops stand out of the haze, and land beyond the last tile is all sky.
