@@ -6,21 +6,25 @@
 const total=8800;
 // Where one area ends and the next begins. The sea lies along the road's right
 // from the start to quayEnd, from bridgeOut to finalCity, and again from promenade on.
-const cityIn=1500,quayEnd=2350,cityOut=3100,valley=3400,bridgeIn=3740,bridgeOut=4060,finalCity=5400,promenade=6440,cityEnd=6950,snowIn=7150;
+const cityIn=1500,quayEnd=2350,cityOut=3100,valley=3400,bridgeIn=3740,bridgeOut=4060,finalCity=5400,promenade=6440,lowIn=4640,cityEnd=6950,snowIn=7150;
 // The landmarks the road was laid out for: each comes into view from far away.
 const wheel=2000,pylons=[3820,3980],light=4500,gate=5400,spires=[5880,6870],observatoryAt=total+90;
-const inWoods=s=>s>=valley&&s<bridgeIn,onBridge=s=>s>=bridgeIn&&s<bridgeOut,onPeak=s=>s>=cityEnd;
+const inValley=s=>s>=valley&&s<bridgeIn,onBridge=s=>s>=bridgeIn&&s<bridgeOut,onPeak=s=>s>=cityEnd;
 // A city street with the water on its right, and the pines of the mountains.
-const quay=s=>s>=cityIn&&s<quayEnd||s>=promenade&&s<cityEnd,pines=s=>inWoods(s)||s>=bridgeOut&&s<bridgeOut+240||onPeak(s);
+const quay=s=>s>=cityIn&&s<quayEnd||s>=promenade&&s<cityEnd,pines=s=>inValley(s)||s>=bridgeOut&&s<bridgeOut+240||onPeak(s);
+// From lowIn on the cliffs make way for low meadows, with Light City behind them.
+const inMeadows=s=>s>=lowIn&&s<finalCity;
+// Where the view on the right is what counts, and no trees stand along the drop.
+const open=s=>s>400&&s<660||s>bridgeOut&&s<4430||s>4760&&s<5020;
 const bends=[
  // Round the bay: the ferris wheel stands across the water from the first tunnel on.
- [40,150,.36],[450,160,-.9],[680,170,.95],[1190,130,-.7],[1350,150,.8],
+ [40,150,.12],[440,160,-.8],[650,180,1.1],[1190,130,-.7],[1350,150,.8],
  // Harbor City: straight under the wheel, then through the streets.
  [2070,170,-.9],[2300,160,.85],[2740,150,-.8],[2930,130,.5],
  // The woods, and out over the bridge.
- [3410,120,.6],[3550,150,-.8],
+ [3290,140,-.6],[3470,150,.8],
  // Lighthouse Bay: round the lighthouse, straight at the sun, down to the city.
- [4070,140,.75],[4230,170,-1,.14],[4430,180,1.1,.15],[4650,130,-.4],[5000,170,-.95,.14],[5200,160,.7,.12],
+ [4070,150,-.85],[4240,170,1.1,.15],[4430,170,-.9,.14],[4620,150,.7],[5000,170,-.95,.14],[5200,160,.7,.12],
  // Light City: Snow Peak rises at the end of its last street.
  [5550,140,.5],[5770,170,-1],[6240,150,.5],
  // Snow Peak's hairpins, and straight on to the top.
@@ -28,7 +32,7 @@ const bends=[
 const district=s=>s<cityIn?tunnel(s)?'Cape Tunnel':'Sun Pass':s<cityOut?'Harbor City':s<valley?'City Tunnel':
  s<bridgeIn?'Pine Valley':s<bridgeOut?'Star Bridge':s<finalCity?'Lighthouse Bay':s<cityEnd?'Light City':'Snow Peak';
 // Gantries sign the next place and the finish.
-const signs=[56,2440,4224].map(s=>[s,
+const signs=[56,2440,4230].map(s=>[s,
  [['HARBOR CITY',cityIn],['STAR BRIDGE',bridgeIn],['LIGHT CITY',finalCity]].find(([,x])=>x>s),['FINISH',total]]);
 const ease=(s,a,b)=>{const t=clamp((s-a)/(b-a));return t*t*(3-2*t)};
 // Along a street everything stands as much further out as the road is wider than
@@ -155,14 +159,14 @@ function overpass(s){
   for(const k of [-3,3])flare(group,at(s,l,y+8.5).addScaledVector(u,k),6,0xff975e,.9)
  }
 }
-// The lighthouse on its cape, 45 m from the sea to the lamp and twice as wide as a house.
-const capeAt=44,lampAt=26;
+// The lighthouse on its island, metres from the road and its lamp's height above it.
+const capeAt=165,lampAt=40;
 function lighthouse(s){
- const k=2.4,base=lampAt-14*k,h=y=>base+y*k;
- shape(stone,s,capeAt,base-6,17,14,19,0x7a5a4c);
+ const k=3.2,base=lampAt-14*k,h=y=>base+y*k;
+ shape(stone,s,capeAt,base-3,19,14,21,0x7a5a4c);
  for(let j=0;j<6;j++)shape(trunk,s,capeAt,h(3+j*2),(2.2-j*.19)*k,2.15*k,(2.2-j*.19)*k,j%2?0xa73148:0xffe6c1);
  shape(trunk,s,capeAt,h(14),1.66*k,1.77*k,1.66*k,0xffeaa3,lit);
- shape(pine,s,capeAt,h(15.88),2*k,2.5*k,2*k,0xa83156);flare(group,at(s,capeAt,h(14)),26,0xffab68,1)
+ shape(pine,s,capeAt,h(15.88),2*k,2.5*k,2*k,0xa83156);flare(group,at(s,capeAt,h(14)),36,0xffab68,1)
 }
 // The harbour opens onto the bay. The boats sit directly on the water plane.
 function yacht(s){
@@ -189,9 +193,9 @@ function ferrisWheel(s){
    beam(0,0,z*.8,d*33,d<0?-hub-2:-hub-9,z*1.6,1.1,0x7a4a66,solid);
    beam(d*16,-32,z*1.2,d*17,-32,z*1.2,1.4,0xffb491)
   }
-  box(s,d*33,d<0?.5:-6,24,d<0?3:9,7,0x38283f)
+  box(s,d*33,d<0?.5:-6,7,d<0?3:9,28,0x38283f)
  }
- box(s,0,hub,15,4.2,4.2,0x613451);
+ box(s,0,hub,4.2,4.2,15,0x613451);
  for(const z of [-2.6,2.6])for(let j=0;j<48;j++){
   const t=PI*j/24,next=PI*(j+1)/24;
   for(const r of [51,54.6])beam(r*cos(t),r*sin(t),z,r*cos(next),r*sin(next),z,r>52?.55:.3,r>52?0xffca7b:0xff8274);
@@ -217,18 +221,18 @@ function spire(s){
  shape(pine,s,l,66,2.8,24,2.8,0x703651);
  box(s,l,73,.36,20,.36,0xff8cc7,lit);flare(group,at(s,l,83),11,0xf953bc,.98)
 }
-// The observatory on the slope just past the finish, left of the road and
-// clear of trees: a plinth, a drum with a band of warm windows, a snowy dome
-// with its slit turned to the sky, a smaller dome and a red beacon on a mast.
-const nearObservatory=s=>abs(s-observatoryAt)<32;
+// The observatory just past the finish, left of the road: a plinth, a drum with a
+// band of warm windows under a snowy dome with its slit turned to the sky, a
+// smaller dome, and a red beacon on a mast.
+const nearObservatory=s=>abs(s-observatoryAt)<52;
 function observatory(s){
- const l=-32,y=9;
- box(s,l,y-5,19,11,19,0x4b4366);
- shape(drum,s,l,y+3.5,7.2,7,7.2,0xc9c2e0);shape(drum,s,l,y+4.4,7.3,.7,7.3,0xffc98a,lit);
- shape(dome,s,l,y+7,7.6,7.6,7.6,0xf2eef9);shape(dome,s,l,y+7,1.5,7.75,7.75,0x2a2142,solid,-.5);
- shape(drum,s+9,l+6,y+1.5,3,3,3,0xb8b0d4);shape(dome,s+9,l+6,y+3,3.2,3.2,3.2,0xe8e3f4);
- box(s-8,l-5,y+8,.3,16,.3,0x2a1b37);flare(group,at(s-8,l-5,y+16.2),5,0xff2448,.95);
- flare(group,at(s,l+7.5,y+4.4),16,0xffb070,.5)
+ const l=-48,y=7;
+ box(s,l,y-9,40,18,42,0x4b4366);
+ shape(drum,s,l,y+9,15,18,15,0xc9c2e0);shape(drum,s,l,y+11,15.2,1.8,15.2,0xffc98a,lit);shape(drum,s,l,y+4.5,15.2,.8,15.2,0xffc98a,lit);
+ shape(dome,s,l,y+18,16,16,16,0xf2eef9);shape(dome,s,l,y+18,3,16.4,16.4,0x2a2142,solid,-.5);
+ shape(drum,s+15,l+16,y+3.5,6,7,6,0xb8b0d4);shape(dome,s+15,l+16,y+7,6.4,6.4,6.4,0xe8e3f4);
+ box(s-16,l-13,y+22,.7,44,.7,0x2a1b37);flare(group,at(s-16,l-13,y+45),11,0xff2448,.95);
+ flare(group,at(s,l+16,y+11),30,0xffb070,.5)
 }
 // `sides` has [side, metres from the road to the first tower, how much deeper the
 // city is, and to where along the road].
@@ -310,15 +314,18 @@ if(onPeak(s))summit.build(s);
 if(city&&s>=finalCity&&!quay(s)&&s%24===0&&!underpass(s,24))tower(s,1);
 if(s>=cityIn&&s<quayEnd)freeway(s,e,bayway(s),bayway(e),-1.2);
 if(overpasses.includes(s))overpass(s);
-if(quay(s)&&s%36===0&&clearOfWheel)yacht(s);
+if(quay(s+50)&&s>=cityIn&&s%36===0&&clearOfWheel)yacht(s);
 if(s>=market[0]&&s<market[1]&&s%12===0&&!nearZebra(s))lanterns(s);
-if(s===wheel)ferrisWheel(s);
-if(s===gate)neonGate(s);
-if(spires.includes(s))spire(s);
-if(s===light)lighthouse(s);
-if(s===observatoryAt)observatory(s);
-if(s===bridgeOut)waterfall(s);
 if(onBridge(s))span(s)
+}
+// What the road was laid out for, in sight from far away.
+function landmarks(){
+ landmark('Ferris wheel',()=>ferrisWheel(wheel));
+ landmark('Star Bridge',()=>{for(let s=bridgeIn;s<bridgeOut;s+=4)cables(s);pylons.forEach(pylon)});
+ landmark('Waterfall',()=>waterfall(bridgeOut));
+ landmark('Lighthouse',()=>lighthouse(light));
+ landmark('Light City',()=>{neonGate(gate);spires.forEach(spire)});
+ landmark('Observatory',()=>observatory(observatoryAt))
 }
 function side(s,d){
 if(town(s))street(s,d);
@@ -343,8 +350,8 @@ function neonGate(s){
   for(const [k,c] of [[-2.1,0x47d5fd],[2.1,0xfe4379]])boxOut(s+k,d*9.4,15,.24,33,.3,c,lit);
   flare(group,atOut(s-2,d*9.4,31),12,d<0?0x47d5fd:0xfe4379,.8)
  }
- box(s,0,31,4,5,27+2*out(s,1),0x231a38);
- for(const [y,c] of [[28.6,0xfe4379],[31,0xffd890],[33.4,0x47d5fd]])box(s-2.1,0,y,.24,.34,23+2*out(s,1),c,lit)
+ box(s,0,31,27+2*out(s,1),5,4,0x231a38);
+ for(const [y,c] of [[28.6,0xfe4379],[31,0xffd890],[33.4,0x47d5fd]])box(s-2.1,0,y,23+2*out(s,1),.34,.24,c,lit)
 }
 // The neon tubes on the street's posts, none on a railing by the water; they light
 // what stands round them.
@@ -381,63 +388,66 @@ quad(lit,A,B,B.clone().add(V(0,.045,0)),A.clone().add(V(0,.045,0)),0x271e36)}
 // hang from their tops to 8 m over the deck and down to both ends.
 const cable=s=>{const [a,b]=pylons,mid=(a+b)/2;return s<a?2+44*((s-bridgeIn)/(a-bridgeIn))**1.6:s>b?2+44*((bridgeOut-s)/(bridgeOut-b))**1.6:8+38*((s-mid)/(b-mid))**2};
 function span(s){
-const e=s+2;
 for(const d of [-1,1]){
- strip(s,e,d*9.5,d*9.5,.2,0x6a3a52,-2.6);
- for(const w of [0,.34])quad(solid,at(s,d*8.2,cable(s)+w),at(s,d*8.6,cable(s)+.34-w),at(e,d*8.6,cable(e)+.34-w),at(e,d*8.2,cable(e)+w),0x8a3a4e);
- quad(solid,at(s,d*8.4,cable(s)-.05),at(s,d*8.4,cable(s)+.5),at(e,d*8.4,cable(e)+.5),at(e,d*8.4,cable(e)-.05),0x8a3a4e);
- if(s%8===0){
-  box(s,d*8.4,cable(s)/2,.11,cable(s),.11,0x6e3552);
-  box(s,7.44*d,1.82,.13,1.7,.13,0x201c39);
-  box(s,7.44*d,2.48,.29,.47,.29,0xff6589,lit);
-  flare(group,at(s,7.44*d,2.53),3.7,0xff4468,.78)
- }
+ strip(s,s+2,d*9.5,d*9.5,.2,0x6a3a52,-2.6);
+ if(s%8)continue;
+ box(s,7.44*d,1.82,.13,1.7,.13,0x201c39);
+ box(s,7.44*d,2.48,.29,.47,.29,0xff6589,lit);
+ flare(group,at(s,7.44*d,2.53),3.7,0xff4468,.78)
 }
-if(!pylons.includes(s))return;
+}
+function cables(s){
+const e=s+4;
+for(const d of [-1,1]){
+ const p=(s,l,y)=>at(s,d*l,cable(s)+y);
+ quad(solid,p(s,8.6,-.25),p(s,8.6,.25),p(e,8.6,.25),p(e,8.6,-.25),0x8a3a4e);
+ quad(solid,p(s,8.35,0),p(s,8.85,0),p(e,8.85,0),p(e,8.35,0),0x8a3a4e);
+ if(s%8===0)box(s,d*8.6,cable(s)/2,.13,cable(s),.13,0x6e3552)
+}
+}
+function pylon(s){
 const foot=-34-at(s).y;
 for(const d of [-1,1]){
  box(s,d*10.4,(foot+48)/2,4.4,48-foot,2.8,0x9a4456);
  box(s,d*10.4,48.6,5,1.2,3.4,0xffb9a0);
- box(s-2.3,d*10.4,24,.2,44,.5,0xff8167,lit);
+ box(s-1.5,d*10.4,24,.6,44,.2,0xff8167,lit);
  flare(group,at(s,d*10.4,50),13,0xff4468,1)
 }
-for(const y of [15,44])box(s,0,y,3.4,3.2,21,0x9a4456)
+for(const y of [15,44])box(s,0,y,21,3.2,3.4,0x9a4456)
 }
 // The waterfall drops down the far wall of the fjord, left of the bridge.
 function waterfall(s){
- const spot={},l=-52,n=10,fall=i=>{const p=at(s+16-5*i,l);p.y=max(-8.2,terrain.ground(p.x,p.z,spot).y);return p},a=angles[s];
- const edge=(p,w,lift=3)=>p.clone().add(V(w*cos(a),lift,w*sin(a)));
- for(let i=0;i<n;i++){
-  const p=fall(i),q=fall(i+1);if(p.y<-7.9)break;
-  for(const [w,c,lift] of [[8,0x9fc4d6,3],[5,0xe4f4fa,3.5]])quad(lit,edge(p,-w,lift),edge(p,w,lift),edge(q,w,lift),edge(q,-w,lift),c)
- }
+ const spot={},ribbon=(l,w,col,lift)=>{
+  const p=i=>{const q=at(s+12-4*i,l);q.y=max(-8,terrain.ground(q.x,q.z,spot).y)+lift;return q},side=V(w*cos(angles[s]),0,w*sin(angles[s]));
+  for(let i=0;i<14;i++){const a=p(i),b=p(i+1);quad(surface.plain,a.clone().sub(side),a.clone().add(side),b.clone().add(side),b.clone().sub(side),col)}
+ };
+ for(let j=0;j<9;j++)ribbon(-104+2.6*j,1.2+.9*rnd(),[0xd4eaf4,0xf4fbff,0xb4d4e4][j%3],3+rnd());
+ for(const l of [-104,-94,-84])flare(group,at(s-42,l).setY(-2),26,0x9fc4d6,.5)
 }
-// The land beside the open road. The left is a cliff and the right the woods
-// or a drop to the sea.
+// The land beside the open road. The left is a cliff and the right a drop to the
+// sea, or to the lake in Pine Valley.
 function slopes(s,d){
-const e=s+2,cliff=d<0,woods=inWoods(s),foot=9.5+out(s,d),foot2=9.5+out(e,d);
-if(cliff||woods){
-strip(s,e,d*foot,d*43,.2,0x57542f,cliff?17:5,undefined,d*foot2);
-if(!cliff&&s%4===0){
- shape(leaf,s,13*d,1.08,3.5,1.25,4,0x7a4a34,solid,.41,.13);
- shape(leaf,s,18*d,2,5,1.7,5,0xa85a3c,solid,.22,.11)
-}
-if(cliff){
- strip(s,e,-14,-18,.12,0x8a6450,7);
- strip(s,e,-18,-26,7,0x5e5632,11);
- strip(s,e,-26,-46,11,0x645a36,14)
-}
-if(cliff&&s%8===0){
+const e=s+2,cliff=d<0,foot=9.5+out(s,d),foot2=9.5+out(e,d);
+if(cliff&&inMeadows(s)){
+ strip(s,e,-foot,-43,.2,0x6a6a34,-.6,undefined,-foot2);
+ if(s%8===0)shape(leaf,s,-(12+rnd()*24),-.1,2+rnd()*2,.8+rnd(),2+rnd()*2,rnd()>.5?0x8a5a3a:0x7a4a34,solid,rnd()*3,.1);
+ if(s%32===16)tree(s,-(20+rnd()*16),-.4,.8+rnd()*.4)
+}else if(cliff){
+strip(s,e,d*foot,d*43,.2,0x57542f,17,undefined,d*foot2);
+strip(s,e,-14,-18,.12,0x8a6450,7);
+strip(s,e,-18,-26,7,0x5e5632,11);
+strip(s,e,-26,-46,11,0x645a36,14);
+if(s%8===0){
 let h=5+rnd()*5;
 shape(stone,s,21*d,h*.38,10,h,12,0x8d6a58,solid,rnd()*.3,.1);
 shape(leaf,s,d*15.3,1,5,4+rnd()*4,6,0x8a5a3a,solid,rnd(),.19)}
 if(s%6===0&&(s>115||s%18===0)){
 let r=.65+rnd()*.51;
-tree(s,d*((cliff?18:11)+rnd()*4),cliff?5.7:-.2,r);
-if(woods||s>140)tree(s,d*((cliff?25:18)+rnd()*4),cliff?9:1,r*1.3)}
+tree(s,d*(18+rnd()*4),5.7,r);
+if(s>140)tree(s,d*(25+rnd()*4),9,r*1.3)}
 }else{strip(s,e,d*foot,12*d,.2,0x7d5c4c,-13,undefined,d*foot2);
-if(s%22===0&&abs(s-light)>40)tree(s,d*10,-1,.7,3.8)}
-if((woods||cliff)&&s%12===0){
+if(s%22===0&&!open(s)&&!inValley(s))tree(s,d*10,-1,.7,3.8)}
+if(cliff&&s%12===0){
  for(let f=0;f<3;f++){
   let h=.2+rnd()*.55;
   shape(pine,s+f*.42,8.48*d,h*.5,.135,h,.12,f===0?0xe68863:0xae5362,solid,.43,d*(.15+rnd()*.25))
@@ -448,7 +458,7 @@ if(s%4===0)shape(leaf,s,9.3*d,.3,.85,.4+rnd(),1.7,rnd()>.5?0xa85a3c:0x6a6a34,sol
 // Snow Peak is one slope toward -z: its ground is as high as the road is at the
 // same z, so between the hairpins it always runs from one bend up to the next.
 function peakHeight(z,near){
- let i=floor(near);
+ let i=min(floor(near),centers.length-2);
  while(i<centers.length-2&&centers[i+1].z>z)i++;while(i>0&&centers[i].z<z)i--;
  return mix(centers[i].y,centers[i+1].y,clamp((centers[i].z-z)/(centers[i].z-centers[i+1].z)))
 }
@@ -471,14 +481,13 @@ function hillside(s,d){
 }
 // The village stands right of the road, over the drop.
 const onRight=s=>abs(s-summit.lift)<14||[...summit.lodges.keys()].some(x=>abs(x-s)<12);
-// Ground heights beside the open road, from the strips above.
+// The height of the cliff's ground, from the strips above.
 const cliffGround=a=>max(.2+(a-9.5)*.5015,a<14?-9:a<18?.12+(a-14)*1.72:a<26?7+(a-18)*.5:11+(a-26)*.15);
-const woodsGround=a=>.2+(a-9.5)*.1433;
 function detail(start,{put,light,add}){
  for(let s=start;s<start+64;s+=2){
   if(tunnel(s)||tunnel(s-8)||tunnel(s+8)||s>=bridgeIn-14&&s<bridgeOut+14)continue;
   const city=town(s),railing=quay(s),quiet=crossings.some(x=>abs(s-x)<26);
-  const woods=inWoods(s),conifers=pines(s);
+  const conifers=pines(s);
   const sign=[-4,-2,0,2,4].some(j=>arrows.has(s+j));
   if(city){
    if(quiet)continue;
@@ -499,25 +508,20 @@ function detail(start,{put,light,add}){
    continue
   }
   // The cliff side: a second tree line on the ridge, boulders at its foot.
+  if(inMeadows(s+14))continue;
   if(s%6===0)for(let row=0;row<2;row++){
    const a=30+row*7+dr()*5,y=cliffGround(a),pick=dr(),k=1+dr()*.6;
-   const kind=conifers||(woods&&pick<.3)?'pine':pick<.25?'cypress':'round';
+   const kind=conifers?'pine':pick<.25?'cypress':'round';
    put(kind,row?2:1,s+dr()*4-2,-a,y-.3*k,k,k*(.9+dr()*.25),k,dr()*6,dr()*.08-.04)
   }
   if(s%8===4&&dr()<.6){const k=.5+dr()*.7,a=8.8+dr()*1.6;put('rock',dr()<.5?1:2,s,-a,cliffGround(a)-.25*k,k,k,k,dr()*6,dr()*.3)}
-  if(!woods)continue;
-  // Deeper woods on the right slope, rocks behind the guard rail.
-  if(s%4===0)for(let row=0;row<3;row++){
-   if(row===2&&s%8)continue;
-   const a=24+row*7+dr()*(row===2?3:5),pick=dr(),k=1+dr()*.6;
-   put(conifers||pick<.35?'pine':pick<.5?'cypress':'round',row?2:1,s+dr()*3-1.5,a,woodsGround(a)-.3*k,k,k*(.9+dr()*.25),k,dr()*6,dr()*.08-.04)
-  }
-  if(s%8===0&&dr()<.4){const k=.4+dr()*.5,a=8.7+dr()*1.2;put('rock',2,s,a,woodsGround(a)-.25*k,k,k,k,dr()*6,dr()*.3)}
+  // Pines down the slope to the lake, their tops no higher than the road.
+  if(inValley(s)&&s%4===0){const a=16+dr()*24,k=.9+dr()*.6;put('pine',dr()<.5?1:2,s+dr()*3,a,-13-(a-12)*1.2-.5,k,k*(.9+dr()*.3),k,dr()*6,dr()*.06-.03)}
  }
  // Landmarks come after the loop so the trees keep their places. All sit on
  // ground the sections build: the ridge step (to 46 m left) and the sea drop.
  const j=(start+32)/64,mid=start+32,away=s=>!town(s)&&!tunnel(s-40)&&!tunnel(s+40)&&!(s>=bridgeIn-40&&s<bridgeOut+20)&&!onPeak(s)&&s>60;
- const sea=s=>away(s)&&!inWoods(s),stops=[4895];
+ const sea=s=>away(s)&&!inValley(s),stops=[4895];
  // Wind farms on the ridge of Sun Pass, turned to face the
  // oncoming car; the rotor shares the mast's transform.
  if(j%6===2||j%6===3)for(const s of [mid-16,mid+16])
@@ -528,7 +532,7 @@ function detail(start,{put,light,add}){
  // of the drop and clear of the bend arrows.
  for(const s of stops)if(s>=start&&s<start+64)put('diner',1,s,9.5,.2,1);
  // The power line on the ridge of Lighthouse Bay: a pylon every 128 m, sagging wires to the next.
- const pylon=s=>s%128===0&&s>bridgeOut+40&&s<finalCity-60;
+ const pylon=s=>s%128===0&&s>bridgeOut+40&&s<lowIn;
  if(pylon(mid)){
   put('pylon',1,mid,-44,13.4,1);
   const frame=s=>new T.Matrix4().compose(at(s,-44,13.4),new T.Quaternion().setFromEuler(new T.Euler(0,-angles[s],0,'YXZ')),V(1,1,1));
@@ -552,7 +556,7 @@ function detail(start,{put,light,add}){
   // Cypresses and crowns rising from the edge of the drop between its trees
   // (every 22 m), their tops 1.5-4 m above the road. Cypresses stay slim; gaps
   // keep the sea in view.
-  if(s%6!==2||s%22<4||s%22>18||dr()>.5)continue;
+  if(s%6!==2||s%22<4||s%22>18||open(s)||dr()>.5)continue;
   const a=9.6+dr()*.6,y=drop(a)-.3,k=(1.5+dr()*2.5-y)/6.9,slim=dr()<.3;
   put(slim?'cypress':'round',dr()<.5?1:2,s+dr()*2-1,a,y,slim?.6*k:k,k*(.95+dr()*.2),slim?.6*k:k,dr()*6,dr()*.08-.04)
  }
@@ -561,7 +565,7 @@ function detail(start,{put,light,add}){
  // a masthead light and, now and then, a village on an island.
  const offshore=(s,l,r)=>roadClear(at(s,l),s,r);
  // Close enough to show through the fog; a village section keeps its island clear.
- if(sea(mid)&&abs(light-mid)>100){
+ if(sea(mid)&&abs(light-mid)>160){
   if(j%10===1){const l=95+dr()*30;if(offshore(mid,l,60))light('windows',put('village',1,mid,l,water(mid),1,1,1,dr()*.6-.3))}
   else{
    if(dr()<.5){
@@ -586,7 +590,7 @@ function detail(start,{put,light,add}){
  if(sea(mid)&&j%3!==1&&dr()<.35)put('glider',1,mid,40+dr()*30,33+dr()*12,1,1,1,dr()*6);
  // The jump over the bay flies past a flock of balloons.
  for(const [s,l,y] of [[1010,46,2],[1060,30,17],[1100,64,9],[1130,34,26],[1165,52,14]])if(s>=start&&s<start+64)light('burner',put('balloon',1,s,l,y,1,1,1,dr()*6));
- if(light>=start&&light<start+64)put('beam',1,light,capeAt,lampAt,2);
+ if(light>=start&&light<start+64)put('beam',1,light,capeAt,lampAt,2.6);
 }
 // The shape of the land (terrain.js).
 function land({d,side,z:sz},yr,M,x,z){
@@ -600,17 +604,17 @@ function land({d,side,z:sz},yr,M,x,z){
   // peaks of 500-700 m some 700 m away.
   const cliff=yr+(d<43?.48*(d-8)-2.3:14.5+(d-43)*.56)+400*M*smooth(43,650,d);
   const town=yr-.5+max(0,d-260)*.5+400*M*smooth(260,900,d);
-  y=mix(cliff,town,ramp(sz,cityIn,cityOut,60)+ramp(sz,finalCity,cityEnd,60));
+  y=mix(cliff,town,ramp(sz,cityIn,cityOut,60)+ramp(sz,lowIn,cityEnd,60));
   y=mix(y,-32+max(0,d-170)*.5+400*M*smooth(170,800,d),gorge)
  }else{
   const sea=max(-34,yr-13-(d-12)*1.2)+isle;
-  // Low hills: higher ones would hide the low sun ahead to the right.
-  const slope=yr+(d<43?.137*(d-8)-2.5:2.3+(d-43)*.12)+110*M*smooth(43,600,d);
-  y=mix(mix(sea,slope,ramp(sz,cityOut,bridgeIn,50)),max(-34,yr-.5-max(0,d-300)*.25),ramp(sz,quayEnd,cityOut,40)+ramp(sz,finalCity,promenade,50));
+  // Behind the lake of Pine Valley low hills: higher ones would hide the low sun.
+  const lake=sea-isle+(max(0,d-280)*.25+110*M*smooth(280,700,d))*ramp(sz,cityOut,bridgeIn,60);
+  y=mix(lake+isle*(1-ramp(sz,cityOut,bridgeIn,60)),max(-34,yr-.5-max(0,d-300)*.25),ramp(sz,quayEnd,cityOut,40)+ramp(sz,finalCity,promenade,50));
   y=mix(y,-34+isle,gorge);
-  // The cape under the lighthouse.
+  // The island under the lighthouse.
   const c=at(light,capeAt);
-  y=max(y,c.y+lampAt-38-.75*Math.hypot(x-c.x,z-c.z)+30*(M-.5))
+  y=max(y,c.y+lampAt-46-.7*Math.hypot(x-c.x,z-c.z)+30*(M-.5))
  }
  return sz>cityEnd-60?mix(y,peak(x,z,sz,d,M),smooth(cityEnd-60,cityEnd+60,sz)):y
 }
@@ -658,12 +662,13 @@ addWorld('sunset',{
  dusk:[4700,700],
  aurora:[cityEnd,1750],
  leaves:s=>!town(s)&&!onBridge(s)&&!onPeak(s),
- // The open bay, a calm harbour, none in the woods, the streets or the mountains.
- surf:s=>quay(s)?.4:town(s)||inWoods(s)||onPeak(s)?0:onBridge(s)?.3:1,
+ // The open bay, a calm harbour, none by the lake, in the streets or on the mountain.
+ surf:s=>quay(s)?.4:town(s)||inValley(s)||onPeak(s)?0:onBridge(s)?.3:1,
  rail:(s,d)=>!town(s)&&(d>0&&s>=bridgeOut&&s<finalCity?'wall':true),
  lamp:(s,d)=>d<0||onBridge(s)||town(s),
- setup,build,side,detail,land,forest,
- light:[skies.sunset,skies.night],
+ sights:[['Ferris wheel',412,wheel],['Star Bridge',valley+2,pylons[0]],['Waterfall',bridgeIn-60,bridgeOut],['Lighthouse',bridgeIn+20,light],['Light City',4640,gate],['Observatory',8060,total]],
+ setup,landmarks,build,side,detail,land,forest,
+ light:[{...skies.sunset,haze:[.0009,160]},{...skies.night,haze:[.0011,140]}],
  colors:{
   road:0x9d929c,line:[0xffb860,0xfff0dc,0xe0cfc4],zebra:0xffefda,verge:[0x8a7c80,0x665a62,0x9a8c90],
   rail:[0x5a5460,0xd8c0b8,0x3c3644,0xffbd66],lamp:[0x34303c,0x302c38,0xfff0c4,0xff975e],bend:[0x381c38,0xffbd5a,0xff5d19],
