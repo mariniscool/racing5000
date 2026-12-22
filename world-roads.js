@@ -23,7 +23,7 @@ addWorld('roads',{name:'Road Shapes',board:'roads2',length:2800,hidden:true,
  // The default slope and land, except where they drop off to the sea.
  side(s,d){
   const p=(s,l,y)=>at(s,d*(l+out(s,d)),y),low=s=>[mix(43,27,cove(s,d)),mix(5,-22,cove(s,d))];
-  const rock=cove(s,d)>.4,{portal,slope}=world.colors;
+  const rock=cove(s,d)>.4,{portal,slope}=colorsAt(s);
   quad(rock?surface.rock:surface.grass,p(s,9.5,.23),p(s,...low(s)),p(s+2,...low(s+2)),p(s+2,9.5,.23),rock?portal[0]:slope)
  },
  land(p,y,M){return mix(plainWorld.land(p,y,M),min(y-3,y-3-1.4*(p.d-9)),cove(p.z,p.side))}

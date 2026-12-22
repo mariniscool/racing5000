@@ -17,38 +17,38 @@ const graphics=(()=>{
  const tune={threshold:1.05,near:.5,far:.45,vignette:.2,shafts:.5,flare:.8,haze:.0006};
  renderer.toneMapping=T.CustomToneMapping;
 
- // The sky as every shiny surface reflects it, on LOW only the car.
+ // The sky as every shiny surface reflects it, on LOW only the car: a picture of
+ // each moment's sky, all made with the first frame, and `env`, their mix where the
+ // car is now.
  const pmrem=new T.PMREMGenerator(renderer),skyScene=new T.Scene(),skyCopy=new T.Mesh(new T.SphereGeometry(50,48,24),skyMaterial());
  skyCopy.material.uniforms.solid.value=1;skyCopy.material.uniforms.moonWay=sky.material.uniforms.moonWay;skyScene.add(skyCopy);
- let env=null,envKey=-1;
+ let env=null,views=[],mixed=-1;
  const shiny=new Set();
  car.traverse(o=>{if(o.isMesh&&o.material.isMeshStandardMaterial)shiny.add(o.material)});
- // Rebuild only when the sky has visibly changed: eight dusk steps per route.
- function updateEnv(){
-  const key=nightSky===daySky?0:Math.round(night.value*8);
-  if(!level&&!shiny.size){if(env)env.dispose();env=scene.environment=null;return}
-  if(key!==envKey){
-   envKey=key;
-   const now=skyTime.value;skyTime.value=0;setSky(key/8);sky.onBeforeRender();
-   // The disc itself is left to the sun light's own highlight.
-   const disc=skyNow.disc.slice();skyNow.disc.fill(0);
-   const next=pmrem.fromScene(skyScene,0,.1,100);
-   skyNow.disc.set(disc);skyTime.value=now;
-   if(env)env.dispose();
-   // The rebuild is a one-off hitch; the frame loop must not read it as slowness.
-   env=next;stats.envBuilds++;changed=true
+ function updateEnv(s){
+  if(!views.length){
+   const now=skyTime.value;skyTime.value=0;
+   for(const {sky:own} of moments){
+    // The disc itself is left to the sun light's own highlight.
+    mixSky(own,own,1);sky.onBeforeRender();skyNow.disc.fill(0);
+    views.push(pmrem.fromScene(skyScene,0,.1,100));stats.envBuilds++
+   }
+   // A one-off hitch; the frame loop must not read it as slowness.
+   skyTime.value=now;env??=views[0].clone();mixed=-1;changed=true
   }
+  // Mixing two such pictures costs next to nothing, so it can follow the car.
+  const {at,t}=momentAt(s);
+  if(at+t!==mixed){mixed=at+t;post.blend(views[max(at-1,0)],views[at],t,env)}
   scene.environment=level?env.texture:null;
   for(const m of shiny)m.envMap=level?null:env.texture
  }
 
  // A lost and restored graphics card takes the picture of the sky with it.
- renderer.domElement.addEventListener('webglcontextrestored',()=>{envKey=-1;requestAnimationFrame(draw)});
+ renderer.domElement.addEventListener('webglcontextrestored',()=>{views=[];requestAnimationFrame(draw)});
 
  // Sun shadows. Three's own shadow pass draws one map per range, side by side;
  // the surfaces read them with sunShade (sky.js). Every range has a fixed size
- // and moves in whole texels, and the light never turns, so edges stand still
- // while you drive. Ranges: half the width of each, how far ahead its middle
+ // and moves in whole texels, so edges stand still while you drive under one sky. Ranges: half the width of each, how far ahead its middle
  // lies, and how far toward the sun things still cast: on HIGH as far for each,
  // or a tall tower would lose its shadow in the nearest map. What reaches beyond
  // that is pressed flat onto the map's near side instead of cut off.
@@ -265,6 +265,8 @@ const graphics=(()=>{
    pairs=(level>1?[1,2,3]:[2,3]).map(k=>[0,1].map(()=>{const t=target();t.setSize(max(1,w>>k),max(1,h>>k));return t}));
    stats.targets++
   }
+  const mixer=pass({a:{value:null},b:{value:null},t:{value:0}},'uniform sampler2D a,b;uniform float t;varying vec2 coord;void main(){gl_FragColor=mix(texture2D(a,coord),texture2D(b,coord),t);}');
+  function blend(a,b,t,to){const u=mixer.uniforms;u.a.value=a.texture;u.b.value=b.texture;u.t.value=t;draw(mixer,to);renderer.setRenderTarget(null)}
   function draw(material,to){quad.material=material;renderer.setRenderTarget(to);renderer.render(layer,lens)}
   function spread([from,via],px){
    blur.uniforms.src.value=from.texture;blur.uniforms.dir.value.set(px/from.width,0);draw(blur,via);
@@ -274,7 +276,7 @@ const graphics=(()=>{
   function end(){
    if(!level)return;
    stats.postFrames++;
-   const w=frame.width,h=frame.height,clear=renderer.autoClear,high=level>1,n=night.value,exposure=skyNow.look[0];
+   const w=frame.width,h=frame.height,clear=renderer.autoClear,high=level>1,exposure=skyNow.look[0];
    renderer.autoClear=false;
    bright.uniforms.frame.value=frame.texture;bright.uniforms.threshold.value=tune.threshold;bright.uniforms.exposure.value=exposure;
    bright.uniforms.texel.value.set((high?.75:1.5)/w,(high?.75:1.5)/h);
@@ -312,7 +314,7 @@ const graphics=(()=>{
    draw(add,null);
    renderer.autoClear=clear
   }
-  return {begin,end,release,uniforms:add.uniforms}
+  return {begin,end,blend,release,uniforms:add.uniforms}
  })();
  // One frame of the world, in all its passes.
  function render(){
@@ -327,10 +329,10 @@ const graphics=(()=>{
  const places=[],white=new T.Color(1,1,1);let placed=null;
  function findLamps(s){
   const from=floor(s/8)*8-24;if(from===placed)return;placed=from;places.length=0;
-  const {lamp,tunnelLight}=world.colors;
   // Lamps are paler than their glow; neon keeps its colour.
   const add=(s,l,h,color,power,reach,indoor=false,pale=.3)=>{const {r,g,b}=new T.Color(color).lerp(white,pale);places.push({s,p:at(s,l,h),r,g,b,power,reach,indoor})};
   for(let i=max(0,Math.ceil(from/8)*8);i<min(from+208,total+500);i+=8){
+   const {lamp,tunnelLight}=colorsAt(i);
    if(tunnel(i)){if(i%16===0)add(i,0,6,tunnelLight[1],7*gloom(i),160,true);continue}
    if(i%32||nearZebra(i))continue;
    const sides=[-1,1].filter(d=>world.lamp(i,d));
@@ -355,7 +357,7 @@ const graphics=(()=>{
 
  let warmCrash;
  function apply(){
-  warmCrash=true;changed=true;envKey=-1;
+  warmCrash=true;changed=true;
   if(!level)post.release();
   if(level<2)mirror.release();
   shade.use(level);
@@ -366,8 +368,9 @@ const graphics=(()=>{
  // Every frame, before render(): the sky and the lights of this moment.
  function lighting(s,inside){
   seen.s=s;seen.inside=inside;
-  updateEnv();setSky(night.value,inside);
+  updateEnv(s);setSky(s,inside);
   renderer.toneMappingExposure=skyNow.look[0];
+  const {deep,shallow}=water.material.uniforms,{sea}=colorsAt(s);deep.value.set(sea[0]);shallow.value.set(sea[1]);
   findLamps(s);placeLights(camera.position);
   const lamps=skyNow.dark[2];
   for(const o of tailGlow)o.material.opacity*=.25+.75*lamps;

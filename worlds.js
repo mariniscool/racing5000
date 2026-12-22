@@ -16,8 +16,7 @@
 // The sea lies at y -8.
 
 // Skies for a world's `light`. Take one and change what differs:
-// light:[{...skies.noon,haze:[.002,200]}]. ?light=<name> shows any world in one
-// of these. A place in the sky is [azimuth, elevation] in radians: azimuth 0 is
+// {...skies.noon,haze:[.002,200]}. ?light=<name> shows any world in one of these. A place in the sky is [azimuth, elevation] in radians: azimuth 0 is
 // straight ahead along the route (-z) and positive is to the right, so 2.4 is
 // behind you. Strengths may go above 1; what is brighter than white blooms.
 //  exposure  how bright the picture gets
@@ -30,25 +29,25 @@
 //  haze      density (.0016 is a clear day) and the height it thins over
 //  clouds    lit side, shaded side, cover from 0 to 1
 //  peaks     mountains painted beyond the land: size, foot, lit side, snow
-//  moon      azimuth, elevation, brightness; stars: 0 to 1
+//  moon      azimuth, elevation, brightness; stars and aurora: 0 to 1
 //  lamps     how far street lamps, headlights and windows are on, 0 to 1
 //  lift, gamma, gain, saturation   the colour correction, per channel
 const skies={
  morning:{exposure:1.05,sun:[.62,.2,0xffe2b0,9],light:[.85,.42,0xffca90,3.5],
   sky:[0xffdcb4,0xa9cbe0,0x4a86c6,0x7c7a66],glow:[0xffb870,.55,2.6],ambient:[0xb4cdf0,0x97826c,1.35],
-  haze:[.0027,70],clouds:[0xfff0dc,0xa9a6c4,.42],peaks:[.55,0xc9c4cc,0xeed6c4,0xfff1e2],moon:[-.3,.24,0],stars:0,lamps:.12,
+  haze:[.0027,70],clouds:[0xfff0dc,0xa9a6c4,.42],peaks:[.55,0xc9c4cc,0xeed6c4,0xfff1e2],moon:[-.3,.24,0],stars:0,aurora:0,lamps:.12,
   lift:[.012,.008,0],gamma:[1.02,1,.98],gain:[1.03,1,.95],saturation:1.06},
  noon:{exposure:1,sun:[2.2,.95,0xfff6e2,12],light:[2.2,.85,0xfff0d6,4.1],
   sky:[0xbfe0f2,0x62abe6,0x1c5fb8,0x8b9278],glow:[0xfff2d4,.2,2.4],ambient:[0xb5d6ff,0x9c957c,1.55],
-  haze:[.0015,220],clouds:[0xffffff,0xa9bfdc,.52],peaks:[.55,0x9dbdd6,0xc2d4de,0xe9f1f6],moon:[-.3,.24,0],stars:0,lamps:0,
+  haze:[.0015,220],clouds:[0xffffff,0xa9bfdc,.52],peaks:[.55,0x9dbdd6,0xc2d4de,0xe9f1f6],moon:[-.3,.24,0],stars:0,aurora:0,lamps:0,
   lift:[0,0,0],gamma:[1,1,1],gain:[1.01,1,.985],saturation:1.1},
  sunset:{exposure:1.05,sun:[.37,.118,0xffc070,10],light:[.72,.4,0xff9a58,3.7],
   sky:[0xff8a6a,0xc94a78,0x3a2266,0x4a2c44],glow:[0xffa040,.75,3.4],ambient:[0xb4a6ea,0x94646a,1.75],
-  haze:[.0022,140],clouds:[0xffa878,0x7a3f74,.44],peaks:[.95,0xa84a78,0xe08478,0xf6b8a0],moon:[-.3,.24,.35],stars:.25,lamps:.35,
+  haze:[.0022,140],clouds:[0xffa878,0x7a3f74,.44],peaks:[.95,0xa84a78,0xe08478,0xf6b8a0],moon:[-.3,.24,.35],stars:.25,aurora:0,lamps:.35,
   lift:[.012,0,.02],gamma:[1.02,1,.98],gain:[1.03,1,.96],saturation:1.06},
  night:{exposure:1.15,sun:[.37,-.16,0xff9a58,0],light:[-.75,.62,0x9fbcff,.95],
   sky:[0x2c4272,0x14224c,0x070c22,0x0c1220],glow:[0x4a5a9a,.12,2],ambient:[0x6f8cd0,0x2e3450,.62],
-  haze:[.0024,120],clouds:[0x42558c,0x131b3a,.36],peaks:[.95,0x263a66,0x4a66a4,0x9fb6e6],moon:[-.3,.3,1],stars:1,lamps:1,
+  haze:[.0024,120],clouds:[0x42558c,0x131b3a,.36],peaks:[.95,0x263a66,0x4a66a4,0x9fb6e6],moon:[-.3,.3,1],stars:1,aurora:0,lamps:1,
   lift:[0,.004,.016],gamma:[.99,1,1.03],gain:[.97,.99,1.05],saturation:1.05}
 };
 const plainWorld={
@@ -111,7 +110,6 @@ const plainWorld={
  // A coloured light besides the lamp at s, such as a neon sign, that shines on
  // what stands round it: (s, side) => [colour, l, h], or null.
  neon:()=>null,
- dusk:null,aurora:null, // [from, metres until full]; never by default
  leaves:()=>false,    // s => whether leaves fall
  surf:()=>0,          // s => how much sea there is to hear, 0 to 1
  rail:()=>true,       // (s, side) => true for a guard rail, 'wall' for a low stone wall
@@ -137,7 +135,7 @@ const plainWorld={
  build(s){},          // what stands at s or spans the road
  // One side of the open road (d is -1 or 1), and of a tunnel where it opens to a
  // view. By default a grass slope, which meets the default land.
- side(s,d){strip(s,s+2,d*(9.5+out(s,d)),d*43,.23,world.colors.slope,5,undefined,d*(9.5+out(s+2,d)))},
+ side(s,d){strip(s,s+2,d*(9.5+out(s,d)),d*43,.23,colorsAt(s).slope,5,undefined,d*(9.5+out(s+2,d)))},
  detail(){},          // (start, tools) places a section's instanced props (detailItems in scenery.js)
  // The height of the land at x, z (terrain.js), from its nearest road point
  // p={s,d,side,z}: metres d from the road, z the road distance at the same z.
@@ -145,9 +143,12 @@ const plainWorld={
  // below what side() draws; within 31 m of the road it always does.
  land:({d},y,M)=>y+(d<43?.137*(d-8)-2.5:2.3+(d-43)*.12)+110*M*terrain.smooth(43,600,d),
  forest:()=>true,     // (s, side) => whether the land has trees there
- // The sky and the light it gives, on every graphics level: one of `skies`
- // above, or two, by day and by night. `dusk` says where the second takes over.
- light:[skies.noon],
+ // The moments of the day along the way, on every graphics level: from where, over
+ // how many metres, and which of the `skies` above. The first counts from the
+ // start. One is over before the next begins. On open road a change takes 400 m
+ // or more; a leap, as from night to noon, belongs inside a closed tunnel. From sun
+ // to sun the shadows turn along; between sun and moon there are none for a while.
+ light:[[0,0,skies.noon]],
  colors:{
   road:0x9a9a9e,                                 // tints the asphalt
   line:[0xf2f0e6,0xf2f0e6,0xd0cec6],             // centre, edges, lane dashes
@@ -167,13 +168,17 @@ const plainWorld={
   // The land: pairs that each facet picks a shade between.
   land:{soil:[0x3e5a3a,0x55704a],rock:[0x6a6660,0x85807a],peak:[0x7e7a78,0x96918e],snow:[0xe8ecf2,0xf8fafc],shore:0xb09a78},
   trees:[0x2f5433,0x3d6338,0x2a4c36,0x4c6b38,0x33583f]
- }
+ },
+ // Areas with other colours, like `light`: [from, over how many metres, colours].
+ // What an area doesn't name is as in `colors`. A builder that uses them itself
+ // asks for colorsAt(s) (road.js).
+ areas:[]
 };
 const worlds={__proto__:null};
 function addWorld(id,w){
- const {traffic,colors}=plainWorld;
- w={...plainWorld,id,query:'?world='+id,board:id,label:w.name,...w,
-  traffic:{...traffic,...w.traffic},colors:{...colors,...w.colors,land:{...colors.land,...w.colors?.land}}};
+ const {traffic,colors}=plainWorld,paint=(base,own)=>({...base,...own,land:{...base.land,...own?.land}});
+ w={...plainWorld,id,query:'?world='+id,board:id,label:w.name,...w,traffic:{...traffic,...w.traffic},colors:paint(colors,w.colors)};
+ w.areas=w.areas.map(([from,over,own])=>[from,over,paint(w.colors,own)]);
  // A record's line, sectors and daily goal are kept under its name plus -line and so on.
  if(!/^\w+$/.test(w.board))throw Error(id+': letters and digits only in board');
  w.sectors??=[[0,w.name]];

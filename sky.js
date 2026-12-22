@@ -4,6 +4,7 @@
 // the GLSL below: three's own lit materials through its shader chunks, the
 // game's own shaders with #include <air>. So whatever is built, in any file,
 // stands in the same sun, shadow, lamp light and haze.
+// `night` is how far lamps, headlights and windows are on.
 const skyTime={value:0},night={value:0},aurora={value:0};
 // One sky as plain numbers, so two can be mixed. Colours as linear light.
 const flatSky=o=>{
@@ -12,22 +13,28 @@ const flatSky=o=>{
   // How tight the glow is, haze density, one over its height, cloud cover.
   shape:[o.glow[2],o.haze[0],1/o.haze[1],o.clouds[2]],
   // Stars, size of the painted mountains, lamps, brightness of the moon.
-  dark:[o.stars,o.peaks[0],o.lamps,o.moon[2]],
+  dark:[o.stars,o.peaks[0],o.lamps,o.moon[2]],aurora:[o.aurora],
   disc:rgb(o.sun[2],o.sun[3]),cloudLit:rgb(o.clouds[0]),cloudShade:rgb(o.clouds[1]),
   peakFoot:rgb(o.peaks[1]),peakLit:rgb(o.peaks[2]),peakSnow:rgb(o.peaks[3]),
   skyLight:rgb(o.ambient[0],o.ambient[2]),groundLight:rgb(o.ambient[1],o.ambient[2]),
   sunAt:o.sun.slice(0,2),moonAt:o.moon.slice(0,2),
   lift:o.lift,gamma:o.gamma,gain:o.gain,look:[o.exposure,o.saturation],
-  // Not mixed: the sun goes down before the moon takes over.
-  from:toward(az,el),tint:rgb(o.light[2],o.light[3])}
+  beam:{way:[az,el],tint:rgb(o.light[2],o.light[3]),sunny:o.sun[3]>0}}
 };
 const toward=(az,el,out=V())=>out.set(sin(az)*cos(el),sin(el),-cos(az)*cos(el));
-// The skies of a ride: the world's own, or the one a link asks for.
-const pickLight=(params,own)=>Object.hasOwn(skies,params.get('light'))?[skies[params.get('light')]]:own;
-const [daySky,nightSky=daySky]=pickLight(routeParams,world.light).map(flatSky);
-// The sky of this moment.
+// The moments of a ride: the world's own, or one all along in the sky a link asks for.
+const pickLight=(params,own)=>Object.hasOwn(skies,params.get('light'))?[[0,0,skies[params.get('light')]]]:own;
+const moments=pickLight(routeParams,world.light).map(([from,over,sky])=>({from,over,sky:flatSky(sky)}));
+// The moment that has begun at s, and how far it has taken over from the one before.
+const since={at:0,t:1};
+function momentAt(s){
+ let i=moments.length-1;while(i&&s<=moments[i].from)i--;
+ since.at=i;since.t=i?T.MathUtils.smoothstep(s,moments[i].from,moments[i].from+moments[i].over):1;
+ return since
+}
+// The sky where the car is now.
 const skyNow={};
-for(const k in daySky)if(k!=='from'&&k!=='tint')skyNow[k]=new Float32Array(daySky[k]);
+for(const k in moments[0].sky)if(k!=='beam')skyNow[k]=new Float32Array(moments[0].sky[k]);
 const LAMPS=16;
 const air={
  airLow:{value:skyNow.low},airMid:{value:skyNow.mid},airTop:{value:skyNow.top},airGlow:{value:skyNow.glow},airShape:{value:skyNow.shape},airDark:{value:skyNow.dark},
@@ -147,18 +154,23 @@ openSky=1.-.88*airState.x;
 scene.fog=new T.FogExp2(0,.002);
 const ambient=new T.HemisphereLight(),sun=new T.DirectionalLight();
 scene.add(ambient,sun);
-// The sky at this place on the ride: n is how far night has fallen. The sun
-// has set by the time the moon starts to give light, so shadows never turn.
-function setSky(n,inside=0){
- for(const k in skyNow){const a=daySky[k],b=nightSky[k],c=skyNow[k];for(let i=0;i<c.length;i++)c[i]=a[i]+(b[i]-a[i])*n}
- const {smoothstep}=T.MathUtils,one=daySky===nightSky,day=n<.5||one,from=day?daySky:nightSky,power=one?1:day?1-smoothstep(n,.15,.5):smoothstep(n,.5,.85);
- air.sunWay.value.copy(from.from);air.sunTint.value.fromArray(from.tint).multiplyScalar(power);
+// A share t on the way from sky a to sky b. Between two skies in the sun it moves
+// and shadows turn with it. Between sun and moon one light goes out before the other
+// comes on, or shadows would swing right round.
+function mixSky(a,b,t,inside=0){
+ for(const k in skyNow){const p=a[k],q=b[k],c=skyNow[k];for(let i=0;i<c.length;i++)c[i]=p[i]+(q[i]-p[i])*t}
+ const {smoothstep}=T.MathUtils,p=a.beam,q=b.beam,same=p.sunny===q.sunny,x=same?t:+(t>=.5),power=same?1:x?smoothstep(t,.5,.85):1-smoothstep(t,.15,.5);
+ toward(mix(p.way[0],q.way[0],x),mix(p.way[1],q.way[1],x),air.sunWay.value);
+ air.sunTint.value.set(...p.tint.map((v,i)=>mix(v,q.tint[i],x)*power));
  toward(skyNow.sunAt[0],skyNow.sunAt[1],air.airSun.value);
+ night.value=skyNow.dark[2];aurora.value=skyNow.aurora[0];
  air.airState.value.x=inside;air.airState.value.z=skyTime.value*motionLevel;
- sun.position.copy(from.from).multiplyScalar(10);sun.color.setRGB(...air.sunTint.value);
+ sun.position.copy(air.sunWay.value).multiplyScalar(10);sun.color.setRGB(...air.sunTint.value);
  ambient.color.fromArray(skyNow.skyLight);ambient.groundColor.fromArray(skyNow.groundLight);
  scene.fog.color.fromArray(skyNow.low);scene.fog.density=skyNow.shape[1]
 }
+// The sky at s on the ride.
+function setSky(s,inside){const {at,t}=momentAt(s);mixSky(moments[max(at-1,0)].sky,moments[at].sky,t,inside)}
 setSky(0);
 // The dome: clouds, the sun, stars, the moon, an aurora and mountains beyond
 // the land, over airColor.

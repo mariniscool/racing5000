@@ -71,7 +71,12 @@ const terrain=(()=>{
 
  // Colours are written as sRGB and used as linear light, like the rest of the scene.
  const lin=h=>{const c=new T.Color(h);return `vec3(${c.r.toFixed(4)},${c.g.toFixed(4)},${c.b.toFixed(4)})`};
- const paint=world.colors,either=([a,b])=>`mix(${lin(a)},${lin(b)},r)`;
+ // What pick(colours) gives, as GLSL that passes from one area's to the next's; the
+ // shares come from areasAt, by the z of the place w.
+ const areas=world.areas,paints=[world.colors,...areas.map(a=>a[2])];
+ const ofArea=pick=>paints.map(pick).reduce((code,own,i,all)=>own===all[i-1]?code:`mix(${code},${own},area${i})`);
+ const either=k=>ofArea(({land:{[k]:[a,b]}})=>`mix(${lin(a)},${lin(b)},r)`);
+ const areasAt=w=>areas.map(([from,over],i)=>`float area${i+1}=smoothstep(${(-centers[from].z).toFixed(1)},${(1-centers[from+over].z).toFixed(1)},-${w}.z);`).join('');
  // Shared GLSL: sink beyond 1 km, flat facet normals and the haze of the sky,
  // fully closed before the tiles end.
  const sink=`p.y-=pow(max(0.,distance(p.xz,cameraPosition.xz)-1e3),2.)*4e-4;`;
@@ -97,20 +102,21 @@ void finish(vec3 c){
 void main(){vec3 p=position;world=p;${sink}ray=p-cameraPosition;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
   fragmentShader:`${common}
 void main(){
+ ${areasAt('world')}
  // r varies from facet to facet but is smooth in the normal, so it stays steady across one.
  vec3 n=facet();vec2 spot;float r=.5+.5*sin(n.x*29.+n.z*23.),steep=1.-n.y,near=1./(1.+.004*length(ray));
  // Rock breaks through where it is steep, along its own bumps.
  vec4 stone=surfaceAt(1,world*.55,n,spot),turf=surfaceAt(2,world,n,spot);
  float h=world.y+50.*(r-.5)+14.*(stone.b-1.),snowy=${snowOn('world')};
- vec3 c=${either(paint.land.soil)}*turf.b*meadow(world.xz);vec4 skin=turf;
+ vec3 c=${either('soil')}*turf.b*meadow(world.xz);vec4 skin=turf;
  float bare=smoothstep(.26,.44,steep+.22*(stone.b-1.)),pale=smoothstep(150.,230.,h)*(1.-smoothstep(.55,.75,steep)),
   white=smoothstep(mix(265.,-6.,snowy),mix(300.,8.,snowy),h)*(1.-smoothstep(.45,.62,steep+.25*(1.-stone.b)));
- c=mix(c,${either(paint.land.rock)}*stone.b,bare);
- c=mix(c,${either(paint.land.peak)}*stone.b,pale);
- c=mix(c,${either(paint.land.snow)},white);
+ c=mix(c,${either('rock')}*stone.b,bare);
+ c=mix(c,${either('peak')}*stone.b,pale);
+ c=mix(c,${either('snow')},white);
  // Wet sand along the water, foam where the waves reach.
  float beach=1.-smoothstep(-7.4,-5.2,world.y+.5*(turf.b-1.));
- c=mix(c,${lin(paint.land.shore)}*(.85+.15*turf.b)*mix(.55,1.,smoothstep(-7.95,-7.3,world.y)),beach);
+ c=mix(c,${ofArea(c=>lin(c.land.shore))}*(.85+.15*turf.b)*mix(.55,1.,smoothstep(-7.95,-7.3,world.y)),beach);
  c=mix(c,vec3(.85),beach*(1.-smoothstep(.05,.26,abs(world.y+7.83-.13*sin(airState.z*.9+world.x*.21+world.z*.17))))*.8);
  n=bumped(n,bare+pale>.5?stone:skin,(1.-white)*(1.-beach)*near*1.2);
  finish(c*lightOn(ray,n));
@@ -137,7 +143,6 @@ void main(){vec3 n=facet();vec2 spot;vec4 skin=surfaceAt(3,world*.7,n,spot);
  // The same trees for the shadow maps.
  const treeDepth=new T.ShaderMaterial({fog:false,vertexShader:`${treePlace}
 void main(){gl_Position=projectionMatrix*viewMatrix*vec4(planted(),1.);}`,fragmentShader:'void main(){gl_FragColor=vec4(1.);}'});
- const treeTints=paint.trees.map(h=>new T.Color(h));
  // Share of the forest drawn per graphics level (LOW, MEDIUM, HIGH).
  const share=[.3,.6,1];
  let level=typeof graphics==='object'?graphics.level:graphicsLevel;
@@ -209,8 +214,9 @@ void main(){gl_Position=projectionMatrix*viewMatrix*vec4(planted(),1.);}`,fragme
     const px=pos[3*k]*t0+pos[3*q[1]]*t1+pos[3*q[2]]*t2+pos[3*q[3]]*t3;
     const pz=pos[3*k+2]*t0+pos[3*q[1]+2]*t1+pos[3*q[2]+2]*t2+pos[3*q[3]+2]*t3;
     const py=hs[0]*t0+hs[1]*t1+hs[2]*t2+hs[3]*t3-.6;
+    const {trees:tints}=colorsAt(along(pz));
     // Random order, so a lower level draws an even share of the trees.
-    trees.push([hash(i*N+a+t,j*N+b+t*3),px,py,pz,(9+9*hash(i*N+a*3+t,j*N+b*5))*(1-.4*smooth(120,200,py)),treeTints[floor(hash(i*N+a+t*5,j*N+b*3)*treeTints.length)]])
+    trees.push([hash(i*N+a+t,j*N+b+t*3),px,py,pz,(9+9*hash(i*N+a*3+t,j*N+b*5))*(1-.4*smooth(120,200,py)),new T.Color(tints[floor(hash(i*N+a+t*5,j*N+b*3)*tints.length)])])
    }
   }
   const tile=new T.Group();
