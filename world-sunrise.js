@@ -305,7 +305,7 @@ function quarter(a,b){
  for(const [s,l,k] of hill)azure.villa(pen(stand(s,l,groundAt(s,l)+1,.5*dice(k,5)-.25),k),k);
  plant(azure.cypress,green,{detail:true});
  // Palms: a row on the promenade and one before the hotels.
- plant(azure.palm,each(7076,8240,16,s=>[stand(s,line(s,1,13.9),.23,s*2.4,.95+.2*dice(s,1)),stand(s-8,line(s,-1,15.6),.23,s*1.7,.95+.25*dice(s,2))]));
+ plant(azure.palm,[...each(7076,8240,16,s=>stand(s,line(s,1,13.9),.23,s*2.4,.95+.2*dice(s,1))),...each(7068,8240,16,s=>stand(s,line(s,-1,15.6),.23,s*1.7,.95+.25*dice(s,2)))]);
  plant(azure.palm,each(plaza[0]+8,plaza[1],12,s=>[28,40].map(l=>abs(s-7501)>16&&stand(s,l,.23,s*l,1.05+.2*dice(s,l)))),{k:1});
  plant(azure.tub,each(7068,8240,8,s=>s%16===12&&stand(s,line(s,1,14),.23)),{detail:true});
  plant((p,k)=>azure.parasol(p,k,true),each(7064,8240,5,s=>(s<plaza[0]||s>plaza[1])&&dice(s,7)<.62&&stand(s,17.2+.8*dice(s,8),.23,6*dice(s,9))),{k:1,detail:true});
@@ -381,7 +381,8 @@ function cape(){
  for(let k=0;k<60;k++){const s=8500+9*k,d=dice(k,1)<.7?-1:1,l=d*(d<0?34+30*dice(k,2):150+90*dice(k,2));shape(stone,s,l,-8-centers[s].y+2*dice(k,3),3+5*dice(k,4),3+6*dice(k,5)**2,3+5*dice(k,6),[0xa88468,0x97745c,0xb99878][k%3],solid,k)}
  for(const d of [-1,1]){
   for(let s=8868,k=0;s<=9060;s+=12,k++)azure.flag(pen(stand(s,d*(9+out(s,d)),0,PI/2)),k);
-  for(let s=8952,k=0;s<9012;s+=1.6,k++)if(dice(k,d+3)<.75){const l=d*(9.9+out(s,d)+1.8*dice(k,d+5));azure.person(pen(stand(s,l,groundAt(s,l),.6*dice(k,d+7)-.3)),3*k+d)}
+  // On the bank, which slopes from the edge of the road (see side()).
+  for(let s=8952,k=0;s<9012;s+=1.6,k++)if(dice(k,d+3)<.75){const edge=9.5+out(s,d),u=.4+1.8*dice(k,d+5);azure.person(pen(stand(s,d*(edge+u),mix(.23,groundAt(s,d*(edge+2.625)),u/2.625),.6*dice(k,d+7)-.3)),3*k+d)}
  }
 }
 // Balloons that rise with the sun beyond the finish.
