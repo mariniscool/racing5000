@@ -23,8 +23,8 @@ soraTest('lamps shine at night and in tunnels, on every level',({check})=>{
     const far=at(run.s+30,run.offset).sub(camera.position).sub(air.beamAt.value),along=far.dot(air.beamWay.value);
     check(far.addScaledVector(air.beamWay.value,-along).y<.6,'the road 30 m ahead lies '+far.y.toFixed(2)+' m above the headlights');
    }
-   if(!tunnelRanges.length)continue;
-   const [lo,hi]=tunnelRanges[0];run.s=(lo+hi)/2;nightFrames(1);
+   const dark=tunnelRanges.find(t=>!t[4]);if(!dark)continue;
+   const [lo,hi]=dark;run.s=(lo+hi)/2;nightFrames(1);
    check(lampsNow().filter(l=>l.power>5).length>3,'a dark tunnel at level '+q);
    check(air.beamAt.value.w<=.8,'headlights as bright in the tunnel as outside')
   }

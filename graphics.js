@@ -330,7 +330,7 @@ const graphics=(()=>{
   // Lamps are paler than their glow; neon keeps its colour.
   const add=(s,l,h,color,power,reach,indoor=false,pale=.3)=>{const {r,g,b}=new T.Color(color).lerp(white,pale);places.push({s,p:at(s,l,h),r,g,b,power,reach,indoor})};
   for(let i=max(0,Math.ceil(from/8)*8);i<min(from+208,total+500);i+=8){
-   if(tunnel(i)){if(i%16===0)add(i,0,6,tunnelLight[1],7,160,true);continue}
+   if(tunnel(i)){if(i%16===0)add(i,0,6,tunnelLight[1],7*gloom(i),160,true);continue}
    if(i%32||nearZebra(i))continue;
    const sides=[-1,1].filter(d=>world.lamp(i,d));
    for(const d of sides)add(i,d*(5.8+out(i,d)),7.4,lamp[3],15,sides.length>1?104:168);

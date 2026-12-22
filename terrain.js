@@ -43,17 +43,25 @@ const terrain=(()=>{
   near.s=bi;near.d=sqrt(best);near.side=(x-c.x)*cos(a)+(z-c.z)*sin(a)<0?-1:1;near.z=sz;
   return near
  }
+ // How far the mountain over a tunnel rises at s above its 13 m at the mouths. Over
+ // an open one it climbs from the lintel, l metres toward the view, to the other
+ // side.
+ const bulk=([a,b,h=48],s)=>h*smooth(a+10,a+70,s)*(1-smooth(b-70,b-10,s));
+ const brow=(t,s,l)=>8.6+4.4*clamp((9-l)/9)+bulk(t,s)*sqrt(clamp((9-l)/40));
  // Height at x,z and how the land meets the road: 0 open, 1 under the road
  // strips, 2 over a tunnel. Triangles that mix 1 and 2 are left out.
  function ground(x,z,out){
   const p=nearest(x,z),{s,d,side,z:sz}=p,yr=mix(centers[s].y,centers[Math.round(sz)].y,smooth(40,220,d));
   let y=world.land(p,yr,ridges(x,z),x,z),flag=0;
   // Mountains over the tunnels: extra height over the middle of each, and how
-  // fast it falls to the right.
-  for(const [a,b,h=48,fall=.5] of tunnelRanges){
-   const bell=smooth(a+10,a+70,sz)*(1-smooth(b-70,b-10,sz));
-   if(d<31){if(s>a+6&&s<b-6){y=max(y,yr+13+h*bell);flag=2}}
-   else y+=ramp(sz,a,b,25)*max(0,yr+13+h*bell-(side>0)*(d-31)*fall-y)
+  // fast it falls to the right, or to the left when negative. Over an open one
+  // the land keeps to the side without the view, and near the road it follows the
+  // road below the crag.
+  for(const t of tunnelRanges){
+   const [a,b,,fall=.5,open]=t,q=world.flanks?mix(s,sz,smooth(40,220,d)):sz,rise=bulk(t,q);
+   if(side===open)continue;
+   if(d<31){if(s>a+6&&s<b-6){y=open?yr+brow(t,q,-d)-6*(1-smooth(16,31,d)):max(y,yr+13+rise);flag=2}}
+   else y+=ramp(q,a,b,25)*max(0,yr+13+rise-max(0,side*fall)*(d-31)-y)
   }
   // Under the road, and as much lower where a banked one falls away.
   if(d<31&&!flag){y=min(y,yr-3-max(0,side*tilts[s]*9.5));flag=1}
@@ -135,6 +143,34 @@ void main(){gl_Position=projectionMatrix*viewMatrix*vec4(planted(),1.);}`,fragme
  let level=typeof graphics==='object'?graphics.level:graphicsLevel;
 
  const tiles=new Map(),root=new T.Group();scene.add(root);
+ // The crag over an open tunnel, too steep for the height field: from the lintel up
+ // and over the top, down to under the land on the other side, and a wall behind
+ // the road. One mesh from end to end, so it stands there from afar as well.
+ for(const t of tunnelRanges)if(t[4]){
+  const [a,b,,fall=.5,d]=t,pos=[],index=[],n=9;
+  for(let s=a,k=0;k<=Math.ceil((b-a)/8);s=min(s+8,b),k++){
+   const rough=(i,j)=>s>a&&s<b&&i>2&&i<7?hash(s,i*31+j)-.5:0;
+   [[-8.6,-30],[-9.4,7],[8.42,5.2],[8.2,8.4],[3.2],[-7.8],[-18.8],[-31],[-38]].forEach(([l,y],i)=>{
+    l+=(i<4?.4:2.4)*rough(i,0);
+    y??=brow(t,s,l)-(i<7?0:i<8?.5:10+max(0,-d*fall)*7);
+    pos.push(...at(s,d*(i<2?l-out(s,-d):i<4?l+out(s,d):l),y+1.5*rough(i,7)).toArray())
+   });
+   for(let i=0;k&&i<n-1;i++)if(i!==1){
+    const q=[k*n-n+i,k*n-n+i+1,k*n+i+1,k*n+i],order=hash(s,i)>.5?[0,1,2,0,2,3]:[0,1,3,1,2,3];
+    index.push(...(d<0?order:order.reverse()).map(m=>q[m]))
+   }
+  }
+  // Both ends closed, just inside the portals and leaning back, but for the road.
+  for(const [s,to] of [[a,1],[b,-1]]){
+   const k=pos.length/3;
+   [[-8.6,-30,-3],[-9.4,7,1],[8.2,6.7],[3.2],[-7.8],[-18.8],[-31],[-38,3]].forEach(([l,y,n=3],i)=>
+    pos.push(...at(s+n*to,d*(i<2?l-out(s,-d):i<3?l+out(s,d):l),y??brow(t,s,l)-.3).toArray()));
+   for(const [p,q] of [[2,3],[3,4],[4,5],[5,6],[6,7],[7,0]])index.push(...(d*to<0?[k+1,k+q,k+p]:[k+1,k+p,k+q]))
+  }
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(index);
+  g.computeBoundingSphere();g.boundingSphere.radius*=1.2;
+  const crag=new T.Mesh(g,landMat);crag.castShadow=true;root.add(crag)
+ }
  const probe={y:0,flag:0,d:0,forest:true};
  function build(i,j){
   const n=N+1,pos=new Float32Array(n*n*3),flags=new Uint8Array(n*n),open=new Float32Array(n*n);let wet=false;
@@ -253,5 +289,5 @@ void main(){gl_Position=projectionMatrix*viewMatrix*vec4(planted(),1.);}`,fragme
   for(const {userData:{wet}} of tiles.values())if(wet&&wet.distanceToPoint(cam.position)<50&&view.intersectsSphere(wet))return true;
   return false
  }
- return {smooth,ramp,ridges,frame,level:setLevel,ground,nearest,seesWater,tiles,root,landMat,treeMat}
+ return {smooth,ramp,ridges,bulk,brow,frame,level:setLevel,ground,nearest,seesWater,tiles,root,landMat,treeMat}
 })();
