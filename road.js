@@ -13,11 +13,6 @@ const tunnel=s=>within(tunnelRanges,s);
 // The tunnel at s, the side on which it opens to the view (0 if neither) and how
 // much of sun and sky it shuts out.
 const bore=s=>tunnelRanges.find(([a,b])=>s>=a&&s<b),openSide=s=>bore(s)?.[4]||0,gloom=s=>tunnel(s)?openSide(s)?.45:1:0;
-// How far the mountain over a tunnel rises at s above its 13 m at the mouths. Over
-// an open one it climbs from the lintel, l metres toward the opening, to the
-// other side.
-function bulk([a,b,h=48],s){const e=(x,y)=>{const t=clamp((s-x)/(y-x));return t*t*(3-2*t)};return h*(e(a+10,a+70)*(1-e(b-70,b-10)))}
-const brow=(t,s,l)=>8.6+4.4*clamp((9-l)/9)+bulk(t,s)*sqrt(clamp((9-l)/40));
 const town=s=>within(world.streets,s),snowy=s=>within(world.snow,s);
 function heading(s){
 let a=0;
@@ -207,27 +202,6 @@ function pillar(s,d,ways){
   quad(surface.plaster,p(.9*f,7.76,3.9),p(.9*f,8.4,3.9),p(3.1*f,8.4,5.2),p(3.1*f,7.76,5.2),walls[6])
  }
 }
-// The rock over an open tunnel from s to e, in facets like the land's: from the
-// lintel up and over the top, down to under the mountain of terrain.js.
-function cliff(s,e,t){
- const [a,b,,fall=.5,d]=t,{rock,snow}=world.colors.land,shades=(snowy(s)?snow:rock).map(c=>new T.Color(c)),was=indoor;
- const jag=(s,i)=>{const x=sin(s*12.99+i*78.23)*4375.5;return x-floor(x)};
- // From the lintel up: metres toward the opening, and the height of the first two.
- const row=s=>[[8.38,5.2],[8.8,8.4],[2],[-9],[-20],[-31],[-38]].map(([l,y],i)=>{
-  const rough=i>0&&i<5&&s>a&&s<b,under=i<5?0:i<6?.5:3+max(0,-d*fall)*7;
-  l+=rough*jag(s,i)*(i>1?2.4:1.2);
-  return at(s,d*(l+(y?out(s,d):0)),(y??brow(t,s,l)-under)+rough*(1.5*jag(s,i+9)-.75))
- }),near=row(s),far=row(e);
- indoor=0;
- for(let i=0;i<6;i++){
-  const q=[near[i],near[i+1],far[i+1],far[i]];
-  for(const f of jag(s,i+20)>.5?[[0,1,2],[0,2,3]]:[[0,1,3],[1,2,3]]){
-   const c=shades[0].clone().lerp(shades[1],jag(s+f[1],i+30+f[2]));
-   for(const k of f)emit(snowed(surface.rock,s,c),q[k],c)
-  }
- }
- indoor=was
-}
 const nearZebra=s=>crossings.some(x=>abs(s-x)<=12);
 // The road from s to s+2. Its numbers are those of a 14 m road: w and w2 widen
 // it at the near and the far end, and a pair for each side moves the edge.
@@ -267,7 +241,7 @@ if(t){
  const opened=d===view&&deep>0;
  if(opened){
   edge(d,7.8,7.8,.2,walls[1],1);edge(d,7.72,8.42,1,walls[3],1);
-  edge(d,7.74,7.74,5.2,walls[3],7);edge(d,7.74,8.42,5.2,walls[6],5.2)
+  edge(d,7.8,7.8,5.2,walls[3],7);edge(d,7.8,8.42,5.2,walls[6],5.2)
  }else{
   edge(d,7.8,7.8,.2,walls[1],7);edge(d,7.72,7.72,1,walls[2],1.3);
   edge(d,7.74,7.74,4.9,walls[3],5.1)
@@ -309,7 +283,6 @@ if(clear&&turn(s+5)*d<-.06&&arrows.has(s)){
 const L=out(s,-1),R=out(s,1),mid=(R-L)/2,more=L+R;
 if(t){
  strip(s,e,-8-L,8+R,6.6,walls[5],undefined,undefined,-8-out(e,-1),8+out(e,1));
- if(view&&(s-tube[0])%8===0)cliff(s,min(s+8,tube[1]),tube);
  for(const d of [-1,1]){
   const opened=d===view&&deep>0;
   if(!opened)edge(d,7.61,7.61,1.44,glow[2],1.51,lit);

@@ -57,8 +57,7 @@ soraTest('an open tunnel has a view on one side only and a whole mountain',({che
    check(gloom(middle)<1&&shore(middle)===world.surf(middle),'closed off from sun or sea');
    run.s=a;stream(a);while(!parts.some(g=>g.userData.s+64>=b+16))makeSection(max(...parts.map(g=>g.userData.s))+64);
    terrain.frame(at(middle),true);terrain.root.updateMatrixWorld(true);for(const g of parts)g.updateMatrixWorld(true);
-   const solidOnes=[...terrain.tiles.values()].map(t=>t.children[0]).filter(o=>o?.material===terrain.landMat);
-   for(const g of parts)g.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&o.material===solid)solidOnes.push(o)});
+   const solidOnes=[];for(const g of [terrain.root,...parts])g.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&(o.material===solid||o.material===terrain.landMat))solidOnes.push(o)});
    // How far from the road the first thing between two places at s is.
    const first=(s,l,y,l2,y2)=>{const p=at(s,l,y),way=at(s,l2,y2).sub(p);ray.far=way.length();ray.set(p,way.normalize());return ray.intersectObjects(solidOnes,false)[0]};
    for(let s=a+24;s<b-16;s+=16){
@@ -67,8 +66,8 @@ soraTest('an open tunnel has a view on one side only and a whole mountain',({che
    }
    for(let s=a+1.5;s<b;s+=3){
     // Stones lie on the rock behind the portals.
-    for(let l=-34;l<=8;l+=6){const hit=first(s,d*l,150,d*l,6.7),off=150-hit?.distance-brow(t,s,l);check(abs(off)<(min(s-a,b-s)<14?13:5),'the mountain is '+off.toFixed(1)+' m off the rock over '+s+'/'+d*l)}
-    for(let y=6;y<bulk(t,s)*.8+12;y+=4){const hit=first(s,d*70,y,-d*60,y);check(hit&&hit.distance<70+34,'a hole in the mountain at '+s+', '+y+' m high')}
+    for(let l=-34;l<=8;l+=6){const hit=first(s,d*l,150,d*l,6.7),off=150-hit?.distance-terrain.brow(t,s,l);check(abs(off)<(min(s-a,b-s)<14?13:5),'the mountain is '+off.toFixed(1)+' m off the rock over '+s+'/'+d*l)}
+    for(let y=6;y<terrain.bulk(t,s)*.8+12;y+=4){const hit=first(s,d*70,y,-d*60,y);check(hit&&hit.distance<70+34,'a hole in the mountain at '+s+', '+y+' m high')}
    }
   }
  }finally{reset();draw()}
