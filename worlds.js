@@ -1,8 +1,7 @@
 'use strict';
 // A world is one object: its route, its rules and what stands along the road.
 // Its file calls addWorld(id,{...}) and index.html loads that file before it
-// picks the world of this page: ?world=<id>, with ?lang and ?kort for Sunset
-// Pass. Only name, length and bends are required; world-test.js is the
+// picks the world of this page: ?world=<id>, or Sunset Pass. Only name, length and bends are required; world-test.js is the
 // shortest example, world-sunset.js a full one.
 //
 // World files share one global scope with everything else, so wrap each in
@@ -117,7 +116,7 @@ const plainWorld={
  board:null,
  label:null,          // short name on the leaderboard's tabs; its name by default
  hidden:false,        // left out of the leaderboard's tabs, except on its own page
- next:['?lang','Sunset Pass · 11.0 km　⇄'], // the link to another ride
+ next:['?world=sunset','Sunset Pass　⇄'], // the link to another ride
  // Instanced props like props.js, each with the `surface` it is made of
  // (materials.js), and palettes by kind (scenery.js).
  props:{},tints:{},
@@ -170,4 +169,4 @@ function addWorld(id,w){
  worlds[id]=w
 }
 // The world a page's query asks for. An unknown one gives the long ride.
-const pickWorld=query=>worlds[query.get('world')]||worlds[query.has('kort')?'sunset-short':'sunset'];
+const pickWorld=query=>worlds[query.get('world')]||worlds.sunset;
