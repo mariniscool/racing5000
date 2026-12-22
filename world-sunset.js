@@ -224,15 +224,18 @@ function spire(s){
 // The observatory just past the finish, left of the road: a plinth, a drum with a
 // band of warm windows under a snowy dome with its slit turned to the sky, a
 // smaller dome, and a red beacon on a mast.
-const nearObservatory=s=>abs(s-observatoryAt)<52;
+const nearObservatory=s=>abs(s-observatoryAt)<66;
 function observatory(s){
- const l=-48,y=7;
- box(s,l,y-9,40,18,42,0x4b4366);
- shape(drum,s,l,y+9,15,18,15,0xc9c2e0);shape(drum,s,l,y+11,15.2,1.8,15.2,0xffc98a,lit);shape(drum,s,l,y+4.5,15.2,.8,15.2,0xffc98a,lit);
- shape(dome,s,l,y+18,16,16,16,0xf2eef9);shape(dome,s,l,y+18,3,16.4,16.4,0x2a2142,solid,-.5);
- shape(drum,s+15,l+16,y+3.5,6,7,6,0xb8b0d4);shape(dome,s+15,l+16,y+7,6.4,6.4,6.4,0xe8e3f4);
- box(s-16,l-13,y+22,.7,44,.7,0x2a1b37);flare(group,at(s-16,l-13,y+45),11,0xff2448,.95);
- flare(group,at(s,l+16,y+11),30,0xffb070,.5)
+ const l=-66,y=20,k=1.5;
+ // The knoll it stands on.
+ for(const [ds,dl,w,h] of [[0,0,46,24],[-30,6,30,15],[28,8,32,17],[4,24,30,13]])shape(stone,s+ds,l+dl,-3,w,h,w,0xcfd8f2,surface.snow,ds);
+ box(s,l,y-9,52,18,52,0x4b4366);
+ shape(drum,s,l,y+9*k,15*k,18*k,15*k,0xc9c2e0);
+ for(const [h,t] of [[4.5,.8],[11,1.8]])shape(drum,s,l,y+h*k,15.2*k,t*k,15.2*k,0xffc98a,lit);
+ shape(dome,s,l,y+18*k,16*k,16*k,16*k,0xf2eef9);shape(dome,s,l,y+18*k,3*k,16.4*k,16.4*k,0x2a2142,solid,-.5);
+ shape(drum,s-19,l+17,y+4,8,10,8,0xb8b0d4);shape(dome,s-19,l+17,y+9,8.6,8.6,8.6,0xe8e3f4);
+ box(s+20,l-18,y+32,.9,64,.9,0x2a1b37);flare(group,at(s+20,l-18,y+65),14,0xff2448,.95);
+ flare(group,at(s,l+24,y+16),44,0xffb070,.5)
 }
 // `sides` has [side, metres from the road to the first tower, how much deeper the
 // city is, and to where along the road].
