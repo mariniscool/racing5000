@@ -13,6 +13,9 @@ const tunnel=s=>within(tunnelRanges,s);
 // The tunnel at s, the side on which it opens to the view (0 if neither) and how
 // much of sun and sky it shuts out.
 const bore=s=>tunnelRanges.find(([a,b])=>s>=a&&s<b),openSide=s=>bore(s)?.[4]||0,gloom=s=>tunnel(s)?openSide(s)?.45:1:0;
+// A tunnel that opens to a view, falls to the left or lies askew, unlike those of
+// Sunset Pass: its mountain follows the road instead of z, and rock flanks its portals.
+const flanked=([a,b,,fall,open])=>!!open||fall<0||max(abs(angles[a]),abs(angles[b]))>.4;
 const town=s=>within(world.streets,s),snowy=s=>within(world.snow,s);
 function heading(s){
 let a=0;
@@ -196,11 +199,23 @@ const span=(s,l,y,w,h,d,col,mat)=>box(s,l,y,w/cos(lean(s)),h,d,col,mat,0,-lean(s
 // A pillar between two openings of a tunnel, with a haunch to each side in `ways`.
 function pillar(s,d,ways){
  const {tunnel:walls}=world.colors,p=(n,l,y)=>at(s+n,d*(l+out(s,d)),y);
- box(s,d*(8.08+out(s,d)),2.6,.72,5.3,1.8,walls[1]);
+ box(s,d*(8.05+out(s,d)),2.6,.7,5.3,1.8,walls[1]);
  for(const f of ways){
   for(const l of [7.76,8.4])quad(surface.plaster,p(.9*f,l,3.9),p(.9*f,l,5.2),p(3.1*f,l,5.2),p(3.1*f,l,5.2),walls[1]);
   quad(surface.plaster,p(.9*f,7.76,3.9),p(.9*f,8.4,3.9),p(3.1*f,8.4,5.2),p(3.1*f,7.76,5.2),walls[6])
  }
+}
+// The rock beside a portal's headwall, from its end down to the land. ahead: 1 at
+// the entrance, -1 at the exit.
+function flank(s,d,ahead,col){
+ const rows=[[-3,()=>-30],[-1.4,y=>y],[13,y=>y-6]].map(([n,high])=>[17.6,15.8,11.5,7.5,1].map((y,i)=>
+  at(s+.6+ahead*(n-1.3*(i&1)),d*(26+7*i+out(s,d)),high(y))));
+ const was=indoor;indoor=0;
+ for(let r=0;r<2;r++)for(let i=0;i<4;i++){
+  const p=rows[r],q=rows[r+1];
+  for(const f of (i+r)&1?[[p[i],p[i+1],q[i]],[p[i+1],q[i+1],q[i]]]:[[p[i],p[i+1],q[i+1]],[p[i],q[i+1],q[i]]])quad(surface.rock,...f,f[2],col)
+ }
+ indoor=was
 }
 const nearZebra=s=>crossings.some(x=>abs(s-x)<=12);
 // The road from s to s+2. Its numbers are those of a 14 m road: w and w2 widen
@@ -208,7 +223,8 @@ const nearZebra=s=>crossings.some(x=>abs(s-x)<=12);
 function roadStep(s){
 const e=s+2,t=tunnel(s),clear=!nearZebra(s),onZebra=crossings.some(x=>abs(s+1-x)<2);
 const {line,zebra:stripes,verge,gravel,rail,wall,lamp,bend,tunnel:walls,tunnelLight:glow,portal}=world.colors;
-const tube=bore(s),view=openSide(s),deep=t?min(s-tube[0],tube[1]-s)-16:-1;
+// In a tunnel: how far in, how far to go, the side with a view and whether it is open to it here.
+const tube=bore(s),into=t&&s-tube[0],left=t&&tube[1]-s,view=openSide(s),gallery=view&&into>=16&&left>16;
 const w=half(s)-7,w2=half(e)-7,lane=spread(s),narrow=half(s)<5.5;
 if(crossings.includes(s))zebra(s);
 if(onZebra)for(let n=floor(6.1+w),i=-n;i<=n;i++)strip(s,e,i-.325,i+.325,.028,stripes);
@@ -238,7 +254,7 @@ else{
 if(t){
  // Open to the view from 16 m inside each mouth: a parapet, pillars 16 m apart and
  // a lintel. Outside lies the ground of the open road.
- const opened=d===view&&deep>0;
+ const opened=gallery&&d===view;
  if(opened){
   edge(d,7.8,7.8,.2,walls[1],1);edge(d,7.72,8.42,1,walls[3],1);
   edge(d,7.8,7.8,5.2,walls[3],7);edge(d,7.8,8.42,5.2,walls[6],5.2)
@@ -250,7 +266,8 @@ if(t){
   const was=indoor;indoor=0;world.side(s,d);
   if(opened)edge(d,8.35,8.35,-.2,walls[1],1);else edge(d,8.35,8.35,.1,world.colors.land.rock[0],5.3,surface.rock);
   indoor=was;
-  if(deep===0||opened&&(s-tube[0])%16===0)pillar(s,d,deep===0&&s*2<tube[0]+tube[1]?[1]:deep===0?[-1]:[-1,1])
+  // None beside the last one, when the length leaves too little between them.
+  if(left===16||opened&&into%16===0&&left>22)pillar(s,d,left===16?[-1]:into===16?[1]:[-1,1])
  }
  if(s%8===0){if(!opened)box(s,(7.67+o)*d,3.35,.2,6.7,.16,walls[4]);box(s,d*3*lane,6.49,.38,.07,5,glow[0],lit);flare(group,at(s,d*3*lane,6.3),4,glow[1],.55)}
  continue
@@ -284,7 +301,7 @@ const L=out(s,-1),R=out(s,1),mid=(R-L)/2,more=L+R;
 if(t){
  strip(s,e,-8-L,8+R,6.6,walls[5],undefined,undefined,-8-out(e,-1),8+out(e,1));
  for(const d of [-1,1]){
-  const opened=d===view&&deep>0;
+  const opened=gallery&&d===view;
   if(!opened)edge(d,7.61,7.61,1.44,glow[2],1.51,lit);
   edge(d,7.6,6.35,5.51,walls[6],6.58);
   edge(d,7.36,7.36,.32,glow[3],.43,lit);
@@ -297,12 +314,13 @@ if(t){
 // round a pale concrete frame; in the snow it wears some.
 if(t!==tunnel(s-1)){
  // Where the tunnel opens to a view, the wall ends just past the road.
- const ice=snowy(s),open=view||openSide(s-1),far=d=>(d===open?11:32)+out(s,d);
+ const ice=snowy(s),open=view||openSide(s-1),rock=flanked(tube||bore(s-1)),far=d=>(d===open?11:rock?28:32)+out(s,d);
+ if(rock)for(const d of [-1,1])if(d!==open)flank(s,d,t?1:-1,ice?0xcdc6e2:portal[0]);
  box(s+.6,(far(1)-far(-1))/2,12.4,far(1)+far(-1),11.8,2.4,ice?0x544c70:portal[0]);
  for(const d of [-1,1])box(s+.6,(far(d)/2+4+out(s,d)/2)*d,-4.5,far(d)-out(s,d)-8,22,2.4,ice?0x5f577e:portal[1]);
  box(s-.4,mid,7.35,19.4+more,1.5,1.4,portal[2]);for(const d of [-1,1])box(s-.4,(9+out(s,d))*d,3.3,1.4,6.6,1.4,portal[3]);
  box(s-1.15,mid,6.74,16+more,.22,.11,portal[4],lit);
- for(const [l,w,h] of [[-27,10,8],[-14,9,6],[-1,11,7],[12,8,6],[25,11,9]])if(l*open<9)shape(stone,s+1.5,l,17.6,w,h,6,ice?0xcdc6e2:portal[0],solid,l*.3,.2)
+ for(const [l,w,h] of [[-27,10,8],[-14,9,6],[-1,11,7],[12,8,6],[25,11,9]])if(l*open<9)shape(stone,s+1.5,open?open*min(l*open,far(open)+1-w):l,17.6,w,h,6,ice?0xcdc6e2:portal[0],solid,l*.3,.2)
 }
 if(s===6||s===total)for(let j=0;j<3;j++)for(let n=floor(14+2*w),m=-n;m<n;m++)strip(s+j*.5,s+j*.5+.5,m*.5,m*.5+.5,.024,(j+m)%2?0x241a32:0xffe1c9);
 if(s===total){for(const d of [-1,1])box(s,(6.9+out(s,d))*d,4,.45,8,.45,0x241933);quad(finish,at(s,-7-L,5),at(s,7+R,5),at(s,7+R,8.5),at(s,-7-L,8.5),0xffffff)}
