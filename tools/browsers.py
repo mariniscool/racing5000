@@ -90,10 +90,7 @@ class Browsers(ThreadPoolExecutor):
             out, err = browser.communicate(timeout=timeout)
         finally:
             with self.lock:
-                self.running.discard(browser)
                 self.kill(browser)
-                if WINDOWS:
-                    windows('CloseHandle', browser.job)
             browser.wait()
         return subprocess.CompletedProcess(args, browser.returncode, out, err)
 
@@ -114,11 +111,14 @@ class Browsers(ThreadPoolExecutor):
         return browser
 
     def kill(self, browser):
-        # One that is gone or refuses must not keep the others running.
-        with contextlib.suppress(OSError):
-            if WINDOWS:
-                windows('TerminateJobObject', browser.job, 1)
-            else:
+        """End a browser and all it started, once. Call it with the lock held."""
+        if browser not in self.running:
+            return
+        self.running.remove(browser)
+        if WINDOWS:
+            windows('CloseHandle', browser.job)  # The job's only handle, so Windows ends all in it.
+        else:
+            with contextlib.suppress(ProcessLookupError):
                 os.killpg(browser.pid, signal.SIGKILL)
 
     def submit(self, function, *args, **options):
@@ -135,7 +135,7 @@ class Browsers(ThreadPoolExecutor):
             if self.stopped:
                 return
             self.stopped, self.error = True, error
-            for browser in self.running:
+            for browser in list(self.running):
                 self.kill(browser)
         self.shutdown(wait=False, cancel_futures=True)
 
@@ -202,9 +202,10 @@ except ValueError:
                     life.unlink(missing_ok=True)
                 time.sleep(1)
                 left = life.exists()
+            said = '' if left else run.stdout.readline().strip()
             alive = run.poll() is None
             run.kill()
-            said = run.communicate()[0].strip()
+            run.communicate()
             if priority != 'low' or left or alive != (end == 'failure') or said != ('failed first' if alive else ''):
                 raise SystemExit(f'After a {end}: priority {priority}, browser {"left" if left else "gone"}, '
                                  f'script {"alive" if alive else "ended"}, said {said!r}')

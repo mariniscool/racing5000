@@ -159,7 +159,7 @@ soraTest('shafts and heat haze: haze scaled by motion, HIGH only, none in tunnel
   graphics.choose(2);motionLevel=1;reduceMotion=false;view();
   const facing=()=>u.shafts.value>0&&u.flare.value.z>0;
   if(!sunset){
-   const clear=()=>facing()&&u.haze.value.z===tune.haze;
+   const clear=()=>facing()&&!night.value&&!tunnelRanges.some(([a,b])=>place>a-10&&place<b+10);
    while(!clear()&&place<total-50){place+=50;view()}
    if(!clear())return
   }
