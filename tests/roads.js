@@ -61,12 +61,15 @@ soraTest('an open tunnel has a view on one side only and a whole mountain',({che
    // How far from the road the first thing between two places at s is.
    const first=(s,l,y,l2,y2)=>{const p=at(s,l,y),way=at(s,l2,y2).sub(p);ray.far=way.length();ray.set(p,way.normalize());return ray.intersectObjects(solidOnes,false)[0]};
    for(let s=a+24;s<b-16;s+=16){
-    for(const y of [1.3,2.5,4]){const hit=first(s,0,y,d*60,y);check(!hit,'the view is blocked at '+s+', '+y+' m high, '+hit?.distance.toFixed(1)+' m from the road')}
+    // Along the leaning road to the opening, then straight out.
+    for(const y of [1.3,2.5,4]){const l=d*(9.4+out(s,d)),hit=first(s,0,y,l,y)||first(s,l,y,d*60,y);check(!hit,'the view is blocked at '+s+', '+y+' m high')}
     check(first(s,0,2.5,-d*60,2.5)?.distance<9+out(s,-d),'the closed side is open at '+s)
    }
    for(let s=a+1.5;s<b;s+=3){
-    // Stones lie on the rock behind the portals.
-    for(let l=-34;l<=2;l+=6){const hit=first(s,d*l,150,d*l,6.7),off=150-hit?.distance-terrain.brow(t,s,l);check(abs(off)<(min(s-a,b-s)<14?13:5),'the mountain is '+off.toFixed(1)+' m off the rock over '+s+'/'+d*l)}
+    // Stones lie on the rock behind the portals, whose walls hide a gap in the land.
+    const portal=min(s-a,b-s);
+    for(let l=-28;l<=2;l+=6){const hit=first(s,d*l,150,d*l,6.7),off=150-hit?.distance-terrain.brow(t,s,l);check(abs(off)<(portal<14?13:5),'the mountain is '+off.toFixed(1)+' m off the rock over '+s+'/'+d*l)}
+    check(portal<24||first(s,-37.5*d,150,-37.5*d,-30)?.object.parent!==terrain.root,'the crag ends above the land at '+s);
     for(let y=6;y<terrain.bulk(t,s)*.8+12;y+=4){const hit=first(s,d*70,y,-d*60,y);check(hit&&hit.distance<70+34,'a hole in the mountain at '+s+', '+y+' m high')}
    }
   }

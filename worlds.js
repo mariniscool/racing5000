@@ -83,8 +83,8 @@ const plainWorld={
  // let it fall to the sea. No bank at the mouths, nor at crossings and signs.
  // A fifth value, -1 or 1, opens the tunnel on that side: from 16 m inside each
  // mouth there are pillars 16 m apart with the view between them. side() draws
- // the ground out there as beside the open road, and land() has to fall away on
- // that side. At least 64 m long.
+ // the ground out there as beside the open road. It has to fall away on that
+ // side and so has land(): the default ones rise. At least 64 m long.
  tunnels:[],
  // Zebra crossings with a pedestrian who walks to `side` (-1: from the right
  // kerb to the left) and sets out when the car is `lead` metres away: on a 14 m
