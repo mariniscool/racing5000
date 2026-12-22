@@ -125,6 +125,7 @@ const toneCode=`vec3 filmic(vec3 c){
  C.fog_fragment='';
  C.tonemapping_fragment='#ifdef USE_FOG\ngl_FragColor.rgb=haze(gl_FragColor.rgb,(vec4(vAir,0.)*viewMatrix).xyz);\n#endif\n'+C.tonemapping_fragment;
  swap('tonemapping_pars_fragment','vec3 CustomToneMapping( vec3 color ) { return color; }',toneCode+'\nvec3 CustomToneMapping(vec3 color){return filmic(color*toneMappingExposure);}');
+ swap('normal_fragment_begin','cross( fdx, fdy )','cross( fdx, fdy ) + vec3( 0., 0., 1e-12 )'); // see flatNormal in materials.js
  // Sun shadows, lamps and headlights on every lit material. In a tunnel sun and
  // sky are shut out: by place where a surface knows it, else with the camera.
  C.lights_pars_begin+=airCode;

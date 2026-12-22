@@ -85,6 +85,10 @@ vec3 meadow(vec2 p){
  return mix(vec3(.74,.9,.7),vec3(1.36,1.2,.84),smoothstep(-.35,.45,m));
 }
 float grain(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
+// The normal of the flat face at p. One seen exactly from its edge has no slope
+// to measure: it counts as level instead of as not a number, which bloom would
+// spread into black squares.
+vec3 flatNormal(vec3 p){return normalize(cross(dFdx(p),dFdy(p))+vec3(0.,1e-12,0.));}
 // The texture of a flat facet at a world place, seen along its main axis.
 vec4 surfaceAt(int kind,vec3 p,vec3 n,out vec2 uv){
  vec3 a=abs(n);uv=(a.y>max(a.x,a.z)?p.xz:a.x>a.z?p.zy:p.xy)/surfaceSize[kind];
@@ -113,7 +117,7 @@ function surfaceShader(shader){
  .replace('#include <common>','#define SURFACE\nflat varying vec2 vKind;\n#include <common>')
  .replace('#include <lights_pars_begin>','#include <lights_pars_begin>\n#include <surface>')
  .replace('#include <color_fragment>',`#include <color_fragment>
-vec3 airRay0=(vec4(-vViewPosition,0.)*viewMatrix).xyz,place=airRay0+cameraPosition,facet=normalize(cross(dFdx(airRay0),dFdy(airRay0)));
+vec3 airRay0=(vec4(-vViewPosition,0.)*viewMatrix).xyz,place=airRay0+cameraPosition,facet=flatNormal(airRay0);
 ${dissolve}
 int kind=int(vKind.x+.5);vec2 spot;vec4 skin=surfaceAt(kind,place,facet,spot);
 diffuseColor.rgb*=skin.b;if(kind==2)diffuseColor.rgb*=meadow(place.xz);openSky=1.-.93*vKind.y;
@@ -164,7 +168,7 @@ float hash(vec2 p){return fract(sin(dot(p,vec2(23.53,54.38)))*43758.54);}
 void main(){
  // Whatever looks at its neighbours comes before the branch: lights and windows
  // meet inside one wall.
- vec3 c,n=normalize(cross(dFdx(ray),dFdy(ray))),v=normalize(ray);float dusk=airDark.z;vec2 spot;
+ vec3 c,n=flatNormal(ray),v=normalize(ray);float dusk=airDark.z;vec2 spot;
  // Window cells 2.6 m wide, 3.8 m a floor; past a pixel they blend to their average.
  vec2 cell=face/vec2(2.6,3.8),f=fract(cell),w=fwidth(cell);vec4 skin=surfaceAt(5,ray+cameraPosition,n,spot);
  if(face.x<0.)c=tint*mix(.8,3.,dusk)*(face.x<-2.5?step(fract(airState.z*.6),.5):1.);
