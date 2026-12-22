@@ -239,8 +239,8 @@ function landmark(name,make){
 }
 // One 64 m section: the road (road.js) and what the world puts round it.
 function makeSection(start){
-seed=(start+71)*21317;
 if(!standing){standing=true;world.landmarks()}
+seed=(start+71)*21317;
 group=new T.Group();group.userData.s=start;buffers=new Map();
 for(let s=start;s<start+64;s+=2){indoor=gloom(s);world.build(s);roadStep(s)}
 indoor=0;stunts(start);

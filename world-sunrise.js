@@ -114,7 +114,7 @@ function relief({s,z:way,d,side},y,M,x,z){
  return over?min(h,y-6+2.6*max(0,d-24)):clamp(h,y+.23-2.6*max(0,d-edge),y+.23+2.8*max(0,d-edge))
 }
 // Beside the road strips draw that land up to 47 m; terrain.js stays below them.
-const land=(p,y,M,x,z)=>relief(p,y,M,x,z)-4*(1-terrain.smooth(44,60,p.d));
+const land=(p,y,M,x,z)=>relief(p,y,M,x,z)-6*(1-terrain.smooth(44,60,p.d));
 const reliefAt=(x,z)=>{
  const p={...terrain.nearest(x,z)},y=mix(centers[p.s].y,centers[Math.round(p.z)].y,terrain.smooth(40,220,p.d));
  return relief(p,y,terrain.ridges(x,z),x,z)
@@ -187,8 +187,14 @@ function hangingBridge([a,b]){
   if(s>a+4&&s<b-4)box(s,d*L,line(s)/2,.14,line(s),.14,0x7a3426)
  }
 }
-// The place [s, l] a way off from the road at s, in a compass direction.
-const spot=(s,way,far)=>{const p=toRoad(at(s).add(V(sin(way)*far,0,-cos(way)*far)),s+far/2,V());return [2*Math.round(p.x/2),p.y]};
+// Something far off the road, k times as big, in its own frame: x runs across the
+// view from s, or turned from that, z away from it and y up from the sea. Places
+// along the road would spread it out in a bend.
+function afar(s,way,far,k,turned=0){
+ const a=at(s),w=way+turned,q=(x,y,z)=>V(a.x+sin(way)*far+k*(sin(w)*z+cos(w)*x),k*y-8,a.z-cos(way)*far+k*(sin(w)*x-cos(w)*z));
+ const put=(geo,x,y,z,w,h,d,col,made)=>{const c=new T.Color(col),p=geo.attributes.position;for(let i=0;i<p.count;i++)emit(made,q(x+w*p.getX(i),y+h*p.getY(i),z+d*p.getZ(i)),c)};
+ return {q,put}
+}
 const white=[0xf3ede0,0xe9e0cf,0xf6e4d2,0xf0e8dc];
 // A house of the white village at s, l on the land or on the street.
 function house(s,l,w,h,d,k,rot=0){
@@ -215,19 +221,18 @@ function boat(s,l,k,masts=1){
  if(masts)box(s,l,y+7*k,.2*k,12*k,.2*k,0x5a4636)
 }
 // A sailing ship before an arch of rock in the sea.
-function ship(s,l,k){
- const base=-8-centers[s].y,p=(x,y,z=0)=>at(s+x*k,l+z*k,base+y*k);
- box(s,l,base+2*k,7*k,5*k,30*k,0x5a3a2a,surface.wood);box(s,l,base+4.8*k,7.4*k,.9*k,31*k,0xe8dcc0);
+function ship({q,put}){
+ put(cube,0,2,0,30,5,7,0x5a3a2a,surface.wood);put(cube,0,4.8,0,31,.9,7.4,0xe8dcc0,surface.wood);
  for(const [x,h] of [[-10,24],[0,30],[9,25]]){
-  box(s+x*k,l,base+(h/2+4)*k,.6*k,h*k,.6*k,0x4a3424);
-  for(let i=0;i<3;i++){const y=7+i*h*.27,w=h*(.34-.07*i);quad(surface.plaster,p(x,y,-w),p(x,y,w),p(x+.8,y+h*.24,w*.8),p(x+.8,y+h*.24,-w*.8),0xf6efe0)}
+  put(cube,x,h/2+4,0,.6,h,.6,0x4a3424,surface.wood);
+  for(let i=0;i<3;i++){const y=7+i*h*.27,w=h*(.34-.07*i);quad(surface.plaster,q(x-.8*w,y,-1),q(x+.8*w,y,-1),q(x+.62*w,y+h*.24,0),q(x-.62*w,y+h*.24,0),0xf6efe0)}
  }
 }
-function seaArch(s,l,k){
- const base=-8-centers[s].y,n=10,loops=[[17,30,-8],[36,48,-12],[36,48,12],[17,30,8]];
- const q=(j,w,h,z)=>{const a=PI*j/n;return at(s+z*k,l-k*(w+5*jag(j,w))*cos(a),base+k*(h*sin(a)**.7+4*jag(j,h)-6))};
- for(let j=0;j<n;j++)for(let i=0;i<4;i++){const a=loops[i],b=loops[(i+1)%4];quad(surface.rock,q(j,...a),q(j+1,...a),q(j+1,...b),q(j,...b),i%2?0xc99a76:0xb98f6c)}
- shape(stone,s+4*k,l-52*k,base-2,16*k,26*k,15*k,0xb98f6c);shape(stone,s-6*k,l+58*k,base-4,13*k,20*k,12*k,0xc99a76)
+function seaArch({q,put}){
+ const n=10,loops=[[17,30,-8],[36,48,-12],[36,48,12],[17,30,8]];
+ const ring=(j,[w,h,z])=>{const a=PI*j/n;return q(-(w+5*jag(j,w))*cos(a),h*sin(a)**.7+4*jag(j,h)-6,z)};
+ for(let j=0;j<n;j++)for(let i=0;i<4;i++){const a=loops[i],b=loops[(i+1)%4];quad(surface.rock,ring(j,a),ring(j+1,a),ring(j+1,b),ring(j,b),i%2?0xc99a76:0xb98f6c)}
+ put(stone,-52,-2,4,15,26,16,0xb98f6c,surface.rock);put(stone,58,-4,-6,12,20,13,0xc99a76,surface.rock)
 }
 // A hotel or tower with rows of windows (facade in materials.js).
 function tower(s,l,w,d,h,col){
@@ -257,7 +262,7 @@ function lighthouse(){
 function landmarks(){
  landmark('arch',()=>arch(1000));landmark('railway',()=>railway(1500));
  landmark('waterfall',()=>waterfall(3215));landmark('bridge',()=>hangingBridge(bridges[0]));
- landmark('village',village);landmark('sea arch',()=>{ship(...spot(5740,-.9,430),1.5);seaArch(...spot(5740,-.84,620),1.7)});
+ landmark('village',village);landmark('sea arch',()=>{ship(afar(5740,-.9,430,1.5,.8));seaArch(afar(5740,-.84,620,1.7,.35))});
  landmark('city',city);landmark('lighthouse',lighthouse)
 }
 // What stands at the road itself.
@@ -318,8 +323,8 @@ addWorld('sunrise',{name:'Sunrise Pass',length:9000,
  rail:(s,d)=>s>5200&&s<6100||s>6500&&s<7000?'wall':true,
  sectors:[[0,'Red Canyon'],[2700,'Mist Valley'],[4900,'Azure Coast'],[7000,'Azure City'],[8500,'Sunrise Cape']],
  tunnels:[[2500,2700,60],[6100,6500,36,.5,-1],[8300,8500,40,-.6]],
- crossings:[{at:[5330],side:-1,lead:170},{at:[7300],side:1,lead:330},{at:[8180],side:-1,lead:190}],
- pads:[[560,1.65],[1240,4.7],[1880,1.65],[2300,1.65],[4600,1.65],[6560,4.7],[7180,1.65],[7900,4.7],[8650,1.65]],
+ crossings:[{at:[5330],side:-1,lead:170},{at:[7300],side:1,lead:330},{at:[7880],side:-1,lead:190}],
+ pads:[[130,1.65],[1030,4.7],[1940,1.65],[2740,1.65],[5800,1.65],[7060,4.7],[7480,1.65],[8530,1.65]],
  ramps:[[1590,1.65],[4910,4.7],[6930,1.65],[7560,4.7]],
  traffic:{seed:11,bus:2,oncoming:[[2440],[8040]]},
  signs:[[1322,['MIST VALLEY',2700],['FINISH',9000]],[3300,['AZURE COAST',4900],['FINISH',9000]],[7020,['LIGHTHOUSE',8760],['FINISH',9000]]],
@@ -327,7 +332,7 @@ addWorld('sunrise',{name:'Sunrise Pass',length:9000,
  sights:[['arch',0,1000],['railway',1100,1500],['waterfall',2706,3215],['bridge',3060,3215],['village',5020,5300],
   ['sea arch',5700,5740],['city',5800,7600],['city',6740,7600],['lighthouse',8506,8762]],
  surf:s=>.4*ease(s,4850,5000)+.6*ease(s,5480,5560),
- medals:[19273,16885,16383,16121],
+ medals:[19459,17048,16541,16277],
  next:['?lang','Sunset Pass　⇄'],
  lamp:(s,d)=>s>6900&&s<8300||s>5180&&s<5460&&d>0,
  landmarks,build,side,land,
