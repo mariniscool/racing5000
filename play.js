@@ -183,13 +183,13 @@ function volume(){
  finishBus.gain.setTargetAtTime(mode==='finish'&&!muted?1:0,t,.01);
  wind.frequency.setTargetAtTime(480+d.speed*12+abs(d.slip)*1850,t,.1);
  hiss.gain.setTargetAtTime(active?nitroPull*.084+d.speed*.00073+abs(d.slip)*.24+d.impact*.14:0,t,.09);
- echo.gain.setTargetAtTime(active&&tunnel(d.s)?.38:0,t,.14);
+ echo.gain.setTargetAtTime(active&&tunnel(d.s)?.38*gloom(d.s):0,t,.14);
  sea.gain.setTargetAtTime(.24*shore(d.s),t,.7);gulls(t);
  musicGain.gain.setTargetAtTime(active&&music?1:0,t,.12);score()
 }
 
-// How much sea the road runs along, none in tunnels.
-const shore=s=>tunnel(s)?0:world.surf(s);
+// How much sea the road runs along, none in tunnels without a view of it.
+const shore=s=>tunnel(s)&&!openSide(s)?0:world.surf(s);
 // Gulls call where gulls fly (so never at LOW, which shows none): one to four
 // falling, raspy "kyow" notes from the sea side every few seconds, rarer by
 // night, nearer calls louder and brighter.
@@ -681,8 +681,8 @@ function draw(){
  if(mode==='crash')crashFX.animate(run);
  camera.updateProjectionMatrix();sky.position.copy(camera.position);terrain.frame(camera.position);
  let inside=0;
- for(let [lo,hi] of tunnelRanges)
-   inside+=clamp((s-lo+6)/12)*clamp((hi-s+6)/12);
+ for(const t of tunnelRanges)
+   inside+=gloom(t[0])*clamp((s-t[0]+6)/12)*clamp((t[1]-s+6)/12);
   const flareStrength=braking?1:.42;
  for(let j=0;j<2;j++){
    let x=(j?1:-1)*.71;
