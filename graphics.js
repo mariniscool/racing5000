@@ -26,7 +26,7 @@ const graphics=(()=>{
  // Rebuild only when the sky has visibly changed: eight dusk steps per route.
  function updateEnv(){
   const key=nightSky===daySky?0:Math.round(night.value*8);
-  if(!level&&!shiny.size)return;
+  if(!level&&!shiny.size){if(env)env.dispose();env=scene.environment=null;return}
   if(key!==envKey){
    envKey=key;
    const now=skyTime.value;skyTime.value=0;setSky(key/8);sky.onBeforeRender();
