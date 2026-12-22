@@ -117,7 +117,8 @@ const plainWorld={
  medals:null,         // centiseconds: [bronze, silver, gold, SORA]
  query:null,          // the link that opens it; ?world=<id> by default
  // Name of its records in localStorage, letters and digits only; its id by
- // default. Changing it loses the records.
+ // default. A new road or other traffic needs a new name: old times no longer
+ // compare, and this leaderboard starts empty.
  board:null,
  label:null,          // short name on the leaderboard's tabs; its name by default
  hidden:false,        // left out of the leaderboard's tabs, except on its own page

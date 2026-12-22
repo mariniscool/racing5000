@@ -1,7 +1,7 @@
 'use strict';
 let mode='ready',run=createDrive(),keys={},held={},last=0,muted=false,music=false;
 let crashing=false,crashReason='',accumulator=0,hazardActive=false;
-let best=soraBoard.best(),outro=0,finishSpeed=0;
+let outro=0,finishSpeed=0;
 function pressed(k){return !!keys[k]}
 const metres=practiceEnd-practiceStart;
 // Later practice sectors start rolling at a fixed 162 km/h, closer to a
@@ -33,12 +33,12 @@ function celebrate(record){
 }
 function change(m){
  const finishing=m==='finish'&&mode!=='finish';
- const record=finishing&&!practice&&best>0&&Math.round(run.time*100)<Math.round(best*100);
+ // Read now: another tab may have been faster since this page loaded.
+ const best=finishing&&!practice?soraBoard.best():0;
+ const record=best>0&&Math.round(run.time*100)<Math.round(best*100);
  if(finishing)celebrate(record);
  $('notice').style.color=record?'#ffda78':'';
- if(m==='finish'&&mode!=='finish'){
-  saveResult(run);bestLine.finish(run);best=soraBoard.best()
- }
+ if(finishing){saveResult(run);bestLine.finish(run)}
  if(m==='pause'){
   run.drifting=run.ready=run.handDown=false;run.charge=run.hold=run.slide=0;
   run.feedbackTime=0;accumulator=0
@@ -48,8 +48,6 @@ function change(m){
  mode=m;frames=budget=0;graphics.settled();
  $('notice').hidden=m==='crash'&&crashing;
  document.body.dataset.state=m;
- $('record').textContent=best?'Best ride  '+clock(best):'';
- $('record').hidden=!best||mode==='finish';
  $('menu').hidden=m==='drive'||crashing;
  $('switch').hidden=m==='drive'||m==='pause'||crashing;
  $('fastRetry').hidden=!(m==='crash'&&crashing);

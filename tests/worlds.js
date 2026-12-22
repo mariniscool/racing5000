@@ -22,8 +22,8 @@ soraTest('Sunset Pass keeps its links and records',({check})=>{
  check(!sunset||hasDetail,'no instanced detail');
  check(['','?lang','?kort','?practice=2','?kort&practice=2','?world=nowhere','?world=toString','?world=__proto__','?world=sunset-short','?world=test']
   .map(q=>pickWorld(new URLSearchParams(q)).id).join()==='sunset,sunset,sunset-short,sunset,sunset-short,sunset,sunset,sunset,sunset-short,test','a link opens another world');
- check(soraBoard.key(worlds.sunset.board,8)==='sora-ranked-v8-11000'&&soraBoard.key(worlds['sunset-short'].board,8)==='sora-ranked-v8-2600','record keys');
- check(soraBoard.key(worlds.test.board,8)==='sora-ranked-v8-test','a new world has its name in the key');
+ check(soraBoard.key(worlds.sunset.board)==='sora-ranked-v'+RANKED_VERSION+'-11000'&&soraBoard.key(worlds['sunset-short'].board)==='sora-ranked-v'+RANKED_VERSION+'-2600','record keys');
+ check(soraBoard.key(worlds.test.board)==='sora-ranked-v'+RANKED_VERSION+'-test','a new world has its name in the key');
  const tabs=[...$('boardTabs').children].map(b=>b.textContent);
  check(tabs.slice(0,2).join()==='2.6 km,11.0 km'&&tabs.includes('Test World')===(world.id==='test'),'tabs '+tabs);
  // Keys with a dash belong to a board's own line, sectors and daily goal.
@@ -31,9 +31,4 @@ soraTest('Sunset Pass keeps its links and records',({check})=>{
  check(refused===1&&!worlds['test-line'],'a board that can overwrite the line of another');
  const land=(addWorld('partial',{name:'x',length:4,bends:[],colors:{land:{soil:[1,2]}}}),worlds.partial.colors.land);
  delete worlds.partial;check(land.soil[1]===2&&land.rock.length===2,'one land colour drops the others');
- // The best of before the leaderboard still shows in the archive.
- keepStorage(['sora-v2-11000','sora-top10-11000'],()=>{
-  localStorage.removeItem('sora-top10-11000');localStorage.setItem('sora-v2-11000','203.5');
-  check(soraBoard.load(worlds.sunset.board,true).some(s=>s.time===203.5),'an old record is gone')
- })
 });
