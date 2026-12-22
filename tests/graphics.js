@@ -3,11 +3,9 @@ const graphicsButton=q=>document.querySelector('#quality [data-quality="'+q+'"]'
 function graphicsFrames(n){for(let i=0;i<n;i++)draw()}
 
 soraTest('quality level saved and restored',({check})=>{
- // The queries share one browser profile, so the level the previous query
- // saved must come back on this page load.
- const probe=localStorage.getItem('sora-graphics-probe');
- if(probe!==null)check(graphicsLevel===+probe&&graphics.chosen===+probe,'restored '+graphicsLevel+' instead of '+probe);
- else check(graphicsLevel===2,'default level '+graphicsLevel);
+ // integration.test.py saves another level for each query before the game loads.
+ const saved=soraSavedLevel??2;
+ check(graphicsLevel===saved&&graphics.chosen===saved,'level '+graphicsLevel+' instead of '+saved);
  for(const q of [0,1,2]){
   graphicsButton(q).click();
   check(graphics.chosen===q&&graphics.level===q,'level '+q);
@@ -15,8 +13,7 @@ soraTest('quality level saved and restored',({check})=>{
   check(graphicsButton(q).getAttribute('aria-pressed')==='true'&&
    [0,1,2].every(o=>o===q||graphicsButton(o).getAttribute('aria-pressed')==='false'),'buttons '+q);
  }
- const next=((probe===null?2:+probe)+1)%3;
- graphics.choose(next);localStorage.setItem('sora-graphics-probe',String(next));
+ graphics.choose(saved);
 });
 
 soraTest('LOW keeps the original look',({check})=>{

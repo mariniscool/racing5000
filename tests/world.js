@@ -32,13 +32,11 @@ soraTest('detail placement is deterministic',({check})=>{
   check(seed===before,'detail moved the world seed');
   worldDetail(0);worldDetail(2);
   check(snap(part)===first,'rebuild after LOW differs');
-  // A fixed section of this route must match the previous page load.
+  // A fixed section of this route must match other page loads.
   const fixed=build(1248);let h=0;
   check(fixed.length>0,'no detail at s 1248');
   for(const ch of fixed)h=(h*31+ch.charCodeAt(0))>>>0;
-  const key='sora-world-probe-'+total,saved=localStorage.getItem(key);
-  if(saved!==null)check(+saved===h,'differs from the previous load');
-  localStorage.setItem(key,String(h));
+  soraDetail=h;
  }finally{graphics.choose(was);worldDetail(graphics.level);reset()}
 });
 

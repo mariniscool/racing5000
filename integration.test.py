@@ -1,8 +1,10 @@
 """Run with python3 integration.test.py [chromium-based-browser].
 
-Runs in a temporary browser profile without touching the player's records.
+Runs the four modes side by side, each in a temporary browser profile, without
+touching the player's records.
 Build the game first with python3 build.py.
 """
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import tempfile
 import subprocess
@@ -16,12 +18,21 @@ if not browser:
     raise SystemExit('Pass the path to a Chromium-based browser.')
 page=(ROOT/'Sora.html').read_text(encoding='utf-8')
 assert '<script src=' not in page
+# Each query starts with the graphics level an earlier visit saved, or none.
+LEVELS={'?kort':None,'?lang':0,'?kort&practice=2':1,'?practice=5':2}
+visit = r"""<script>
+const soraSavedLevel=%s;
+if(soraSavedLevel!==null)localStorage.setItem('sora-quality',soraSavedLevel);
+</script>"""
 prelude = r"""
 <script>
 // Area regression tests in tests/*.js call soraTest(name, fn). Each runs
 // after the core session from a fresh ready state, in every query below.
 const soraTests=[];
 function soraTest(name,fn){soraTests.push([name,fn])}
+// A fingerprint of the roadside from tests/world.js. Separate loads of the
+// same route must agree; compared below.
+let soraDetail=0;
 // Bots keep clear of same-direction traffic: with a car under 70 m ahead they
 // steer for the other lane until past it. The steering keys to hold, or null.
 function soraDodge(){
@@ -85,6 +96,10 @@ function testSession(){
   toggle();drive();
   check(mode==='finish','ranked drive ended at '+run.s);
   const t=run.time;
+  // The bot drives the same ride every time. Another time means the driving
+  // changed: see RANKED_VERSION in AGENTS.md.
+  const botTime=shortRide?48.62:197.47;
+  check(abs(t-botTime)<.005,'bot time '+t.toFixed(2)+' instead of '+botTime);
   check(soraBoard.best()===t&&$('notice').querySelectorAll('.sectors span').length===sectorStarts.length,'result and splits');
   toggle();drive();
   check(mode==='finish'&&run.time===t,'ranked replay diverged');
@@ -96,22 +111,30 @@ function testSession(){
   fn({check:(ok,label)=>check(ok,name+': '+label),sim});
  }
  check(!renderer.getContext().getError(),'WebGL');
- console.log('SORA_TEST_OK',count,total,practiceStart,time);
+ console.log('SORA_TEST_OK',count,total,practiceStart,time,soraDetail);
 }
 testSession()
 </script>
 """
-with tempfile.TemporaryDirectory() as work:
-    path=Path(work)/'test.html'
-    path.write_text(page+checks,encoding='utf-8')
-    for query in ('?kort','?lang','?kort&practice=2','?practice=5'):
+def session(query):
+    # Chrome can still be writing its profile when it exits.
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as work:
+        path=Path(work)/'test.html'
+        saved='null' if LEVELS[query] is None else str(LEVELS[query])
+        path.write_text(page.replace('<head>','<head>'+visit%saved,1)+checks,encoding='utf-8')
         args=[browser,'--headless','--disable-background-networking','--no-first-run',
               '--enable-logging=stderr','--user-data-dir='+work+'/profile',
               '--use-angle=swiftshader','--enable-unsafe-swiftshader',
               '--window-size=760,480','--screenshot='+work+'/check.png',
               path.as_uri()+query]
-        run=subprocess.run(args,capture_output=True,text=True,timeout=180)
-        output=[line for line in run.stderr.splitlines() if 'CONSOLE' in line]
-        if run.returncode or not any('SORA_TEST_OK' in line for line in output):
-            raise SystemExit(query+' failed\n'+run.stderr[-2000:])
-        print(query,next(line.split('SORA_TEST_OK')[1][:40] for line in output if 'SORA_TEST_OK' in line))
+        run=subprocess.run(args,capture_output=True,text=True,timeout=600)
+    output=[line for line in run.stderr.splitlines() if 'CONSOLE' in line and 'SORA_TEST_OK' in line]
+    if run.returncode or not output:
+        raise SystemExit(query+' failed\n'+run.stderr[-2000:])
+    return output[0].split('SORA_TEST_OK')[1].split('"')[0].split()
+details={}
+with ThreadPoolExecutor(len(LEVELS)) as pool:
+    for query,(count,total,start,time,detail) in zip(LEVELS,pool.map(session,LEVELS)):
+        print(query,count,total,start,f'{float(time):.2f}')
+        if details.setdefault(total,detail)!=detail:
+            raise SystemExit(query+' has other roadside detail than an earlier load of the same route')
