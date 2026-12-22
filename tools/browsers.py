@@ -10,6 +10,7 @@ stop with it. Only kill -9 on Linux or macOS can leave some behind.
 """
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+import contextlib
 import os
 import signal
 import struct
@@ -50,8 +51,12 @@ def job(process, name=None):
     handle, error = windows('CreateJobObjectW', None, name)
     if error == 183:  # ERROR_ALREADY_EXISTS
         raise SystemExit('Another script is running browsers. Wait for it: one at a time keeps this computer usable.')
-    windows('SetInformationJobObject', handle, 9, limits, len(limits))
-    windows('AssignProcessToJobObject', handle, Handle(process))
+    try:
+        windows('SetInformationJobObject', handle, 9, limits, len(limits))
+        windows('AssignProcessToJobObject', handle, Handle(process))
+    except OSError:
+        windows('CloseHandle', handle)
+        raise
     return handle
 
 
@@ -79,10 +84,7 @@ class Browsers(ThreadPoolExecutor):
         with self.lock:
             if self.stopped:
                 raise RuntimeError('Stopped')
-            browser = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                                       encoding='utf-8', errors='replace', start_new_session=not WINDOWS)
-            if WINDOWS:
-                browser.job = job(browser._handle)
+            browser = self.start(args)
             self.running.add(browser)
         try:
             out, err = browser.communicate(timeout=timeout)
@@ -95,19 +97,38 @@ class Browsers(ThreadPoolExecutor):
             browser.wait()
         return subprocess.CompletedProcess(args, browser.returncode, out, err)
 
-    def kill(self, browser):
+    def start(self, args):
+        browser = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                   encoding='utf-8', errors='replace', start_new_session=not WINDOWS,
+                                   creationflags=0x4 if WINDOWS else 0)  # CREATE_SUSPENDED
         if WINDOWS:
-            windows('TerminateJobObject', browser.job, 1)
-        else:
+            # It runs only once it has a job of its own, so that job holds all it starts.
+            import ctypes
             try:
-                os.killpg(browser.pid, signal.SIGKILL)
-            except ProcessLookupError:
-                pass
+                browser.job = job(browser._handle)
+                if ctypes.WinDLL('ntdll').NtResumeProcess(ctypes.c_void_p(browser._handle)):
+                    raise OSError('Windows could not start the browser')
+            except BaseException:
+                browser.kill()
+                raise
+        return browser
 
-    def submit(self, *args, **options):
-        future = super().submit(*args, **options)
-        future.add_done_callback(lambda done: None if done.cancelled() or not done.exception() else self.stop(done.exception()))
-        return future
+    def kill(self, browser):
+        # One that is gone or refuses must not keep the others running.
+        with contextlib.suppress(OSError):
+            if WINDOWS:
+                windows('TerminateJobObject', browser.job, 1)
+            else:
+                os.killpg(browser.pid, signal.SIGKILL)
+
+    def submit(self, function, *args, **options):
+        def task():
+            try:
+                return function(*args, **options)
+            except BaseException as error:
+                self.stop(error)
+                raise
+        return super().submit(task)
 
     def stop(self, error=None):
         with self.lock:
@@ -132,7 +153,7 @@ def check():
     one of its tasks fails, and can't raise its priority."""
     # Stands in for a page: keeps writing the priority it gets.
     page = """import ctypes, os, sys, time
-while True:
+for _ in range(600):
     if os.name == 'nt':
         kernel, me = ctypes.windll.kernel32, ctypes.c_void_p(-1)
         kernel.SetPriorityClass(me, 0x8000)
@@ -143,14 +164,15 @@ while True:
         file.write('low' if low else 'too high')
     time.sleep(.1)"""
     browser = 'import subprocess, sys; subprocess.run([sys.executable, "-c", *sys.argv[1:]])'
-    script = """import sys, time
+    script = """import os, sys, time
 from browsers import Browsers
 def fail():
-    time.sleep(2)
+    while not os.path.exists(sys.argv[2]):
+        time.sleep(.1)
     raise ValueError('on purpose')
 try:
     with Browsers() as pool:
-        first = pool.submit(pool.run, sys.argv[2:], 60)
+        first = pool.submit(pool.run, sys.argv[3:], 60)
         if sys.argv[1] == 'failure':
             pool.submit(fail)
         first.result()
@@ -159,9 +181,10 @@ except ValueError:
     time.sleep(60)"""
     for end in ('kill', 'failure'):
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as work:
-            life = Path(work) / 'life'
-            run = subprocess.Popen([sys.executable, '-c', script, end, sys.executable, '-c', browser, page, str(life)],
-                                   cwd=Path(__file__).parent, stdout=subprocess.PIPE, text=True)
+            life, now = Path(work) / 'life', Path(work) / 'now'
+            run = subprocess.Popen([sys.executable, '-c', script, end, str(now), sys.executable, '-c', browser, page, str(life)],
+                                   cwd=Path(__file__).parent, env={**os.environ, 'SORA_JOBS': '2'},
+                                   stdout=subprocess.PIPE, text=True)
             deadline = time.time() + 20
             while not (life.exists() and life.read_text()) and run.poll() is None and time.time() < deadline:
                 time.sleep(.1)
@@ -171,10 +194,15 @@ except ValueError:
                 run.terminate()
                 run.wait()
             else:
-                time.sleep(3)
-            life.unlink(missing_ok=True)
-            time.sleep(1)
-            left, alive = life.exists(), run.poll() is None
+                now.touch()
+            left, deadline = True, time.time() + 20
+            while left and time.time() < deadline:
+                # Windows can't delete a file while the page writes it.
+                with contextlib.suppress(PermissionError):
+                    life.unlink(missing_ok=True)
+                time.sleep(1)
+                left = life.exists()
+            alive = run.poll() is None
             run.kill()
             said = run.communicate()[0].strip()
             if priority != 'low' or left or alive != (end == 'failure') or said != ('failed first' if alive else ''):

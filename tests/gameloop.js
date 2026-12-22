@@ -94,7 +94,7 @@ soraTest('surf follows the shore, gulls call only where gulls fly',({check})=>{
  if(sunset)check(shore(100)===1&&shore(tunnelRanges[0][0]+50)===0&&shore(cityOut+20)===0&&shore(cityIn+40)===.4&&shore(finalCity+40)===0,'shore levels');
  let s=null;
  for(let j=floor((practiceStart+32)/64);j*64-32<practiceEnd&&s===null;j++)if(detailItems(j*64-32).gull)s=j*64;
- if(s===null)return;
+ if(s===null)return check(practice||!sunset,'no gulls');
  const calls=()=>gameloopFakeAudio(()=>{nextCall=0;gulls(1)}).filter(o=>o.type==='sawtooth');
  // The flock's detail at HIGH and at LOW without a level change: a change
  // rebuilds the sky on the next frame, and the frame loop excuses that frame

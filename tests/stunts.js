@@ -28,7 +28,7 @@ function stuntJump(motion){
 }
 soraTest('a ramp launches the car, it lands on the road and the cinema ends',({check})=>{
  const j=stuntJump(1);
- if(!j)return;
+ if(!j)return check(practice||!sunset,'no jump');
  check(j.time>1.2&&j.time<1.6&&j.top>3&&j.top<4.5,'flight '+j.time.toFixed(2)+' s, '+j.top.toFixed(2)+' m high');
  check(j.landed,'landed on the road');
  check(abs(j.shadow-.072)<.02&&abs(j.car-.027-j.top)<.2,'shadow '+j.shadow.toFixed(3)+' m over the road, car '+j.car.toFixed(2));
@@ -39,13 +39,13 @@ soraTest('a ramp launches the car, it lands on the road and the cinema ends',({c
 });
 soraTest('no slow motion or camera move with camera motion off',({check})=>{
  const j=stuntJump(0);
- if(!j)return;
+ if(!j)return check(practice||!sunset,'no jump');
  check(j.slow===1&&!j.bars&&abs(j.flew-j.time)<.05,'slow '+j.slow+', letterbox '+j.bars+', '+j.flew.toFixed(2)+' s real');
  check(j.landed&&j.rest,'landing');
 });
 soraTest('a boost pad gives its own boost, not a drift boost',({check})=>{
  const pad=pads.find(([s])=>s-30>=practiceStart&&s+60<practiceEnd);
- if(!pad)return;
+ if(!pad)return check(practice||!sunset,'no boost pad');
  const [s,lane]=pad;
  toggle();run.s=s-20;run.offset=lane;run.speed=50;keys.KeyW=true;
  for(let i=0;i<60&&!run.pad;i++)step(.01);
@@ -86,7 +86,7 @@ function busRun(speed,motion,lane){
 }
 soraTest('a fast car rides the bus, a slow one never touches it',({check})=>{
  const j=busRun(55,1,1.65);
- if(!j)return;
+ if(!j)return check(practice||!sunset,'no jump');
  check(!j.slid,'drifted on the roof');
  check(j.ride>RIDE-.02&&j.coach==='BUS RIDE'&&j.cine>.95&&j.bars.includes('vh'),'ride '+j.ride.toFixed(2)+' s, '+j.coach+', camera '+j.cine.toFixed(2));
  check(j.mode==='drive'&&!j.bumps&&j.road&&j.ahead>6,j.mode+', bumps '+j.bumps+', '+j.ahead.toFixed(1)+' m ahead of the bus');
@@ -96,7 +96,7 @@ soraTest('a fast car rides the bus, a slow one never touches it',({check})=>{
 });
 soraTest('no letterbox on the bus with camera motion off',({check})=>{
  const j=busRun(55,0,2.7);
- if(!j)return;
+ if(!j)return check(practice||!sunset,'no jump');
  check(j.ride>RIDE-.02&&!j.bars&&!j.bumps,'ride '+j.ride.toFixed(2)+' s, letterbox '+j.bars);
 });
 soraTest('a ride that ends in the air comes down in the finish',({check})=>{

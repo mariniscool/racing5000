@@ -192,10 +192,10 @@ def main():
     base = git('merge-base', 'HEAD', args.base).decode().strip()
     jobs = [(route, level) for route in args.route or PLACES for level in args.level or LEVELS]
     out = ROOT / 'shots'
-    shutil.rmtree(out, ignore_errors=True)
-    for side in ('before', 'after'):
-        (out / side).mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as work, Browsers() as pool:
+        shutil.rmtree(out, ignore_errors=True)
+        for side in ('before', 'after'):
+            (out / side).mkdir(parents=True, exist_ok=True)
         browser = lambda options: pool.run([args.browser, *options], 900)
         with tarfile.open(fileobj=io.BytesIO(git('archive', base))) as archive:
             archive.extractall(work, filter='data')

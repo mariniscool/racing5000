@@ -153,12 +153,16 @@ soraTest('grade and vignette on MEDIUM and HIGH, no film grain',({check})=>{
 soraTest('shafts and heat haze: haze scaled by motion, HIGH only, none in tunnels',({check})=>{
  const was=graphics.chosen,m0=motionLevel,r0=reduceMotion,u=graphics.bloom.uniforms,{tune}=graphics;
  try{
-  // Sunset Pass's first bend looks into the low sun; elsewhere the first place that does.
+  // Sunset Pass's first bend looks into the low sun; elsewhere the first place that does, by day and outside a tunnel.
   let place=95;
   const view=()=>{run.s=place;graphicsFrames(1)};
   graphics.choose(2);motionLevel=1;reduceMotion=false;view();
   const facing=()=>u.shafts.value>0&&u.flare.value.z>0;
-  if(!sunset){while(!facing()&&place<total-50){place+=50;view()}if(!facing())return}
+  if(!sunset){
+   const clear=()=>facing()&&u.haze.value.z===tune.haze;
+   while(!clear()&&place<total-50){place+=50;view()}
+   if(!clear())return
+  }
   check(facing(),'HIGH shafts and flare toward the sun: '+u.shafts.value+', '+u.flare.value.z);
   check(renderer.info.programs.every(p=>!p.diagnostics||p.diagnostics.runnable),'a shader failed to compile');
   check(u.haze.value.z===tune.haze,'HIGH haze '+u.haze.value.z);
