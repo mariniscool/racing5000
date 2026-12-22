@@ -18,7 +18,8 @@ b.p.push(p.x,p.y,p.z);b.c.push(color.r,color.g,color.b);b.uv.push(u,v);if(mat===
 const snowed=(made,s,color)=>snowy(s)&&color.g>.2&&made!==surface.plain?surface.snow:made;
 // Group static lights by section. The camera-facing vertices are expanded in view space.
 const lamps=new T.ShaderMaterial({
- transparent:true,blending:T.AdditiveBlending,depthWrite:false,
+ // Added to what is behind it, but no cover for the sky in a mirror (graphics.js).
+ transparent:true,blending:T.CustomBlending,blendSrc:T.SrcAlphaFactor,blendDst:T.OneFactor,blendSrcAlpha:T.ZeroFactor,depthWrite:false,
  vertexShader:`attribute vec3 tint;attribute float radius;
  varying vec2 corner;varying vec3 glow;
  void main(){
@@ -32,6 +33,8 @@ varying vec2 corner;varying vec3 glow;
  void main(){
  float r=length(corner);float falloff=pow(max(0.,1.-r),2.65);
  gl_FragColor=vec4(glow*mix(.08,1.,airDark.z),falloff);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
  }`
 });
 function batchLights(section){
@@ -53,7 +56,7 @@ function flush(){
 batchLights(group);
 for(let [m,b] of buffers){let g=new T.BufferGeometry();for(let [key,arr,n] of [['position',b.p,3],['color',b.c,3],['uv',b.uv,2],['halfWidth',b.half,1]])if(arr.length)g.setAttribute(key,new T.Float32BufferAttribute(arr,n));
  if(m===pavement)g.computeVertexNormals();
- const o=new T.Mesh(g,m);o.castShadow=m===solid;group.add(o)}
+ const o=new T.Mesh(g,m);o.castShadow=m===solid||m===facade;group.add(o)}
 const lv=typeof graphics==='object'?graphics.level:graphicsLevel;if(lv)addDetail(group,lv);
 scene.add(group);parts.push(group);buffers=null}
 function shape(geo,s,l,y,w,h,d,col,mat=solid,rot=0,tilt=0){
@@ -223,6 +226,7 @@ group=new T.Group();group.userData.s=start;buffers=new Map();
 for(let s=start;s<start+64;s+=2){indoor=+tunnel(s);world.build(s);roadStep(s)}
 indoor=0;stunts(start);
 flush()}
+// The section the car is in when sections were last built, and how far ahead.
 let lastSection=null;
 // HIGH builds and shows sections 256 m further ahead: by the time one appears
 // the fog has swallowed its lights. None start more than 500 m past the finish,
@@ -231,9 +235,9 @@ const further=()=>graphics.level>1?256:0;
 function stream(distance){
  // Keep only nearby geometry (behind, as far back as a jump shot looks) and
  // release GPU buffers when a section leaves view.
- const cell=floor((distance+32)/64),more=further()/64;
- if(lastSection===cell)return;
- lastSection=cell;
+ const cell=floor((distance+32)/64),more=further()/64,built=cell+more/1e3;
+ if(lastSection===built)return;
+ lastSection=built;
  for(let i=parts.length-1;i>=0;i--){
   const chunk=parts[i],start=chunk.userData.s;
   if(start>=distance-276&&start<=distance+510+64*more)continue;
@@ -249,7 +253,7 @@ function stream(distance){
  // Build one more section during spare frame time. A reset invalidates queued work.
  const upcoming=(cell+7+more)*64-32;
  function prepare(){
-  if(lastSection!==cell||upcoming>total+500||parts.some(g=>g.userData.s===upcoming))return;
+  if(lastSection!==built||upcoming>total+500||parts.some(g=>g.userData.s===upcoming))return;
   makeSection(upcoming);
   group.visible=false
  }

@@ -275,9 +275,9 @@ void main(){vec4 p=modelMatrix*vec4(position,1.);tint=color;lane=uv;ray=p.xyz-ca
  fragmentShader:`#include <air>
 varying vec3 tint,ray;varying vec2 lane;
 void main(){
- float x=(lane.y-(tint.g>.5?-1.:1.)*airState.z*airState.w*27.)/19.,f=fract(x);
+ float x=(lane.y-(tint.g>.5?-1.:1.)*airState.z*27.)/19.,f=fract(x);
  float car=step(.4,fract(sin(floor(x)*12.9898+tint.b*78.2)*43758.54));
- gl_FragColor=vec4(tint*mix(.5,3.,airDark.z)*car*smoothstep(0.,.06,f)*smoothstep(.48,.3,f)*(1.-abs(2.*lane.x-1.))*(1.-hazeAmount(ray)),1.);
+ gl_FragColor=vec4(tint*mix(.5,3.,airDark.z)*car*smoothstep(0.,.06,f)*(1.-smoothstep(.3,.48,f))*(1.-abs(2.*lane.x-1.))*(1.-hazeAmount(ray)),1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }`});

@@ -253,7 +253,7 @@ const lines=mesh(marks,new T.ShaderMaterial({
  gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
  fragmentShader:`varying vec3 m;
  void main(){
-  float edge=smoothstep(0.,.2,m.y)*smoothstep(1.,.8,m.y),tread=.8+.2*sin(m.y*37.7),wear=.74+.26*sin(m.x*1.9+3.*sin(m.x*.37));
+  float edge=smoothstep(0.,.2,m.y)*(1.-smoothstep(.8,1.,m.y)),tread=.8+.2*sin(m.y*37.7),wear=.74+.26*sin(m.x*1.9+3.*sin(m.x*.37));
   gl_FragColor=vec4(.006,.005,.007,.72*m.z*edge*tread*wear);
  }`
 }),scene);
@@ -693,11 +693,13 @@ function draw(){
    glow.position.set(x*cos(yaw)-2.54*sin(yaw),.086-lift-2.54*slope,2.54*cos(yaw)+x*sin(yaw));
    glow.rotation.x=tilt;glow.rotation.z=-yaw;glow.material.opacity=flareStrength*(.46+.32*night.value)*fade
  }
+ // How far the road shows, and where it dissolves (materials.js).
+ const sight=renderer.getPixelRatio()<min(.7,maxRatio*.75)?270:395+further();air.airState.value.y=sight;
  graphics.lighting(s,inside);
  let snow=0;for(let d=-30;d<=30;d+=10)snow+=snowy(s+d)&&!tunnel(s+d);
  showerFX.frame(s,run);
  flakes.material.uniforms.amount.value=snow/7;flakes.visible=snow>0&&graphics.level>0&&motionLevel>0;
- for(let part of parts)part.visible=part.userData.s<s+(renderer.getPixelRatio()<min(.7,maxRatio*.75)?270:395+further())&&part.userData.s>s-88-170*cine;
+ for(let part of parts)part.visible=part.userData.s<s+sight&&part.userData.s>s-88-170*cine;
  for(const part of parts)if(part.visible&&part.userData.lift)part.userData.lift.update(skyTime.value,motionLevel);
  hud('pedalHint','hidden',run.time>0);
  hud('timer','text',clock(time));hud('speed','text',Math.round(speed*3.6));

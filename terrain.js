@@ -103,7 +103,7 @@ void main(){
  // Wet sand along the water, foam where the waves reach.
  float beach=1.-smoothstep(-7.4,-5.2,world.y+.5*(turf.b-1.));
  c=mix(c,${lin(paint.land.shore)}*(.85+.15*turf.b)*mix(.55,1.,smoothstep(-7.95,-7.3,world.y)),beach);
- c=mix(c,vec3(.85),beach*smoothstep(.26,.05,abs(world.y+7.83-.13*sin(airState.z*.9+world.x*.21+world.z*.17)))*.8);
+ c=mix(c,vec3(.85),beach*(1.-smoothstep(.05,.26,abs(world.y+7.83-.13*sin(airState.z*.9+world.x*.21+world.z*.17))))*.8);
  n=bumped(n,bare+pale>.5?stone:skin,(1.-white)*(1.-beach)*near*1.2);
  finish(c*lightOn(ray,n));
  #include <tonemapping_fragment>

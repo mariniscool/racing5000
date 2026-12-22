@@ -7,7 +7,7 @@ let seed=7251;
 function rnd(){seed=(1664525*seed+1013904223)>>>0;return seed/4294967296}
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(57,1,.08,2100);
 let renderer;
-try{renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})}
+try{renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});if(!renderer.capabilities.isWebGL2)throw Error('No WebGL 2')}
 catch(e){$('loader').remove();$('notice').innerHTML='WebGL unavailable<small>Open this file in a browser with hardware acceleration.</small>';throw e}
 document.body.prepend(renderer.domElement);
 // Render size cap per graphics level: LOW keeps the original 1600 px and

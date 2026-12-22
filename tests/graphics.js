@@ -65,7 +65,8 @@ soraTest('switching levels leaves nothing behind',({check})=>{
   for(const q of [1,2,0,2,0,1]){
    graphics.choose(q);graphicsFrames(2);
    const now=memory.geometries+' geometries, '+memory.textures+' textures';
-   check((seen[q]??=now)===now,'level '+q+': '+now+' after '+seen[q])
+   check((seen[q]??=now)===now,'level '+q+': '+now+' after '+seen[q]);
+   check(q===2||!renderer.properties.get(water.material.uniforms.mirror.value).__webglTexture,'the mirror stays behind at level '+q)
   }
  }finally{graphics.choose(was);reset()}
 });

@@ -36,7 +36,7 @@ soraTest('light comes only from lamps that stand there, and never switches on in
   for(let s=max(practiceStart,practiceEnd-700);s<practiceEnd-10;s+=2){
    graphics.lighting(s,0);
    for(const o of graphics.places)if(!o.indoor&&o.power>9){
-    const side=[-1,1].find(d=>at(o.s,d*5.8,7.4).distanceTo(o.p)<.5);
+    const side=[-1,1].find(d=>at(o.s,d*(5.8+out(o.s,d)),7.4).distanceTo(o.p)<.5);
     if(!side||!world.lamp(o.s,side)||nearZebra(o.s))bad.push('no lamp at '+o.s)
    }
    const lit=new Map(lampsNow().map(l=>[l.p.x.toFixed(1)+','+l.p.z.toFixed(1),l.power]));
@@ -67,8 +67,9 @@ soraTest('the lights allocate nothing per frame and stand still without motion',
  }finally{motionLevel=m0;reduceMotion=r0;graphics.choose(was);reset()}
 });
 
+const bright=a=>.2*a[0]+.7*a[1]+.1*a[2];
 soraTest('morning, noon, sunset and night each light a world their own way',({check})=>{
- const flat=Object.entries(skies).map(([name,o])=>[name,flatSky(o)]),bright=a=>.2*a[0]+.7*a[1]+.1*a[2];
+ const flat=Object.entries(skies).map(([name,o])=>[name,flatSky(o)]);
  for(const [name,o] of flat){
   check(o.from.y>=sin(.35),name+': the light is so low that everything stands in shadow');
   check(Object.values(o).flat().every(v=>typeof v==='object'||Number.isFinite(v)),name+': a value is missing');
@@ -77,4 +78,25 @@ soraTest('morning, noon, sunset and night each light a world their own way',({ch
  const sky=Object.fromEntries(flat);
  check(bright(sky.night.tint)<.4*bright(sky.noon.tint)&&bright(sky.night.top)<.1*bright(sky.noon.top),'night is not dark');
  for(const w of Object.values(worlds))check(w.light.length&&w.light.length<3&&w.light.every(o=>Object.keys(skies.noon).every(k=>o[k]!==undefined)),w.id+': an incomplete sky')
+});
+
+soraTest('one world looks different in the morning, at noon, at sunset and at night',({check})=>{
+ if(world.id!=='test')return;
+ const was=graphics.chosen,own={...daySky},gl=renderer.getContext(),seen={};
+ try{
+  for(const name in skies){
+   Object.assign(daySky,flatSky(skies[name]));graphics.choose(1);run.s=100;draw();
+   // The mean colour of a patch of sky and one of road, in the picture itself.
+   const w=gl.drawingBufferWidth>>3,h=gl.drawingBufferHeight>>3,mean=(x,y)=>{
+    const a=new Uint8Array(4*w*h),sum=[0,0,0];gl.readPixels(x*w,y*h,w,h,gl.RGBA,gl.UNSIGNED_BYTE,a);
+    for(let i=0;i<a.length;i++)if(i%4<3)sum[i%4]+=a[i]/w/h;return sum};
+   const now=seen[name]=[...mean(3,7),...mean(1,1)];
+   for(const other in seen){
+    if(other===name)break;
+    const apart=now.reduce((d,v,i)=>d+abs(v-seen[other][i]),0);
+    check(apart>60,name+' differs from '+other+' by '+apart.toFixed(0))
+   }
+   if(name==='night')check(bright(now)<.5*bright(seen.noon),'night as bright as noon')
+  }
+ }finally{Object.assign(daySky,own);graphics.choose(was);reset()}
 });

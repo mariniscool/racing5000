@@ -26,6 +26,7 @@ const graphics=(()=>{
  // Rebuild only when the sky has visibly changed: eight dusk steps per route.
  function updateEnv(){
   const key=nightSky===daySky?0:Math.round(night.value*8);
+  if(!level&&!shiny.size)return;
   if(key!==envKey){
    envKey=key;
    const now=skyTime.value;skyTime.value=0;setSky(key/8);sky.onBeforeRender();
@@ -41,13 +42,19 @@ const graphics=(()=>{
   for(const m of shiny)m.envMap=level?null:env.texture
  }
 
+ // A lost and restored graphics card takes the picture of the sky with it.
+ renderer.domElement.addEventListener('webglcontextrestored',()=>{envKey=-1});
+
  // Sun shadows. Three's own shadow pass draws one map per range, side by side;
  // the surfaces read them with sunShade (sky.js). Every range has a fixed size
  // and moves in whole texels, and the light never turns, so edges stand still
  // while you drive. Ranges: half the width of each, how far ahead its middle
- // lies, and how far toward the sun things still cast.
+ // lies, and how far toward the sun things still cast: on HIGH as far for each,
+ // or a tall tower would lose its shadow in the nearest map. What reaches beyond
+ // that is pressed flat onto the map's near side instead of cut off.
+ T.ShaderLib.depth.vertexShader=T.ShaderLib.depth.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\ngl_Position.z=max(gl_Position.z,-gl_Position.w);');
  const shade=(()=>{
-  const plans=[null,{size:2048,ranges:[[58,42,190]]},{size:2048,ranges:[[13,3,90],[54,40,190],[200,160,420]]}];
+  const plans=[null,{size:2048,ranges:[[58,42,190]]},{size:2048,ranges:[[13,3,420],[54,40,420],[200,160,420]]}];
   const shadow=sun.shadow,cam=shadow.camera,frustum=shadow._frustum,view=new T.Matrix4(),move=new T.Matrix4(),right=V(),up=V(),way=V(),at=V(),ahead=V();
   const half=new T.Matrix4().set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1),none=new T.DepthTexture(1,1);
   none.compareFunction=T.LessEqualCompare;none.needsUpdate=true;air.shadeMap.value=none;
@@ -72,7 +79,8 @@ const graphics=(()=>{
    if(shadow.map){shadow.map.dispose();shadow.map=null}
    plan=plans[level];air.shadeMap.value=none;air.shadeInfo.value.set(0,1,0,0);
    if(!plan)return;
-   const n=plan.ranges.length,map=shadow.map=new T.WebGLRenderTarget(n*plan.size,plan.size,{format:T.RedFormat,minFilter:T.NearestFilter,magFilter:T.NearestFilter});
+   const n=plan.ranges.length;plan.size=min(plan.size,floor(renderer.capabilities.maxTextureSize/n));
+   const map=shadow.map=new T.WebGLRenderTarget(n*plan.size,plan.size,{format:T.RedFormat,minFilter:T.NearestFilter,magFilter:T.NearestFilter});
    const depth=map.depthTexture=new T.DepthTexture(n*plan.size,plan.size,T.UnsignedIntType);
    depth.compareFunction=T.LessEqualCompare;depth.minFilter=depth.magFilter=T.LinearFilter;
    shadow.mapSize.set(plan.size,plan.size);shadow._frameExtents.set(n,1);
@@ -118,7 +126,7 @@ const graphics=(()=>{
   const eye=new T.PerspectiveCamera(),look=V(),up=V(),foot=V(),ray=V(),plane=new T.Plane(),clip=new T.Vector4(),q=new T.Vector4(),clear=new T.Color();
   const u=water.material.uniforms;u.mirror.value=target.texture;
   const flip=(v,n,k)=>v.addScaledVector(n,-2*(v.dot(n)-k));
-  return function(){
+  function draw(){
    camera.updateMatrixWorld();
    const road=world.rain.some(([a,b])=>seen.s>a-60&&seen.s<b+20);
    u.mirrored.value=level<2||seen.inside>.5?0:road?2:terrain.seesWater(camera)?1:0;
@@ -154,14 +162,15 @@ const graphics=(()=>{
    air.shadeInfo.value.x=count;placeLights(camera.position);
    stats.mirrorFrames++
   }
+  return {draw,release(){target.setSize(1,1)}}
  })();
 
  // From light to picture: bloom, light shafts, tone mapping and grade.
  const post=(()=>{
   const layer=new T.Scene(),lens=new T.OrthographicCamera(-1,1,1,-1,0,1);
   const quad=new T.Mesh(new T.PlaneGeometry(2,2));quad.frustumCulled=false;layer.add(quad);
-  const vertexShader=`varying vec2 coord;void main(){coord=uv;gl_Position=vec4(position.xy,0.,1.);}`;
-  const pass=(uniforms,fragmentShader)=>new T.ShaderMaterial({uniforms,vertexShader,fragmentShader,depthTest:false,depthWrite:false,toneMapped:false,fog:false});
+  const plain=`varying vec2 coord;void main(){coord=uv;gl_Position=vec4(position.xy,0.,1.);}`;
+  const pass=(uniforms,fragmentShader,vertexShader=plain)=>new T.ShaderMaterial({uniforms,vertexShader,fragmentShader,depthTest:false,depthWrite:false,toneMapped:false,fog:false});
   const bright=pass({frame:{value:null},texel:{value:new T.Vector2()},threshold:{value:0},exposure:{value:1}},`
    uniform sampler2D frame;uniform vec2 texel;uniform float threshold,exposure;varying vec2 coord;
    vec3 pick(vec2 o){
@@ -201,11 +210,11 @@ const graphics=(()=>{
    haze:{value:new T.Vector4()},flare:{value:new T.Vector4()},strength:{value:new T.Vector2()},
    lift:{value:skyNow.lift},gamma:{value:skyNow.gamma},gain:{value:skyNow.gain},saturation:{value:1},vignette:{value:0},aspect:{value:1}},`
    uniform sampler2D frame,near,far,rays;uniform vec2 strength;uniform vec3 lift,gamma,gain;uniform vec4 haze,flare;
-   uniform float vignette,aspect,shafts,exposure,saturation;varying vec2 coord;
+   uniform float vignette,aspect,shafts,exposure,saturation;varying vec2 coord;flat varying float shown;
    ${toneCode}
    // A ghost of the sun on the line from it through the centre of the lens: a
    // small disc with a brighter rim, like a reflection between lens elements.
-   vec3 ghost(float at,float r,vec3 tint){float l=length((coord-mix(flare.xy,vec2(.5),at))*vec2(aspect,1.));return tint*smoothstep(r,.88*r,l)*(.35+.65*smoothstep(.45*r,.92*r,l));}
+   vec3 ghost(float at,float r,vec3 tint){float l=length((coord-mix(flare.xy,vec2(.5),at))*vec2(aspect,1.));return tint*(1.-smoothstep(.88*r,r,l))*(.35+.65*smoothstep(.45*r,.92*r,l));}
    void main(){
     // Heat haze: a faint shimmer in a band just above the road's vanishing
     // point (haze.xy), amplitude haze.z, time haze.w.
@@ -217,18 +226,10 @@ const graphics=(()=>{
     }
     vec3 c=texture2D(frame,at).rgb*exposure+texture2D(near,coord).rgb*strength.x+texture2D(far,coord).rgb*strength.y;
     if(shafts>0.)c+=texture2D(rays,coord).rgb*shafts;
-    // Lens flare (flare.xy the sun, z its strength): only as much as the sun
-    // disc shows in the frame, so ridges, towers and the car hide it.
-    if(flare.z>0.){
-     vec2 e=vec2(.012/aspect,.012);
-     vec3 t=texture2D(frame,flare.xy).rgb+texture2D(frame,flare.xy+e).rgb+texture2D(frame,flare.xy-e).rgb
-      +texture2D(frame,flare.xy+vec2(e.x,-e.y)).rgb+texture2D(frame,flare.xy-vec2(e.x,-e.y)).rgb;
-     float shown=flare.z*smoothstep(1.6,5.,dot(t*.2,vec3(.2126,.7152,.0722)));
-     if(shown>0.){
-      vec2 d=(coord-flare.xy)*vec2(aspect,1.);
-      c+=shown*(vec3(1.,.48,.3)*.35*exp(-abs(d.y)*100.-abs(d.x)*2.2)
-       +ghost(.55,.022,vec3(1.,.5,.25)*.12)+ghost(1.3,.04,vec3(.2,.8,1.)*.07)+ghost(2.2,.048,vec3(.9,.3,.9)*.05));
-     }
+    if(shown>0.){
+     vec2 d=(coord-flare.xy)*vec2(aspect,1.);
+     c+=shown*(vec3(1.,.48,.3)*.35*exp(-abs(d.y)*100.-abs(d.x)*2.2)
+      +ghost(.55,.022,vec3(1.,.5,.25)*.12)+ghost(1.3,.04,vec3(.2,.8,1.)*.07)+ghost(2.2,.048,vec3(.9,.3,.9)*.05));
     }
     c=filmic(max(c,0.));
     float luma=dot(c,vec3(.2126,.7152,.0722));c=max(mix(vec3(luma),c,saturation),0.);
@@ -240,6 +241,18 @@ const graphics=(()=>{
     c*=1.-vignette*smoothstep(.4,1.1,length(v)/length(vec2(aspect*.5,.5)));
     // Half a step of noise keeps skies free of bands.
     gl_FragColor=vec4(c+(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)/255.,1.);
+   }`,`
+   // Lens flare (flare.xy the sun, z its strength): only as much as the sun disc
+   // shows in the frame, so ridges, towers and the car hide it.
+   uniform sampler2D frame;uniform vec4 flare;uniform float aspect;varying vec2 coord;flat varying float shown;
+   void main(){
+    coord=uv;gl_Position=vec4(position.xy,0.,1.);shown=0.;
+    if(flare.z>0.){
+     vec2 e=vec2(.012/aspect,.012);
+     vec3 t=texture2D(frame,flare.xy).rgb+texture2D(frame,flare.xy+e).rgb+texture2D(frame,flare.xy-e).rgb
+      +texture2D(frame,flare.xy+vec2(e.x,-e.y)).rgb+texture2D(frame,flare.xy-vec2(e.x,-e.y)).rgb;
+     shown=flare.z*smoothstep(1.6,5.,dot(t*.2,vec3(.2126,.7152,.0722)));
+    }
    }`);
   const spot=V(),probe=V(),target=o=>new T.WebGLRenderTarget(1,1,{depthBuffer:false,type:T.HalfFloatType,...o});
   // The frame itself, four samples a pixel, and pairs at half, quarter and
@@ -303,7 +316,7 @@ const graphics=(()=>{
  })();
  // One frame of the world, in all its passes.
  function render(){
-  mirror();shade.frame();post.begin();
+  mirror.draw();shade.frame();post.begin();
   renderer.render(scene,camera);post.end()
  }
 
@@ -331,7 +344,7 @@ const graphics=(()=>{
   for(const {s,p,r,g,b,power,reach,indoor} of places){
    const d=s-seen.s,far=clamp((reach-d)/30)*clamp((d+24)/8)*(indoor?1:lamps)*power;
    if(far<.05||n===LAMPS)continue;
-   a.set([p.x-eye.x,p.y-eye.y,p.z-eye.z,far],n*4);c.set([r,g,b],n*3);n++
+   const i=n*4,j=3*n++;a[i]=p.x-eye.x;a[i+1]=p.y-eye.y;a[i+2]=p.z-eye.z;a[i+3]=far;c[j]=r;c[j+1]=g;c[j+2]=b
   }
   if(n<LAMPS)a[n*4+3]=0;
   const beam=air.beamAt.value,yaw=heading(seen.s)-body.rotation.y;
@@ -344,6 +357,7 @@ const graphics=(()=>{
  function apply(){
   warmCrash=true;changed=true;envKey=-1;
   if(!level)post.release();
+  if(level<2)mirror.release();
   shade.use(level);
   shade.contact.material.uniforms.wide.value=level?0:.8;underShade.opacity=level?.6:.9;
   worldDetail(level);terrain.level(level);
@@ -353,7 +367,6 @@ const graphics=(()=>{
  function lighting(s,inside){
   seen.s=s;seen.inside=inside;
   updateEnv();setSky(night.value,inside);
-  air.airState.value.y=395+further();
   renderer.toneMappingExposure=skyNow.look[0];
   findLamps(s);placeLights(camera.position);
   const lamps=skyNow.dark[2];
@@ -377,7 +390,7 @@ const graphics=(()=>{
  // Meshes that existed before graphics.js cast by what they are: solid parts do.
  car.traverse(o=>{if(o.isMesh&&!o.material.transparent&&!o.material.isMeshBasicMaterial)o.castShadow=true});
  // The car's painted shadows and pool of light: real ones took their place.
- for(const o of [shadow,low,lightMap])o.visible=false;
+ car.remove(shadow,low,lightMap);
  apply();
  return {set onLevel(f){onLevel=f},tune,choose,lower,restore,lighting,render,settled,stats,names,shade,post,places,
   // crash.js: the paint of a car part, and how bright its flash is.

@@ -32,8 +32,9 @@ const air={
  airSun:{value:V()},                                     // toward the disc
  sunWay:{value:V()},sunTint:{value:V()},                 // toward the light, and its strength
  skyLight:{value:skyNow.skyLight},groundLight:{value:skyNow.groundLight},
- // 1 while the camera is in a tunnel, how far the road is built, seconds, camera motion.
- airState:{value:new T.Vector4(0,400,0,1)},
+ // 1 while the camera is in a tunnel, how far the road shows, and a clock for
+ // clouds, stars and waves that the motion setting slows down.
+ airState:{value:new T.Vector4(0,400,0)},
  // Lamps near the camera, nearest first: place from the camera and strength.
  lampAt:{value:new Float32Array(4*LAMPS)},lampHue:{value:new Float32Array(3*LAMPS)},
  beamAt:{value:new T.Vector4()},beamWay:{value:V(0,0,-1)},// headlights: place from the camera, strength
@@ -150,7 +151,7 @@ function setSky(n,inside=0){
  const {smoothstep}=T.MathUtils,one=daySky===nightSky,day=n<.5||one,from=day?daySky:nightSky,power=one?1:day?1-smoothstep(n,.15,.5):smoothstep(n,.5,.85);
  air.sunWay.value.copy(from.from);air.sunTint.value.fromArray(from.tint).multiplyScalar(power);
  toward(skyNow.sunAt[0],skyNow.sunAt[1],air.airSun.value);
- air.airState.value.x=inside;air.airState.value.z=skyTime.value;air.airState.value.w=motionLevel;
+ air.airState.value.x=inside;air.airState.value.z=skyTime.value*motionLevel;
  sun.position.copy(from.from).multiplyScalar(10);sun.color.setRGB(...air.sunTint.value);
  ambient.color.fromArray(skyNow.skyLight);ambient.groundColor.fromArray(skyNow.groundLight);
  scene.fog.color.fromArray(skyNow.low);scene.fog.density=skyNow.shape[1]
@@ -169,7 +170,7 @@ float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(ha
 float puffs(vec2 p){float n=0.,a=.53;for(int i=0;i<4;i++){n+=a*noise(p);p=mat2(1.7,1.2,-1.2,1.7)*p+3.1;a*=.5;}return n;}
 // Straight ridges between peaks every 1/k radians, a V notch where the sun sets
 // (azimuth .37), lower toward the right. Returns height and slope.
-float notch(float a){return mix(.13,1.,smoothstep(.03,.36,abs(a-.37)))*(1.-.6*smoothstep(.55,1.6,a))*(1.+.25*smoothstep(-.1,-.9,a));}
+float notch(float a){return mix(.13,1.,smoothstep(.03,.36,abs(a-.37)))*(1.-.6*smoothstep(.55,1.6,a))*(1.+.25*(1.-smoothstep(-.9,-.1,a)));}
 vec2 crest(float a,float k,float seed){float x=a*k,n=floor(x),v=notch(n/k)*hash(vec2(n,seed)),w=notch((n+1.)/k)*hash(vec2(n+1.,seed));
 return vec2(mix(v,w,x-n),(w-v)*k);}
 // An aurora curtain: a wavy sheet hanging ahead (-z) whose foot runs across
@@ -190,11 +191,11 @@ void main(){
  // twinkling and denser in the band.
  if(dark>0.){vec2 p=vec2(a,h);
  float mw=dot(d,normalize(vec3(.3,1.,.31))),band=exp(-mw*mw*40.)*(.4+.6*noise(p*vec2(8.,16.))+.3*noise(p*vec2(23.,41.)));
- band*=1.-.7*exp(-pow((mw+.025*noise(p*11.))*24.,2.));
+ float lane=(mw+.025*noise(p*11.))*24.;band*=1.-.7*exp(-lane*lane);
  float shown=smoothstep(.12,.36,h)*dark;col+=shown*band*vec3(.035,.03,.07);
  vec2 g=p*150.,c=floor(g),f=g-c-.25-.5*vec2(hash(c+5.),hash(c+7.));float b=pow(hash(c+3.),7.),px=fwidth(g.y);
  col+=shown*step(hash(c),.03+.12*band)*(.3+4.*b)*(.7+.3*sin(seconds*(1.+3.*hash(c+9.))+6.3*hash(c)))
- *exp(-dot(f,f)/(px*px*(.5+.5*b)))*smoothstep(.6,.2,px)*mix(vec3(.6,.75,1.),vec3(1.,.75,.5),hash(c+11.));}
+ *exp(-dot(f,f)/(px*px*(.5+.5*b)))*(1.-smoothstep(.2,.6,px))*mix(vec3(.6,.75,1.),vec3(1.,.75,.5),hash(c+11.));}
  // The moon: lit from the sun's side, a few dark seas and a halo.
  float mq=distance(d,moonWay),moon=airDark.w;
  if(mq<.07&&moon>0.){vec3 mx=normalize(cross(moonWay,vec3(0,1,0))),my=cross(mx,moonWay);vec2 m=vec2(dot(d,mx),dot(d,my))/.06;float r=dot(m,m);
@@ -223,9 +224,9 @@ void main(){
  vec3 c=mix(peakFoot,peakLit,.25+.5*lit)*(1.-.3*i);
  float snow=min(top-(.12-.035*i)*size,.07*size)*(.6+.8*crest(a,40.,i+9.).x);
  if(i<2.&&depth<snow)c=mix(peakFoot,peakSnow,.35+.65*lit);
- col=mix(c,airColor(normalize(vec3(d.x,.012,d.z))),(.72-.16*i)*smoothstep(top*.8,-.015,h));}}
+ col=mix(c,airColor(normalize(vec3(d.x,.012,d.z))),(.72-.16*i)*(1.-smoothstep(-.015,max(top*.8,-.014),h)));}}
  // The reflections on the car and the road see the ground too.
- col=mix(col,ground*(skyLight+sunTint*.5)*.32,solid*smoothstep(.02,-.06,h));
+ col=mix(col,ground*(skyLight+sunTint*.5)*.32,solid*(1.-smoothstep(-.06,.02,h)));
  gl_FragColor=vec4(col,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
@@ -265,13 +266,13 @@ void main(){
  // Waves that stand against the light let some of it through.
  body+=shallow*light*.35*max(0.,.5*dot(v.xz,g)*6.);
  vec3 col=airColor(r);
- if(mirrored==1.){vec4 q=mirrorMatrix*vec4(p,1.);vec4 m=texture2D(mirror,q.xy/q.w+(swell+.3*(g-swell))*vec2(.16,.34));col=col*(1.-m.a)+m.rgb;}
+ if(mirrored==1.){vec4 q=mirrorMatrix*vec4(p,1.);vec4 m=texture2D(mirror,q.xy/q.w+(swell+.3*(g-swell))*vec2(.16,.34));m.a=min(m.a,1.);col=col*(1.-m.a)+m.rgb;}
  // The sun or moon breaks up into glitter on the waves.
  float s=max(dot(r,sunWay),0.);col+=sunTint*shade*(pow(s,420.)*9.+pow(s,60.)*.25);
- col=mix(body,col,.02+.98*pow(1.-max(dot(-v,n),0.),5.));
+ col=mix(body,col,.02+.98*pow(1.-clamp(dot(-v,n),0.,1.),5.));
  // Foam that rolls in where the water ends.
  float line=.5+.5*sin(depth*3.2-airState.z*1.1+sin(p.x*.31+p.z*.23)*1.6);
- col=mix(col,vec3(.9)*light,.5*smoothstep(2.6,.6,depth)*smoothstep(.55,.95,line));
+ col=mix(col,vec3(.9)*light,.5*(1.-smoothstep(.6,2.6,depth))*smoothstep(.55,.95,line));
  gl_FragColor=vec4(haze(col,ray),1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>

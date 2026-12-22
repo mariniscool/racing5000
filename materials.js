@@ -118,7 +118,7 @@ ${dissolve}
 int kind=int(vKind.x+.5);vec2 spot;vec4 skin=surfaceAt(kind,place,facet,spot);
 diffuseColor.rgb*=skin.b;if(kind==2)diffuseColor.rgb*=meadow(place.xz);openSky=1.-.93*vKind.y;
 // What stands in the sea is wet and dark at the waterline.
-float soaked=smoothstep(-6.6,-7.6,place.y+.4*skin.b);diffuseColor.rgb*=1.-.5*soaked;`)
+float soaked=1.-smoothstep(-7.6,-6.6,place.y+.4*skin.b);diffuseColor.rgb*=1.-.5*soaked;`)
  .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(skin.a,.25,soaked);')
  .replace('#include <normal_fragment_maps>','normal=normalize((viewMatrix*vec4(bumped(facet,skin,1./(1.+.012*length(airRay0))),0.)).xyz);')
  .replace('#include <lights_fragment_maps>',`#include <lights_fragment_maps>
@@ -162,17 +162,18 @@ void main(){vec4 p=modelMatrix*vec4(position,1.);p.y-=pow(max(0.,distance(p.xz,c
 varying vec3 tint,ray;varying vec2 face;
 float hash(vec2 p){return fract(sin(dot(p,vec2(23.53,54.38)))*43758.54);}
 void main(){
- vec3 c;float dusk=airDark.z;
- if(face.x<0.)c=tint*mix(.8,3.,dusk)*(face.x<-2.5?step(fract(airState.z*airState.w*.6),.5):1.);
+ // Whatever looks at its neighbours comes before the branch: lights and windows
+ // meet inside one wall.
+ vec3 c,n=normalize(cross(dFdx(ray),dFdy(ray))),v=normalize(ray);float dusk=airDark.z;vec2 spot;
+ // Window cells 2.6 m wide, 3.8 m a floor; past a pixel they blend to their average.
+ vec2 cell=face/vec2(2.6,3.8),f=fract(cell),w=fwidth(cell);vec4 skin=surfaceAt(5,ray+cameraPosition,n,spot);
+ if(face.x<0.)c=tint*mix(.8,3.,dusk)*(face.x<-2.5?step(fract(airState.z*.6),.5):1.);
  else{
-  vec3 n=normalize(cross(dFdx(ray),dFdy(ray))),v=normalize(ray);vec2 spot;
-  // Window cells 2.6 m wide, 3.8 m a floor; past a pixel they blend to their average.
-  vec2 cell=face/vec2(2.6,3.8),f=fract(cell),w=fwidth(cell);float aa=clamp(1.5-2.5*max(w.x,w.y),0.,1.),r=hash(floor(cell)+floor(tint.rb*900.));
+  float aa=clamp(1.5-2.5*max(w.x,w.y),0.,1.),r=hash(floor(cell)+floor(tint.rb*900.));
   float roof=step(.7,abs(n.y)),pane=mix(.45,step(.14,f.x)*step(f.x,.86)*step(.22,f.y)*step(f.y,.84),aa)*(1.-roof),on=mix(.1+.5*dusk,step(.9-.5*dusk,r),aa);
-  vec4 skin=surfaceAt(5,ray+cameraPosition,n,spot);
   vec3 wall=tint*skin.b*lightOn(ray,bumped(n,skin,aa))*1.7;
   // Glass: each pane hangs a hair out of true, so the reflection breaks up.
-  vec3 bent=normalize(n+aa*.03*vec3(r-.5,hash(floor(cell)+7.)-.5,.5-r)),d=reflect(v,bent);float fresnel=.12+.88*pow(1.-abs(dot(v,n)),4.);
+  vec3 bent=normalize(n+aa*.03*vec3(r-.5,hash(floor(cell)+7.)-.5,.5-r)),d=reflect(v,bent);float fresnel=.12+.88*pow(1.-min(abs(dot(v,n)),1.),4.);
   vec3 glass=tint*.05+airColor(vec3(d.x,abs(d.y),d.z))*fresnel+sunTint*sunShade(ray,n)*pow(max(dot(d,sunWay),0.),180.)*4.;
   glass+=on*mix(vec3(1.,.58,.3),vec3(.45,.75,1.),step(.72,fract(r*13.)))*(.25+1.5*dusk)*(.6+.4*fract(r*37.));
   c=mix(wall,glass,pane);
@@ -210,7 +211,7 @@ float pick=fract(sin(dot(cell,vec2(12.99,78.23)))*4375.5),longer=4.+7.*fract(pic
 vec2 edge=min(in_-vec2(.18,.5),vec2(lane-.2,longer)-in_);float inside=min(edge.x,edge.y),aa=fwidth(along)+.02;
 float patched=step(.86,pick)*smoothstep(-aa,aa,inside),tar=step(.86,pick)*(1.-smoothstep(.035,.035+aa,abs(inside)));
 // Cracks along the edges of a coarse rock texture, sealed here and there.
-float crack=smoothstep(.36,.22,texture(surfaces,vec3(vRoad.xy/vec2(11.,17.),1.)).b)*(1.-patched)*(1.-smoothstep(20.,70.,length(airRay0)));
+float crack=(1.-smoothstep(.22,.36,texture(surfaces,vec3(vRoad.xy/vec2(11.,17.),1.)).b))*(1.-patched)*(1.-smoothstep(20.,70.,length(airRay0)));
 diffuseColor.rgb*=2.*skin.b*(.72+.56*cloudy)*(.9+.24*worn)*(1.+.12*track)*(1.-.17*patched)*(1.-.38*tar)*(1.-.45*crack)*(1.-.28*smoothstep(5.6,7.,inner));
 float indoor=${tunnelStretch()};openSky=1.-.93*indoor;
 // Rain soaks the road and stands in its hollows.
@@ -223,7 +224,7 @@ normal=normalize((viewMatrix*vec4(up+vec3(rough.x,0.,rough.y)*.8,0.)).xyz);`)
  .replace('#include <lights_fragment_maps>',`#include <lights_fragment_maps>
 // Wet asphalt draws every lamp out into a streak toward the camera.
 if(wet>0.){
- vec3 eye=normalize(airRay),bounce=reflect(eye,normalize(up+vec3(rough.x,0.,rough.y)*.05));float gloss=.04+.96*pow(1.-max(dot(-eye,up),0.),5.);
+ vec3 eye=normalize(airRay),bounce=reflect(eye,normalize(up+vec3(rough.x,0.,rough.y)*.05));float gloss=.04+.96*pow(1.-clamp(dot(-eye,up),0.,1.),5.);
  vec3 streaks=vec3(0.);
  for(int i=0;i<${LAMPS};i++){
   if(lampAt[i].w<=0.)break;
