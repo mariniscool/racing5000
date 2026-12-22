@@ -1,4 +1,5 @@
-// Sunrise Pass (world-sunrise.js): its land, its road and the sea behind the ridge.
+// The full worlds: their land and their road, and the sea behind the ridge of
+// Sunrise Pass (world-sunrise.js).
 // tests/sights.js looks at the highlights.
 const sunrise=world.id==='sunrise';
 soraTest('the whole sea lies behind the ridge of Sunrise Pass',({check})=>{
@@ -13,8 +14,8 @@ soraTest('the whole sea lies behind the ridge of Sunrise Pass',({check})=>{
   check(sea>=14,'the sea shows in '+sea+' of 20 directions')
  }finally{reset();draw()}
 });
-soraTest('the road of Sunrise Pass is free, over its land',({check})=>{
- if(!sunrise)return;
+soraTest('the road of a full world is free, over its land',({check})=>{
+ if(!sunrise&&!sunset||practice)return;
  const ray=new T.Raycaster(),down=V(0,-1,0);
  try{
   for(let s=0;s<total;s+=300){
@@ -35,8 +36,8 @@ soraTest('the road of Sunrise Pass is free, over its land',({check})=>{
   }
  }finally{reset();draw()}
 });
-soraTest('gas alone reaches the lighthouse',({check})=>{
- if(!sunrise)return;
+soraTest('gas alone reaches the finish of a full world',({check})=>{
+ if(!sunrise&&!sunset||practice)return;
  const save=saveResult;saveResult=()=>{};let hits=0,contact=false;
  toggle();
  for(let i=0;i<30000&&mode==='drive';i++){keys.KeyS=traffic.crossS()!==null&&!traffic.calm();keys.KeyW=!keys.KeyS;step(.01);hits+=run.contact&&!contact;contact=run.contact}

@@ -76,7 +76,7 @@ soraTest('forest coverage is independent of distance',({check})=>{
 });
 
 soraTest('summit lift stays anchored across detail levels and restarts',({check})=>{
- if(!sunset||shortRide)return;
+ if(!sunset)return;
  const q=graphics.chosen;
  try{
   stream(summit.lift);

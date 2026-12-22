@@ -67,12 +67,12 @@ soraTest('times from before the overhaul are gone',({check})=>{
  // integration.test.py stores these before the page loads.
  const left=['sora-top10-2600','sora-v2-11000','sora-ranked-v3-11000','sora-ranked-v7-2600-sectors'].filter(k=>localStorage.getItem(k)!==null);
  check(!left.length,'left: '+left);
- check(!!localStorage.getItem('sora-ranked-v8-other')===RANKED_VERSION<9&&localStorage.getItem('sora-ranked-v9-later'),'version 8 goes with version 9, later times stay');
+ check(!localStorage.getItem('sora-ranked-v8-other')&&localStorage.getItem('sora-ranked-v9-later'),'version 8 goes, later times stay');
 });
 soraTest('medal boundaries, live splits and daily bests',({check})=>{
  if(practice){check(!soraBoard.goalText(),'practice target');return}
  if(!sunset)return check(!world.medals===!soraBoard.medal(50),'medals');
- const t=shortRide?[55.13,51.50,50.17,48.82]:[236.67,207.35,201.19,197.97];
+ const t=[189.44,168.18,164.05,161.43];
  t.forEach((v,i)=>check(soraBoard.medal(v).startsWith(['BRONZE','SILVER','GOLD','SORA'][i]),'tier '+i));
  check(soraBoard.medal(t[3]+.01).includes('0.01 S TO GO'),'next medal');
  const k=boardKey(),today=goalDay()%sectorStarts.length;

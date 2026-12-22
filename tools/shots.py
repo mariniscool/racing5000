@@ -35,12 +35,11 @@ ROOT = Path(__file__).resolve().parent.parent
 LEVELS = ['LOW', 'MEDIUM', 'HIGH']
 # Metres along the route. A route that isn't listed gets ten even places.
 PLACES = {
-    '?lang': [0, 340, 800, 1500, 2230, 3100, 3900, 4620, 5200, 5900, 7000, 8400, 9300, 10500],
-    '?kort': [0, 340, 860, 1180, 1400, 1740, 2100],
+    '?lang': [0, 420, 900, 1580, 1900, 2560, 3420, 3680, 3860, 4180, 4420, 4800, 5360, 5900, 6500, 7060, 7600, 7820, 8300, 8740],
     '?world=sunrise': [0, 300, 900, 1120, 2300, 2706, 3120, 3740, 4300, 4930, 5040, 5250, 5640, 5880, 6250, 6530, 6900, 7060, 7560, 7900, 8506, 8760, 8960],
 }
 # The car and its effects in action, on this route only.
-MOMENTS = '?kort'
+MOMENTS = '?lang'
 # The overhaul plan's limits per frame on MEDIUM: draw calls and triangles.
 BUDGET = (350, 800_000)
 
@@ -104,13 +103,14 @@ if(moments){
  shots.push(...wanted.map(([name])=>taken[name]));
  outro=.6;shots.push(shoot('finish'));
  // Head-on into the first oncoming car.
- start();run.s=400;run.speed=40;run.offset=-3.52;traffic.tick(run,.01);run.s+=211;drive();
+ start();run.s=world.traffic.oncoming[0][0];run.speed=40;run.offset=-3.52;traffic.tick(run,.01);run.s+=211;drive();
  if(mode!=='crash')throw Error('No crash but '+mode);
  crashFX.advance(.4);shots.push(shoot('crash'))
 }
 // Losing focus pauses a drive, which needs the page this replaces.
 reset();change('ready');
-document.body.textContent=JSON.stringify(shots)
+// Hidden: laying out megabytes of text costs gigabytes of memory.
+document.body.hidden=true;document.body.textContent=JSON.stringify(shots)
 }</script>"""
 
 # Compares pairs of images and lays them out as one sheet.
@@ -183,7 +183,7 @@ def main():
     parser.add_argument('--base', default='origin/overhaul',
                         help='compare with the commit where this branch left BASE (default: %(default)s)')
     parser.add_argument('--same', action='store_true', help='fail if a pixel, draw call or triangle differs')
-    parser.add_argument('--route', action='append', help='query of a route, repeatable (default: ?lang and ?kort)')
+    parser.add_argument('--route', action='append', help='query of a route, repeatable (default: the ones listed)')
     parser.add_argument('--level', action='append', choices=LEVELS, help='repeatable (default: all three)')
     parser.add_argument('--browser', default=next(
         (p for p in ('chromium', 'google-chrome', 'microsoft-edge') if shutil.which(p)), None))

@@ -186,7 +186,7 @@ soraTest('grade and vignette on MEDIUM and HIGH, no film grain',({check})=>{
   check(!('grain' in u)&&!('grain' in tune),'no film grain on HIGH');
   motionLevel=0;reduceMotion=true;graphicsFrames(1);
   check(u.vignette.value===tune.vignette,'reduced motion keeps the vignette');
-  if(sunset&&!practice&&!shortRide){
+  if(sunset&&!practice){
    run.s=practiceEnd-5;graphicsFrames(1);
    check(night.value===1&&[...u.gain.value].every((v,i)=>abs(v-nightSky.gain[i])<1e-6),'night grade at the end of the route');
   }
