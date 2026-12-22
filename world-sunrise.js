@@ -138,7 +138,7 @@ function row(s,d){
 const strata=[0xb4512e,0xc8683c,0x9a4226,0xd68b58,0xa94a2a,0xdfa577];
 // The colour and surface of the land at s: flat ground and bare rock.
 const skin=(s,y)=>s<1950?[0xc48a5c,strata[floor(max(0,y+30)/8)%6],surface.sand]:s<2600?[0xcda06c,0xb87a50,surface.sand]:
- s<4260?[0x55733c,0x7d6f5c,surface.grass]:s<7030||s>8244?[0x8c8a4c,0xb98f6c,surface.grass]:y<-3.6?[0xf3dfb2,0xd8c8aa,surface.sand]:[0xe2cfb0,0xd8c8aa,surface.plaster];
+ s<7030||s>8244?[colorsAt(s).land.soil[0],colorsAt(s).land.rock[0],surface.grass]:y<-3.6?[0xf3dfb2,0xd8c8aa,surface.sand]:[0xe2cfb0,0xd8c8aa,surface.plaster];
 function side(s,d){
  if(bridge(s))return;
  const {points:a}=row(s,d),{points:b}=row(s+2,d);

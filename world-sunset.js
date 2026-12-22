@@ -441,7 +441,7 @@ function waterfall(s){
 // The land beside the open road. The left is a cliff and the right a drop to the
 // sea, or to the lake in Pine Valley.
 function slopes(s,d){
-const e=s+2,cliff=d<0,foot=9.5+out(s,d),foot2=9.5+out(e,d),{soil:[grass,dry],rock:[,crag]}=colorsAt(s).land;
+const e=s+2,cliff=d<0,foot=9.5+out(s,d),foot2=9.5+out(e,d),{soil:[grass,dry],rock:[fall,crag]}=colorsAt(s).land;
 if(cliff&&inMeadows(s)){
  strip(s,e,-foot,-43,.2,0x6a6a34,-.6,undefined,-foot2);
  if(s%8===0)shape(leaf,s,-(12+rnd()*24),-.1,2+rnd()*2,.8+rnd(),2+rnd()*2,rnd()>.5?0x8a5a3a:0x7a4a34,solid,rnd()*3,.1);
@@ -459,7 +459,7 @@ if(s%6===0&&(s>115||s%18===0)){
 let r=.65+rnd()*.51;
 tree(s,d*(18+rnd()*4),5.7,r);
 if(s>140)tree(s,d*(25+rnd()*4),9,r*1.3)}
-}else{strip(s,e,d*foot,12*d,.2,0x7d5c4c,-13,undefined,d*foot2);
+}else{strip(s,e,d*foot,12*d,.2,fall,-13,undefined,d*foot2);
 if(s%22===0&&!open(s)&&!inValley(s))tree(s,d*10,-1,.7,3.8)}
 if(cliff&&s%12===0){
  for(let f=0;f<3;f++){

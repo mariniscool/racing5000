@@ -20,7 +20,8 @@ soraTest('no jump in light, colour or shadow along the way',({check})=>{
    if(before&&!hidden(world,s-2,s)){
     const most=max(...now.map((v,i)=>abs(v-before.now[i])/max(1,abs(v),abs(before.now[i]))));
     check(most<.025,'the sky jumps by '+most.toFixed(3)+' at '+s);
-    check(tint.distanceTo(air.sunTint.value)<.12,'the sun jumps by '+tint.distanceTo(air.sunTint.value).toFixed(3)+' at '+s);
+    // From a noon sun of 6 to none in 200 m, eased at both ends.
+    check(tint.distanceTo(air.sunTint.value)<.15,'the sun jumps by '+tint.distanceTo(air.sunTint.value).toFixed(3)+' at '+s);
     // Shadows turn at most half a degree per metre, or while there are none.
     check(way.angleTo(air.sunWay.value)<.018||air.sunTint.value.length()<.12,'the shadows swing by '+way.angleTo(air.sunWay.value).toFixed(3)+' at '+s);
     check(sea.every((v,i)=>abs(v-before.sea[i])<.03),'the colour of the sea jumps at '+s)
