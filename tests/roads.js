@@ -3,15 +3,18 @@ soraTest('every road keeps to shapes that drive well',({check})=>{
  for(const [id,w] of Object.entries(worlds)){
   const width=s=>typeof w.width==='function'?w.width(s):w.width,name=s=>id+' at '+s+': ';
   check(w.bends.every(([,,,bank=0])=>abs(bank)<=.2),id+': banked too steeply');
-  for(let s=0;s<w.length;s+=2){
-   check(width(s)>=9&&width(s)<=18&&abs(width(s+10)-width(s))<=1,name(s)+width(s).toFixed(1)+' m wide, '+width(s+10).toFixed(1)+' m 10 m on');
-   check(abs(w.height(s+1)-w.height(s))<=.2,name(s)+'climbs '+(w.height(s+1)-w.height(s)).toFixed(3));
-   for(const d of [-1,1])check(w.shoulder(s,d)>=0&&w.shoulder(s,d)<=3&&abs(w.shoulder(s+10,d)-w.shoulder(s,d))<=1,name(s)+'shoulder '+w.shoulder(s,d)+', '+w.shoulder(s+10,d)+' m 10 m on');
+  const slow=(a,b)=>abs(a-b)<=.1+1e-9,flat=(a,b)=>!w.bends.some(([from,len,,bank])=>bank&&b>from&&a<from+len);
+  for(let s=0;s<w.length;s++){
+   check(width(s)>=9&&width(s)<=18&&slow(width(s),width(s+1)),name(s)+width(s).toFixed(2)+' m wide, then '+width(s+1).toFixed(2));
+   check(abs(w.height(s+1)-w.height(s))<=.2+1e-9,name(s)+'climbs '+(w.height(s+1)-w.height(s)).toFixed(3));
+   for(const d of [-1,1])check(w.shoulder(s,d)>=0&&w.shoulder(s,d)<=3&&slow(w.shoulder(s,d),w.shoulder(s+1,d)),name(s)+'shoulder '+w.shoulder(s,d)+', then '+w.shoulder(s+1,d));
   }
   for(const s of w.crossings.flatMap(c=>c.at))for(let x=s-12;x<=s+12;x++)check(!w.shoulder(x,-1)&&!w.shoulder(x,1),name(s)+'a crossing over a shoulder');
   for(const [s] of [...w.pads,...w.ramps])check(width(s)>=11,name(s)+'a pad or ramp on one lane');
-  for(const [s] of w.ramps)check(width(s)>=12.5,name(s)+'no room beside the ramp');
-  for(const s of w.tunnels.flatMap(t=>t.slice(0,2)))check(!w.bends.some(([from,len,,bank])=>bank&&s>from&&s<from+len),name(s)+'a tunnel mouth on a banked road');
+  for(const [s] of w.ramps)for(let x=s-20;x<=s+5;x++)check(width(x)>=12.5&&width(x)===width(s),name(x)+'no room beside the ramp');
+  for(const s of w.tunnels.flatMap(t=>t.slice(0,2)))check(flat(s-3,s+3),name(s)+'a tunnel mouth on a banked road');
+  for(const s of w.crossings.flatMap(c=>c.at))check(flat(s-10,s+5),name(s)+'a crossing on a banked road');
+  for(const [s] of w.signs)check(flat(s-1,s+1),name(s)+'a sign over a banked road');
   if(w.busJump)for(let s=w.busJump-90;s<=w.busJump+260;s++)check(width(s)===14,name(s)+'the bus needs 14 m');
  }
 });
@@ -63,19 +66,34 @@ soraTest('car, wheels and camera lie with the road',({check})=>{
   check(leaned>.15&&climbed>.15,'leaned '+leaned.toFixed(2)+', climbed '+climbed.toFixed(2));
  }finally{[motionLevel,reduceMotion]=motion}
 });
+// Where a ramp or a pad lies follows from the world alone, not from road.js.
+soraTest('ramps and pads lie in their lanes at any width',({check})=>{
+ const middle=(s,lane)=>lane*(typeof world.width==='function'?world.width(s):world.width)/14;
+ for(const [s,lane] of ramps)for(const d of [-1,1]){
+  const x=middle(s,lane);
+  check(stunt(s-1,x+d*1.89)>1&&!stunt(s-1,x+d*1.91),'ramp at '+s+' not round '+x.toFixed(2))
+ }
+ for(const [s,lane] of pads)for(const d of [-1,1]){
+  const x=middle(s,lane);
+  check(onPad(s,x+d*1.39)&&!onPad(s,x+d*1.41),'pad at '+s+' not round '+x.toFixed(2))
+ }
+});
 // Hands off the wheel from start to finish. Only the walker is braked for, and a
 // slower car in the way holds the ride up without ending it.
 soraTest('gas alone reaches the finish over every shape',({check})=>{
  if(!shaped)return;
  let hits=0,contact=false,slowest=99,free=0;
+ // Finishing would store a ranked result.
+ const save=saveResult;saveResult=()=>{};
  toggle();
- for(let i=0;i<20000&&mode==='drive'&&run.s<total-1;i++){
+ for(let i=0;i<20000&&mode==='drive';i++){
   keys.KeyS=traffic.crossS()!==null&&!traffic.calm();keys.KeyW=!keys.KeyS;step(.01);
   hits+=run.contact&&!contact;contact=run.contact;
   free=keys.KeyS||traffic.flow().some(c=>c.touch)?0:free+1;
   if(run.s>300&&free>600)slowest=min(slowest,run.speed)
  }
- check(run.s>=total-1,'ended at '+run.s.toFixed(0)+' '+crashReason);
+ saveResult=save;
+ check(mode==='finish','ended at '+run.s.toFixed(0)+' '+crashReason);
  check(hits<=1&&slowest>40&&slowest<99,hits+' rail hits, at least '+slowest.toFixed(1)+' m/s');
  reset();change('ready');clearInput()
 });

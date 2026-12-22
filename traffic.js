@@ -77,7 +77,7 @@ const traffic=(()=>{
   if(aim&&!d.air)aim=false;
   if(c.ride<0&&!d.air&&d.y>ROOF-.1&&roof(d.s,d.offset)){c.ride=0;c.rel=d.s-c.s;c.shove=1}
   if(c.ride>=0&&c.ride<RIDE)c.to+=((c.to<3.2?1.65:4.7)-c.to)*min(1,dt);
-  c.lat+=(36*(c.to*spread(c.s)-c.offset)-12*c.lat)*dt;c.offset+=c.lat*dt;
+  c.lat+=(36*(c.to-c.place)-12*c.lat)*dt;c.place+=c.lat*dt;c.offset=c.place*spread(c.s);
   if(c.move)c.move+=dt;
   if(c.ride<0)return;
   if(c.ride<RIDE){
@@ -129,7 +129,7 @@ const traffic=(()=>{
   if(busDue&&busJump-d.s<=765){
    busDue=false;
    const s=max(d.s+150,busJump+reach(55)-(busJump-d.s)*BUS/55);
-   cars.push({bus:true,s,offset:4.7*spread(s),lane:4.7,to:4.7,lat:0,mesh:coach,move:0,shove:0,yaw:0,gap:AHEAD,touch:false,v:BUS,ride:-1,rel:0});
+   cars.push({bus:true,s,place:4.7,offset:4.7*spread(s),lane:4.7,to:4.7,lat:0,mesh:coach,move:0,shove:0,yaw:0,gap:AHEAD,touch:false,v:BUS,ride:-1,rel:0});
   }
   for(const c of cars){
    const before=c.offset,[L,W,H]=vehicleSizes[c.mesh.userData.type];
