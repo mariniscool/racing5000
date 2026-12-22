@@ -18,8 +18,7 @@ b.p.push(p.x,p.y,p.z);b.c.push(color.r,color.g,color.b);b.uv.push(u,v);if(mat===
 const snowed=(made,s,color)=>snowy(s)&&color.g>.2&&made!==surface.plain?surface.snow:made;
 // Group static lights by section. The camera-facing vertices are expanded in view space.
 const lamps=new T.ShaderMaterial({
- // Added to what is behind it, but no cover for the sky in a mirror (graphics.js).
- transparent:true,blending:T.CustomBlending,blendSrc:T.SrcAlphaFactor,blendDst:T.OneFactor,blendSrcAlpha:T.ZeroFactor,depthWrite:false,
+ ...added,
  vertexShader:`attribute vec3 tint;attribute float radius;
  varying vec2 corner;varying vec3 glow;
  void main(){
@@ -65,7 +64,7 @@ let m=new T.Matrix4().compose(point,new T.Quaternion().setFromEuler(new T.Euler(
 const v=V(),was=indoor;
 if(mat===solid)mat=snowed(geo.made||(min(w,h,d)>1.9?surface.plaster:surface.plain),s,color);
 // A portal's headwall stands outside, whatever is above or beside the tube.
-if(abs(l)>8.1||y>7)indoor=0;
+if(abs(l)>8.1+out(s,l)||y>7)indoor=0;
 for(let j=0;j<p.count;j++)emit(mat,v.fromBufferAttribute(p,j).applyMatrix4(m),color);
 indoor=was}
 const box=(...args)=>shape(cube,...args);
@@ -136,7 +135,7 @@ Object.assign(detailMats,{
  glider:moving(detailMat,'glider',`transformed=orbit(transformed,18.,t*.16,.3)+vec3(0,2.*sin(t*.2),0);`),
  boat:moving(detailMat,'boat',sail),mastlight:moving(lit,'mastlight',sail),
  balloon:moving(detailMat,'balloon',drift),burner:moving(lit,'burner',drift),
- beam:moving(new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,transparent:true,depthWrite:false,fog:false,blending:T.AdditiveBlending}),
+ beam:moving(new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,fog:false,...added}),
   'beam',`transformed.xz=rot(t*.8)*transformed.xz;vColor*=.1+.9*dusk;`)
 });
 // What flies, sails or shines casts no shadow: a shadow would not move along.

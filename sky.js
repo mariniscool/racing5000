@@ -22,7 +22,9 @@ const flatSky=o=>{
   from:toward(az,el),tint:rgb(o.light[2],o.light[3])}
 };
 const toward=(az,el,out=V())=>out.set(sin(az)*cos(el),sin(el),-cos(az)*cos(el));
-const skyChoice=routeParams.get('light'),[daySky,nightSky=daySky]=(Object.hasOwn(skies,skyChoice)?[skies[skyChoice]]:world.light).map(flatSky);
+// The skies of a ride: the world's own, or the one a link asks for.
+const pickLight=(params,own)=>Object.hasOwn(skies,params.get('light'))?[skies[params.get('light')]]:own;
+const [daySky,nightSky=daySky]=pickLight(routeParams,world.light).map(flatSky);
 // The sky of this moment.
 const skyNow={};
 for(const k in daySky)if(k!=='from'&&k!=='tint')skyNow[k]=new Float32Array(daySky[k]);

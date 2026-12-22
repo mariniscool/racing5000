@@ -268,7 +268,7 @@ shop=[
 // Freeway traffic as light ribbons: uv.y is metres along the road, uv.x runs up
 // the ribbon. Green-free tints (tail lights) drive with the player, the others
 // against; cars move with the clock at the camera-motion speed.
-trails=new T.ShaderMaterial({vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,
+trails=new T.ShaderMaterial({vertexColors:true,...added,side:T.DoubleSide,
  fog:false,
  vertexShader:`varying vec3 tint,ray;varying vec2 lane;
 void main(){vec4 p=modelMatrix*vec4(position,1.);tint=color;lane=uv;ray=p.xyz-cameraPosition;gl_Position=projectionMatrix*viewMatrix*p;}`,
@@ -308,8 +308,9 @@ function side(s,d){
 if(town(s))street(s,d);
 else if(!onBridge(s))slopes(s,d)
 }
-// The neon tubes on the street's posts; they light what stands round them.
-const neon=(s,d)=>town(s)?[s<finalCity?0x84fbe7:sin(.19*s+d*1.7)>0?0x47d5fd:0xfe4379,d*8.03,4.2]:null;
+// The neon tubes on the street's posts, none on the harbour's railing; they light
+// what stands round them.
+const neon=(s,d)=>town(s)&&(d<0||s>=finalCity)?[s<finalCity?0x84fbe7:sin(.19*s+d*1.7)>0?0x47d5fd:0xfe4379,d*8.03,4.2]:null;
 // One side of a city street: the harbour's railing, or shops, neon and wires.
 function street(s,d){
 const e=s+2,quay=s<finalCity,clear=!nearZebra(s);
