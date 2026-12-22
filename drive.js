@@ -1,6 +1,6 @@
 // Ranked times are not comparable across versions; bump on any change that
 // alters ranked finish times.
-const RANKED_VERSION=8;
+const RANKED_VERSION=9;
 // Arcade gravity in the air (m/s²) and the steepest climb off a lip (m/s).
 const GRAVITY=12.5,LAUNCH=9.5;
 // Distances in metres, steering in [-1, 1], angles in radians. pad is the

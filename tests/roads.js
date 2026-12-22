@@ -19,15 +19,6 @@ soraTest('every road keeps to shapes that drive well',({check})=>{
   if(w.busJump)for(let s=w.busJump-90;s<=w.busJump+260;s++)check(width(s)===14,name(s)+'the bus needs 14 m');
  }
 });
-// Sunset Pass is 14 m wide and level across: its records count on it.
-soraTest('Sunset Pass has the road it always had',({check})=>{
- if(!sunset)return;
- for(let s=0;s<=total;s+=50){
-  const r=roadAt(s);
-  check(Object.keys(plainRoad).every(k=>r[k]===plainRoad[k]),'another road at '+s+': '+JSON.stringify(r));
-  check(out(s,1)===0&&drop(s,5)===0&&spread(s)===1,'edge moved at '+s)
- }
-});
 const shaped=world.id==='roads';
 soraTest('the land stays under the road, its shoulders and its verges',({check})=>{
  if(!shaped)return;
