@@ -1,77 +1,172 @@
 'use strict';
-// Quality levels: LOW keeps the original look. MEDIUM and HIGH add ACES tone
-// mapping with a retuned palette, sky reflections on the car, a car shadow,
-// bloom and a colour grade.
+// Quality levels. All three draw the same world in the same light. LOW draws
+// straight to the screen, without sun shadows or reflections. MEDIUM and HIGH
+// compute the frame in high contrast and turn it into a picture at the end,
+// with bloom, light shafts and the world's colour correction. MEDIUM has sun
+// shadows close by, HIGH as far as you can tell, and reflections in sea and rain.
 // Nothing here reads or writes the simulation, so ranked runs are unchanged.
 const graphics=(()=>{
  const names=['LOW','MEDIUM','HIGH'];
- // Light values per look, LOW and above, from the world.
- const looks=world.light;
- let chosen=graphicsLevel,level=chosen,look=looks[level?1:0],changed=false;
+ let chosen=graphicsLevel,level=chosen,changed=false;
  // Set by play.js: adopts the new level's render size cap.
  let onLevel=null;
- const stats={bloomTargets:0,envBuilds:0,bloomFrames:0,mirrorFrames:0};
- // Where the camera is, from lighting(), for the shafts and haze.
+ const stats={targets:0,envBuilds:0,postFrames:0,mirrorFrames:0,shadowFrames:0};
+ // Where the camera is, from lighting().
  const seen={s:0,inside:0};
- // Bloom, grade, vignette and shafts are static and ignore the motion slider; heat haze follows it.
- const tune={threshold:.76,knee:.12,saturated:.8,near:.7,far:.6,
-  // Grade per [sunset, night]: lift tints the darks, gamma the mids, gain the lights.
-  lift:[V(.014,0,.024),V(0,.008,.034)],gamma:[V(1.02,1,.975),V(.98,1,1.04)],gain:[V(1.03,1,.955),V(.955,.985,1.05)],
-  vignette:.24,
-  // Light shafts and a lens flare from the low sun, heat haze over the road ahead.
-  shafts:.4,flare:1,haze:.0006};
+ // Static looks ignore the motion slider; heat haze follows it.
+ const tune={threshold:1.05,near:.5,far:.45,vignette:.2,shafts:.5,flare:.8,haze:.0006};
+ renderer.toneMapping=T.CustomToneMapping;
 
- // Car paint: the original Phong materials, and physical twins with a clearcoat
- // that reflect an environment map rendered from the game's own sky.
- const twins=new Map(),bases=new Map();
- function twin(base,o){
-  const m=new T.MeshPhysicalMaterial(Object.assign({color:base.color,side:T.DoubleSide,flatShading:true},o));
-  twins.set(base,m);bases.set(m,base);return m
- }
- const paintCoat={roughness:.38,metalness:.25,clearcoat:1,clearcoatRoughness:.06,envMapIntensity:1};
- for(const m of [teal,light,dark])twin(m,paintCoat);
- twin(glass,{roughness:.06,metalness:.1,clearcoat:1,clearcoatRoughness:.02,envMapIntensity:1.5});
- twin(metal,{roughness:.45,metalness:.35,clearcoat:.5,envMapIntensity:1});
- twin(rim,{roughness:.3,metalness:.6,clearcoat:.6,envMapIntensity:.9});
- // Maps a car material (either flavour) to the one the current level uses.
- function carMaterial(m){const base=bases.get(m)||m;return level&&twins.get(base)||base}
- function dressCar(){car.traverse(o=>{if(o.isMesh&&(twins.has(o.material)||bases.has(o.material)))o.material=carMaterial(o.material)})}
-
- const pmrem=new T.PMREMGenerator(renderer),skyScene=new T.Scene();
- const skyCopy=new T.Mesh(new T.SphereGeometry(50,48,24),sky.material.clone());
- skyScene.add(skyCopy);
+ // The sky as every shiny surface reflects it, on LOW only the car.
+ const pmrem=new T.PMREMGenerator(renderer),skyScene=new T.Scene(),skyCopy=new T.Mesh(new T.SphereGeometry(50,48,24),skyMaterial());
+ skyCopy.material.uniforms.solid.value=1;skyCopy.material.uniforms.moonWay=sky.material.uniforms.moonWay;skyScene.add(skyCopy);
  let env=null,envKey=-1;
+ const shiny=new Set();
+ car.traverse(o=>{if(o.isMesh&&o.material.isMeshStandardMaterial)shiny.add(o.material)});
  // Rebuild only when the sky has visibly changed: eight dusk steps per route.
  function updateEnv(){
-  const key=Math.round(night.value*8);
-  if(!level||key===envKey)return;
-  envKey=key;
-  const u=skyCopy.material.uniforms;
-  u.dusk.value=key/8;u.seconds.value=0;u.grade.value=look.sky;
-  const next=pmrem.fromScene(skyScene,0,.1,100);
-  for(const m of twins.values())m.envMap=next.texture;
-  if(env)env.dispose();
-  // The rebuild is a one-off hitch; the frame loop must not read it as slowness.
-  env=next;stats.envBuilds++;changed=true
+  const key=nightSky===daySky?0:Math.round(night.value*8);
+  if(key!==envKey){
+   envKey=key;
+   const now=skyTime.value;skyTime.value=0;setSky(key/8);sky.onBeforeRender();
+   // The disc itself is left to the sun light's own highlight.
+   const disc=skyNow.disc.slice();skyNow.disc.fill(0);
+   const next=pmrem.fromScene(skyScene,0,.1,100);
+   skyNow.disc.set(disc);skyTime.value=now;
+   if(env)env.dispose();
+   // The rebuild is a one-off hitch; the frame loop must not read it as slowness.
+   env=next;stats.envBuilds++;changed=true
+  }
+  scene.environment=level?env.texture:null;
+  for(const m of shiny)m.envMap=level?null:env.texture
  }
 
- // Bloom: bright pass from the finished frame into half (HIGH) or quarter
- // (MEDIUM) resolution, separable blur, then a graded composite that replaces
- // the frame.
- const bloom=(()=>{
+ // Sun shadows. Three's own shadow pass draws one map per range, side by side;
+ // the surfaces read them with sunShade (sky.js). Every range has a fixed size
+ // and moves in whole texels, and the light never turns, so edges stand still
+ // while you drive. Ranges: half the width of each, how far ahead its middle
+ // lies, and how far toward the sun things still cast.
+ const shade=(()=>{
+  const plans=[null,{size:2048,ranges:[[58,42,190]]},{size:2048,ranges:[[13,3,90],[54,40,190],[200,160,420]]}];
+  const shadow=sun.shadow,cam=shadow.camera,frustum=shadow._frustum,view=new T.Matrix4(),move=new T.Matrix4(),right=V(),up=V(),way=V(),at=V(),ahead=V();
+  const half=new T.Matrix4().set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1),none=new T.DepthTexture(1,1);
+  none.compareFunction=T.LessEqualCompare;none.needsUpdate=true;air.shadeMap.value=none;
+  let plan=null;
+  shadow.getViewportCount=()=>plan.ranges.length;
+  shadow.getViewport=i=>shadow._viewports[i];
+  shadow._viewports=[0,1,2].map(i=>new T.Vector4(i,0,1,1));
+  shadow.updateMatrices=(light,i)=>{
+   const [w,front,reach]=plan.ranges[i],texel=2*w/plan.size;
+   at.copy(camera.position).addScaledVector(ahead,front);
+   const snap=(axis,step)=>Math.round(at.dot(axis)/step)*step,x=snap(right,texel),y=snap(up,texel),z=snap(way,1);
+   cam.left=cam.bottom=-w;cam.right=cam.top=w;cam.near=0;cam.far=reach+w*2.6;cam.updateProjectionMatrix();
+   cam.position.set(0,0,0).addScaledVector(right,x).addScaledVector(up,y).addScaledVector(way,z+reach);
+   cam.updateMatrixWorld();
+   view.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);frustum.setFromProjectionMatrix(view);
+   // For the shaders: from a place relative to the camera to the map.
+   view.premultiply(half).multiply(move.makeTranslation(camera.position)).toArray(air.shadeMatrix.value,16*i);
+   // Three's own lookup stays off: no material has to know about the maps.
+   if(i===plan.ranges.length-1)light.castShadow=renderer.shadowMap.enabled=false
+  };
+  function use(level){
+   if(shadow.map){shadow.map.dispose();shadow.map=null}
+   plan=plans[level];air.shadeMap.value=none;air.shadeInfo.value.set(0,1,0,0);
+   if(!plan)return;
+   const n=plan.ranges.length,map=shadow.map=new T.WebGLRenderTarget(n*plan.size,plan.size,{format:T.RedFormat,minFilter:T.NearestFilter,magFilter:T.NearestFilter});
+   const depth=map.depthTexture=new T.DepthTexture(n*plan.size,plan.size,T.UnsignedIntType);
+   depth.compareFunction=T.LessEqualCompare;depth.minFilter=depth.magFilter=T.LinearFilter;
+   shadow.mapSize.set(plan.size,plan.size);shadow._frameExtents.set(n,1);
+   // Empty (all sun) until the first shadow pass; the mirror may look sooner.
+   renderer.setRenderTarget(map);renderer.clear();renderer.setRenderTarget(null);
+   air.shadeMap.value=depth
+  }
+  // Before the world is drawn: whether to draw the maps with it. Deep in a
+  // tunnel and in the dark between sun and moon there is nothing to see.
+  function frame(){
+   const on=!!plan&&seen.inside<.99&&sun.color.r+sun.color.g+sun.color.b>.02;
+   air.shadeInfo.value.set(on?plan.ranges.length:0,plan?plan.size:1,0,0);
+   if(!on)return;
+   way.copy(air.sunWay.value);right.set(0,1,0).cross(way).normalize();up.copy(way).cross(right);
+   cam.matrixWorld.makeBasis(right,up,way);cam.quaternion.setFromRotationMatrix(cam.matrixWorld);
+   camera.getWorldDirection(ahead).setY(0).normalize();
+   sun.castShadow=renderer.shadowMap.enabled=true;stats.shadowFrames++
+  }
+  // The soft dark under the car, where sky light can't reach either; wider on
+  // LOW, where it is the car's only shadow. play.js lays it on the ground.
+  const uniforms={core:{value:1},wide:{value:0}};
+  const contact=new T.Mesh(new T.PlaneGeometry(7,9),new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,fog:false,
+   vertexShader:`varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+   fragmentShader:`uniform float core,wide;varying vec2 p;
+    float box(vec2 q,vec2 b,float r){vec2 d=abs(q)-b+r;return length(max(d,0.))+min(max(d.x,d.y),0.)-r;}
+    void main(){
+     float a=.9*(1.-smoothstep(-.4,.6,box(p,vec2(1.,2.3),.45)));
+     a=max(a,wide*(1.-smoothstep(-.7,1.1,box(p,vec2(1.1,2.45),.5))));
+     for(int i=0;i<4;i++){vec2 w=vec2(i<2?-.95:.95,mod(float(i),2.)<.5?1.4:-1.37),q=(p-w)/vec2(.3,.5);
+      a=max(a,.95*exp(-dot(q,q)*1.6));}
+     gl_FragColor=vec4(0.,0.,0.,a*core);
+    }`}));
+  car.add(contact);
+  return {use,frame,contact,get ranges(){return plan?plan.ranges:[]}}
+ })();
+
+ // The sea on HIGH, or the road where it rains, mirrors the world above it: a
+ // half-resolution pass from the camera mirrored in that plane, with its near
+ // plane moved onto it (Lengyel's oblique clip). The sea leaves the sky out and
+ // adds that itself where nothing was drawn (alpha 0).
+ const mirror=(()=>{
+  const target=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType});
+  const eye=new T.PerspectiveCamera(),look=V(),up=V(),foot=V(),ray=V(),plane=new T.Plane(),clip=new T.Vector4(),q=new T.Vector4(),clear=new T.Color();
+  const u=water.material.uniforms;u.mirror.value=target.texture;
+  const flip=(v,n,k)=>v.addScaledVector(n,-2*(v.dot(n)-k));
+  return function(){
+   camera.updateMatrixWorld();
+   const road=world.rain.some(([a,b])=>seen.s>a-60&&seen.s<b+20);
+   u.mirrored.value=level<2||seen.inside>.5?0:road?2:terrain.seesWater(camera)?1:0;
+   if(!u.mirrored.value)return;
+   const w=max(1,renderer.domElement.width>>1),h=max(1,renderer.domElement.height>>1);
+   if(target.width!==w||target.height!==h)target.setSize(w,h);
+   // The plane through the road under the car, along its slope, or the sea.
+   if(road){const a=at(seen.s-12),b=at(seen.s+30);up.set(0,1,0);ray.copy(b).sub(a).normalize();up.addScaledVector(ray,-ray.y).normalize();foot.copy(at(seen.s))}
+   else{up.set(0,1,0);foot.copy(water.position)}
+   const k=foot.dot(up);
+   look.set(0,0,-1).applyQuaternion(camera.quaternion).add(camera.position);
+   eye.position.copy(flip(ray.copy(camera.position),up,k));flip(look,up,k);
+   eye.up.set(0,1,0).applyQuaternion(camera.quaternion);flip(eye.up,up,0);
+   eye.lookAt(look);eye.updateMatrixWorld();
+   const m=eye.projectionMatrix.copy(camera.projectionMatrix),e=m.elements;
+   u.mirrorMatrix.value.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(m).multiply(eye.matrixWorldInverse);
+   plane.set(up,-k).applyMatrix4(eye.matrixWorldInverse);
+   clip.set(plane.normal.x,plane.normal.y,plane.normal.z,plane.constant);
+   q.set((Math.sign(clip.x)+e[8])/e[0],(Math.sign(clip.y)+e[9])/e[5],-1,(1+e[10])/e[14]);
+   clip.multiplyScalar(2/clip.dot(q));e[2]=clip.x;e[6]=clip.y;e[10]=clip.z+1;e[14]=clip.w;
+   eye.projectionMatrixInverse.copy(m).invert();
+   // The mirror sees its own rays: lamps and haze are placed from its eye, and
+   // it does without shadow maps.
+   const alpha=renderer.getClearAlpha(),count=air.shadeInfo.value.x,hidden=(road?[water]:[water,sky]).filter(o=>o.visible);renderer.getClearColor(clear);
+   air.shadeInfo.value.x=0;placeLights(eye.position);
+   for(const o of hidden)o.visible=false;renderer.setClearColor(0,0);
+   // What reads the mirror is drawn into it too, and must not read it then.
+   u.mirror.value=null;
+   u.mirrored.value=-u.mirrored.value;
+   renderer.setRenderTarget(target);renderer.render(scene,eye);renderer.setRenderTarget(null);
+   u.mirrored.value=-u.mirrored.value;u.mirror.value=target.texture;
+   for(const o of hidden)o.visible=true;renderer.setClearColor(clear,alpha);
+   air.shadeInfo.value.x=count;placeLights(camera.position);
+   stats.mirrorFrames++
+  }
+ })();
+
+ // From light to picture: bloom, light shafts, tone mapping and grade.
+ const post=(()=>{
   const layer=new T.Scene(),lens=new T.OrthographicCamera(-1,1,1,-1,0,1);
   const quad=new T.Mesh(new T.PlaneGeometry(2,2));quad.frustumCulled=false;layer.add(quad);
   const vertexShader=`varying vec2 coord;void main(){coord=uv;gl_Position=vec4(position.xy,0.,1.);}`;
-  const pass=(uniforms,fragmentShader,extra)=>new T.ShaderMaterial(Object.assign({uniforms,vertexShader,fragmentShader,depthTest:false,depthWrite:false},extra));
-  const bright=pass({frame:{value:null},texel:{value:new T.Vector2()},threshold:{value:tune.threshold},knee:{value:tune.knee},saturated:{value:tune.saturated}},`
-   uniform sampler2D frame;uniform vec2 texel;uniform float threshold,knee,saturated;varying vec2 coord;
+  const pass=(uniforms,fragmentShader)=>new T.ShaderMaterial({uniforms,vertexShader,fragmentShader,depthTest:false,depthWrite:false,toneMapped:false,fog:false});
+  const bright=pass({frame:{value:null},texel:{value:new T.Vector2()},threshold:{value:0},exposure:{value:1}},`
+   uniform sampler2D frame;uniform vec2 texel;uniform float threshold,exposure;varying vec2 coord;
    vec3 pick(vec2 o){
-    vec3 c=texture2D(frame,coord+o*texel).rgb;
-    // Saturated lights count by their strongest channel, pale skies by luma.
-    float peak=max(c.r,max(c.g,c.b)),luma=dot(c,vec3(.2126,.7152,.0722));
-    float v=mix(luma,peak,saturated*clamp((peak-luma)*3.,0.,1.));
-    float soft=clamp(v-threshold+knee,0.,2.*knee);soft=soft*soft/(4.*knee+1e-4);
-    return min(c*max(soft,v-threshold)/max(v,1e-4),vec3(.32));
+    vec3 c=min(texture2D(frame,coord+o*texel).rgb*exposure,vec3(24.));float v=max(c.r,max(c.g,c.b));
+    return c*max(v-threshold,0.)/max(v,1e-4)/(1.+.12*v);
    }
    void main(){gl_FragColor=vec4((pick(vec2(-1.,-1.))+pick(vec2(1.,-1.))+pick(vec2(-1.,1.))+pick(vec2(1.,1.)))*.25,1.);}`);
   const blur=pass({src:{value:null},dir:{value:new T.Vector2()}},`
@@ -83,8 +178,8 @@ const graphics=(()=>{
     gl_FragColor=vec4(c,1.);
    }`);
   // Light shafts: a radial blur of the bright sky toward the projected sun, at
-  // quarter resolution into the free half of the quarter-resolution pair.
-  // Dark silhouettes (ridges, trees, buildings) between the samples cut the rays.
+  // quarter resolution. Dark silhouettes (ridges, trees, buildings) between
+  // the samples cut the rays.
   const rays=pass({frame:{value:null},sun:{value:new T.Vector2()},aspect:{value:1},samples:{value:32},decay:{value:.96}},`
    uniform sampler2D frame;uniform vec2 sun;uniform float aspect,decay;uniform int samples;varying vec2 coord;
    void main(){
@@ -94,23 +189,20 @@ const graphics=(()=>{
     vec3 sum=vec3(0.);float w=1.;
     for(int i=0;i<32;i++){
      if(i>=samples)break;
-     vec3 c=texture2D(frame,p).rgb;float luma=dot(c,vec3(.2126,.7152,.0722));
+     vec3 c=min(texture2D(frame,p).rgb,vec3(3.));float luma=dot(c,vec3(.2126,.7152,.0722));
      vec2 d=(p-sun)*vec2(aspect,1.);
      // Off-screen samples would repeat the clamped edge texels as streaks.
      float on=step(0.,p.x)*step(p.x,1.)*step(0.,p.y)*step(p.y,1.);
-     sum+=c*smoothstep(.62,.95,luma)*exp(-dot(d,d)*34.)*w*on;w*=decay;p+=dp;
+     sum+=c*smoothstep(.5,1.4,luma)*exp(-dot(d,d)*34.)*w*on;w*=decay;p+=dp;
     }
-    gl_FragColor=vec4(sum/float(samples)*2.2,1.);
+    gl_FragColor=vec4(sum/float(samples),1.);
    }`);
-  // Composite, replacing the frame: frame plus bloom, a gentle lift/gamma/gain
-  // grade that cools toward night, a static vignette, light shafts, a lens
-  // flare and (HIGH) heat haze.
-  const add=pass({frame:{value:null},near:{value:null},far:{value:null},rays:{value:null},shafts:{value:0},
+  const add=pass({frame:{value:null},near:{value:null},far:{value:null},rays:{value:null},shafts:{value:0},exposure:{value:1},
    haze:{value:new T.Vector4()},flare:{value:new T.Vector4()},strength:{value:new T.Vector2()},
-   lift:{value:new T.Vector3()},gamma:{value:new T.Vector3()},gain:{value:new T.Vector3()},
-   vignette:{value:0},aspect:{value:1}},`
+   lift:{value:skyNow.lift},gamma:{value:skyNow.gamma},gain:{value:skyNow.gain},saturation:{value:1},vignette:{value:0},aspect:{value:1}},`
    uniform sampler2D frame,near,far,rays;uniform vec2 strength;uniform vec3 lift,gamma,gain;uniform vec4 haze,flare;
-   uniform float vignette,aspect,shafts;varying vec2 coord;
+   uniform float vignette,aspect,shafts,exposure,saturation;varying vec2 coord;
+   ${toneCode}
    // A ghost of the sun on the line from it through the centre of the lens: a
    // small disc with a brighter rim, like a reflection between lens elements.
    vec3 ghost(float at,float r,vec3 tint){float l=length((coord-mix(flare.xy,vec2(.5),at))*vec2(aspect,1.));return tint*smoothstep(r,.88*r,l)*(.35+.65*smoothstep(.45*r,.92*r,l));}
@@ -123,231 +215,155 @@ const graphics=(()=>{
       *(1.-smoothstep(.04,.18,abs(coord.x-haze.x)*aspect));
      at.x+=band*haze.z*(sin(coord.y*190.+haze.w*6.)+.5*sin(coord.y*83.-haze.w*3.7+coord.x*31.));
     }
-    vec3 c=texture2D(frame,at).rgb+texture2D(near,coord).rgb*strength.x+texture2D(far,coord).rgb*strength.y;
-    if(shafts>0.)c+=texture2D(rays,coord).rgb*vec3(1.,.82,.66)*shafts;
+    vec3 c=texture2D(frame,at).rgb*exposure+texture2D(near,coord).rgb*strength.x+texture2D(far,coord).rgb*strength.y;
+    if(shafts>0.)c+=texture2D(rays,coord).rgb*shafts;
     // Lens flare (flare.xy the sun, z its strength): only as much as the sun
     // disc shows in the frame, so ridges, towers and the car hide it.
     if(flare.z>0.){
      vec2 e=vec2(.012/aspect,.012);
      vec3 t=texture2D(frame,flare.xy).rgb+texture2D(frame,flare.xy+e).rgb+texture2D(frame,flare.xy-e).rgb
       +texture2D(frame,flare.xy+vec2(e.x,-e.y)).rgb+texture2D(frame,flare.xy-vec2(e.x,-e.y)).rgb;
-     float shown=flare.z*smoothstep(.86,.98,dot(t*.2,vec3(.2126,.7152,.0722)));
+     float shown=flare.z*smoothstep(1.6,5.,dot(t*.2,vec3(.2126,.7152,.0722)));
      if(shown>0.){
       vec2 d=(coord-flare.xy)*vec2(aspect,1.);
-      c+=shown*(vec3(1.,.48,.4)*.5*exp(-abs(d.y)*100.-abs(d.x)*2.2)
-       +ghost(.55,.022,vec3(1.,.5,.25)*.2)+ghost(1.3,.04,vec3(.2,.8,1.)*.13)+ghost(2.2,.048,vec3(.9,.3,.9)*.08));
+      c+=shown*(vec3(1.,.48,.3)*.35*exp(-abs(d.y)*100.-abs(d.x)*2.2)
+       +ghost(.55,.022,vec3(1.,.5,.25)*.12)+ghost(1.3,.04,vec3(.2,.8,1.)*.07)+ghost(2.2,.048,vec3(.9,.3,.9)*.05));
      }
     }
+    c=filmic(max(c,0.));
+    float luma=dot(c,vec3(.2126,.7152,.0722));c=max(mix(vec3(luma),c,saturation),0.);
+    // The grade works on what the eye sees: the encoded picture.
+    c=mix(c*12.92,1.055*pow(c,vec3(.41666))-.055,step(.0031308,c));
+    c=mix(c,c*c*(3.-2.*c),.22);
     c=pow(clamp(c*gain+lift*(1.-c),0.,1.),1./gamma);
     vec2 v=(coord-.5)*vec2(aspect,1.);
     c*=1.-vignette*smoothstep(.4,1.1,length(v)/length(vec2(aspect*.5,.5)));
-    gl_FragColor=vec4(c,1.);
+    // Half a step of noise keeps skies free of bands.
+    gl_FragColor=vec4(c+(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)/255.,1.);
    }`);
-  const sunWay=V(.39,0,-1),spot=V(),probe=V();
-  const zero=new T.Vector2(),target=()=>new T.WebGLRenderTarget(1,1,{depthBuffer:false,type:T.UnsignedByteType});
-  // Ping-pong pairs at half and quarter of the drawing buffer.
-  const half=[target(),target()],quarter=[target(),target()];
-  let frame=null,size='';
+  const spot=V(),probe=V(),target=o=>new T.WebGLRenderTarget(1,1,{depthBuffer:false,type:T.HalfFloatType,...o});
+  // The frame itself, four samples a pixel, and pairs at half, quarter and
+  // eighth size. They exist only above LOW.
+  let frame=null,pairs=[],size='';
+  function release(){if(frame)frame.dispose();for(const t of pairs.flat())t.dispose();frame=null;pairs=[];size=''}
   function fit(w,h){
-   const key=w+'x'+h;if(key===size)return;size=key;
-   if(frame)frame.dispose();
-   frame=new T.FramebufferTexture(w,h);frame.minFilter=frame.magFilter=T.LinearFilter;
-   for(const t of half)t.setSize(max(1,w>>1),max(1,h>>1));
-   for(const t of quarter)t.setSize(max(1,w>>2),max(1,h>>2));
-   stats.bloomTargets++
+   const key=w+'x'+h+level;if(key===size)return;release();size=key;
+   frame=target({depthBuffer:true,samples:4});frame.setSize(w,h);
+   pairs=(level>1?[1,2,3]:[2,3]).map(k=>[0,1].map(()=>{const t=target();t.setSize(max(1,w>>k),max(1,h>>k));return t}));
+   stats.targets++
   }
   function draw(material,to){quad.material=material;renderer.setRenderTarget(to);renderer.render(layer,lens)}
-  function spread(from,via,px){
-   const w=from.width,h=from.height;
-   blur.uniforms.src.value=from.texture;blur.uniforms.dir.value.set(px/w,0);draw(blur,via);
-   blur.uniforms.src.value=via.texture;blur.uniforms.dir.value.set(0,px/h);draw(blur,from)
+  function spread([from,via],px){
+   blur.uniforms.src.value=from.texture;blur.uniforms.dir.value.set(px/from.width,0);draw(blur,via);
+   blur.uniforms.src.value=via.texture;blur.uniforms.dir.value.set(0,px/from.height);draw(blur,from)
   }
-  const composite=function(){
+  function begin(){if(!level)return;fit(renderer.domElement.width,renderer.domElement.height);renderer.setRenderTarget(frame)}
+  function end(){
    if(!level)return;
-   stats.bloomFrames++;
-   const w=renderer.domElement.width,h=renderer.domElement.height,clear=renderer.autoClear;
-   fit(w,h);renderer.copyFramebufferToTexture(zero,frame);
+   stats.postFrames++;
+   const w=frame.width,h=frame.height,clear=renderer.autoClear,high=level>1,n=night.value,exposure=skyNow.look[0];
    renderer.autoClear=false;
-   const full=level>1,first=full?half:quarter;
-   bright.uniforms.frame.value=frame;bright.uniforms.texel.value.set(full?.75/w:1.5/w,full?.75/h:1.5/h);
-   draw(bright,first[0]);
-   spread(first[0],first[1],1);
-   if(full){
-    // A wider, softer second glow from the quarter-resolution copy.
-    blur.uniforms.src.value=half[0].texture;blur.uniforms.dir.value.set(0,0);draw(blur,quarter[0]);
-    spread(quarter[0],quarter[1],1.6);
+   bright.uniforms.frame.value=frame.texture;bright.uniforms.threshold.value=tune.threshold;bright.uniforms.exposure.value=exposure;
+   bright.uniforms.texel.value.set((high?.75:1.5)/w,(high?.75:1.5)/h);
+   draw(bright,pairs[0][0]);spread(pairs[0],1);
+   for(let i=1;i<pairs.length;i++){
+    blur.uniforms.src.value=pairs[i-1][0].texture;blur.uniforms.dir.value.set(0,0);draw(blur,pairs[i][0]);
+    spread(pairs[i],1.6)
    }
-   const u=add.uniforms,n=night.value;
-   u.frame.value=frame;u.near.value=first[0].texture;u.far.value=quarter[0].texture;
-   // The sky shader's sun, projected; shafts fade off screen, at night and inside.
-   const fade=(1-n)*(1-seen.inside);let shafts=0;u.flare.value.z=0;
+   const u=add.uniforms,last=pairs.at(-1),shaft=last[1];
+   u.frame.value=frame.texture;u.near.value=pairs[0][0].texture;u.far.value=last[0].texture;u.exposure.value=exposure;
+   // The sun's disc, projected; shafts fade off screen, at night and inside.
+   const fade=clamp(skyNow.disc[0]/4)*clamp(skyNow.sunAt[1]/.05+1)*(1-seen.inside);let shafts=0;u.flare.value.z=0;
    if(fade>.01){
-    spot.copy(sunWay).setY(.119-.2*n).normalize().multiplyScalar(900).add(camera.position);
+    spot.copy(air.airSun.value).multiplyScalar(900).add(camera.position);
     const ahead=probe.copy(spot).applyMatrix4(camera.matrixWorldInverse).z<0;
     spot.project(camera);
     const out=max(abs(spot.x),abs(spot.y))-1;
-    shafts=ahead?tune.shafts*fade*(full?1:.75)*(1-clamp(out/.45)):0;
+    shafts=ahead?tune.shafts*fade*(high?1:.75)*(1-clamp(out/.45)):0;
     // The flare needs the sun on screen: it fades in over the edge's last tenth.
-    if(ahead&&out<0)u.flare.value.set(.5+.5*spot.x,.5+.5*spot.y,tune.flare*fade*(full?1:.75)*min(1,-out/.1),0);
+    if(ahead&&out<0)u.flare.value.set(.5+.5*spot.x,.5+.5*spot.y,tune.flare*fade*(high?1:.75)*min(1,-out/.1),0);
    }
-   u.shafts.value=shafts;u.rays.value=quarter[1].texture;
+   u.shafts.value=shafts;u.rays.value=shaft.texture;
    if(shafts>0){
-    const r=rays.uniforms;r.frame.value=frame;r.sun.value.set(.5+.5*spot.x,.5+.5*spot.y);r.aspect.value=w/h;r.samples.value=full?32:20;r.decay.value=.29**(1/r.samples.value);
-    draw(rays,quarter[1])
+    const r=rays.uniforms;r.frame.value=frame.texture;r.sun.value.set(.5+.5*spot.x,.5+.5*spot.y);r.aspect.value=w/h;r.samples.value=high?32:20;r.decay.value=.29**(1/r.samples.value);
+    draw(rays,shaft)
    }
    // Heat haze moves, so it scales with the motion slider (HIGH only).
-   const heat=full&&!reduceMotion?tune.haze*motionLevel*fade:0;
+   const heat=high&&!reduceMotion?tune.haze*motionLevel*fade:0;
    // Anchored on the road 260 m ahead (no allocation); skipped if that point is behind the camera.
    const road=centers[floor(seen.s)+260];
    if(heat>0&&probe.copy(road).applyMatrix4(camera.matrixWorldInverse).z<0){probe.copy(road).project(camera);u.haze.value.set(.5+.5*probe.x,.5+.5*probe.y,heat,skyTime.value)}
    else u.haze.value.z=0;
-   u.lift.value.lerpVectors(tune.lift[0],tune.lift[1],n);u.gamma.value.lerpVectors(tune.gamma[0],tune.gamma[1],n);
-   u.gain.value.lerpVectors(tune.gain[0],tune.gain[1],n);u.vignette.value=tune.vignette;u.aspect.value=w/h;
-   bright.uniforms.threshold.value=tune.threshold;bright.uniforms.knee.value=tune.knee;bright.uniforms.saturated.value=tune.saturated;
-   u.strength.value.set(full?tune.near:tune.near+tune.far,full?tune.far:0);
+   u.saturation.value=skyNow.look[1];u.vignette.value=tune.vignette;u.aspect.value=w/h;
+   u.strength.value.set(tune.near,tune.far);
    draw(add,null);
    renderer.autoClear=clear
-  };
-  composite.uniforms=add.uniforms;
-  return composite
+  }
+  return {begin,end,release,uniforms:add.uniforms}
  })();
+ // One frame of the world, in all its passes.
+ function render(){
+  mirror();shade.frame();post.begin();
+  renderer.render(scene,camera);post.end()
+ }
 
- // Car shadow. MEDIUM and HIGH swap the two fake planes for an analytic contact
- // shadow (a soft footprint and four tyre contacts); on MEDIUM it also leans
- // away from the sun. HIGH adds a 1024² sun shadow map that only the car casts
- // and only a catcher plane under the car receives, with a tight camera that
- // follows the car. The sun's direction never changes, so lighting is the same.
- const shade=(()=>{
-  const dir=sun.position.clone().normalize(),home=sun.position.clone(),span=3.9;
-  const cam=sun.shadow.camera;cam.left=cam.bottom=-span;cam.right=cam.top=span;cam.near=2;cam.far=26;cam.updateProjectionMatrix();
-  sun.shadow.mapSize.set(1024,1024);sun.shadow.bias=-.0004;sun.shadow.radius=3;
-  renderer.shadowMap.type=T.PCFShadowMap;
-  car.traverse(o=>{if(o.isMesh&&!o.material.transparent)o.castShadow=true});
-  const catcher=new T.Mesh(new T.PlaneGeometry(2*span+2,2*span+2),new T.ShadowMaterial({color:0x12061c,opacity:.5,depthWrite:false}));
-  catcher.rotation.x=-PI/2;catcher.position.y=.035;catcher.receiveShadow=true;catcher.visible=false;
-  const uniforms={lean:{value:new T.Vector2()},core:{value:0},drop:{value:0}};
-  const contact=new T.Mesh(new T.PlaneGeometry(7,9),new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,fog:false,
-   vertexShader:`varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-   fragmentShader:`uniform vec2 lean;uniform float core,drop;varying vec2 p;
-    float box(vec2 q,vec2 b,float r){vec2 d=abs(q)-b+r;return length(max(d,0.))+min(max(d.x,d.y),0.)-r;}
-    void main(){
-     // Footprint under the body, then the body swept away from the sun with a
-     // penumbra that widens and thins with height.
-     float a=core*.92*(1.-smoothstep(-.4,.75,box(p,vec2(1.,2.3),.45)));
-     for(int i=1;i<5;i++){float t=float(i)*.25,b=.1+.3*t;
-      a=max(a,drop*(1.-.45*t)*(1.-smoothstep(-b,b,box(p-lean*t,vec2(.92,2.1),.5))));}
-     for(int i=0;i<4;i++){vec2 w=vec2(i<2?-.95:.95,mod(float(i),2.)<.5?1.4:-1.37),q=(p-w)/vec2(.3,.5);
-      a=max(a,core*.95*exp(-dot(q,q)*1.6));}
-     gl_FragColor=vec4(.045,.018,.075,a);
-    }`}));
-  contact.rotation.x=-PI/2;contact.position.y=.05;contact.visible=false;
-  car.add(catcher,contact);
-  const q=new T.Quaternion(),v=new T.Vector3();
-  let mapped=false;
-  function use(on,map){
-   shadow.visible=low.visible=!on;contact.visible=on;catcher.visible=mapped=map;
-   renderer.shadowMap.enabled=sun.castShadow=renderer.shadowMap.autoUpdate=map;
-   if(!map){sun.position.copy(home);sun.target.position.set(0,0,0);sun.target.updateMatrixWorld()}
+ // Every lamp that lights what stands round it: street lamps and the lights
+ // beside them every 32 m, tunnel lamps every 16 m. Each fades in ahead and out
+ // behind by its own distance along the road, so none switches on in view. Lamps
+ // on both sides reach less far, which keeps them within LAMPS.
+ const places=[],white=new T.Color(1,1,1);let placed=null;
+ function findLamps(s){
+  const from=floor(s/8)*8-24;if(from===placed)return;placed=from;places.length=0;
+  const {lamp,tunnelLight}=world.colors,edge=s=>typeof half==='function'?half(s):7;
+  // Lamps are paler than their glow; neon keeps its colour.
+  const add=(s,l,h,color,power,reach,indoor=false,pale=.3)=>{const {r,g,b}=new T.Color(color).lerp(white,pale);places.push({s,p:at(s,l,h),r,g,b,power,reach,indoor})};
+  for(let i=max(0,Math.ceil(from/8)*8);i<min(from+290,total+500);i+=8){
+   if(tunnel(i)){if(i%16===0)add(i,0,6,tunnelLight[1],7,160,true);continue}
+   if(i%32||nearZebra(i))continue;
+   const sides=[-1,1].filter(d=>world.lamp(i,d));
+   for(const d of sides)add(i,d*(edge(i)-1.2),7.4,lamp[3],15,sides.length>1?104:250);
+   for(const d of [-1,1]){const extra=world.neon(i,d);if(extra)add(i,extra[1],extra[2],extra[0],9,104,false,0)}
   }
-  function frame(inside,n){
-   if(!contact.visible)return;
-   const direct=(1-inside)*(1-.72*n);
-   contact.rotation.z=shadow.rotation.z;
-   uniforms.core.value=1-.25*inside;
-   if(mapped){
-    // Where the shadow has faded out (tunnels) the depth pass stops too;
-    // castShadow stays on, so this never recompiles a shader.
-    renderer.shadowMap.autoUpdate=catcher.visible=direct>.01;
-    uniforms.drop.value=0;catcher.material.opacity=.6*direct;
-    sun.target.position.copy(car.position);sun.position.copy(car.position).addScaledVector(dir,14);sun.target.updateMatrixWorld();
-    return
-   }
-   // The ground offset of a point 1.3 m up, in the contact plane's own axes.
-   uniforms.drop.value=.8*direct;
-   contact.updateWorldMatrix(true,false);contact.getWorldQuaternion(q).invert();
-   v.set(-dir.x/dir.y*1.3,0,-dir.z/dir.y*1.3).applyQuaternion(q);uniforms.lean.value.set(v.x,v.y)
+ }
+ // Lights as the shaders want them, from the eye that looks at them.
+ function placeLights(eye){
+  const lamps=skyNow.dark[2],a=air.lampAt.value,c=air.lampHue.value;let n=0;
+  for(const {s,p,r,g,b,power,reach,indoor} of places){
+   const d=s-seen.s,far=clamp((reach-d)/30)*clamp((d+24)/8)*(indoor?1:lamps)*power;
+   if(far<.05||n===LAMPS)continue;
+   a.set([p.x-eye.x,p.y-eye.y,p.z-eye.z,far],n*4);c.set([r,g,b],n*3);n++
   }
-  return {use,frame,catcher,contact}
- })();
-
- // HIGH: the sea mirrors the world above it. A half-resolution pass from the
- // camera mirrored in the water plane, with its near plane moved onto the
- // water (Lengyel's oblique clip) and the sky and sea left out: the water
- // shader adds the sky itself where nothing was drawn (alpha 0).
- const mirror=(()=>{
-  const target=new T.WebGLRenderTarget(1,1,{type:T.UnsignedByteType});
-  // Tone mapped and encoded like the screen, so the pass reuses the screen's
-  // shader programs (three keys them on both) and the water reads display
-  // colours. RGBA8 keeps the GPU from encoding the colours a second time.
-  target.isXRRenderTarget=true;target.texture.colorSpace=renderer.outputColorSpace;target.texture.internalFormat='RGBA8';
-  const eye=new T.PerspectiveCamera(),look=V(),plane=new T.Plane(),clip=new T.Vector4(),q=new T.Vector4(),clear=new T.Color();
-  const u=water.material.uniforms;u.mirror.value=target.texture;
-  return function(){
-   camera.updateMatrixWorld();
-   u.mirrored.value=level>1&&seen.inside<.5&&terrain.seesWater(camera)?1:0;
-   if(!u.mirrored.value)return;
-   const w=max(1,renderer.domElement.width>>1),h=max(1,renderer.domElement.height>>1),y=water.position.y;
-   if(target.width!==w||target.height!==h)target.setSize(w,h);
-   eye.position.copy(camera.position).setY(2*y-camera.position.y);
-   look.set(0,0,-1).applyQuaternion(camera.quaternion).add(camera.position);look.y=2*y-look.y;
-   eye.up.set(0,1,0).applyQuaternion(camera.quaternion);eye.up.y*=-1;
-   eye.lookAt(look);eye.updateMatrixWorld();
-   const m=eye.projectionMatrix.copy(camera.projectionMatrix),e=m.elements;
-   u.textureMatrix.value.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(m).multiply(eye.matrixWorldInverse);
-   plane.set(V(0,1,0),-y).applyMatrix4(eye.matrixWorldInverse);
-   clip.set(plane.normal.x,plane.normal.y,plane.normal.z,plane.constant);
-   q.set((Math.sign(clip.x)+e[8])/e[0],(Math.sign(clip.y)+e[9])/e[5],-1,(1+e[10])/e[14]);
-   clip.multiplyScalar(2/clip.dot(q));e[2]=clip.x;e[6]=clip.y;e[10]=clip.z+1;e[14]=clip.w;
-   const shadows=renderer.shadowMap.autoUpdate,alpha=renderer.getClearAlpha();renderer.getClearColor(clear);
-   renderer.shadowMap.autoUpdate=water.visible=sky.visible=false;renderer.setClearColor(0,0);
-   renderer.setRenderTarget(target);renderer.render(scene,eye);renderer.setRenderTarget(null);
-   renderer.shadowMap.autoUpdate=shadows;water.visible=sky.visible=true;renderer.setClearColor(clear,alpha);
-   stats.mirrorFrames++
-  }
- })();
+  if(n<LAMPS)a[n*4+3]=0;
+  const beam=air.beamAt.value,yaw=heading(seen.s)-body.rotation.y;
+  air.beamWay.value.set(sin(yaw),-.035,-cos(yaw)).normalize();
+  beam.set(car.position.x-eye.x,car.position.y+.6-eye.y,car.position.z-eye.z,car.visible?lamps*(1-.8*seen.inside)*3.4:0);
+  beam.x+=air.beamWay.value.x*2.3;beam.z+=air.beamWay.value.z*2.3
+ }
 
  let warmCrash;
  function apply(){
-  warmCrash=true;
-  look=looks[level?1:0];changed=true;
-  renderer.toneMapping=level?T.ACESFilmicToneMapping:T.NoToneMapping;
-  renderer.toneMappingExposure=look.exposure;
-  // The asphalt keeps its grain toward the horizon (LOW keeps the original 4x).
-  asphalt.anisotropy=level?min(16,renderer.capabilities.getMaxAnisotropy()):4;asphalt.needsUpdate=true;
-  grade.value=look.sky;
-  sun.color.set(look.sun[0]);ambient.color.set(look.hemi[0]);ambient.groundColor.set(look.hemi[1]);
-  scene.fog.density=look.fog[2];
-  dressCar();envKey=-1;
-  if(!level&&env){for(const m of twins.values())m.envMap=null;env.dispose();env=null}
-  shade.use(level>0,level>1);
-  // Hooks for game.js: roadside detail and night lights follow the level. They
-  // must be defined in game.js (or earlier) to see this first apply() at load.
-  if(typeof worldDetail==='function')worldDetail(level);
-  if(typeof nightLevel==='function')nightLevel(level);
-  if(typeof terrain==='object')terrain.level(level);
+  warmCrash=true;changed=true;envKey=-1;
+  if(!level)post.release();
+  shade.use(level);
+  shade.contact.material.uniforms.wide.value=level?0:.8;underShade.opacity=level?.6:.9;
+  worldDetail(level);terrain.level(level);
   if(onLevel)onLevel()
  }
- const fogDay=new T.Color(),fogNight=new T.Color();
- // Per-frame light values, blended toward night along the route.
+ // Every frame, before render(): the sky and the lights of this moment.
  function lighting(s,inside){
   seen.s=s;seen.inside=inside;
-  const n=night.value,[,,road,tunnelRoad,nightRoad]=look.road;
-  roadLight.intensity=(1-n*nightRoad)*(road+inside*tunnelRoad);
-  roadLight.color.set(town(s)?look.road[1]:look.road[0]);
-  sun.intensity=look.sun[1]-inside*look.sun[2]-n*look.sun[3];
-  ambient.intensity=look.hemi[2]-look.hemi[3]*inside-look.hemi[4]*n;
-  scene.fog.color.copy(fogDay.set(look.fog[0])).lerp(fogNight.set(look.fog[1]),n);
-  for(const m of [teal,light,dark,glass])m.reflectivity=(m===glass?.46:.16)*(1-.83*inside);
-  if(level){
-   updateEnv();
-   for(const [base,m] of twins)m.envMapIntensity=(base===glass?1.5:1)*(1-.85*inside)*(1-.35*n);
-   shade.frame(inside,n)
-  }
-  if(typeof nightFrame==='function')nightFrame(s,inside,n)
+  updateEnv();setSky(night.value,inside);
+  air.airState.value.y=395+further();
+  renderer.toneMappingExposure=skyNow.look[0];
+  findLamps(s);placeLights(camera.position);
+  const lamps=skyNow.dark[2];
+  for(const o of tailGlow)o.material.opacity*=.25+.75*lamps;
   // Compile hidden effects and car sprites once the level's environment is ready.
   if(warmCrash){
+   post.begin();
    renderer.compile(crashFX.root,camera,scene);
    renderer.compile(car,camera,scene);
+   renderer.setRenderTarget(null);
    warmCrash=false
   }
  }
@@ -358,7 +374,13 @@ const graphics=(()=>{
  function restore(){if(level!==chosen){level=chosen;apply()}}
  // False once after a level change or env rebuild, for the frame that paid for it.
  function settled(){const c=changed;changed=false;return !c}
+ // Meshes that existed before graphics.js cast by what they are: solid parts do.
+ car.traverse(o=>{if(o.isMesh&&!o.material.transparent&&!o.material.isMeshBasicMaterial)o.castShadow=true});
+ // The car's painted shadows and pool of light: real ones took their place.
+ for(const o of [shadow,low,lightMap])o.visible=false;
  apply();
- return {set onLevel(f){onLevel=f},looks,tune,choose,lower,restore,lighting,bloom,mirror,carMaterial,settled,stats,names,shade,
-  get level(){return level},get look(){return look},get chosen(){return chosen},get envMap(){return env&&env.texture}}
+ return {set onLevel(f){onLevel=f},tune,choose,lower,restore,lighting,render,settled,stats,names,shade,post,places,
+  // crash.js: the paint of a car part, and how bright its flash is.
+  carMaterial:m=>m,look:{get flash(){return level?.5:1}},
+  get level(){return level},get chosen(){return chosen},get envMap(){return env&&env.texture}}
 })();

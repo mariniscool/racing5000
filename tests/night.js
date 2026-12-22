@@ -1,78 +1,80 @@
-// Night lights (game.js, graphics item 6): headlights, wet neon road, glowing windows.
+// Lamps and headlights (graphics.js finds them, sky.js lets them shine).
 function nightFrames(n){for(let i=0;i<n;i++)draw()}
-const nightValues=()=>[nightLights.nightBeam.value,nightLights.nightWet.value,nightLights.nightGlow.value];
-// The shader source a material was last drawn with.
-function nightSource(m){
- const p=renderer.properties.get(m).currentProgram,gl=renderer.getContext();
- return p?gl.getAttachedShaders(p.program).map(s=>gl.getShaderSource(s)).join(''):''
-}
+// The lamps the shaders get this frame: place in the world and strength.
+const lampsNow=()=>{
+ const a=air.lampAt.value,out=[];
+ for(let i=0;i<LAMPS&&a[i*4+3]>0;i++)out.push({p:V(a[i*4],a[i*4+1],a[i*4+2]).add(camera.position),power:a[i*4+3]});
+ return out
+};
 
-soraTest('night lights: nothing at LOW',({check})=>{
+soraTest('lamps shine at night and in tunnels, on every level',({check})=>{
  const was=graphics.chosen;
  try{
-  graphics.choose(0);run.s=practiceEnd-5;nightFrames(2);
-  check(nightQuality===0&&nightValues().every(v=>v===0),'night uniforms at LOW: '+nightValues());
-  check(![pavement,lit].some(m=>/night|roadSun/.test(nightSource(m))),'night or sun sheen shader code at LOW');
-  // The night lights add no objects: the same draw calls with them compiled in.
-  renderer.render(scene,camera);const calls=renderer.info.render.calls;
-  nightLevel(2);renderer.render(scene,camera);
-  check(renderer.info.render.calls===calls,'draw calls changed');
- }finally{graphics.choose(was);reset()}
-});
-
-soraTest('night lights rise with night on MEDIUM and HIGH',({check})=>{
- const was=graphics.chosen;
- try{
-  for(const q of [1,2]){
+  for(const q of [0,1,2]){
    graphics.choose(q);run.s=practiceStart;nightFrames(2);
-   if(!night.value)check(nightValues().every(v=>v===0)&&nightLights.roadSun.value.w>0,'lit by day at level '+q+': '+nightValues());
-   run.s=practiceEnd-5;run.offset=1.5;nightFrames(2);
-   if(night.value){
-    check(nightValues().every(v=>v>0),'dark at night at level '+q+': '+nightValues());
-    check(/nightBeam/.test(nightSource(pavement))&&/windowA/.test(nightSource(lit)),'night shader code at level '+q);
-    // The headlights sit at the car's nose in road coordinates.
-    const c=nightLights.nightCar.value;
-    check(abs(c.x-run.s-2.2)<.3&&abs(c.y-1.5)<.3,'headlights at '+c.x.toFixed(2)+'/'+c.y.toFixed(2));
+   const day=air.beamAt.value.w;run.s=practiceEnd-5;run.offset=1.5;nightFrames(2);
+   if(sunset&&night.value===1){
+    check(lampsNow().length>2,'dark at night at level '+q);
+    check(air.beamAt.value.w>1&&(practice||air.beamAt.value.w>day),'headlights at level '+q+': '+air.beamAt.value.w);
+    // The headlights sit at the car's nose and shine ahead.
+    const nose=V().copy(air.beamAt.value).add(camera.position).sub(car.position);
+    check(nose.length()<2.6&&nose.dot(air.beamWay.value)>2,'headlights '+nose.length().toFixed(2)+' m from the car');
    }
-   if(sunset&&!practice&&!shortRide)check(night.value===1&&nightLights.nightWet.value>0,'no wet road at the end of the long route');
-   // Tunnels are bright already: no headlight pool there.
    if(!tunnelRanges.length)continue;
-   const [lo,hi]=tunnelRanges.at(-1);run.s=(lo+hi)/2;
-   if(run.s>practiceStart&&run.s<practiceEnd){nightFrames(1);if(night.value)check(nightLights.nightBeam.value===0&&nightLights.nightGlow.value>0,'headlights in the tunnel')}
+   const [lo,hi]=tunnelRanges[0];run.s=(lo+hi)/2;nightFrames(1);
+   check(lampsNow().filter(l=>l.power>5).length>5,'a dark tunnel at level '+q);
+   check(air.beamAt.value.w<=.8,'headlights as bright in the tunnel as outside')
   }
  }finally{graphics.choose(was);reset()}
 });
 
-soraTest('night lights are static and allocate nothing per frame',({check})=>{
+soraTest('light comes only from lamps that stand there, and never switches on in view',({check})=>{
+ const was=graphics.chosen,bad=[];
+ try{
+  graphics.choose(1);
+  let before=new Map();
+  for(let s=max(practiceStart,practiceEnd-700);s<practiceEnd-10;s+=2){
+   graphics.lighting(s,0);
+   for(const o of graphics.places)if(!o.indoor&&o.power>9){
+    const side=[-1,1].find(d=>at(o.s,d*5.8,7.4).distanceTo(o.p)<.5);
+    if(!side||!world.lamp(o.s,side)||nearZebra(o.s))bad.push('no lamp at '+o.s)
+   }
+   const lit=new Map(lampsNow().map(l=>[l.p.x.toFixed(1)+','+l.p.z.toFixed(1),l.power]));
+   for(const [k,power] of lit)if(before.size&&abs(power-(before.get(k)||0))>4.1&&!tunnel(s))bad.push('a lamp jumps by '+(power-(before.get(k)||0)).toFixed(1)+' at '+s);
+   before=lit
+  }
+  check(!bad.length,bad.length+': '+bad.slice(0,4).join(', '));
+ }finally{graphics.choose(was);reset()}
+});
+
+soraTest('the lights allocate nothing per frame and stand still without motion',({check})=>{
  const was=graphics.chosen,m0=motionLevel,r0=reduceMotion,gl=renderer.getContext();
  try{
   gl.getError();
   for(const q of [1,2,0]){
    graphics.choose(q);run.s=practiceEnd-5;nightFrames(3);
-   const objects=Object.values(nightLights).map(u=>u.value),mem={...renderer.info.memory},programs=renderer.info.programs.length;
-   const used=[pavement,lit].map(m=>renderer.properties.get(m).currentProgram);
-   nightFrames(20);
-   check(Object.values(nightLights).every((u,i)=>typeof u.value==='number'||u.value===objects[i]),'uniform values reallocated at level '+q);
+   const objects=Object.values(air).map(u=>u.value),mem={...renderer.info.memory},programs=renderer.info.programs.length;
+   const used=[pavement,lit,solid].map(m=>renderer.properties.get(m).currentProgram);
+   nightFrames(6);
+   check(Object.values(air).every((u,i)=>u.value===objects[i]),'uniform values reallocated at level '+q);
    check(renderer.info.memory.geometries===mem.geometries&&renderer.info.memory.textures===mem.textures&&renderer.info.programs.length===programs,'geometries, textures or programs grew at level '+q);
-   check([pavement,lit].every((m,i)=>renderer.properties.get(m).currentProgram===used[i]),'recompiled per frame at level '+q);
+   check([pavement,lit,solid].every((m,i)=>renderer.properties.get(m).currentProgram===used[i]),'recompiled per frame at level '+q);
    check(gl.getError()===gl.NO_ERROR,'WebGL error at level '+q);
-   // Nothing moves, so reduced motion changes nothing.
-   const values=nightValues().join();motionLevel=0;reduceMotion=true;nightFrames(1);
-   check(nightValues().join()===values,'night lights follow the motion setting');
+   const values=lampsNow().map(l=>l.power.toFixed(3)).join();motionLevel=0;reduceMotion=true;nightFrames(1);
+   check(lampsNow().map(l=>l.power.toFixed(3)).join()===values,'the lamps follow the motion setting');
    motionLevel=m0;reduceMotion=r0;
   }
  }finally{motionLevel=m0;reduceMotion=r0;graphics.choose(was);reset()}
 });
 
-soraTest('night lights survive a trip through LOW',({check})=>{
- const was=graphics.chosen;
- try{
-  // Fresh builds at HIGH, then LOW, then back to the cached HIGH program:
-  // three keeps the uniforms of the latest build (adaptive resolution does this).
-  run.s=practiceEnd-5;graphics.choose(2);
-  for(const m of [pavement,lit])m.dispose();
-  nightFrames(1);graphics.choose(0);nightFrames(1);graphics.choose(2);nightFrames(1);
-  check(renderer.properties.get(pavement).uniforms.nightBeam===nightLights.nightBeam
-   &&renderer.properties.get(lit).uniforms.nightGlow===nightLights.nightGlow,'night uniforms lost after a trip through LOW');
- }finally{graphics.choose(was);reset()}
+soraTest('morning, noon, sunset and night each light a world their own way',({check})=>{
+ const flat=Object.entries(skies).map(([name,o])=>[name,flatSky(o)]),bright=a=>.2*a[0]+.7*a[1]+.1*a[2];
+ for(const [name,o] of flat){
+  check(o.from.y>=sin(.35),name+': the light is so low that everything stands in shadow');
+  check(Object.values(o).flat().every(v=>typeof v==='object'||Number.isFinite(v)),name+': a value is missing');
+  for(const [other,p] of flat)if(other<name)check(o.from.distanceTo(p.from)>.1&&V(...o.mid).distanceTo(V(...p.mid))>.15,name+' looks like '+other)
+ }
+ const sky=Object.fromEntries(flat);
+ check(bright(sky.night.tint)<.4*bright(sky.noon.tint)&&bright(sky.night.top)<.1*bright(sky.noon.top),'night is not dark');
+ for(const w of Object.values(worlds))check(w.light.length&&w.light.length<3&&w.light.every(o=>Object.keys(skies.noon).every(k=>o[k]!==undefined)),w.id+': an incomplete sky')
 });

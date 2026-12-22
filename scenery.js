@@ -1,0 +1,258 @@
+'use strict';
+// Builds the world in sections of 64 m: the shapes that road.js and the world
+// files put down, merged per material, and the instanced props beside the road.
+// Build one set of draw buffers for each section of the route.
+const cube=new T.BoxGeometry().toNonIndexed(),stone=new T.DodecahedronGeometry(1),leaf=new T.IcosahedronGeometry(1,0),trunk=new T.CylinderGeometry(.6,1,1,6).toNonIndexed();
+const parts=[];
+const pine=new T.ConeGeometry(1,1,7).toNonIndexed(),drum=new T.CylinderGeometry(1,1,1,14).toNonIndexed(),dome=new T.SphereGeometry(1,14,6,0,PI*2,0,PI/2).toNonIndexed();
+// What each shape is made of when it is just `solid` (materials.js).
+stone.made=surface.rock;leaf.made=pine.made=surface.leaf;trunk.made=surface.wood;drum.made=dome.made=surface.plaster;
+let group,buffers,indoor=0;
+// Surfaces share the buffer of `solid`: their uv says which it is and whether
+// it stands in a tunnel. half: half the width of the road, for the pavement.
+function emit(mat,p,color,u=0,v=0,half=7){
+if(mat.kind!==undefined||mat===solid||mat===lit){u=mat.kind??0;v=indoor;if(mat!==lit)mat=solid}
+let b=buffers.get(mat);if(!b){b={p:[],c:[],uv:[],half:[]};buffers.set(mat,b)}
+b.p.push(p.x,p.y,p.z);b.c.push(color.r,color.g,color.b);b.uv.push(u,v);if(mat===pavement)b.half.push(half)}
+// In the snow, pale ground and rock are snow.
+const snowed=(made,s,color)=>snowy(s)&&color.g>.2&&made!==surface.plain?surface.snow:made;
+// Group static lights by section. The camera-facing vertices are expanded in view space.
+const lamps=new T.ShaderMaterial({
+ transparent:true,blending:T.AdditiveBlending,depthWrite:false,
+ vertexShader:`attribute vec3 tint;attribute float radius;
+ varying vec2 corner;varying vec3 glow;
+ void main(){
+  vec4 p=modelViewMatrix*vec4(position,1.);
+  corner=uv*2.-1.; glow=tint*(1.-smoothstep(80.,290.,-p.z));
+  p.xy+=radius*(uv-.5);
+  gl_Position=projectionMatrix*p;
+ }`,
+ fragmentShader:`#include <air>
+varying vec2 corner;varying vec3 glow;
+ void main(){
+ float r=length(corner);float falloff=pow(max(0.,1.-r),2.65);
+ gl_FragColor=vec4(glow*mix(.08,1.,airDark.z),falloff);
+ }`
+});
+function batchLights(section){
+ const pos=[],tint=[],uv=[],radius=[];
+ for(let lamp of section.children.slice())if(lamp.isSprite){
+  const c=lamp.material.color.clone().multiplyScalar(lamp.material.opacity);
+  for(let corner of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){
+   uv.push(...corner);pos.push(...lamp.position.toArray());tint.push(c.r,c.g,c.b);radius.push(lamp.scale.x)
+  }
+  section.remove(lamp);lamp.material.dispose()
+ }
+ if(!pos.length)return;
+ const g=new T.BufferGeometry();
+ for(let [name,v,n] of [['position',pos,3],['uv',uv,2],['radius',radius,1],['tint',tint,3]])
+  g.setAttribute(name,new T.Float32BufferAttribute(v,n));
+ section.add(new T.Mesh(g,lamps))
+}
+function flush(){
+batchLights(group);
+for(let [m,b] of buffers){let g=new T.BufferGeometry();for(let [key,arr,n] of [['position',b.p,3],['color',b.c,3],['uv',b.uv,2],['halfWidth',b.half,1]])if(arr.length)g.setAttribute(key,new T.Float32BufferAttribute(arr,n));
+ if(m===pavement)g.computeVertexNormals();
+ const o=new T.Mesh(g,m);o.castShadow=m===solid;group.add(o)}
+const lv=typeof graphics==='object'?graphics.level:graphicsLevel;if(lv)addDetail(group,lv);
+scene.add(group);parts.push(group);buffers=null}
+function shape(geo,s,l,y,w,h,d,col,mat=solid,rot=0,tilt=0){
+let point=at(s,l,y),a=angles[floor(s)],color=new T.Color(col);
+let m=new T.Matrix4().compose(point,new T.Quaternion().setFromEuler(new T.Euler(0,-a+rot,tilt,'YXZ')),V(w,h,d)),p=geo.attributes.position;
+const v=V(),was=indoor;
+if(mat===solid)mat=snowed(geo.made||(min(w,h,d)>1.9?surface.plaster:surface.plain),s,color);
+// A portal's headwall stands outside, whatever is above or beside the tube.
+if(abs(l)>8.1||y>7)indoor=0;
+for(let j=0;j<p.count;j++)emit(mat,v.fromBufferAttribute(p,j).applyMatrix4(m),color);
+indoor=was}
+const box=(...args)=>shape(cube,...args);
+function quad(m,a,b,c,d,col,from=0,to=1,endCol=col){
+let t=new T.Color(col),e=new T.Color(endCol);
+if(m===solid&&a.distanceToSquared(c)>16)m=surface.plaster;
+emit(m,a,t,0,from);emit(m,b,t,1,from);emit(m,c,e,1,to);emit(m,c,e,1,to);emit(m,d,e,0,to);emit(m,a,t,0,from)}
+// A band along the road from l to r metres to the side and y to h high (l2 and r2
+// at its far end). By itself it is grass, rock where steep, or concrete and
+// paint when it is narrow; pass `lit` for one that glows.
+function strip(s,e,l,r,y,col,h=y,m=bandOf(s,abs(r-l),abs(h-y),col),l2=l,r2=r){quad(m,at(s,l,y),at(s,r,h),at(e,r2,h),at(e,l2,y),col)}
+const bandOf=(s,w,h,col)=>w<.5&&h>2||w<3&&w>1&&h<3?surface.plaster:w<3?surface.plain:snowed(h>.75*w?surface.rock:surface.grass,s,new T.Color(col));
+function signTex(label,bg,fg){
+return signMaterial(texture(512,128,c=>{c.fillStyle=bg;c.fillRect(0,0,512,128);c.fillStyle=fg;c.font='italic 1000 80px Arial';c.textAlign='center';c.fillText(label,256,92,478)}))}
+
+// Roadside detail above LOW: the Blender props in props.js
+// become one InstancedMesh per kind and section, lit like `solid`. Geometry is
+// shared and built once; LOW builds none of this and the world is unchanged.
+// Its own copy of `solid`: sharing one material with plain meshes would
+// switch shader programs back and forth every frame.
+const detailGeo={},detailTint={},detailMat=surfaceMaterial(),detailMats={};
+const madeOf={round:'leaf',pine:'leaf',cypress:'leaf',leaf:'leaf',rock:'rock',village:'plaster'};
+for(const [k,{position,color,surface:made}] of Object.entries({...props,...world.props})){
+ const g=new T.BufferGeometry();
+ g.setAttribute('position',new T.Float32BufferAttribute(position,3));
+ g.setAttribute('color',new T.Float32BufferAttribute(color,3));
+ const {kind}=surface[made||madeOf[k]||'plain'];
+ g.setAttribute('uv',new T.Float32BufferAttribute(Array.from({length:position.length/3*2},(_,i)=>i%2?0:kind),2));
+ g.computeVertexNormals();g.computeBoundingSphere();detailGeo[k]=g
+}
+// Moving detail: a copy of a material whose vertex shader moves each instance
+// with the ride clock (frozen before the start, like the clouds) at the speed
+// of the camera-motion setting, so nothing moves with reduced motion; the
+// getter reads the setting at draw time. `code` works on the prop's own
+// coordinates (Y up, nose -Z) with `t`, the clock offset by the instance's
+// place. `rot` turns a pair of axes; `orbit` flies a circle of radius r round
+// the instance's origin, banked toward its centre.
+const leafy={value:0},animate={clock:skyTime,motion:{get value(){return motionLevel}},dusk:night,leafy};
+function moving(base,key,code){
+ const m=base.clone();
+ m.onBeforeCompile=shader=>{
+  base.onBeforeCompile(shader);Object.assign(shader.uniforms,animate);
+  shader.vertexShader=`uniform float clock,motion,dusk,leafy;
+mat2 rot(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
+vec3 orbit(vec3 p,float r,float a,float bank){p.xy=rot(bank)*p.xy;p.x+=r;p.xz=rot(-a)*p.xz;return p;}
+`+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+ float t=clock*motion+instanceMatrix[3].x*.37+instanceMatrix[3].z*.23;
+ ${code}`)
+ };
+ m.customProgramCacheKey=()=>key+base.customProgramCacheKey();
+ return m
+}
+// Trees bend in the wind by the square of their height. Turbine rotors turn
+// about their hub. Gulls circle, flapping in bursts between glides; paragliders
+// circle wider and slower. Boats rock and sail a slow circle, balloons rise,
+// sink and drift. The lighthouse beam turns and brightens with dusk.
+// Lights that ride along (masthead, burner) share their prop's motion.
+const hub=props.rotor.hub,sway=moving(detailMat,'sway',`float h=max(transformed.y,0.);
+ transformed.xz+=h*h*.005*vec2(sin(t*1.4)+.4*sin(t*3.1),.6*cos(t*1.1));`);
+const sail=`transformed.xy=rot(.07*sin(t*.9))*transformed.xy;transformed.zy=rot(.04*sin(t*1.3))*transformed.zy;
+ transformed=orbit(transformed+vec3(0,.25*sin(t*1.1),0),16.,t*.08,0.);`;
+const drift=`transformed.xz=rot(t*.03)*transformed.xz;transformed+=vec3(6.*sin(t*.04),3.*sin(t*.11),0);`;
+for(const k of ['round','pine','cypress'])detailMats[k]=sway;
+Object.assign(detailMats,{
+ rotor:moving(detailMat,'rotor',`vec2 hub=vec2(${hub[0]},${hub[1]});transformed.xy=rot(1.1*t)*(transformed.xy-hub)+hub;`),
+ gull:moving(detailMat,'gull',`transformed.y+=abs(transformed.x)*.55*sin(t*9.)*smoothstep(-.3,.5,sin(t*.7));
+ transformed=orbit(transformed,10.,t*.5,.45)+vec3(0,1.5*sin(t*.3),0);`),
+ glider:moving(detailMat,'glider',`transformed=orbit(transformed,18.,t*.16,.3)+vec3(0,2.*sin(t*.2),0);`),
+ boat:moving(detailMat,'boat',sail),mastlight:moving(lit,'mastlight',sail),
+ balloon:moving(detailMat,'balloon',drift),burner:moving(lit,'burner',drift),
+ beam:moving(new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,transparent:true,depthWrite:false,fog:false,blending:T.AdditiveBlending}),
+  'beam',`transformed.xz=rot(t*.8)*transformed.xz;vColor*=.1+.9*dusk;`)
+});
+// What flies, sails or shines casts no shadow: a shadow would not move along.
+const shadeless=new Set(['rotor','gull','glider','boat','mastlight','balloon','burner','beam','leaf','globe','windows','wire']);
+// Culling bounds that hold each moving kind's whole path.
+detailGeo.rotor.boundingSphere.set(V(...hub),12);
+for(const [k,y,r] of [['gull',0,15],['glider',4,28],['boat',4,24],['mastlight',4,24],['balloon',10,24],['burner',10,24],['beam',0,42]])
+ detailGeo[k].boundingSphere.set(V(0,y,0),r);
+// Lamp globes and village windows are unlit, like the town's windows: drawn
+// with `lit` in its window colours, they shine and glow up at night.
+for(const k of ['globe','windows'])detailMats[k]=lit;
+// Instance colours multiply the baked colour, the first of each palette:
+// ratios that shift a prop toward the other colours. A world can bring its own.
+const palettes={round:[0xa43e53,0x742956,0xd97565,0x4c2850,0xbe4a67],pine:[0x4c2854,0x32203f,0x72365b],
+ cypress:[0x742956,0x4c2854,0x9b495d],rock:[0x6a4056,0x563044,0x54384f,0x744359],
+ balloon:[0xe47569,0x4fc9c4,0xffab68,0xb45cb0],glider:[0xff5d9e,0x4fc9c4,0xffab68],leaf:[0xe47569,0xd97565,0xa43e53,0xffab68,0xffd28a]};
+for(const [k,colors] of Object.entries({...palettes,...world.tints})){
+ const b=new T.Color((palettes[k]||colors)[0]);
+ detailTint[k]=colors.map(h=>{const c=new T.Color(h);return c.setRGB(c.r/b.r,c.g/b.g,c.b/b.b)})
+}
+for(const k in detailGeo)detailTint[k]??=[new T.Color(1,1,1)];
+// A private LCG so the world's own rnd() sequence never moves.
+let detailSeed=0;
+const dr=()=>(detailSeed=(1664525*detailSeed+1013904223)>>>0)/4294967296;
+// A section's props, placed by world.detail(start,tools). put(kind,lv,s,l,y,w,h,d,rot,tilt)
+// adds one at s, l metres to the side and y above the road, and returns it: lv 1
+// from MEDIUM up, lv 2 on HIGH only. light(kind,item) puts an unlit light on
+// another item's transform, untinted at full brightness, so `lit` still finds
+// its window colour. add(kind,item) takes a finished item; one that ends in a
+// matrix of its own (a wire) is drawn with that.
+function detailItems(start){
+ detailSeed=(start+977)*40503>>>0;
+ const items={},add=(k,item)=>{(items[k]??=[]).push(item);return item};
+ const put=(k,lv,s,l,y,w,h=w,d=w,rot=0,tilt=0)=>add(k,[lv,s,l,y,w,h,d,rot,tilt,floor(dr()*detailTint[k].length),.86+.24*dr()]);
+ const light=(k,item)=>add(k,item.with(9,0).with(10,1));
+ world.detail(start,{put,light,add});
+ return items
+}
+const detailM=new T.Matrix4(),detailQ=new T.Quaternion(),detailE=new T.Euler(),detailS=V(),detailC=new T.Color();
+// Adds a section's instances; mesh.count picks the MEDIUM prefix or the full HIGH set.
+function addDetail(part,lv){
+ const list=part.userData.detail=[],items=detailItems(part.userData.s);
+ for(const k in items){
+  const set=items[k].sort((a,b)=>a[0]-b[0]),mesh=new T.InstancedMesh(detailGeo[k],detailMats[k]||detailMat,set.length);
+  set.forEach(([,s,l,y,w,h,d,rot,tilt,c,shade,m],i)=>{
+   detailQ.setFromEuler(detailE.set(0,-angles[floor(s)]+rot,tilt,'YXZ'));
+   mesh.setMatrixAt(i,m||detailM.compose(at(s,l,y),detailQ,detailS.set(w,h,d)));
+   mesh.setColorAt(i,detailC.copy(detailTint[k][c]).multiplyScalar(shade))
+  });
+  mesh.computeBoundingSphere();mesh.castShadow=!shadeless.has(k);
+  mesh.userData.counts=[0,set.filter(x=>x[0]===1).length,set.length];
+  mesh.count=mesh.userData.counts[lv];mesh.visible=mesh.count>0;
+  part.add(mesh);list.push(mesh)
+ }
+}
+// Adapts built sections to a new graphics level (called from graphics.js).
+// Down or up between MEDIUM and HIGH only changes counts; LOW drops the meshes.
+function worldDetail(lv){
+ for(const part of parts){
+  const list=part.userData.detail;
+  if(!lv){if(list)for(const o of list){part.remove(o);o.dispose()}part.userData.detail=null}
+  else if(!list)addDetail(part,lv);
+  else for(const o of list){o.count=o.userData.counts[lv];o.visible=o.count>0}
+ }
+ leaves.count=leaves.userData.counts[lv];if(!lv)scene.remove(leaves);else if(!leaves.parent)scene.add(leaves)
+}
+// Falling leaves round the camera above LOW: one mesh whose shader wraps each
+// leaf into a box that follows the camera (40 m wide, from 4 m below it to
+// 10 m above) as it drifts down with the clock. Leaves shrink away near the
+// lens and where the world has none, and only fall once the clock runs and
+// camera motion is on.
+const leaves=new T.InstancedMesh(detailGeo.leaf,detailMats.leaf=moving(detailMat,'leaf',`
+ vec3 q=instanceMatrix[3].xyz,box=vec3(40,14,40),lo=vec3(20,4,20),p=cameraPosition+mod(q+vec3(1.3,-1.1,.7)*clock*motion-cameraPosition+lo,box)-lo;
+ transformed.xy=rot(t*3.1)*transformed.xy;transformed.yz=rot(t*2.3)*transformed.yz;
+ transformed=transformed*leafy*smoothstep(3.,7.,distance(p,cameraPosition))+p-q+.6*vec3(sin(t*1.7),0,cos(t*1.3));`),120);
+detailSeed=7;
+for(let i=0;i<120;i++){leaves.setMatrixAt(i,detailM.makeTranslation(dr()*40,dr()*14,dr()*40));leaves.setColorAt(i,detailTint.leaf[floor(dr()*detailTint.leaf.length)])}
+leaves.frustumCulled=false;leaves.userData.counts=[0,60,120];
+leaves.onBeforeRender=()=>{
+ let n=0;for(let d=-30;d<=30;d+=10){const s=run.s+d;n+=!tunnel(s)&&world.leaves(s)}
+ leafy.value=n/7*clamp(skyTime.value)*(motionLevel>0)
+};
+// One 64 m section: the road (road.js) and what the world puts round it.
+function makeSection(start){
+seed=(start+71)*21317;
+group=new T.Group();group.userData.s=start;buffers=new Map();
+for(let s=start;s<start+64;s+=2){indoor=+tunnel(s);world.build(s);roadStep(s)}
+indoor=0;stunts(start);
+flush()}
+let lastSection=null;
+// HIGH builds and shows sections 256 m further ahead: by the time one appears
+// the fog has swallowed its lights. None start more than 500 m past the finish,
+// where the route's data ends.
+const further=()=>graphics.level>1?256:0;
+function stream(distance){
+ // Keep only nearby geometry (behind, as far back as a jump shot looks) and
+ // release GPU buffers when a section leaves view.
+ const cell=floor((distance+32)/64),more=further()/64;
+ if(lastSection===cell)return;
+ lastSection=cell;
+ for(let i=parts.length-1;i>=0;i--){
+  const chunk=parts[i],start=chunk.userData.s;
+  if(start>=distance-276&&start<=distance+510+64*more)continue;
+  scene.remove(chunk);
+  // Instanced detail shares its geometry: free only the instance buffers.
+  chunk.traverse(o=>{if(o.isInstancedMesh)o.dispose();else if(o.isMesh)o.geometry.dispose();if(o.isSprite)o.material.dispose()});
+  parts.splice(i,1)
+ }
+ for(let j=max(0,cell-1);j<=cell+6+more;j++){
+  const start=j*64-32;
+  if(start<=total+500&&!parts.some(g=>g.userData.s===start))makeSection(start)
+ }
+ // Build one more section during spare frame time. A reset invalidates queued work.
+ const upcoming=(cell+7+more)*64-32;
+ function prepare(){
+  if(lastSection!==cell||upcoming>total+500||parts.some(g=>g.userData.s===upcoming))return;
+  makeSection(upcoming);
+  group.visible=false
+ }
+ if(typeof requestIdleCallback==='function')requestIdleCallback(prepare,{timeout:350});
+ else setTimeout(prepare,25)
+}

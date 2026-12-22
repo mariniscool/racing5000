@@ -7,12 +7,50 @@
 //
 // World files share one global scope with everything else, so wrap each in
 // (()=>{ ... })(). They load before three's scene exists: make materials and
-// textures in setup() and use the helpers of game.js and road.js (at, box,
-// shape, quad, strip, flare, rnd, dr ...) only inside functions.
+// textures in setup() and use the helpers of scenery.js and road.js (at, box,
+// shape, quad, strip, flare, rnd, dr ...) only inside functions. What they
+// build is lit and textured by itself; materials.js lists the surfaces.
 //
 // Places are whole metres s along the road (even ones, except pads, ramps and
 // the bus jump), l metres to the side (right is positive) and h metres above it.
 // The sea lies at y -8.
+
+// Skies for a world's `light`. Take one and change what differs:
+// light:[{...skies.noon,haze:[.002,200]}]. ?light=<name> shows any world in one
+// of these. A place in the sky is [azimuth, elevation] in radians: azimuth 0 is
+// straight ahead along the route (-z) and positive is to the right, so 2.4 is
+// behind you. Strengths may go above 1; what is brighter than white blooms.
+//  exposure  how bright the picture gets
+//  sun       azimuth and elevation of the disc, its colour and brightness
+//  light     where light and shadows come from, colour and strength. Keep it .35
+//            or higher: from lower down everything stands in shadow
+//  sky       colours at the horizon, above it, overhead, and of the ground below
+//  glow      the light round the sun: colour, strength, how tight it is
+//  ambient   light from the sky, light from the ground, strength
+//  haze      density (.0016 is a clear day) and the height it thins over
+//  clouds    lit side, shaded side, cover from 0 to 1
+//  peaks     mountains painted beyond the land: size, foot, lit side, snow
+//  moon      azimuth, elevation, brightness; stars: 0 to 1
+//  lamps     how far street lamps, headlights and windows are on, 0 to 1
+//  lift, gamma, gain, saturation   the colour correction, per channel
+const skies={
+ morning:{exposure:1.05,sun:[.62,.2,0xffe2b0,9],light:[.85,.42,0xffca90,3.5],
+  sky:[0xffdcb4,0xa9cbe0,0x4a86c6,0x7c7a66],glow:[0xffb870,.55,2.6],ambient:[0xb4cdf0,0x97826c,1.35],
+  haze:[.0027,70],clouds:[0xfff0dc,0xa9a6c4,.42],peaks:[.55,0xc9c4cc,0xeed6c4,0xfff1e2],moon:[-.3,.24,0],stars:0,lamps:.12,
+  lift:[.012,.008,0],gamma:[1.02,1,.98],gain:[1.03,1,.95],saturation:1.06},
+ noon:{exposure:1,sun:[2.2,.95,0xfff6e2,12],light:[2.2,.85,0xfff0d6,4.1],
+  sky:[0xbfe0f2,0x62abe6,0x1c5fb8,0x8b9278],glow:[0xfff2d4,.2,2.4],ambient:[0xb5d6ff,0x9c957c,1.55],
+  haze:[.0015,220],clouds:[0xffffff,0xa9bfdc,.52],peaks:[.55,0x9dbdd6,0xc2d4de,0xe9f1f6],moon:[-.3,.24,0],stars:0,lamps:0,
+  lift:[0,0,0],gamma:[1,1,1],gain:[1.01,1,.985],saturation:1.1},
+ sunset:{exposure:1.05,sun:[.37,.118,0xffc070,10],light:[.72,.4,0xff9a58,3.7],
+  sky:[0xff8a6a,0xc94a78,0x3a2266,0x4a2c44],glow:[0xffa040,.75,3.4],ambient:[0xb4a6ea,0x94646a,1.75],
+  haze:[.0022,140],clouds:[0xffa878,0x7a3f74,.44],peaks:[.95,0xa84a78,0xe08478,0xf6b8a0],moon:[-.3,.24,.35],stars:.25,lamps:.35,
+  lift:[.012,0,.02],gamma:[1.02,1,.98],gain:[1.03,1,.96],saturation:1.06},
+ night:{exposure:1.15,sun:[.37,-.16,0xff9a58,0],light:[-.75,.62,0x9fbcff,.95],
+  sky:[0x2c4272,0x14224c,0x070c22,0x0c1220],glow:[0x4a5a9a,.12,2],ambient:[0x6f8cd0,0x2e3450,.62],
+  haze:[.0024,120],clouds:[0x42558c,0x131b3a,.36],peaks:[.95,0x263a66,0x4a66a4,0x9fb6e6],moon:[-.3,.3,1],stars:1,lamps:1,
+  lift:[0,.004,.016],gamma:[.99,1,1.03],gain:[.97,.99,1.05],saturation:1.05}
+};
 const plainWorld={
  name:'',             // on screen, in the title and on the leaderboard
  length:0,            // start to finish, a multiple of 4
@@ -42,11 +80,13 @@ const plainWorld={
  // of each group and the ranked ride takes the first.
  traffic:{seed:7,bus:0,oncoming:[]},
  signs:[],            // gantries: [s, [name, its s], [name, its s]]
- // Stretches [from, to]. streets: shop neon glows on the road, and the
- // light round the car takes road[1] of `light`. rain: showers, and a wet road as night falls that mirrors lamps on
- // both sides. snow: snowfall and snow on the land.
+ // Stretches [from, to]. streets: a town, with more to hear and to look at.
+ // rain: showers and a wet road that mirrors every light. snow: snowfall and
+ // snow on the land.
  streets:[],rain:[],snow:[],
- neon:false,          // whether that wet road mirrors neon too: Light City's posts and shops
+ // A coloured light besides the lamp at s, such as a neon sign, that shines on
+ // what stands round it: (s, side) => [colour, l, h], or null.
+ neon:()=>null,
  dusk:null,aurora:null, // [from, metres until full]; never by default
  leaves:()=>false,    // s => whether leaves fall
  surf:()=>0,          // s => how much sea there is to hear, 0 to 1
@@ -60,32 +100,25 @@ const plainWorld={
  label:null,          // short name on the leaderboard's tabs; its name by default
  hidden:false,        // left out of the leaderboard's tabs, except on its own page
  next:['?lang','Sunset Pass · 11.0 km　⇄'], // the link to another ride
- props:{},tints:{},   // instanced props like props.js, and palettes by kind (game.js)
+ // Instanced props like props.js, each with the `surface` it is made of
+ // (materials.js), and palettes by kind (scenery.js).
+ props:{},tints:{},
  setup(){},           // once, when the scene and the road exist
  // Every 2 m of road, in sections that come and go; rnd() repeats per section.
  build(s){},          // what stands at s or spans the road
  // One side of the open road (d is -1 or 1), not in tunnels. By default a grass
  // slope, which meets the default land.
  side(s,d){strip(s,s+2,d*9.5,d*43,.2,world.colors.slope,5)},
- detail(){},          // (start, tools) places a section's instanced props (detailItems in game.js)
+ detail(){},          // (start, tools) places a section's instanced props (detailItems in scenery.js)
  // The height of the land at x, z (terrain.js), from its nearest road point
  // p={s,d,side,z}: metres d from the road, z the road distance at the same z.
  // y is the road's height there and M ridged noise, 0 to 1. It has to stay
  // below what side() draws; within 31 m of the road it always does.
  land:({d},y,M)=>y+(d<43?.137*(d-8)-2.5:2.3+(d-43)*.12)+110*M*terrain.smooth(43,600,d),
  forest:()=>true,     // (s, side) => whether the land has trees there
- // Light per graphics look, LOW and above. The sky's own colours and the haze
- // in the distance are still Sunset Pass's, until overhaul package 3.
- // fog: colour by day, by night, density. sun: colour, strength, less in
- // tunnels, less at night. hemi: sky colour, ground colour, strength, less in
- // tunnels, less at night. road, the light round the car: colour, colour in
- // streets, strength, more in tunnels, share lost at night.
- light:[
-  {exposure:1,sky:0,fog:[0x9a86a0,0x3a3a5a,.0042],sun:[0xffe2c8,2.15,1.7,.93],hemi:[0xf4f0ff,0xb0a8b0,1.63,.48,.25],
-   road:[0xffd8a8,0xffd8a8,22,59,.13],flash:1},
-  {exposure:1.05,sky:1.3,fog:[0x8c7486,0x3c3c5c,.0042],sun:[0xffd2ac,3.3,2.7,1.3],hemi:[0xf0e8f4,0xa89ca4,2.1,.75,.4],
-   road:[0xffcf98,0xffcf98,24,34,.05],flash:.35}
- ],
+ // The sky and the light it gives, on every graphics level: one of `skies`
+ // above, or two, by day and by night. `dusk` says where the second takes over.
+ light:[skies.noon],
  colors:{
   road:0x9a9a9e,                                 // tints the asphalt
   line:[0xf2f0e6,0xf2f0e6,0xd0cec6],             // centre, edges, lane dashes
@@ -99,9 +132,10 @@ const plainWorld={
   tunnelLight:[0xffe6ac,0xff9f5a,0xffb878,0xf0a878,0xffd791], // lamps, their glow, side strip, foot strip, wall lamps
   portal:[0x6a6660,0x74706a,0xb0aca4,0xa09c94,0xffc28a],      // rock, its wings, lintel, posts, light
   slope:0x4f6a44,                                // the default side()'s slopes
+  sea:[0x06364a,0x2fb3ac],                       // deep, and over a shallow bottom
   // The land: pairs that each facet picks a shade between.
   land:{soil:[0x3e5a3a,0x55704a],rock:[0x6a6660,0x85807a],peak:[0x7e7a78,0x96918e],snow:[0xe8ecf2,0xf8fafc],shore:0xb09a78},
-  trees:[0x24402a,0x2e4c30,0x1f3a2c,0x3a5432,0x264436]
+  trees:[0x2f5433,0x3d6338,0x2a4c36,0x4c6b38,0x33583f]
  }
 };
 const worlds={__proto__:null};

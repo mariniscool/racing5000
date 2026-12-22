@@ -32,17 +32,17 @@ const signs=(short?[56,1592]:[56,696,3672,4216,5080,7864,8504]).map(s=>{
 function tree(s,l,y,r,root=0){
 const tall=(s>3000&&s<4500)||snowy(s)||rnd()<.17;
 if(tall){
- shape(trunk,s,l,y+2*r-root/2,.24*r,5.3*r+root,.24*r,0x382037);
+ shape(trunk,s,l,y+2*r-root/2,.24*r,5.3*r+root,.24*r,0x4a342c);
  let w=1.5+rnd()*.9;
  for(let j=0;j<4;j++){
   const radius=(w-j*.3)*r;
-  shape(pine,s,l,y+(3.6+j*1.51)*r,radius,4.7*r,radius,(snowy(s)?[0x231b36,0x2f2747,0x5a5380,0xbcb5d6]:[0x23182e,0x32203f,0x4c2854,0x72365b])[j],solid,rnd()*2);
+  shape(pine,s,l,y+(3.6+j*1.51)*r,radius,4.7*r,radius,(snowy(s)?[0x1c2c28,0x2a3e36,0x6a7a80,0xdde2f0]:[0x1f3329,0x2a4434,0x385840,0x4d6e4a])[j],solid,rnd()*2);
  }
  return;
 }
 r*=.83+.33*rnd();
-shape(trunk,s,l,y+2.6*r-root/2,.22*r,5.6*r+root,.22*r,0x422039,solid,0,rnd()*.23-.11);
-let colors=[[0x562040,0xa43e53,0xe47569],[0x3c1b42,0x742956,0xbe4a67],[0x914454,0xd97565,0xffac76],[0x292242,0x4c2850,0x7d385d]][floor(rnd()*4)];
+shape(trunk,s,l,y+2.6*r-root/2,.22*r,5.6*r+root,.22*r,0x54392e,solid,0,rnd()*.23-.11);
+let colors=[[0x7c2c34,0xb8463c,0xe8794e],[0x6a2a3c,0x9c3a48,0xd0604e],[0xa85a34,0xdc8a48,0xffc070],[0x3e4a2c,0x5e6a34,0x8a8a44]][floor(rnd()*4)];
 for(let j=0;j<6;j++){
 let k=2.1*r*(.72+rnd()*.36);shape(leaf,s+r*cos(j*2.4),l+r*sin(j*2.4),y+(4.2+j*.45)*r,k,k*.93,k,colors[floor(j/2)],solid,rnd()*4,rnd()*2)}}
 function building(s,d){
@@ -70,7 +70,7 @@ if(quay){
  for(let k of [-1,1]){
   const a=at(s+7.7*k,d*15,h);
   const e=V(5.2*cos(angles[s]),0,5.2*sin(angles[s]));
-  quad(solid,a.clone().sub(e),a.clone().add(e),peak.clone().add(e),peak.clone().sub(e),k<0?0xab4555:0x833649)
+  quad(surface.roof,a.clone().sub(e),a.clone().add(e),peak.clone().add(e),peak.clone().sub(e),k<0?0xc0604a:0xa04c3c)
  }
  for(let j=-6;j<=6;j++)box(s+j,d*9.15,3.54,1.66,.25,1.02,j%2?0xe89470:0xffe6c6,solid,0,d*.28);
 }else{
@@ -108,11 +108,11 @@ if(quay||rnd()>.6)return;
 box(s+5,d*9,5.7,1.4,4,.32,accent,lit);
 for(let j=0;j<4;j++)box(s+4.8,d*9,4.5+j*.8,.92,.16,.08,0xffd890,lit)}
 function tower(s,d){
- const size=12+rnd()*7,h=19+38*rnd(),l=d*(28+rnd()*21),m=facades[floor(rnd()*3)];
+ const size=12+rnd()*7,h=19+38*rnd(),l=d*(28+rnd()*21),wall=[0x3a2c5a,0x4a2f60,0x2f2a52][floor(rnd()*3)];
  const corners=[[s-size/2,l-size/2],[s-size/2,l+size/2],[s+size/2,l+size/2],[s+size/2,l-size/2]];
  for(let j=0;j<4;j++){
-   let a=corners[j],b=corners[(j+1)%4];
-   quad(m,at(...a,-7),at(...b,-7),at(...b,h),at(...a,h),0xffecf4);
+   const [a,b]=[corners[j],corners[(j+1)%4]],c=new T.Color(wall);
+   for(const [p,u,y] of [[a,0,-7],[b,1,-7],[b,1,h],[b,1,h],[a,0,h],[a,0,-7]])emit(facade,at(...p,y),c,u*size,y+7);
  }
  box(s,l,h,size,.33,size,0xeb6392,lit);
  box(s,l,h+1.6,.33,3.2,.33,0x342040);
@@ -153,7 +153,7 @@ function overpass(s){
 }
 function beacon(s){
  let p=at(s,32,14);
- shape(stone,s,32,-8,11,14,12,0x54384f);
+ shape(stone,s,32,-8,11,14,12,0x7a5a4c);
  for(let j=0;j<6;j++)shape(trunk,s,32,3+j*2,2.2-j*.19,2.15,2.2-j*.19,j%2?0xa73148:0xffe6c1);
  shape(trunk,s,32,14,1.66,1.77,1.66,0xffeaa3,lit);
  shape(pine,s,32,15.88,2,2.5,2,0xa83156);flare(group,p,14,0xffab68,1)
@@ -218,21 +218,19 @@ function observatory(s){
  flare(group,at(s,l+7.5,y+4.4),16,0xffb070,.5)
 }
 function skyline(from,to,sides){
- const pos=[],col=[],uv=[],sunWay=V(.39,0,-1).normalize(),towers=[],tint=new T.Color();
+ const pos=[],col=[],uv=[],towers=[],tint=new T.Color();
  detailSeed=from*7919>>>0;
- // A box of half sizes hw, hd from y0 to y1 at (x,z), turned by a. Walls are
- // shaded by how far they face the sun; u runs round the box in metres.
+ // A box of half sizes hw, hd from y0 to y1 at (x,z), turned by a; u runs round
+ // it in metres, or both are minus `kind` for a light (`facade`).
  function block(x,z,a,hw,hd,y0,y1,color,kind=0){
   const c=[[-hw,-hd],[hw,-hd],[hw,hd],[-hw,hd]].map(([u,v])=>V(x+u*cos(a)-v*sin(a),0,z+u*sin(a)+v*cos(a)));
   const put=(p,y,u)=>{pos.push(p.x,y,p.z);col.push(tint.r,tint.g,tint.b);uv.push(kind?-kind:u,kind?-kind:y)};
-  let u=floor(dr()*20)*2.6;
+  let u=floor(dr()*20)*2.6;tint.set(color);
   for(let j=0;j<4;j++){
    const A=c[j],B=c[(j+1)%4],len=A.distanceTo(B);
-   tint.set(color).multiplyScalar(kind?1:.62+.55*max(0,V(B.z-A.z,0,A.x-B.x).normalize().dot(sunWay)));
    for(const [p,y,k] of [[A,y0,0],[B,y1,1],[B,y0,1],[B,y1,1],[A,y0,0],[A,y1,0]])put(p,y,u+k*len);
    u+=len
   }
-  tint.set(color).multiplyScalar(kind?1:.45);
   for(const j of [0,2,1,0,3,2])put(c[j],y1,0)
  }
  const glass=[0x2b2350,0x1e2b46,0x3b2548,0x23324c,0x4a3a5c],crown=from<finalCity?[0xffb36b,0x84fbe7]:[0x47d5fd,0xfe4379,0xa58bff];
@@ -255,10 +253,10 @@ function skyline(from,to,sides){
  }
  const g=new T.BufferGeometry();
  for(const [name,v,n] of [['position',pos,3],['color',col,3],['uv',uv,2]])g.setAttribute(name,new T.Float32BufferAttribute(v,n));
- g.computeBoundingSphere();scene.add(new T.Mesh(g,skylineMat))
+ g.computeBoundingSphere();const m=new T.Mesh(g,facade);m.castShadow=true;scene.add(m)
 }
-// Shop signs, tower fronts and the skylines' and freeways' materials.
-let shop,facades,skylineMat,trails;
+// Shop signs and the freeways' traffic.
+let shop,trails;
 function setup(){
 shop=[
  signTex('PIER 07','#123143','#88f7e9'),signTex('TIDE','#164752','#ffdea0'),
@@ -267,67 +265,25 @@ shop=[
  signTex('PULSE','#45105b','#ff91eb'),signTex('KAZE 86','#1a1734','#ff8298'),
  signTex('GALAXY','#192361','#85efff'),signTex('NIGHT','#242047','#ff75a1')
 ];
-facades=Array.from({length:3},(_,n)=>{
- let map=texture(128,256,c=>{
- c.fillStyle=['#291c40','#342245','#211b37'][n];c.fillRect(0,0,128,256);
- for(let y=4;y<256;y+=10)for(let x=3;x<128;x+=10){
-  c.fillStyle=rnd()>.52?['#ffb485','#a194d5','#ff8d97'][n]:'#422957';
-  c.globalAlpha=.35+rnd()*.65;c.fillRect(x,y,6,4)
- }});
- return new T.MeshBasicMaterial({map,side:T.DoubleSide,vertexColors:true});
-});
-// The towers' bright texels glow up with night, like the windows in `lit`.
-for(const m of facades){
- m.onBeforeCompile=shader=>{
-  shader.uniforms.nightGlow=nightLights.nightGlow;
-  if(!nightQuality)return;
-  shader.fragmentShader='uniform float nightGlow;\n'+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
- diffuseColor.rgb*=1.+nightGlow*vec3(.9,.4,.15)*smoothstep(.08,.35,max(sampledDiffuseColor.r,sampledDiffuseColor.b));`)
- };
- nightMaterial(m,'tower')
-}
-// The skylines: towers up to 330 m tall behind the streets of both cities, one
-// mesh per city built once at load, clear of the road, the street towers and
-// the overpasses. Their haze thins with height, so the tops rise out of the fog, and
-// far away they sink below the horizon instead of popping in at the far plane.
-// uv holds window coordinates in metres; uv.x<0 marks plain colour (roofs,
-// crown lights), below -2.5 a red aviation light: all flash together with the
-// clock at the camera-motion speed, and stay lit with camera motion off.
-skylineMat=new T.ShaderMaterial({vertexColors:true,extensions:{derivatives:true},
- uniforms:{fogColor:{value:scene.fog.color},fogDensity:{get value(){return scene.fog.density}},dusk:night,seconds:skyTime,motion:animate.motion},
- vertexShader:`varying vec3 tint;varying vec2 face;varying float depth,height;
-void main(){vec4 p=modelMatrix*vec4(position,1.);height=p.y;p.y-=pow(max(0.,distance(p.xz,cameraPosition.xz)-850.),2.)*.0011;
-vec4 v=viewMatrix*p;tint=color;face=uv;depth=-v.z;gl_Position=projectionMatrix*v;}`,
- fragmentShader:`uniform vec3 fogColor;uniform float fogDensity,dusk,seconds,motion;varying vec3 tint;varying vec2 face;varying float depth,height;
-float hash(vec2 p){return fract(sin(dot(p,vec2(23.53,54.38)))*43758.54);}
-void main(){
- vec3 c=tint;
- if(face.x>=0.){
-  // Window cells 2.6 m wide, 3.8 m a floor; past a pixel they blend to their average.
-  vec2 cell=face/vec2(2.6,3.8),f=fract(cell),w=fwidth(cell);float aa=clamp(1.5-2.5*max(w.x,w.y),0.,1.),r=hash(floor(cell)+floor(tint.rb*900.));
-  float pane=mix(.45,step(.14,f.x)*step(f.x,.86)*step(.22,f.y)*step(f.y,.84),aa),on=mix(.22+.38*dusk,step(.78-.38*dusk,r),aa);
-  c=c*(1.-.35*pane)+pane*on*mix(vec3(1.,.58,.3),vec3(.45,.75,1.),step(.72,fract(r*13.)))*(.5+1.2*dusk);
- }else if(face.x<-2.5)c*=step(fract(seconds*motion*.6),.5);
- float d=fogDensity*depth;
- gl_FragColor=vec4(mix(c,fogColor,1.-exp(-d*d*exp(-max(height-12.,0.)/80.))),1.);
- #include <tonemapping_fragment>
- #include <colorspace_fragment>
-}`});
 // Freeway traffic as light ribbons: uv.y is metres along the road, uv.x runs up
 // the ribbon. Green-free tints (tail lights) drive with the player, the others
 // against; cars move with the clock at the camera-motion speed.
 trails=new T.ShaderMaterial({vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,
- uniforms:{seconds:skyTime,motion:animate.motion,fogDensity:skylineMat.uniforms.fogDensity},
- vertexShader:`varying vec3 tint;varying vec2 lane;varying float depth;
-void main(){vec4 v=modelViewMatrix*vec4(position,1.);tint=color;lane=uv;depth=-v.z;gl_Position=projectionMatrix*v;}`,
- fragmentShader:`uniform float seconds,motion,fogDensity;varying vec3 tint;varying vec2 lane;varying float depth;
+ fog:false,
+ vertexShader:`varying vec3 tint,ray;varying vec2 lane;
+void main(){vec4 p=modelMatrix*vec4(position,1.);tint=color;lane=uv;ray=p.xyz-cameraPosition;gl_Position=projectionMatrix*viewMatrix*p;}`,
+ fragmentShader:`#include <air>
+varying vec3 tint,ray;varying vec2 lane;
 void main(){
- float x=(lane.y-(tint.g>.5?-1.:1.)*seconds*motion*27.)/19.,f=fract(x),d=fogDensity*depth;
+ float x=(lane.y-(tint.g>.5?-1.:1.)*airState.z*airState.w*27.)/19.,f=fract(x);
  float car=step(.4,fract(sin(floor(x)*12.9898+tint.b*78.2)*43758.54));
- gl_FragColor=vec4(tint*car*smoothstep(0.,.06,f)*smoothstep(.48,.3,f)*(1.-abs(2.*lane.x-1.))*exp(-d*d),1.);
+ gl_FragColor=vec4(tint*mix(.5,3.,airDark.z)*car*smoothstep(0.,.06,f)*smoothstep(.48,.3,f)*(1.-abs(2.*lane.x-1.))*(1.-hazeAmount(ray)),1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }`});
+// The skylines: towers up to 330 m tall behind the streets of both cities, one
+// mesh per city built once at load, clear of the road, the street towers and
+// the overpasses.
 // Left of the road behind the street; right of it across the harbour and, in
 // Light City, behind the street towers.
 skyline(cityIn,cityOut,[[-1,30,200],[1,250,320]]);skyline(finalCity,short?total+300:cityEnd-40,[[-1,30,200],[1,60,200]]);
@@ -352,6 +308,8 @@ function side(s,d){
 if(town(s))street(s,d);
 else if(!onBridge(s))slopes(s,d)
 }
+// The neon tubes on the street's posts; they light what stands round them.
+const neon=(s,d)=>town(s)?[s<finalCity?0x84fbe7:sin(.19*s+d*1.7)>0?0x47d5fd:0xfe4379,d*8.03,4.2]:null;
 // One side of a city street: the harbour's railing, or shops, neon and wires.
 function street(s,d){
 const e=s+2,quay=s<finalCity,clear=!nearZebra(s);
@@ -373,7 +331,7 @@ if(!quay&&clear&&s%32===8){
  for(let j=0;j<3;j++)box(s-.1,d*7.9,2.37+.4*j,.49,.11,.08,0xffb564,lit);
 }
 if(!clear||s%32)return;
-const c=quay?0x84fbe7:(sin(.19*s+d*1.7)>0?0x47d5fd:0xfe4379);
+const [c]=neon(s,d);
 box(s,d*8.15,3.8,.08,6.6,.15,c,lit);
 flare(group,at(s,d*8.03,4.2),5,c,.41);
 if(!quay)for(const y of [6.8,7.24,7.68])for(let n=0;n<8;n++){
@@ -403,25 +361,25 @@ if(s%64===0)for(const d of [-1,1]){
 function slopes(s,d){
 const e=s+2,cliff=d<0&&!causeway(s),woods=inWoods(s),ice=snowy(s);
 if(cliff||woods){
-strip(s,e,d*8,d*43,.18,ice?0x948bb8:0x40243d,cliff?17:5);
+strip(s,e,d*8,d*43,.18,ice?0xd8dcee:0x57542f,cliff?17:5);
 if(!cliff&&s%4===0){
- shape(leaf,s,13*d,1.08,3.5,1.25,4,0x6a364d,solid,.41,.13);
- shape(leaf,s,18*d,2,5,1.7,5,0x9b495d,solid,.22,.11)
+ shape(leaf,s,13*d,1.08,3.5,1.25,4,0x7a4a34,solid,.41,.13);
+ shape(leaf,s,18*d,2,5,1.7,5,0xa85a3c,solid,.22,.11)
 }
 if(cliff){
- strip(s,e,-14,-18,.12,ice?0xaaa1cc:0x563044,7);
- strip(s,e,-18,-26,7,ice?0x9f96c3:0x522741,11);
- strip(s,e,-26,-46,11,ice?0xb5addb:0x542a49,14)
+ strip(s,e,-14,-18,.12,ice?0xdfe2f2:0x8a6450,7);
+ strip(s,e,-18,-26,7,ice?0xd4d8ea:0x5e5632,11);
+ strip(s,e,-26,-46,11,ice?0xe2e5f4:0x645a36,14)
 }
 if(cliff&&s%8===0){
 let h=5+rnd()*5;
-shape(stone,s,21*d,h*.38,10,h,12,ice?0x5a5276:0x6a4056,solid,rnd()*.3,.1);
-shape(leaf,s,d*15.3,1,5,4+rnd()*4,6,ice?0xc2bbe0:0x744359,solid,rnd(),.19)}
+shape(stone,s,21*d,h*.38,10,h,12,ice?0x6a6876:0x8d6a58,solid,rnd()*.3,.1);
+shape(leaf,s,d*15.3,1,5,4+rnd()*4,6,ice?0xe4e6f4:0x8a5a3a,solid,rnd(),.19)}
 if(s%6===0&&(s>115||s%18===0)&&!(cliff&&nearObservatory(s))){
 let r=.65+rnd()*.51;
 tree(s,d*((cliff?18:11)+rnd()*4),cliff?5.7:-.2,r);
 if(woods||s>140)tree(s,d*((cliff?25:18)+rnd()*4),cliff?9:1,r*1.3)}
-}else{strip(s,e,9*d,12*d,.2,ice?0x8a81ad:0x38243e,-13);
+}else{strip(s,e,9*d,12*d,.2,ice?0xc4c8dc:0x7d5c4c,-13);
 if(s%22===0&&!causeway(s))tree(s,d*10,-1,.7,3.8)}
 if((woods||cliff)&&!ice&&s%12===0){
  for(let f=0;f<3;f++){
@@ -429,7 +387,7 @@ if((woods||cliff)&&!ice&&s%12===0){
   shape(pine,s+f*.42,8.48*d,h*.5,.135,h,.12,f===0?0xe68863:0xae5362,solid,.43,d*(.15+rnd()*.25))
  }
 }
-if(s%4===0&&!causeway(s))shape(leaf,s,9.3*d,.3,.85,.4+rnd(),1.7,ice?(rnd()>.5?0xb8b0d8:0x857da6):rnd()>.5?0x9b495d:0x643052,solid,rnd(),.15)
+if(s%4===0&&!causeway(s))shape(leaf,s,9.3*d,.3,.85,.4+rnd(),1.7,ice?(rnd()>.5?0xdcdff0:0x9a9cb0):rnd()>.5?0xa85a3c:0x6a6a34,solid,rnd(),.15)
 }
 // Ground heights of the cliff (left) and the woods' right slope, from the strips in build.
 const cliffGround=a=>max(.18+(a-8)*.4806,a<14?-9:a<18?.12+(a-14)*1.72:a<26?7+(a-18)*.5:11+(a-26)*.15);
@@ -600,7 +558,7 @@ return {
  traffic:short?{seed:7,bus:0,oncoming:[[400,1200]]}:{seed:11,bus:1,oncoming:[[338],[3450],[4910],[8420]]},
  signs,
  streets:[[cityIn,cityOut],[finalCity,cityEnd]],
- rain:[[finalCity,cityEnd]],neon:true,
+ rain:[[finalCity,cityEnd]],neon,
  snow:short?[]:[[snowIn,1e5]],
  dusk:[3000*share,4350*share],
  aurora:short?null:[cityEnd,900],
@@ -610,21 +568,17 @@ return {
  rail:s=>!town(s),
  lamp:(s,d)=>d<0||onBridge(s)||town(s)||causeway(s),
  setup,build,side,detail,land,forest,
- light:[
-  {exposure:1,sky:0,fog:[0x935477,0x42295a,.0042],sun:[0xffc19b,2.15,1.7,.93],hemi:[0xffe6f4,0xc086b5,1.63,.48,.25],
-   road:[0xffc68c,0xff8fbd,22,59,.13],flash:1},
-  {exposure:1.05,sky:1.3,fog:[0x8a586a,0x4b365c,.0042],sun:[0xffa874,3.3,2.7,1.3],hemi:[0xffdcc8,0xbb6f92,2.1,.75,.4],
-   road:[0xffb26c,0xff7fb4,24,34,.05],flash:.35}
- ],
+ light:[skies.sunset,skies.night],
  colors:{
-  road:0xab789c,line:[0xe29b6d,0xffcbad,0xd18c91],zebra:0xffefda,verge:[0x775069,0x59354f,0x8c6877],
-  rail:[0x422a49,0xcf8691,0x392340,0xffbd66],lamp:[0x2a1b37,0x281935,0xfff0c4,0xff975e],bend:[0x381c38,0xffbd5a,0xff5d19],
-  tunnel:[0xff9f78,0xa35e59,0x652f49,0xc77260,0x4c2639,0x623343,0x804244,0x40203a],
+  road:0x9d929c,line:[0xffb860,0xfff0dc,0xe0cfc4],zebra:0xffefda,verge:[0x8a7c80,0x665a62,0x9a8c90],
+  rail:[0x5a5460,0xd8c0b8,0x3c3644,0xffbd66],lamp:[0x34303c,0x302c38,0xfff0c4,0xff975e],bend:[0x381c38,0xffbd5a,0xff5d19],
+  tunnel:[0xc8a898,0xa88878,0x5e4850,0xc8987c,0x4a3a42,0x6a5658,0x8a7068,0x40343c],
   tunnelLight:[0xffe6ac,0xff8a43,0xffaa62,0xfb975a,0xffd791],
-  portal:[0x4a2942,0x55304a,0x9a7186,0x8a6478,0xffc28a],
-  land:{soil:[0x3a1f3c,0x502a4a],rock:[0x5c3652,0x744a66],peak:[0x6e5476,0x82688a],snow:[0xf0d8dc,0xfff0ea],shore:0x8a5260},
-  trees:[0x2c1838,0x3a1d44,0x24203f,0x4a2450,0x1e2636]
- }
+  portal:[0x7a5a4c,0x846454,0xb09a92,0xa08c86,0xffc28a],
+  land:{soil:[0x57502f,0x6a5c36],rock:[0x7a5a4c,0x967060],peak:[0x86707a,0x9c8690],snow:[0xe8e2ea,0xf8f0f0],shore:0xc09a78},
+  trees:[0x2a3f30,0x36503a,0x5a4a2c,0x7a5230,0x24382e]
+ },
+ tints:{round:[0xb8463c,0xdc8a48,0x9c3a48,0x7a7a3c,0xd0604e],pine:[0x385840,0x2a4434,0x4d6e4a],cypress:[0x3c5a3e,0x2e4a38,0x5e6a34],rock:[0x8d6a58,0x7a5a4c,0x9a7a66,0x6e5648]}
 }
 };
 addWorld('sunset-short',sunset(true));addWorld('sunset',sunset(false))

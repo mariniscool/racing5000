@@ -1,4 +1,4 @@
-// Stunts (game.js, drive.js, play.js): ramps launch the car and it lands on
+// Stunts (road.js, drive.js, play.js): ramps launch the car and it lands on
 // the road, pads give a boost of their own, and a jump's slow motion, camera
 // and letterbox come back to rest. Rides without a ramp or pad skip.
 function stuntJump(motion){
@@ -16,7 +16,7 @@ function stuntJump(motion){
    if(run.air){out.flew+=1/60;out.top=max(out.top,run.y);out.slow=min(out.slow,cinema.slow);out.amount=max(out.amount,cinema.amount)}
    if(run.air&&!out.apex&&run.vy<0){
     out.apex=true;const v=V(),road=at(run.s,run.offset,0).y;
-    shadow.getWorldPosition(v);out.shadow=v.y-road;out.car=car.position.y-road;
+    graphics.shade.contact.getWorldPosition(v);out.shadow=v.y-road;out.car=car.position.y-road;
     out.bars=$('cinema').style.boxShadow
    }
   }
@@ -31,7 +31,7 @@ soraTest('a ramp launches the car, it lands on the road and the cinema ends',({c
  if(!j)return check(practice||!sunset,'no jump');
  check(j.time>1.2&&j.time<1.6&&j.top>3&&j.top<4.5,'flight '+j.time.toFixed(2)+' s, '+j.top.toFixed(2)+' m high');
  check(j.landed,'landed on the road');
- check(abs(j.shadow-.072)<.02&&abs(j.car-.027-j.top)<.2,'shadow '+j.shadow.toFixed(3)+' m over the road, car '+j.car.toFixed(2));
+ check(abs(j.shadow-.077)<.02&&abs(j.car-.027-j.top)<.2,'shadow '+j.shadow.toFixed(3)+' m over the road, car '+j.car.toFixed(2));
  check(j.slow<.4&&j.amount>.95&&j.bars.includes('vh'),'slow motion '+j.slow.toFixed(2)+', camera '+j.amount.toFixed(2));
  // The flight took longer in real time than on the race clock.
  check(j.flew>j.time*1.5,j.flew.toFixed(2)+' s real for a '+j.time.toFixed(2)+' s flight');
