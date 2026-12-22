@@ -17,16 +17,16 @@ const teal=skin(0x189b9a,.4,.25,{clearcoat:1,clearcoatRoughness:.04}),dark=skin(
 function paintCar(color){teal.color.set(color)}
 {
  // Positions in tenths of a millimetre, unit normals, sRGB colours. Lamps get
- // a gain above 1, which blooms above LOW.
- function part({position,normal,color,index},gain=1){
+ // a gain per channel, above 1 where they bloom above LOW.
+ function part({position,normal,color,index},gain=[1,1,1]){
   const read=(data,type)=>new type(Uint8Array.from(atob(data),c=>c.charCodeAt(0)).buffer),g=new T.BufferGeometry();
-  const linear=v=>gain*(v<11?v/3294.6:((v/255+.055)/1.055)**2.4);
+  const linear=(v,i)=>gain[i%3]*(v<11?v/3294.6:((v/255+.055)/1.055)**2.4);
   for(const [name,data,convert] of [['position',read(position,Int16Array),v=>v/1e4],['normal',read(normal,Int16Array),v=>v/32767],['color',read(color,Uint8Array),linear]])
    g.setAttribute(name,new T.BufferAttribute(Float32Array.from(data,convert),3));
   return g.setIndex(new T.BufferAttribute(read(index,Uint16Array),1))
  }
  const {paint,gloss,matte,metal:trim,glass:windows,lens:covers,lamp,stop}=coupe.body,{tyre,rim:barrel,spokes:arms,brake}=coupe.wheel;
- for(const [p,m,gain] of [[paint,teal],[gloss,dark],[matte,rubber],[trim,metal],[stop,red,2],[lamp,white,2],[covers,lens],[windows,glass]])mesh(part(p,gain),m);
+ for(const [p,m,gain] of [[paint,teal],[gloss,dark],[matte,rubber],[trim,metal],[stop,red,[2,.5,.6]],[lamp,white,[2,2,2]],[covers,lens],[windows,glass]])mesh(part(p,gain),m);
  const [tyreGeo,rimGeo,armGeo,brakeGeo]=[tyre,barrel,arms,brake].map(p=>part(p)),blurGeo=new T.CircleGeometry(.25,32).rotateY(PI/2);
  const [x,y,z]=coupe.tail;
  for(const d of [-1,1]){
