@@ -861,11 +861,13 @@ def exhaust():
     def ring(z,r):
         return [(.69+r*cos(a),.23+r*sin(a),z) for a in seq(0,2*pi,32)[:-1]]
     # Blend the inboard edge of the valance into the back of the outlet.
-    # The exposed metal sleeve and the flame attachment remain unchanged.
+    # The flame attachment remains unchanged.
     socket = [V((x-.069,y+.052,1.885)) for x,y,z in ring(1.955,.074)]
     patch('gloss',[socket,ring(1.955,.084)],1,BLACK,cycle=True)
     patch('gloss',[socket,[(.621,.282,1.885)]*len(socket)],-1,BLACK,cycle=True)
-    for prof,c in [([(1.955,.084),(2.14,.084),(2.173,.079),(2.18,.075)],0x8e8996),
+    # Only the tip is bright: from the side the rest hangs dark under the bumper.
+    patch('matte',[ring(1.955,.084),ring(2.085,.084)],1,0x15151b,cycle=True)
+    for prof,c in [([(2.085,.084),(2.173,.079),(2.18,.075)],0x8e8996),
                    ([(2.18,.075),(2.18,.064),(2.173,.061)],SILVER),
                    ([(2.173,.061),(2.136,.061),(2.04,.056)],0x171420)]:
         patch('metal',[ring(*r) for r in prof],1,c,cycle=True)
