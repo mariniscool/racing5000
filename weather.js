@@ -134,7 +134,7 @@ const showerFX=(()=>{
    const side=w%2?1:-1,back=w<2,z=back?1.5:-1.3,l=d.offset+side*.9*cos(yaw)-z*sin(yaw),along=s-side*.9*sin(yaw)-z*cos(yaw);
    const p=at(along,l,.05),before=last.wheels[w];
    if(on){
-    const deep=pool(along,l),much=pace*(back?.55+.6*deep:.12+1.1*deep);
+    const deep=pool(along,l),much=pace*(back?.75+.5*deep:.15+1.1*deep);
     due[w]+=way*much*(back?2.6:1.8)+12*landed;due[w+4]+=way*much*(back?26:20)+90*landed;
     for(;due[w]>=1;due[w]--){
      const x=f();spot.lerpVectors(before,p,x);
