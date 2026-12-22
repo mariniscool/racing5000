@@ -75,6 +75,23 @@ soraTest('an open tunnel has a view on one side only and a whole mountain',({che
   }
  }finally{reset();draw()}
 });
+// From the road before and after a tunnel: rock or land beside each headwall. A
+// ray only sees the front of the land, so not its inside.
+soraTest('no gap beside a portal',({check})=>{
+ if(!world.flanks)return;
+ const ray=new T.Raycaster();
+ try{
+  for(const t of tunnelRanges)for(const [mouth,to] of [[t[0],-1],[t[1],1]]){
+   run.s=max(0,mouth-70);stream(run.s);while(!parts.some(g=>g.userData.s+64>=mouth+90))makeSection(max(...parts.map(g=>g.userData.s))+64);
+   terrain.frame(at(mouth),true);
+   const things=[];for(const g of [terrain.root,...parts]){g.updateMatrixWorld(true);g.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&(o.material===solid||o.material===terrain.landMat))things.push(o)})}
+   for(const far of [30,45,60])for(const d of [-1,1])if(d!==t[4]&&mouth+to*far>0)for(let l=26;l<=46;l+=2)for(const y of [3,5,7]){
+    const p=at(mouth+to*far,0,2.6),way=at(mouth,d*(l+out(mouth,d)),y).sub(p);ray.far=way.length()+8;ray.set(p,way.normalize());
+    check(ray.intersectObjects(things,false)[0],'a gap '+d*l+' m beside the portal at '+mouth+', seen from '+far+' m')
+   }
+  }
+ }finally{reset();draw()}
+});
 soraTest('the mountain over a tunnel falls to one side',({check})=>{
  if(!shaped)return;
  for(const [a,b,,fall=.5,open] of tunnelRanges)for(const d of [-1,1])if(d!==open){
