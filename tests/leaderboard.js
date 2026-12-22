@@ -114,6 +114,13 @@ soraTest('driven sectors survive a crash, a restart and another tab',({check})=>
   localStorage.setItem(k+'-sectors',JSON.stringify([11,...Array(n-1).fill(null)]));
   soraBoard.progress({s:sectorStarts[1],time:12});soraBoard.progress({s:sectorStarts[2],time:25});
   check(stored()[0]===11&&stored()[1]===13,'overwrote the other tab: '+stored());
+  // Nor is this ride a record once the other tab has a faster one.
+  const ride=time=>{toggle();run.time=time;change('finish')};
+  ride(50);localStorage.setItem(k,JSON.stringify([{time:40,id:'tab'}]));ride(45);
+  check(!$('notice').style.color&&!$('notice').textContent.includes('RECORD')&&$('record').hidden,'record against an old best time');
+  reset();change('ready');
+  check($('record').textContent==='Best ride  '+clock(40)&&!$('record').hidden,'best time of the other tab: '+$('record').textContent);
+  localStorage.removeItem(k);
   // A goal of 98% counts as it shows: 12.31 meets 12.3088.
   localStorage.setItem(k+'-sectors',JSON.stringify(sectorStarts.map(()=>12.56)));localStorage.removeItem(k+'-daily');
   soraBoard.reset();
