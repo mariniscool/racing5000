@@ -26,11 +26,13 @@ function paintCar(color){teal.color.set(color)}
   return g.setIndex(new T.BufferAttribute(read(index,Uint16Array),1))
  }
  const {paint,gloss,matte,metal:trim,glass:windows,lens:covers,lamp,stop}=coupe.body,{tyre,rim:barrel,spokes:arms,brake}=coupe.wheel;
- for(const [p,m,gain] of [[paint,teal],[gloss,dark],[matte,rubber],[trim,metal],[stop,red,[2,.5,.6]],[lamp,white,[2,2,2]],[covers,lens],[windows,glass]])mesh(part(p,gain),m);
+ for(const [p,m,gain] of [[paint,teal],[gloss,dark],[matte,rubber],[trim,metal],[stop,red,[1.3,.5,.5]],[lamp,white,[2,2,2]],[covers,lens],[windows,glass]])mesh(part(p,gain),m);
  const [tyreGeo,rimGeo,armGeo,brakeGeo]=[tyre,barrel,arms,brake].map(p=>part(p)),blurGeo=new T.CircleGeometry(.25,32).rotateY(PI/2);
  const [x,y,z]=coupe.tail;
  for(const d of [-1,1]){
-  tail.push(flare(body,V(d*x,y,z+.03),.95,0xff1146,.76));
+  // The glow is drawn half a metre toward the eye, or the curved bumper cuts it off.
+  const glow=flare(body,V(d*x,y,z+.03),.95,0xff1146,.76);tail.push(glow);
+  glow.material.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('gl_Position = projectionMatrix * mvPosition;','gl_Position = projectionMatrix * vec4(mvPosition.xyz*(1.+.5/min(mvPosition.z,-1.)),1.);')};
   for(const z of [-1.4,1.37]){
    const wheel=new T.Group(),side=new T.Group(),spokes=new T.Group();wheel.position.set(d*.9,.36,z);car.add(wheel);
    // One wheel, mirrored for the left. The spokes have their own group: above
