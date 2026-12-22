@@ -14,7 +14,7 @@ SORA is being rebuilt in work packages: more worlds, new light and materials, ne
 
 - Big changes are fine inside a package, also visible ones. "Small, focused changes" and "ship the simple version" don't apply to what the package asks for. The rest of How to work does.
 - Branch from `overhaul` and open the pull request against `overhaul`. `main` stays the playable game of today and only moves when the owner approves.
-- Only touch the files your package names, plus your own `tests/*.js` and the `<script>` line of a new file. Need something elsewhere? Ask the coordinator instead of changing it. Changed driving always includes its scenario in `drift.test.js`. Ranked times only change after the owner's go-ahead, and then `RANKED_VERSION` and `leaderboard.js` come along.
+- Only touch the files your package names, plus your own `tests/*.js` and the `<script>` line of a new file. Need something elsewhere? Ask the coordinator instead of changing it. Changed driving always includes its scenario in `drift.test.js`. Ranked times only change after the owner's go-ahead; Conventions says what then happens to the saved ones.
 - Build locally to test, but don't commit `Sora.html` or `Sora-source.zip`: every pull request would conflict. The coordinator builds them on `overhaul` after merging.
 - Put the summary from `tools/shots.py` in the pull request and show its sheets to the reviewer (see Compare images). On MEDIUM a frame stays within 350 draw calls and 800,000 triangles.
 - The other model (Claude or Astra) reviews the pull request and runs the tests again.

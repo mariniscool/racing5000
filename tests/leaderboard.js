@@ -67,7 +67,7 @@ soraTest('times from before version 8 are gone',({check})=>{
  // integration.test.py stores these before the page loads.
  const left=['sora-top10-2600','sora-v2-11000','sora-ranked-v3-11000','sora-ranked-v7-2600-sectors'].filter(k=>localStorage.getItem(k)!==null);
  check(!left.length,'left: '+left);
- check(localStorage.getItem('sora-ranked-v9-later'),'removed times of a later version');
+ check(['v8-other','v9-later'].every(k=>localStorage.getItem('sora-ranked-'+k)),'removed times that still count');
 });
 soraTest('medal boundaries, live splits and daily bests',({check})=>{
  if(practice){check(!soraBoard.goalText(),'practice target');return}
@@ -80,6 +80,10 @@ soraTest('medal boundaries, live splits and daily bests',({check})=>{
   const n=sectorStarts.length,pass=(i,time)=>soraBoard.progress({s:sectorStarts[i]??total,time}),el=$('record');
   localStorage.setItem(k,JSON.stringify([{time:10*n,splits:sectorStarts.map(()=>10)}]));
   localStorage.setItem(k+'-sectors',JSON.stringify(sectorStarts.map(()=>10)));localStorage.removeItem(k+'-daily');
+  soraBoard.reset();
+  // As fast as the best ride is no lead, whichever way the clock's sum rounds.
+  for(let i=1;i<n;i++)pass(i,i*10-2e-12);
+  check(!$('timer').style.color,'gold clock without a lead');
   soraBoard.reset();
   for(let i=1;i<=n;i++){
    pass(i,i*9);
@@ -104,7 +108,8 @@ soraTest('driven sectors survive a crash, a restart and another tab',({check})=>
   for(const key of [k,k+'-sectors',k+'-daily'])localStorage.removeItem(key);
   soraBoard.reset();soraBoard.progress({s:sectorStarts[1],time:12.3000000000004});
   crashing=true;change('crash');crashing=false;reset();change('ready');
-  check(stored()[0]===12.3&&stored()[1]===null&&!soraBoard.best()&&!soraBoard.goalText(),'after a crash '+stored());
+  check(stored()[0]===12.3&&stored()[1]===null&&!soraBoard.best(),'after a crash '+stored());
+  check(soraBoard.goalText()===(goalDay()%n?'':'DAILY GOAL S1 '+clock(12.05)),'goal after a crash: '+soraBoard.goalText());
   // Another tab drives a faster first sector while this one is on its way.
   localStorage.setItem(k+'-sectors',JSON.stringify([11,...Array(n-1).fill(null)]));
   soraBoard.progress({s:sectorStarts[1],time:12});soraBoard.progress({s:sectorStarts[2],time:25});

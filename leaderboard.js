@@ -112,7 +112,7 @@ const soraBoard=(()=>{
  const sectors=sectorStarts.length,valid=a=>a?.length===sectors&&a.every(t=>Number.isFinite(t)&&t>0);
  let reference,ideal,daily,reached,until=0,shown=0;
  function goals(){
-  for(const best of copies(splitKey))if(best.length===sectors)ideal=ideal.map((t,i)=>best[i]>0?Math.min(t,cs(best[i])):t);
+  for(const best of copies(splitKey))if(best.length===sectors)ideal=ideal.map((t,i)=>cs(best[i])>0?Math.min(t,cs(best[i])):t);
   const now=new Date(),day=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/86400000;
   const saved=copies(dailyKey).filter(d=>d[0]===day&&d[1]>0);
   daily=[day,saved.length?cs(saved[0][1]):cs(ideal[day%sectors]*.98),saved.some(d=>d[2]===true)]
@@ -130,8 +130,9 @@ const soraBoard=(()=>{
   return met
  }
  function goalText(){
-  if(practice||!valid(ideal))return '';
-  return 'IDEAL RIDE '+clock(ideal.reduce((a,b)=>a+b))+' · DAILY GOAL S'+(daily[0]%sectors+1)+' '+clock(daily[1])+(daily[2]?' ✓':'')
+  if(practice)return '';
+  return [valid(ideal)&&'IDEAL RIDE '+clock(ideal.reduce((a,b)=>a+b)),
+   daily[1]<Infinity&&'DAILY GOAL S'+(daily[0]%sectors+1)+' '+clock(daily[1])+(daily[2]?' ✓':'')].filter(Boolean).join(' · ')
  }
  // The best time stands over the clock, but for a moment after every sector.
  function bestLabel(){
@@ -149,13 +150,14 @@ const soraBoard=(()=>{
   if(until&&d.time>=until)bestLabel();
   if(nextSector>sectors||d.s<(sectorStarts[nextSector]??total))return;
   const sec=cs(d.time-splits.reduce((a,b)=>a+b,0));
-  splits.push(sec);if(bank(nextSector-1,sec))reached=true;
+  const met=bank(nextSector-1,sec);
+  splits.push(sec);reached||=met;
   if(nextSector<sectors){
    const toast=byId('record'),ref=reference?.[nextSector-1],diff=cs(sec-ref);
-   toast.textContent='S'+nextSector+' '+(Number.isFinite(diff)?(diff<0?'−':'+')+Math.abs(diff).toFixed(2):clock(sec))+(reached&&nextSector-1===daily[0]%sectors?' · DAILY GOAL ✓':'');
+   toast.textContent='S'+nextSector+' '+(Number.isFinite(diff)?(diff<0?'−':'+')+Math.abs(diff).toFixed(2):clock(sec))+(met?' · DAILY GOAL ✓':'');
    toast.style.color=diff>0?'#ffac80':'#83ffda';toast.className='split';toast.hidden=false;until=d.time+2.5;
    // Gold clock: on record pace going into the last sector.
-   if(nextSector===sectors-1&&valid(reference)&&d.time<reference.slice(0,-1).reduce((a,b)=>a+b))byId('timer').style.color='#ffda78'
+   if(nextSector===sectors-1&&valid(reference)&&cs(d.time)<cs(reference.slice(0,-1).reduce((a,b)=>a+b)))byId('timer').style.color='#ffda78'
   }
   nextSector++
  }
