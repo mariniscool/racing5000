@@ -1,0 +1,149 @@
+// The police chase (police.js, chase.js). chased() drives a whole one: gas, Space held
+// through sharp bends, a key toward them and round what is in the way. Without `nitro`
+// it is a beginner, who never earns any.
+function chased({level=1,heat=1,nitro=false,each=()=>{}}={}){
+ chase.choose(level);chase.heat=heat;reset();change('ready');clearInput();toggle();soraDrift=0;
+ for(let i=0;i<40000&&mode==='drive';i++){
+  const s=run.s,wide=half(s)-1.6,l=run.offset;
+  let to=null;
+  const b=police.blocks.find(b=>!b.done&&b.s>s-3&&b.s-s<150);
+  if(b)to=b.gap??(l>b.lane?1:-1)*5+b.lane;
+  const x=police.spikes.find(x=>x.s>s&&x.s-s<150);
+  if(x)to=x.offset>0?x.offset-4:x.offset+4;
+  const u=to===null&&police.units.filter(u=>u.d&&u.d.s-s>-1&&u.d.s-s<32&&abs(u.d.offset-l)<2.5).sort((a,b)=>a.d.s-b.d.s)[0];
+  if(u)to=u.d.offset+(u.d.offset>0?-3.2:3.2);
+  if(to!==null)to=clamp(to,-wide,wide);
+  soraKeys({nitro,dodge:to===null?null:{KeyD:l<to-.35,KeyA:l>to+.35}});
+  step(.01);each(i)
+ }
+ return {mode,time:run.time,s:run.s,wrecks:run.wrecks,downs:chase.downs}
+}
+// Runs fn in a chase and puts the time trial back.
+const inChase=fn=>keepStorage(['sora-garage','sora-car'],()=>{try{return fn()}finally{chase.choose(0);reset();change('ready');clearInput()}});
+const realRide=()=>world.id==='sunset'||world.id==='sunrise';
+soraTest('the same chase twice ends exactly the same, the next one differs',({check})=>{
+ if(practice)return;
+ inChase(()=>{
+  const trace=()=>{const path=[];return JSON.stringify([chased({level:3,heat:2,nitro:true,each:i=>{if(i%400===0)path.push(run.s,police.caught,...police.units.map(u=>u.d?.s))}}),path])};
+  const first=trace();
+  check(first===trace(),'another end of the same chase');
+  const road=()=>JSON.stringify(police.blocks.map(b=>[b.s,b.gap])),before=road();
+  reset();const next=road();toggle();for(let i=0;i<600;i++)step(.01);reset();
+  check(before!==next||police.blocks.length<2,'the next chase is the same one');
+  check(road()===next,'a restart changed the chase')
+ })
+});
+// Nobody ever has to brake: whoever drifts and steers gets there, also without nitro.
+soraTest('gas, drifts and steering are enough to escape',({check})=>{
+ if(practice)return;
+ let rides=0,escapes=0;
+ inChase(()=>{
+  for(const level of [1,2,3])for(let heat=1;heat<=(realRide()?level===1?12:5:2);heat++){
+   const label=police.levels[level].name+' chase '+heat;let last=0,most=0;
+   const r=chased({level,heat,nitro:heat%2===0,each:()=>{check(run.s>last-.3,label+': thrown back at '+Math.round(run.s));last=run.s;most=max(most,police.caught)}});
+   // MEDIUM and HARD can be lost, but only by who has crashed.
+   check(r.mode==='finish'||level>1&&police.held&&r.wrecks,label+' ended in '+r.mode+' at '+Math.round(r.s));
+   escapes+=r.mode==='finish';rides++;
+   if(level===1&&realRide())check(r.wrecks<=2&&most<.6,label+': '+r.wrecks+' crashes, caught '+most.toFixed(2))
+  }
+  check(escapes>=.8*rides,escapes+' escapes from '+rides+' chases')
+ })
+});
+soraTest('every roadblock shows long before and leaves a way through',({check})=>{
+ if(practice)return;
+ inChase(()=>{
+  let count=0;
+  for(const level of [1,2,3])for(let heat=1;heat<9;heat++){
+   chase.choose(level);chase.heat=heat;reset();
+   for(const b of police.blocks){
+    const label=police.levels[level].name+' '+heat+' at '+Math.round(b.s);count++;
+    if(b.kind==='jump'){check(abs(b.s-b.lip-19)<1&&half(b.s)-1>2.4+abs(b.lane)-2*abs(b.lane)*(b.lane!==0),label+': no way past');continue}
+    check(half(b.s)-.9>=abs(b.gap),label+': the gap is off the road');
+    for(const c of b.cars)check(abs(c.offset-b.gap)>=1.6+2.35-.01&&abs(c.offset)<half(b.s)+1.8,label+': a car at '+c.offset.toFixed(1)+', gap '+b.gap.toFixed(1));
+    for(const f of b.fences)check(abs(f.offset-b.gap)>=1.6+f.wide/2,label+': a fence in the gap');
+    check(!tunnelRanges.some(([from,to])=>from<b.s+20&&to>b.s-70),label+': in a tunnel');
+    for(let s=b.s-150;s<b.s;s+=10)check(abs(turn(s))<.13,label+': behind a bend')
+   }
+  }
+  check(!realRide()||count>60,count+' roadblocks')
+ })
+});
+soraTest('who stands still is busted, keeps the money and can go again',({check})=>{
+ if(practice)return;
+ inChase(()=>{
+  chase.choose(3);reset();change('ready');draw();
+  check($('chaseHud').hidden&&$('start').textContent.includes('CHASE'),'ready screen');
+  toggle();keys.KeyW=true;for(let i=0;i<900;i++)step(.01);draw();
+  check(!$('chaseHud').hidden&&!$('mirror').hidden,'no mirror');
+  clearInput();let slowest=1e9;
+  for(let i=0;i<6000&&mode==='drive';i++){run.speed=min(run.speed,3);step(.01);if(police.held)slowest=min(slowest,run.speed)}
+  draw();
+  check(police.held&&mode==='crash'&&slowest<.5,mode+' after a minute, caught '+police.caught.toFixed(2));
+  check($('notice').textContent.startsWith('BUSTED')&&$('held').hidden&&$('start').textContent.includes('NEXT CHASE'),'reads '+$('notice').textContent);
+  $('start').click();check(mode!=='crash'&&!police.held&&police.caught===0,'no new chase')
+ })
+});
+soraTest('on nitro a police car goes flying, without it a push costs little',({check})=>{
+ if(practice)return;
+ inChase(()=>{
+  const meet=boost=>{
+   chase.choose(3);reset();change('ready');toggle();keys.KeyW=true;for(let i=0;i<700;i++)step(.01);
+   const u=police.units.find(u=>u.d);if(!u)return null;
+   Object.assign(run,{speed:55,y:0,air:false,safe:0,boost,pad:0,lateral:0});
+   Object.assign(u.d,{s:run.s+1,offset:run.offset+(run.offset>0?-1.8:1.8),speed:50,y:0,air:false});u.state='hunt';
+   const downs=chase.downs,s=run.s;for(let i=0;i<40;i++)step(.01);
+   return {downs:chase.downs-downs,speed:run.speed,mode,wrecks:run.wrecks}
+  };
+  const fast=meet(1.5),slow=meet(0);if(!fast||!slow)return;
+  check(fast.downs>=1&&fast.speed>50,'on nitro: '+JSON.stringify(fast));
+  check(!slow.downs&&slow.speed>35&&!slow.wrecks&&slow.mode==='drive','without: '+JSON.stringify(slow))
+ })
+});
+soraTest('spikes make the car slower for a while and nothing more',({check})=>{
+ if(practice||total<3000)return;
+ inChase(()=>{
+  chase.choose(2);reset();change('ready');toggle();keys.KeyW=true;for(let i=0;i<500;i++)step(.01);
+  const own=run.tune,top=own.top;
+  police.spikes.push({s:run.s+20,offset:run.offset,half:2.3,age:2,used:false,from:{s:run.s,l:0,h:12}});
+  for(let i=0;i<90;i++)step(.01);
+  check(police.flat>3&&run.tune.top<top*.85&&!run.wrecks,'flat '+police.flat+', top '+run.tune.top);
+  for(let i=0;i<500;i++)step(.01);
+  check(!police.flat&&run.tune.top===top&&own.top===top,'still slow after: '+run.tune.top)
+ })
+});
+soraTest('an escape pays, saves no time, and leaves race and time trial as they were',({check})=>{
+ const ride=()=>{reset();change('ready');clearInput();toggle();keys.KeyW=true;const path=[];for(let i=0;i<900;i++){keys.KeyD=turn(run.s)>.1;keys.KeyA=turn(run.s)<-.1;step(.01);if(i%100===0)path.push(run.s,run.offset,run.time,traffic.flow().map(c=>c.s))}return JSON.stringify(path)};
+ if(practice){chase.choose(2);check(chase.level===0&&$('chaseBtn').hidden,'a chase in practice');return}
+ const duel=()=>inRace(()=>JSON.stringify(raced({level:2,heat:1}))),before=ride(),dueled=duel(),saved=stored();
+ inChase(()=>{
+  const money=wallet.money,{time}=chased({level:1,nitro:true}),text=$('notice').textContent;
+  check(mode==='finish'&&text.startsWith('ESCAPED'),mode+': '+text);
+  check(world.hidden||!realRide()||wallet.money>=money+pay.chase[1]&&purse.lines.some(([what,n])=>what==='ESCAPED'&&n===pay.chase[1]),'paid '+(wallet.money-money));
+  check(!text.includes('RECORD')&&time>5&&!traffic.flow().length,'like a time trial: '+text)
+ });
+ check(stored()===saved,'a chase was saved');
+ check(ride()===before,'another ride after a chase');check(duel()===dueled,'another race after a chase');
+ check(document.body.dataset.race==='0'&&$('start').textContent.includes('RIDE'),'menu after a chase')
+});
+soraTest('a race and a chase never run together, and Enter starts the chosen one',({check})=>{
+ if(practice)return;
+ inChase(()=>{
+  $('chaseBtn').focus();$('chaseBtn').click();$('chaseLevels').children[1].click();
+  check(chase.level===2&&!race.level&&!$('chaseMenu').open&&document.activeElement===$('start'),'focus on '+document.activeElement.id);
+  race.choose(1);check(!chase.level&&race.level===1&&contest()===race,'both at once');
+  chase.choose(1);check(!race.level&&contest()===chase,'both at once');
+  reset();change('ready');const seen=[];scene.traverse(o=>seen.push(o));check(seen.includes(chase.root),'no police on the road');
+  chase.choose(0);reset();const now=[];scene.traverse(o=>now.push(o));check(!now.includes(chase.root),'the police stay in the time trial')
+ })
+});
+soraTest('a chase on MEDIUM stays within 350 draw calls and 800,000 triangles',({check})=>{
+ if(practice)return;
+ const was=graphics.chosen;
+ try{inChase(()=>{
+  graphics.choose(1);
+  const cost=label=>{const {calls,triangles}=frameCost();check(calls<=350&&triangles<=8e5,calls+' draw calls and '+triangles+' triangles '+label)};
+  // Whole chases, looking more often where Sunrise Pass is at its fullest.
+  const full=s=>world.id==='sunrise'&&s>6800&&s<7400;
+  for(const heat of [2,6])chased({level:3,heat,nitro:true,each:i=>{if(i%(full(run.s)?60:300)===0&&mode==='drive')cost('at '+Math.round(run.s)+' in chase '+heat)}})
+ })}finally{graphics.choose(was)}
+});

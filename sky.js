@@ -36,7 +36,7 @@ function momentAt(s){
 // The sky where the car is now.
 const skyNow={};
 for(const k in moments[0].sky)if(k!=='beam')skyNow[k]=new Float32Array(moments[0].sky[k]);
-const LAMPS=17;
+const LAMPS=19;
 const air={
  airLow:{value:skyNow.low},airMid:{value:skyNow.mid},airTop:{value:skyNow.top},airGlow:{value:skyNow.glow},airShape:{value:skyNow.shape},airDark:{value:skyNow.dark},
  airSun:{value:V()},                                     // toward the disc

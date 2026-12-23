@@ -333,6 +333,48 @@ const graphics=(()=>{
   }
   return {begin,end,blend,release,uniforms:add.uniforms}
  })();
+ // The rear-view mirror of a chase, over the finished picture where `glass` stands on the
+ // page: the road behind with all that is in `group`, without what stands far beside it.
+ const rear=(()=>{
+  const target=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,samples:4}),eye=new T.PerspectiveCamera(30,4,.5,330),layer=new T.Scene(),lens=new T.OrthographicCamera(-1,1,1,-1,0,1),view=new T.Vector4(),look=V();
+  const pane=new T.ShaderMaterial({depthTest:false,depthWrite:false,toneMapped:false,uniforms:{frame:{value:target.texture},exposure:{value:1},aspect:{value:4}},
+   vertexShader:'varying vec2 coord;void main(){coord=vec2(1.-uv.x,uv.y);gl_Position=vec4(position.xy,0.,1.);}',
+   fragmentShader:`uniform sampler2D frame;uniform float exposure,aspect;varying vec2 coord;
+    ${toneCode}
+    void main(){
+     // Round corners, and a little darker toward the rim, as glass is.
+     vec2 q=abs(coord-.5)*vec2(aspect,1.);float edge=length(max(q-vec2(aspect,1.)*.5+.16,0.));if(edge>.16)discard;
+     vec3 c=filmic(texture2D(frame,coord).rgb*exposure);c=mix(c*12.92,1.055*pow(c,vec3(.41666))-.055,step(.0031308,c));
+     gl_FragColor=vec4(c*(1.-.45*smoothstep(.2,.5,max(abs(coord.x-.5),abs(coord.y-.5)))),1.);
+    }`});
+  const quad=new T.Mesh(new T.PlaneGeometry(2,2),pane);quad.frustumCulled=false;layer.add(quad);
+  return (group,glass)=>{
+   if(!level)return;
+   const box=glass.getBoundingClientRect(),ratio=renderer.getPixelRatio(),w=floor(box.width*ratio),h=floor(box.height*ratio);if(w<8||h<4)return;
+   if(target.width!==w||target.height!==h)target.setSize(w,h);
+   // The road of four sections back, and what stands along it for 5,000 triangles.
+   const s=seen.s,was=[],near=new Map();let spent=0;
+   for(const o of parts.filter(o=>o.userData.s>s-200&&o.userData.s<s+4).sort((a,b)=>b.userData.s-a.userData.s)){
+    const bare=o.children.filter(m=>m.isMesh&&!m.isInstancedMesh&&m.material!==pavement);
+    spent+=bare.reduce((n,m)=>n+(m.geometry.index||m.geometry.attributes.position).count/3,0);
+    near.set(o,[...o.userData.detail||[],...spent>5e3?bare:[]])
+   }
+   const sees=new Set([group,sky,sun,scene.children.find(o=>o.isAmbientLight||o.isHemisphereLight),plume]);
+   for(const o of scene.children){
+    const road=near.has(o);
+    if(sees.has(o)||o.isLight||road){if(road){was.push([o,o.visible]);o.visible=true;for(const d of near.get(o)){was.push([d,d.visible]);d.visible=false}}}
+    else if(o.visible){was.push([o,true]);o.visible=false}
+   }
+   eye.aspect=pane.uniforms.aspect.value=w/h;eye.updateProjectionMatrix();
+   eye.position.copy(at(max(-40,s+1.5),run.offset*.92,1.75+run.y));look.copy(at(max(-44,s-34),run.offset*.55,1.05));eye.lookAt(look);eye.updateMatrixWorld();
+   const count=air.shadeInfo.value.x,at0=sky.position.clone(),auto=renderer.autoClear,tall=heightPixels.value;air.shadeInfo.value.x=0;heightPixels.value=h;sky.position.copy(eye.position);placeLights(eye.position);
+   group.userData.mirrored(true);renderer.setRenderTarget(target);renderer.render(scene,eye);renderer.setRenderTarget(null);group.userData.mirrored(false);
+   air.shadeInfo.value.x=count;heightPixels.value=tall;sky.position.copy(at0);placeLights(camera.position);for(const [o,v] of was)o.visible=v;
+   renderer.getViewport(view);renderer.autoClear=false;renderer.setViewport(box.left,innerHeight-box.bottom,box.width,box.height);
+   pane.uniforms.exposure.value=skyNow.look[0]*1.12;renderer.render(layer,lens);
+   renderer.setViewport(view);renderer.autoClear=auto
+  }
+ })();
  // One frame of the world, in all its passes.
  function render(){
   mirror.draw();shade.frame();post.begin();
@@ -363,8 +405,10 @@ const graphics=(()=>{
   // The flames of a boost light the road, rails and walls beside the car. One
   // place is kept for them, so no lamp goes out as they start.
   const nitro=blaze.power.value*(9+7*blaze.burst.value);
-  const most=LAMPS-!nitro;
+  // The red and blue of the police comes before lamps further on.
+  const most=LAMPS-!nitro,turning=contest().lights;
   if(nitro>0){const {x,y,z}=car.position,h=heading(seen.s);n=1;a[0]=x-3*sin(h)-eye.x;a[1]=y+.7-eye.y;a[2]=z+3*cos(h)-eye.z;a[3]=nitro;c[0]=.12;c[1]=.55;c[2]=1}
+  for(const {p,r,g,b,power} of turning){if(!power||n===most)continue;const i=n*4,j=3*n++;a[i]=p.x-eye.x;a[i+1]=p.y-eye.y;a[i+2]=p.z-eye.z;a[i+3]=power;c[j]=r;c[j+1]=g;c[j+2]=b}
   for(const {s,p,r,g,b,power,reach,indoor} of places){
    const d=s-seen.s,far=clamp((reach-d)/(.4*reach))*clamp((d+24)/8)*(indoor?1:lamps)*power;
    if(far<.05||n===most)continue;
@@ -417,7 +461,7 @@ const graphics=(()=>{
  apply();
  // The light and exposure of a room of its own, off the road (showroom.js).
  function indoors(sky){seen.s=seen.inside=0;mixSky(sky,sky,1);renderer.toneMappingExposure=skyNow.look[0];water.material.uniforms.mirrored.value=0}
- return {indoors,set onLevel(f){onLevel=f},tune,choose,lower,restore,lighting,render,settled,stats,names,shade,post,places,
+ return {indoors,set onLevel(f){onLevel=f},tune,choose,lower,restore,lighting,render,rear,settled,stats,names,shade,post,places,
   // crash.js: the paint of a car part, and how much brighter than white fire is.
   carMaterial:m=>m,look:{get fire(){return level?4:1}},
   get level(){return level},get chosen(){return chosen},get env(){return env},get envMap(){return env&&env.texture}}

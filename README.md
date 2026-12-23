@@ -30,6 +30,10 @@ In the garage it buys cars, paint, rims, neon under the car and parts. You see p
 
 Choose Race for a race against five drivers over the whole ride, on a road closed to other traffic. They drive the same car as you, whichever you chose, but without parts, overtake and make mistakes. On EASY you win by drifting through every bend; on MEDIUM you need the nitro too; on HARD every boost counts. Your place and the gaps to the cars ahead and behind are at the bottom left. Touching another car costs a little speed, nothing else. Restarting gives you the same race again; after a finish the next one is different. Races don't count for the leaderboard, but they pay.
 
+## Chase
+
+Choose Chase to outrun the police over the whole ride. The further you get, the more of them come: patrol cars, heavy cars that ram, roadblocks and a helicopter that throws spikes. Every roadblock leaves a gap, or stands behind a ramp you can jump. On nitro you knock police cars off the road. Drive slowly with police beside you and the bar under the mirror fills; when it is full you are busted. Reach the finish and you have escaped. Takedowns, roadblocks and the escape all pay, and what you earned stays yours when you are caught. EASY, MEDIUM and HARD differ in how many come, how fast they are and how long they wait. Restarting gives you the same chase again; after a finish the next one is different.
+
 ## Project
 
 drive.js calculates the driving behavior. world-sunset.js holds the route and its scenery (worlds.js explains the format), sky.js gives every world its light, its sky and its sea, materials.js makes the surfaces and scenery.js builds what stands along the road, road.js builds the road, car.js the car, money.js and showroom.js the garage, and terrain.js the land around the route. controls.js handles the keys. play.js runs the clock, camera, sound and game flow. With Python 3, `python3 build.py` rebuilds the offline HTML and the source zip. Three.js r160 is under the MIT license. See THREE-LICENSE.txt.

@@ -32,14 +32,14 @@ function celebrate(record){
  (record?[60,64,67,72,79]:[60,64,67]).forEach((key,i)=>note(key,.42,.065,audio.currentTime+i*.095,finishBus))
 }
 function change(m){
- const finishing=m==='finish'&&mode!=='finish',place=finishing&&race.level?race.finish():0;
+ const finishing=m==='finish'&&mode!=='finish',ended=finishing&&contest().level?contest().finish():null;
  // Read now: another tab may have been faster since this page loaded.
- const best=finishing&&!practice&&!race.level?soraBoard.best():0;
- const record=finishing&&race.level?place===1:best>0&&Math.round(run.time*100)<Math.round(best*100);
+ const best=finishing&&!practice&&!ended?soraBoard.best():0;
+ const record=ended?ended.won:best>0&&Math.round(run.time*100)<Math.round(best*100);
  if(finishing)celebrate(record);
  $('notice').style.color=record?'#ffda78':'';
- if(finishing&&!race.level){saveResult(run);bestLine.finish(run)}
- if(finishing)purse.finish(place?[[race.places[place]+' PLACE',pay.race[race.level][place-1]]]:soraBoard.rewards(run,record),run);
+ if(finishing&&!ended){saveResult(run);bestLine.finish(run)}
+ if(finishing)purse.finish(ended?ended.rewards:soraBoard.rewards(run,record),run);
  if(m==='pause'){
   run.drifting=run.ready=run.handDown=false;run.charge=run.hold=run.slide=0;
   run.feedbackTime=0;accumulator=0
@@ -52,15 +52,16 @@ function change(m){
  $('menu').hidden=m==='drive'||crashing;
  $('switch').hidden=m==='drive'||m==='pause'||crashing;
  $('fastRetry').hidden=!(m==='crash'&&crashing);
- if(m==='crash'){
+ if(m==='crash'&&chase.held){purse.finish([]);$('notice').innerHTML=chase.summary()+payout()}
+ else if(m==='crash'){
   const cause=crashReason==='walker'?'Pedestrian':'Oncoming car';
   $('notice').innerHTML='CRASH<small>'+cause+'<br>'+Math.round(run.s-practiceStart)+' m driven'+(purse.total?'<br>'+dollars(purse.total)+' earned':'')+'</small>'
- }else $('notice').innerHTML=m==='pause'?'PAUSED':m==='finish'?(race.level?race:soraBoard).summary(run)+payout():'';
+ }else $('notice').innerHTML=m==='pause'?'PAUSED':m==='finish'?(contest().level?contest():soraBoard).summary(run)+payout():'';
  $('start').textContent=(m==='crash'||m==='finish')?'RETRY　❯❯':m==='pause'?'RESUME　❯❯':'START RIDE　❯❯';
  $('pause').textContent=m==='drive'?'Ⅱ':'▶';
  $('pause').ariaLabel=m==='drive'?'Pause':'Drive';
  if(m!=='drive'){clearInput();hud('drift','opacity',0)}
- soraBoard.state(m);race.state(m);volume();
+ soraBoard.state(m);race.state(m);chase.state(m);volume();
  // Not made yet when the game starts.
  if(m!=='drive'&&typeof showroom==='object')showroom.refresh()
 }
@@ -71,7 +72,7 @@ function payout(){
  return '<div class="payout"><b>+'+dollars(purse.total)+'</b><span>'+purse.lines.map(([what,n])=>what+' '+dollars(n)).join(' · ')+(next?'<br>'+(short>0?next.name+' '+dollars(short)+' TO GO':'YOU CAN BUY THE '+next.name):'')+'</span></div>'
 }
 function reset(){
- crashFX.stop();crashing=false;nitroPull=0;traffic.reset(practiceStart);resetSparks();run=createDrive(model.id,wallet.parts(model.id));run.s=practiceStart;soraBoard.reset();bestLine.reset();race.restart();purse.start(!practice&&!world.hidden);
+ crashFX.stop();crashing=false;nitroPull=0;traffic.reset(practiceStart);resetSparks();run=createDrive(model.id,wallet.parts(model.id));run.s=practiceStart;soraBoard.reset();bestLine.reset();race.restart();chase.restart();purse.start(!practice&&!world.hidden);
  gear=shiftEnd=kick=0;headroom=retryDelay=0;graphics.restore();
  accumulator=beat=nextBeat=0;outro=finishSpeed=0;clearInput();
  landedAt=-9;
@@ -191,7 +192,7 @@ function volume(){
  finishBus.gain.setTargetAtTime(mode==='finish'&&!muted?1:0,t,.01);
  wind.frequency.setTargetAtTime(480+d.speed*12+900*rushing(d)+abs(d.slip)*1850,t,.1);
  hiss.gain.setTargetAtTime(active?nitroPull*.084+d.speed*.00073+.055*rushing(d)+abs(d.slip)*.1+d.impact*.14:0,t,.09);
- race.sound(t,active);passBy(d,active);
+ race.sound(t,active);chase.sound(t,active);passBy(d,active);
  echo.gain.setTargetAtTime(active&&tunnel(d.s)?.38*gloom(d.s):0,t,.14);
  sea.gain.setTargetAtTime(.24*shore(d.s),t,.7);gulls(t);
  musicGain.gain.setTargetAtTime(active&&music?1:0,t,.12);score()
@@ -419,28 +420,31 @@ function bonk(length=.2){
 // The surface under the car: the road, a ramp or the bus's roof.
 const ground=(s,o)=>max(stunt(s,o),traffic.roof(s,o));
 function step(dt){
- if(race.level){if(!race.started(dt))return}
+ const rules=contest();
+ if(rules.level){if(!rules.started(dt))return}
  else if(run.time===0&&!pressed('KeyW')&&!pressed('ArrowUp'))return;
  // On the bus's roof the car just goes along. Space held through the ride
  // needs a fresh press to drift, as after a pause.
- const riding=traffic.bus()?.ride>=0&&traffic.bus().ride<RIDE;
+ // Nor does somebody drive who is being arrested: the car brakes.
+ const riding=traffic.bus()?.ride>=0&&traffic.bus().ride<RIDE||chase.held;
  if(riding)keys.Space=false;
  const input=riding?0:Number(pressed('KeyD')||pressed('ArrowRight'))-Number(pressed('KeyA')||pressed('ArrowLeft'));
- const brake=!riding&&(pressed('KeyS')||pressed('ArrowDown'));
+ const brake=chase.held||!riding&&(pressed('KeyS')||pressed('ArrowDown'));
  const wasReady=run.ready,boosts=run.boosts,bumps=run.bumps,pad=run.pad,feedback=run.feedbackTime,parked=run.time===0,gas=!riding&&(pressed('KeyW')||pressed('ArrowUp'));
  const slid=run.drifting,air=run.air,s0=run.s,o0=run.offset,y0=run.y,wrecks=run.wrecks,v0=run.speed;
  if(parked&&rollingStart&&run.s===practiceStart&&gas&&!brake)run.speed=max(run.speed,rollingStart);
  driveStep(run,dt,input,brake,pressed('Space'),turn(run.s),practiceEnd,gas,ground,roadAt(run.s));purse.step(run,slid,boosts,run.s-s0);exhaust(run,dt,gas);
- if(run.wrecks>wrecks)crashFX.begin('wall',v0,run);
  if(run.air&&!air)takeoff();else if(air&&!run.air)touchdown();
  // The clock starts when the car leaves its start, also for later sectors.
  if(parked&&run.s===practiceStart&&!run.speed)run.time=0;
- if(race.level)race.keepTime(run,dt,s0);
+ if(rules.level)rules.keepTime(run,dt,s0);
  for(let w of wheels)w.rotation.x=(w.rotation.x-run.speed*dt/model.shape.fit.radius)%(2*PI);
  settle(dt,run,turn(run.s));
  // Nobody runs into a car that has just crashed, until it is up to speed and clear.
- if(run.safe&&run.safe<.1&&(race.level?rivals.near(run):traffic.near(run)))run.safe=.1;
- const collision=race.level?race.tick(run,dt):traffic.tick(run.safe?{...run,offset:99}:run,dt);
+ if(run.safe&&run.safe<.1&&(rules.level?rules:traffic).near(run))run.safe=.1;
+ const collision=rules.level?rules.tick(run,dt,s0):traffic.tick(run.safe?{...run,offset:99}:run,dt);
+ if(collision==='busted'){crashFX.stop();change('crash');return}
+ if(run.wrecks>wrecks)crashFX.begin('wall',v0,run);
  if(crashFX.wall)crashFX.advance(dt);
  if(collision){
   crashReason=collision;crashFX.begin(collision,run.speed);crashing=true;
@@ -461,12 +465,12 @@ function step(dt){
  else if(run.impact===1){burst(false);bonk(.12)}
  else if(run.feedbackTime>feedback)bonk();
  tyres(dt,run);shower(run,dt);
- if(!race.level){soraBoard.progress(run);bestLine.sample(run,s0,o0,y0,dt,boosts)}
+ if(!rules.level){soraBoard.progress(run);bestLine.sample(run,s0,o0,y0,dt,boosts)}
  if(run.s>=practiceEnd){finishSpeed=run.speed;change('finish')}
 }
 // A bump into a car: a thump and sparks where the two met, and a jolt.
 function bump(){
- const b=(race.level?race:traffic).bumped(),a=heading(b.s);
+ const b=(contest().level?contest():traffic).bumped(),a=heading(b.s);
  thump(.45);pose.rollRate+=.8*b.side;pose.heaveRate-=.6;
  for(let i=0;i<12;i++){
   const v=-b.side*(2+i%5),up=2+i%4,ahead=run.speed*(.5+.05*(i%6));
@@ -609,7 +613,7 @@ function draw(){
  const {speed,offset,time,follow,surge}=run;
  const endEase=.5-.5*cos(PI*outro);
  const s=run.s+finishSpeed*.73*(1-(1-outro)**3);
- stream(s);traffic.draw(run);race.draw();bestLine.frame(run,mode==='drive'&&!race.level);skyTime.value=time+2.19*outro+(crashFX.wall?0:crashFX.age);
+ stream(s);traffic.draw(run);race.draw();chase.draw();bestLine.frame(run,mode==='drive'&&!contest().level);skyTime.value=time+2.19*outro+(crashFX.wall?0:crashFX.age);
  // The car lies on the road: along its climb, and across it as it leans.
  const a=heading(s),pitch=Math.atan((at(s+2,offset).y-at(s-2,offset).y)/4),roll=lean(s);
  car.position.copy(at(s,offset,.027+run.y));car.rotation.set(pitch,-a,-roll,'YXZ');
@@ -644,7 +648,7 @@ function draw(){
  camera.position.copy(at(s-back,follow+wide*4.25*endEase,2.4-.3*fast-.89*endEase+.8*pose.lift));
  camera.lookAt(at(s+9+4*fast,offset*.76,.04+.09*fast+.55*pose.lift).lerp(at(s,offset,1.22),endEase));
  camera.fov=55+13*fast+6*nitroPull+19*clamp((1.3-camera.aspect)*1.6);
- if(mode==='crash'||crashFX.wall)crashFX.animate(run);
+ if(mode==='crash'&&!chase.held||crashFX.wall)crashFX.animate(run);
  camera.updateProjectionMatrix();sky.position.copy(camera.position);terrain.frame(camera.position);
  let inside=0;
  for(const t of tunnelRanges)
@@ -693,7 +697,8 @@ function draw(){
  plume.material.uniforms.carAt.value.copy(car.position).y+=.8;
  upload(marks,['position','mark'],markSent,markIndex,markCount,6);markSent=markIndex;
  upload(smoke,['from','move','look'],puffSent,puffIndex,smokeCount,1);puffSent=puffIndex;
- heightPixels.value=renderer.domElement.height;volume();roadUniforms.rush.value=rushing(run);rushPass(driving?max(nitroPull,graphics.level?.42*rushing(run):0):0,s)
+ heightPixels.value=renderer.domElement.height;volume();roadUniforms.rush.value=rushing(run);rushPass(driving?max(nitroPull,graphics.level?.42*rushing(run):0):0,s);
+ if(driving&&chase.level)graphics.rear(chase.root,$('mirror'))
 }
 
 let frames=0,budget=0,refresh=1/30,maxRatio=renderer.getPixelRatio();
@@ -736,12 +741,14 @@ function tick(now){
   // A ride that ends in the air comes down, and a boost lets go.
   if(run.air){run.vy-=GRAVITY*dt;run.y=outro<1?max(0,run.y+run.vy*dt):0;run.air=run.y>0}
   nitroPull*=exp(-dt*3.2);
-  if(race.level)race.rollOut(dt,run.s+finishSpeed*.73*(1-(1-outro)**3),run.speed);
+  if(contest().level)contest().rollOut(dt,run.s+finishSpeed*.73*(1-(1-outro)**3),run.speed);
   for(let name of ['slip','steer','accel','offset','follow','surge'])run[name]*=exp(-dt*3.2);
   for(let t=dt;t>1e-6;t-=.01)settle(min(.01,t),run,0);
   for(let w of wheels)w.rotation.x-=run.speed*dt/model.shape.fit.radius;
   draw()
  }
+ // Round a car that was caught the police stay, while the camera comes round it.
+ if(mode==='crash'&&chase.held&&outro<1){outro=reduceMotion?1:min(1,outro+dt/3.4);chase.rollOut(dt,run.s,0);draw()}
  if(mode==='drive'){
   // A 10 ms simulation keeps identical inputs comparable across frame rates.
   // Never simulate a gap the player could not see: pause during a run, and
@@ -765,6 +772,6 @@ graphics.onLevel=()=>{
  const scale=renderer.getPixelRatio()/maxRatio;
  maxRatio=screenRatio();renderer.setPixelRatio(min(maxRatio,maxRatio*scale))
 };
-race.choose(Number(routeParams.get('race'))in rivals.levels?Number(routeParams.get('race')):0);
+for(const [game,key,{levels}] of [[race,'race',rivals],[chase,'chase',police]]){const n=Number(routeParams.get(key));game.choose(levels[n]?n:0)}
 reset();change('ready');draw();$('loader').remove();
 requestAnimationFrame(()=>{draw();requestAnimationFrame(tick)});
