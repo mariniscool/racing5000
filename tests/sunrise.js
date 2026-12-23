@@ -65,6 +65,20 @@ soraTest('a full world stays within the budget of a frame',({check})=>{
 });
 // Landmarks that are out of sight are not drawn (`seen` in landmark()): where they
 // come and go, the picture must be the same with and without them.
+soraTest('what is left out behind the car is out of the picture',({check})=>{
+ if(!sunset||practice)return;
+ const {aspect}=camera,{render}=graphics,m=new T.Matrix4(),view=new T.Frustum(),ball=new T.Sphere(V(),6);
+ const groves=landmarks.flatMap(g=>g.children).filter(o=>o.userData.left);let gone=0;
+ try{
+  // From both edges of the road on a wide screen; only the camera counts, so nothing is drawn.
+  camera.aspect=2.37;graphics.render=()=>{};
+  for(let s=100;s<total-5;s+=10)for(const side of [-1,1]){
+   run.s=s;run.offset=3.6*side;run.follow=2.4*side;draw();view.setFromProjectionMatrix(m.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+   for(const o of groves)if(o.parent.visible)for(let i=o.userData.left();i<o.instanceMatrix.count;i++){o.getMatrixAt(i,m);ball.center.setFromMatrixPosition(m).y+=6;gone++;check(!view.intersectsSphere(ball),o.parent.name+' lacks something in sight at '+s)}
+  }
+  check(gone>1e4,'only '+gone+' left out')
+ }finally{camera.aspect=aspect;graphics.render=render;reset();draw()}
+});
 soraTest('no landmark comes or goes in sight',({check})=>{
  if(!sunrise&&!sunset||practice)return;
  const flat=document.createElement('canvas'),c=flat.getContext('2d',{willReadFrequently:true}),w=flat.width=480,h=flat.height=270;

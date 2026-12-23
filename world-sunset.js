@@ -160,13 +160,13 @@ function lightCity(){
 // The line on the left, its beam 10 m over the pavement between two stations.
 const trainFrom=5444,trainTo=6904;
 function skytrain(){
- const {pen}=azure,l=s=>kerb(s,-9.9),line=[];
+ const {pen}=azure,l=s=>kerb(s,-9.05),line=[];
  for(let s=trainFrom;s<=trainTo;s+=4){const q=at(s,l(s),9.6);line.push([q.x,q.y,q.z,cos(angles[s]),sin(angles[s])])}
  metro.skytrain(line,4);
  for(let s=trainFrom;s<trainTo;s+=4){
   const [a,b]=[line[(s-trainFrom)/4],line[(s-trainFrom)/4+1]],q=(p,x,y)=>V(p[0]+p[3]*x,p[1]+y,p[2]+p[4]*x);
   for(const x of [-.45,.45])quad(surface.plain,q(a,x,.1),q(a,x,1),q(b,x,1),q(b,x,.1),0x5a5684);quad(surface.plain,q(a,-.45,.1),q(a,.45,.1),q(b,.45,.1),q(b,-.45,.1),0x3a3660);quad(lit,q(a,.48,.45),q(a,.48,.62),q(b,.48,.62),q(b,.48,.45),0x46e0ff);
-  if((s-trainFrom)%28===0&&!overpasses.some(x=>abs(x-s)<10)&&!nearZebra(s)){const p=pen(place(s,-12.3,0));p.box(0,5,.1,.7,10.6,.7,0x4a4670);p.box(0,10.9,-1.2,.6,.7,3.4,0x4a4670);p.box(-.38,5,.1,.06,8,.2,0xff4fa0,lit)}
+  if((s-trainFrom)%28===0&&!overpasses.some(x=>abs(x-s)<10)&&!nearZebra(s)){const p=pen(place(s,-12.3,0));p.box(0,5,.1,.7,10.6,.7,0x4a4670);p.box(0,10.9,-1.6,.6,.7,4.2,0x4a4670);p.box(-.38,5,.1,.06,8,.2,0xff4fa0,lit)}
  }
  // A station at both ends: the trains come out of one and go into the other.
  for(const s of [trainFrom,trainTo]){const p=pen(place(s,-9.9,0));for(const x of [-9,9])for(const z of [-2.3,2.3])p.box(x,3,z,.6,6.2,.6,0x4a4670);p.box(0,8.4,0,21,5.8,5.4,0x2a2650);for(const z of [-2.8,2.8]){p.box(0,5.7,z,21.2,.2,.2,0xff4fa0,lit);p.box(0,11.2,z,21.2,.2,.2,0x46e0ff,lit)}for(let i=0;i<8;i++)p.box(-7.7+2.2*i,8.6,-2.75,1.5,2,.1,i%3?0xc88a50:0x7a62b8,lit);metro.board(p,8,0,11.8,-2.4,9)}
@@ -408,14 +408,14 @@ function gorge(){
   if(dice(k,8)<.6)lists.shrub.push([here(x-2*dice(k,9),y-.15,z+.8,k,.6+.5*dice(k,6)),dice(k,10)<.5?tint:0x94b45a])
  });
  // The road is straight here: what grows on the wall is out of sight 25 m on.
- const back=m.clone().invert(),along=at=>bridgeOut+V().setFromMatrixPosition(at).applyMatrix4(back).z+PASSED-25;
+ const back=m.clone().invert(),along=at=>bridgeOut+V().setFromMatrixPosition(at).applyMatrix4(back).z;
  // The ravines, with trees leaning over the water.
  const {soil}=colorsAt(bridgeOut).land;
  brooks.list.forEach(({w,bed},n)=>{
   wild.ravine(p,w,bed,uncut,soil);
   bed.forEach(([x,z,,ax,az],i)=>{for(const s of [-1,1])if(i>1&&dice(i,s+n*7)<.42){const v=s*(w/2+9+9*dice(i,s+2)),kind=dice(i,s+4),X=x+ax*v,Z=z+az*v;lists[kind<.35?'spruce':kind<.5?'birch':'crown'].push([here(X,uncut(X,Z)-.4,Z,i,.8+.5*dice(i,s+6)),kind<.35?0xe8e0c8:autumn[floor(dice(i,s+8)*autumn.length)]])}})
  });
- for(const name in lists)if(lists[name].length)grove(wild[name],3,lists[name].map(([at,tint])=>[at,tint,along(at)]),{detail:name==='shrub'});
+ for(const name in lists)if(lists[name].length)grove(wild[name],3,lists[name].map(([at,tint])=>[at,tint,along(at)]),{detail:name==='shrub',passed:25});
  falls.forEach((f,n)=>wild.rims(p,flow(n)));
  pour([1,2]);
  const arc=mist.rainbow(31);arc.matrixAutoUpdate=false;arc.matrix.copy(m).multiply(new T.Matrix4().makeTranslation(74,49,-90));arc.castShadow=false;arc.renderOrder=3;group.add(arc)
@@ -435,9 +435,9 @@ function pour(some){
 function fjord(){
  const {stand,pen,plant,dice}=azure,sea=(s,l,turned=0,k=1)=>stand(s,l,water(s),turned,k);
  [[3436,31],[3508,34],[3566,30],[3640,33],[3694,31]].forEach(([s,l],k)=>wild.cabin(pen(stand(s,-l,bank(s,-1,l)+.6,.3-.6*dice(k,2),1.25)),k));
- for(const [s,l,t,k] of [[3850,170,1.9,1.5],[4000,330,-.8,1.7]])azure.clipper(pen(sea(s,l,t,k)));
+ for(const [s,l,t,k] of [[3850,170,1.9,1.5],[4000,330,-.8,1.7]]){const p=at(s,l);azure.clipper(pen(sea(s,l,t,k)));reefs.push([p.x,p.z,24*k])}
  wild.stilts(pen(sea(3905,-128,.1,1.5)),8);
- [[3650,210,2,1.8],[3560,330,3,2.4],[3790,300,5,2.2],[3960,140,1,1.4],[4130,230,4,1.9]].forEach(([s,l,k,size])=>{if(roadClear(at(s,l),s,40))wild.islet(pen(sea(s,l,k*2.1,size)),k)});
+ isles([[3650,210,2,1.8],[3560,330,3,2.4],[3790,300,5,2.2],[3960,140,1,1.4],[4130,230,4,1.9]]);
  for(const v of [0,1,2])plant(wild.racer,Array.from({length:4},(_,i)=>sea(3560+140*i+40*v,150+90*v+60*dice(i,v),-.7+.4*dice(i,v+3),1.5)).filter(afloat),{k:v+1,key:'race',reach:40,code:sailing})
 }
 // The land beside the open road, as lines of ten points [metres to the side on a 14 m
@@ -475,16 +475,18 @@ function slopes(s,d){
  }
 }
 // Trees and stones as [matrix, colour, how far along the road], drawn once for all.
-// The last ones come first: what lies well behind the car is left out.
-const PASSED=130;
-function grove(make,k,list,o){
+// The last ones come first: what the car has `passed` that many metres ago is left out.
+function grove(make,k,list,o={}){
+ const {detail,passed=130}=o;
  list.sort((a,b)=>b[2]-a[2]);
  const from=group.children.length,c=new T.Color();azure.plant(make,list.map(x=>x[0]),{k,...o});
  for(const mesh of group.children.slice(from)){
   list.forEach(([,tint],i)=>mesh.setColorAt(i,c.set(tint)));
   // Shrubs, stones and banks of snow may go at two pixels, trees at one.
-  if(o?.detail)mesh.userData.grown/=2;
-  mesh.onBeforeRender=mesh.onBeforeShadow=()=>{let a=0,b=list.length;while(a<b){const m=(a+b)>>1;if(list[m][2]>run.s-PASSED)a=m+1;else b=m}mesh.count=a}
+  if(detail)mesh.userData.grown/=2;
+  // How many are left; the order of the list is the order of the instances.
+  const left=mesh.userData.left=()=>{let a=0,b=list.length;while(a<b){const m=(a+b)>>1;if(list[m][2]>run.s-passed)a=m+1;else b=m}return a};
+  mesh.onBeforeRender=mesh.onBeforeShadow=()=>{mesh.count=left()}
  }
 }
 const autumn=[0xd8482c,0xe8743a,0xf0a03c,0xb83430,0xe25a34,0xa8a040,0xf2b84c],fresh=[0x6a9a44,0x7fae4c,0x568a40,0x94b45a],heath=[0xc85a34,0xa8783c,0x8a8a44,0xb84a3c];
@@ -528,13 +530,16 @@ const woods=(a,b)=>()=>{
 // What floats moves with the swell.
 const bob='transformed.xy=rot(.05*sin(t*1.1))*transformed.xy;transformed.y+=.14*sin(t*.8);';
 const sailing='transformed.xy=rot(.13+.04*sin(t*.9))*transformed.xy;transformed.z-=26.*sin(t*.035);transformed.y+=.1*sin(t*.8);';
-const afloat=m=>[-40,-20,0,20,40].every(z=>{const p=V(0,0,z).applyMatrix4(m);return terrain.ground(p.x,p.z,{}).y<-9});
+const reefs=[],afloat=m=>[-40,-20,0,20,40].every(z=>{const p=V(0,0,z).applyMatrix4(m);return terrain.ground(p.x,p.z,{}).y<-9&&reefs.every(([x,z,r])=>Math.hypot(p.x-x,p.z-z)>r)});
+// Islands of rock as [s, l, shape, size]. The boats that come after them stay clear of
+// all reefs, as [x, z, radius].
+const isles=list=>list.forEach(([s,l,k,size])=>{const p=at(s,l);if(roadClear(p,s,40)){wild.islet(azure.pen(azure.stand(s,l,water(s),k*2.1,size)),k);reefs.push([p.x,p.z,14*size])}});
 const water=s=>-8-centers[floor(s)].y;
 // The bay of Sun Pass: islands of rock with pines, a hamlet on stilts under the road,
 // yachts racing in the last sun and fishermen with their lanterns.
 function bay(){
  const {stand,pen,plant,dice}=azure,sea=(s,l,turned=0,k=1)=>stand(s,l,water(s),turned,k);
- [[120,70,1,1.1],[205,118,2,1.5],[90,170,5,1.7],[520,150,4,1.5],[610,235,1,2.1],[700,150,3,1.2],[640,120,6,.8],[985,120,2,1.4],[1090,170,5,1.8],[1240,110,1,1.1],[1310,150,4,1.3]].forEach(([s,l,k,size])=>{if(roadClear(at(s,l),s,34))wild.islet(pen(sea(s,l,k*2.1,size)),k)});
+ isles([[120,70,1,1.1],[205,118,2,1.5],[90,170,5,1.7],[520,150,4,1.5],[610,235,1,2.1],[700,150,3,1.2],[640,120,6,.8],[985,120,2,1.4],[1090,170,5,1.8],[1240,110,1,1.1],[1310,150,4,1.3]]);
  wild.stilts(pen(sea(870,52,PI+.12)),8);
  const boats=[[820,64],[845,72],[905,70],[930,62],[560,90],[590,104],[250,60],[60,58],[1180,70],[1210,84]];
  for(const v of [0,1,2])plant(wild.dory,boats.filter((_,i)=>i%3===v).map(([s,l],i)=>sea(s,l,2*i+v)),{k:v,key:'swell',code:bob});
@@ -568,7 +573,7 @@ function meadows(){
  wild.barn(pen(stand(5228,-33,bank(5228,-1,33)-.2,.5,1.1)));wild.barn(pen(stand(4690,-52,bank(4690,-1,43)-1.5,-.4)));
  wild.diner(pen(stand(4896,9.8,.35)));[[4920,1],[4928,2]].forEach(([s,k])=>wild.camper(pen(stand(s,12.4,.05,PI/2+.1*k)),k));
  for(let s=4914;s<4936;s+=4)box(s,12.6,-.2,5.8,.3,4.05,0x9a7450,surface.wood),box(s,12.6,-6,.5,12,.5,0x5a4236,surface.wood);
- [[4330,250,1,1.7],[4660,190,4,1.6],[4800,260,5,2.1],[5090,170,2,1.3],[5250,230,3,1.8]].forEach(([s,l,k,size])=>{if(roadClear(at(s,l),s,40))wild.islet(pen(sea(s,l,k*2.1,size)),k)});
+ isles([[4330,250,1,1.7],[4660,190,4,1.6],[4800,260,5,2.1],[5090,170,2,1.3],[5250,230,3,1.8]]);
  for(const v of [0,1,2])plant(wild.dory,[[4640,80],[4760,60],[4830,95],[5010,70],[5130,60],[5300,75]].filter((_,i)=>i%3===v).map(([s,l],i)=>sea(s,l,2*i+v)),{k:v,key:'swell',code:bob});
  for(const v of [1,3])plant(wild.racer,Array.from({length:5},(_,i)=>sea(4420+190*i+60*v,130+110*dice(i,v),-.7+.4*dice(i,v+3),1.4)).filter(afloat),{k:v+1,key:'race',reach:40,code:sailing})
 }
@@ -615,9 +620,11 @@ const taiga=(a,b)=>()=>{
   if(snowy(e)){if(dice(k,3)<.72)put('bank',k,e,d*(edge+.9+1.2*dice(k,2)),.05,.55+.5*dice(k,4))}else if(dice(k,3)<.5)put('shrub',k,e,d*(edge+1.4),.1,.6+.4*dice(k,4),fresh[k%4]);
   if(dice(k,5)<.22&&!(d<0&&inVillage(e))){const l=d*(13+9*dice(k,6));put('rock',k,e,l,snowAt(e,l)-.4,.6+.9*dice(k,8))}
  }
- lists.spruce.forEach((list,k)=>grove(wild.spruce,k+1,list));lists.white.forEach((list,k)=>grove((p,k)=>wild.spruce(p,k,true),k+1,list));
- grove((p,k)=>wild.spruce(p,k,true,5,5),3,lists.far[0]);grove((p,k)=>wild.spruce(p,k,false,5,5),3,lists.wood[0]);
- grove(summit.rock,1,lists.rock[0]);grove(summit.bank,2,lists.bank[0],{detail:true});grove(wild.shrub,2,lists.shrub[0],{detail:true})
+ // In a hairpin the road behind comes back into the picture.
+ const o={passed:320},low={...o,detail:true};
+ lists.spruce.forEach((list,k)=>grove(wild.spruce,k+1,list,o));lists.white.forEach((list,k)=>grove((p,k)=>wild.spruce(p,k,true),k+1,list,o));
+ grove((p,k)=>wild.spruce(p,k,true,5,5),3,lists.far[0],o);grove((p,k)=>wild.spruce(p,k,false,5,5),3,lists.wood[0],o);
+ grove(summit.rock,1,lists.rock[0],o);grove(summit.bank,2,lists.bank[0],low);grove(wild.shrub,2,lists.shrub[0],low)
 };
 // The village: chalets on both sides of the road, a market, trees full of lights and a
 // chapel on the hill; and the arch of ice above it.
