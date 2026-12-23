@@ -93,3 +93,10 @@ soraTest('no landmark comes or goes in sight',({check})=>{
   }
  }finally{reset();draw()}
 });
+// The mountains of terrain.js rose through the lake when Mist Valley moved to other
+// land: lake() then plants nothing and says nothing.
+soraTest('the lake of Mist Valley holds water',({check})=>{
+ if(!sunrise)return;
+ let lilies=0;landmarks.find(g=>g.name==='lake').traverse(o=>lilies+=o.isInstancedMesh?o.count:0);
+ check(lilies>60,'only '+lilies+' water lilies: the lake is dry')
+});

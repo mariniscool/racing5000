@@ -92,14 +92,18 @@ const across=[
  [9330,[12,3,22,-10,34,-16,600,-40],[12,3,22,-10,34,-16,700,-40],0,0]
 ];
 const along=(line,d)=>{let i=2;while(i<line.length-2&&line[i]<d)i+=2;return mix(line[i-1],line[i+1],clamp((d-line[i-2])/(line[i]-line[i-2])))};
+// A cut that follows places [s, metres to the side], a straight piece between each two.
+const course=(places,shape)=>places.map(([s,l])=>at(s,l)).flatMap((b,i,all)=>{const a=all[i-1];return a?[[a,Math.atan2(b.x-a.x,a.z-b.z),Math.hypot(b.x-a.x,b.z-a.z),...shape]]:[]});
 // Valleys cut through that land: from l metres beside the road at s, in a compass
 // direction (0 is -z, right is positive) over so many metres, half as wide as the
 // next number says at the bottom, which runs from one height to the other. The
 // sides rise by the last.
 const cuts=()=>[
  [215,-18,PI/2+.05,260,32,-14,-16,2.6],     // the gorge with the waterfall
+ // The long lake beside Mist Valley.
+ ...course([[290,215],[420,215],[560,215],[720,220],[900,225]],[82,-15,-15,.5]),
  // The river of the chasm, that leaves through a side valley, and the pool of the oasis.
- ...[[1590,-105],[1760,-100],[1930,-104],[1965,-230],[1950,-420]].map(([s,l])=>at(s,l)).flatMap((b,i,all)=>{const a=all[i-1];return a?[[a,Math.atan2(b.x-a.x,a.z-b.z),Math.hypot(b.x-a.x,b.z-a.z),16,-15,-15,1.5]]:[]}),
+ ...course([[1590,-105],[1760,-100],[1930,-104],[1965,-230],[1950,-420]],[16,-15,-15,1.5]),
  [2420,-52,angles[2440],90,21,-13,-13,.8],
  [4400,-40,-1.08,900,95,4,-40,.5],       // the gap with the first strip of sea
  [5790,-220,PI/2-.5,280,24,-16,-14,1.35],    // a cove with a beach
@@ -240,7 +244,7 @@ function carvedCity(a,b){return ()=>{
  const {pen,stand}=azure;
  for(const [s,d,k,w,h] of fronts)if(s>=a&&s<b){const m=stand(s,d*21.5,drop(s,d*21.5)),y=centers[s].y;ruins.front(pen(m),k,w,h,v=>canyon.hue(v+y))}
  // Houses of clay stand on the rock above them.
- fronts.forEach(([s,d,,,h],i)=>{if(s>=a&&s<b&&i%2)ruins.pueblo(pen(stand(s+20,d*30,h-7,.1*sin(i))),i)})
+ fronts.forEach(([s,d,,,h],i)=>{if(s>=a&&s<b&&i%2&&s<2320)ruins.pueblo(pen(stand(s+20,d*30,h-7,.1*sin(i))),i)})
 }}
 const cityStreet=()=>{
  const {pen,stand,plant}=azure,flags=[],lights=[],people=[];
@@ -255,11 +259,11 @@ const cityStreet=()=>{
 };
 // The oasis: palms and tents round a pool, with a fall from the rock.
 function oasis(){
- const {pen,stand,plant}=azure,palms=[[],[]],green=[[],[]],reeds=[];
- for(let k=0;k<150;k++){const s=2356+216*dice(k,1),d=dice(k,2)<.55?-1:1,l=d*(14.5+out(s,d)+(d<0?62:34)*dice(k,3)),g=groundAt(s,l),y=g+centers[floor(s)].y;if(y<-7.4||y>14||abs(groundAt(s,l+2*d)-g)>1.6)continue;if(k%5<3)palms[k%2].push(stand(s,l,g-.3,6*dice(k,4),1+.55*dice(k,5)));green[k%2].push(stand(s+2,l+2*d,groundAt(s+2,l+2*d)-.15,6*dice(k,6),.9+.6*dice(k,7)))}
+ const {pen,stand,plant}=azure,palms=[[],[]],green=[[],[]],reeds=[],tents=[[2388,19,0],[2412,24,1],[2446,20,2],[2474,25,3],[2546,-21,4],[2392,-24,5]];
+ for(let k=0;k<150;k++){const s=2356+216*dice(k,1),d=dice(k,2)<.55?-1:1,l=d*(14.5+out(s,d)+(d<0?62:34)*dice(k,3)),g=groundAt(s,l),y=landAt(s,l);if(y<-7.4||y>14||abs(groundAt(s,l+2*d)-g)>1.6)continue;if(k%5<3&&!tents.some(([a,b])=>abs(a-s)<9&&abs(b-l)<9))palms[k%2].push(stand(s,l,g-.3,6*dice(k,4),1+.55*dice(k,5)));green[k%2].push(stand(s+2,l+2*d,groundAt(s+2,l+2*d)-.15,6*dice(k,6),.9+.6*dice(k,7)))}
  for(let k=0;k<70;k++){const s=2400+130*dice(k,8),l=-(16+75*dice(k,9)),y=landAt(s,l);if(y>-8.1&&y<-6.6)reeds.push(stand(s,l,groundAt(s,l)-.1,6*dice(k,1),1.5))}
  palms.forEach((list,k)=>plant(azure.palm,list,{k}));green.forEach((list,k)=>plant(mist.fern,list,{k,detail:true}));plant(mist.fern,reeds,{k:2});
- [[2388,19,0],[2412,24,1],[2446,20,2],[2474,25,3],[2546,-21,4],[2392,-24,5]].forEach(([s,l,k])=>ruins.tent(pen(stand(s,l,groundAt(s,l),.3*sin(k*2),1.25)),k));
+ tents.forEach(([s,l,k])=>ruins.tent(pen(stand(s,l,groundAt(s,l),.3*sin(k*2),1.25)),k));
  [[2430,15.5,1.2,0],[2434,18.5,.8,1],[2462,16,2.4,0],[2500,17,-1,0],[2504,21,.4,1],[2380,-16,2,0]].forEach(([s,l,y,k])=>ruins.camel(pen(stand(s,l,groundAt(s,l),y,1.25)),k));
  for(let k=0;k<12;k++)azure.person(pen(stand(2380+13*k,(k%4?1:-1)*(14+3*dice(k,1)),groundAt(2380+13*k,(k%4?1:-1)*15),6*dice(k,2))),k+60);
  const lilies=[];for(let k=0;k<60;k++){const s=2410+110*dice(k,3),l=-(24+60*dice(k,4));if(landAt(s,l)<-8.6)lilies.push(stand(s,l,-7.95-centers[floor(s)].y,6*dice(k,5),1+dice(k,6)))}plant(mist.lily,lilies,{k:1,detail:true});
