@@ -540,13 +540,13 @@ function many(m,key='',code=''){
 }
 // Puts a model at each of the places, a matrix each, in the landmark being built.
 // `code` moves it (see moving() in scenery.js), then without a shadow, which would
-// stand still; detail leaves it out on LOW. Not for models with a facade.
-function plant(make,places,{k=0,key,code,detail}={}){
+// stand still; `reach` is how far; detail leaves it out on LOW. Not for models with a facade.
+function plant(make,places,{k=0,key,code,detail,reach=0}={}){
  if(!places.length)return;
  for(const [m,g] of cast(make,k)){
   const o=new T.InstancedMesh(g,many(m,key,code),places.length);
   places.forEach((p,i)=>o.setMatrixAt(i,p));
-  o.castShadow=m!==lit&&!code;o.userData.detail=detail;o.computeBoundingSphere();group.add(o)
+  o.castShadow=m!==lit&&!code;o.userData.detail=detail;o.computeBoundingSphere();o.boundingSphere.radius+=reach;group.add(o)
  }
 }
 return {dice,pick,pen,stand,oblong,palace,deco,flats,tower,sail,casino,fountain,villa,palm,yacht,sloop,parasol,tub,cypress,bench,person,garland,fireworks,cottage,church,mill,sails,skiff,pine,drape,lemon,clipper,rock,arches,lighthouse,lampAt,beams,fort,balloon,flag,wheel,wheelLegs,wheelSize,plant}

@@ -46,15 +46,31 @@ soraTest('gas alone reaches the finish of a full world',({check})=>{
  check(hits<=2,hits+' rail hits');
  reset();change('ready');clearInput()
 });
-soraTest('Azure Coast stays within the budget of a frame',({check})=>{
+soraTest('Sunrise Pass stays within the budget of a frame',({check})=>{
  if(!sunrise)return;
  const {info}=renderer,detail=landmarks.flatMap(g=>g.children).filter(o=>o.userData.detail);
  try{
   info.autoReset=false;
-  for(const s of [5100,5250,5545,5640,6530,6830,6880,7260,7480,7800]){
+  for(const s of [250,950,1450,1780,2200,2450,2706,2900,3170,3440,3780,4100,4330,4760,5100,5250,5545,5640,6530,6830,6880,7260,7480,7800]){
    run.s=s;draw();info.reset();draw();const {calls,triangles}=info.render;
    check(graphics.level!==1||calls<=350&&triangles<=8e5,calls+' draws and '+triangles+' triangles at '+s)
   }
-  worldDetail(0);check(detail.length>9&&detail.every(o=>!o.visible),'small things of the coast show on LOW')
+  worldDetail(0);check(detail.length>9&&detail.every(o=>!o.visible),'small things show on LOW')
  }finally{worldDetail(graphics.level);info.autoReset=true;reset();draw()}
+});
+// Landmarks that are out of sight are not drawn (`seen` in landmark()): where they
+// come and go, the picture must be the same with and without them.
+soraTest('no landmark comes or goes in sight',({check})=>{
+ if(!sunrise)return;
+ const flat=document.createElement('canvas'),c=flat.getContext('2d',{willReadFrequently:true}),w=flat.width=480,h=flat.height=270;
+ const picture=()=>{draw();c.drawImage(renderer.domElement,0,0,w,h);return c.getImageData(0,0,w,h).data};
+ try{
+  for(const edge of new Set(landmarks.flatMap(g=>g.userData.seen).filter(s=>abs(s)<total))){
+   const s=Math.ceil(edge/64)*64-32;run.s=s;run.offset=1.65;run.speed=0;draw();
+   const some=landmarks.filter(g=>g.userData.seen.includes(edge)),show=on=>some.forEach(g=>g.visible=on);
+   show(false);const a=picture();show(true);const b=picture();let off=0;
+   for(let i=0;i<a.length;i+=4)off+=abs(a[i]-b[i])+abs(a[i+1]-b[i+1])+abs(a[i+2]-b[i+2])>24;
+   check(off<4,off+' pixels change at '+s+' where landmarks change at '+edge);lastSection=null
+  }
+ }finally{reset();draw()}
 });
