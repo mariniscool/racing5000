@@ -6,10 +6,10 @@
 // turns the medal times of a world into its own.
 const garage=[
  {id:'coupe',shape:coupe,name:'COUPÉ',about:'Good at everything',medals:[1,1]},
- {id:'hatch',shape:hatch,name:'HATCHBACK',about:'Turns in at once, quick nitro',medals:[1.039,1.029]},
- {id:'cabrio',shape:cabrio,name:'ROADSTER',about:'Long slides, strong nitro',medals:[1.022,1.006]},
- {id:'rally',shape:rally,name:'RALLY CAR',about:'Most grip, also on gravel',medals:[1.024,1.019]},
- {id:'hyper',shape:hyper,name:'HYPERCAR',about:'Fastest of all, runs wide',medals:[.922,.906]}];
+ {id:'hatch',shape:hatch,name:'HATCHBACK',about:'Turns in at once, quick nitro',medals:[1.038,1.034]},
+ {id:'cabrio',shape:cabrio,name:'ROADSTER',about:'Long slides, strong nitro',medals:[1.022,1.01]},
+ {id:'rally',shape:rally,name:'RALLY CAR',about:'Most grip, also on gravel',medals:[1.024,1.025]},
+ {id:'hyper',shape:hyper,name:'HYPERCAR',about:'Fastest of all, runs wide',medals:[.917,.902]}];
 // The car on the road: the one the link asks for, which is then chosen, or else the
 // last one chosen.
 let model=garage[0];
