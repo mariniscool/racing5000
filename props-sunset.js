@@ -203,34 +203,37 @@ function barn(p){
 function blooms(p,k){for(let i=0;i<17;i++){const x=-2+4*(i+.5)/17,z=.75*(dice(k,i)-.5),y=.72+.22*dice(k,i+20);p.put('dot',x,y,z,.17,.13,.17,0xffffff,surface.leaf,i)}}
 // A wall of rock that climbs in steps with grass on them, from x0 to x1 in a frame whose
 // front looks toward -z. front(x, y) says where the land behind it stands. Each fall, w
-// wide at x, keeps only the ledges in `stops` and drops straight between them.
-const LEDGES=[-11,13,30,47,68,92,118,146,178,214],flow=(x,k)=>{const i=floor(x),f=x-i;return mix(dice(i,k),dice(i+1,k),f*f*(3-2*f))};
+// wide at x, comes through a notch in the rim down to `lip`, keeps only the ledges in
+// `stops` and drops straight between them.
+const LEDGES=[-11,13,32,56,76,98,122,148,178,214],flow=(x,k)=>{const i=floor(x),f=x-i;return mix(dice(i,k),dice(i+1,k),f*f*(3-2*f))};
 function gorge(p,{x0,x1,top,front,falls}){
  const last=LEDGES.length-1,near=x=>{let best=[0,falls[0]];for(const f of falls){const u=clamp((f.w/2+10-abs(x-f.x))/8),n=u*u*(3-2*u);if(n>best[0])best=[n,f]}return best};
  // From the foot up: where a step begins, bulges and ends.
  const profile=x=>{
-  const [n,f]=near(x),roof=top(x),high=LEDGES.map((y,k)=>min(roof,k?y+(1-n)*13*(flow(x/19,k)-.5):y)),line=[];let edge=-1e9;
+  const [n,f]=near(x),roof=falls.reduce((y,f)=>min(y,f.lip+1.7*max(0,abs(x-f.x)-f.w/2-.5)*(.8+.5*dice(floor(x/3),f.x))),top(x)),high=LEDGES.map((y,k)=>min(roof,k?y+(1-n)*13*(flow(x/19,k)-.5):y)),line=[];let edge=-1e9;
   for(let k=0;k<last;k++){
    if(k&&high[k]>=roof-.1)break;
-   const steps=min(6,high.findIndex(h=>h>=roof-.1)-k),own=front(x,high[k])-3.5-(1-n)*(2.6*steps+6*flow(x/8,k+20)**2+9*flow(x/23,k+40)),from=max(0,...f.stops.filter(q=>q<=k)),fall=front(f.x,f.high(from))-6-2.2*(f.stops.length-f.stops.filter(q=>q<=k).length);
+   const steps=min(6,high.findIndex(h=>h>=roof-.1)-k),own=front(x,high[k])-3.5-(1-n)*(2.6*steps+6*flow(x/8,k+20)**2+9*flow(x/23,k+40)),from=max(0,...f.stops.filter(q=>q<=k)),fall=front(f.x,f.high(from))-6-8*(f.stops.length-f.stops.filter(q=>q<=k).length);
    const z=max(edge+.5,mix(own,fall,n)),h=high[k+1]-high[k],lean=mix(1+.07*h,.5,n);
    line.push([high[k],z],[high[k]+h*(.35+.3*dice(floor(x),k)*(1-n)),z+lean*.5-(1-n)*2.2*dice(floor(x*3),k+9)],[high[k+1],z+lean]);edge=z+lean
   }
   line.push([roof+.4,edge+26]);return {line,near:n}
  };
  for(const f of falls)f.high=k=>LEDGES[k];
- const rock=[0x9a8d7c,0x877c70,0xa89a86,0x7c756e],wet=new T.Color(0x4f5850),hanging=new T.Color(0x6c8440),moss=[0x7d8f3e,0x6c8a3a,0x8a9446],c=new T.Color();let before=null;
- for(let x=x0,i=0;x<=x1;x+=4,i++){
+ const rock=[0x9a8d7c,0x877c70,0xa89a86,0x7c756e],wet=new T.Color(0x4f5850),hanging=new T.Color(0x6c8440),next=new T.Color(),moss=[0x7d8f3e,0x6c8a3a,0x8a9446],c=new T.Color();let before=null;
+ for(let x=x0,i=0;x<=x1;x+=3,i++){
   const now=profile(x);
   if(before){
    // Two neighbours with other numbers of steps: the shorter one waits at its top.
    const a=before.line,b=now.line,m=max(a.length,b.length)-1,at=(l,j)=>l[j<l.length-1?j:j>=m?l.length-1:l.length-2];
    for(let j=0;j<m;j++){
     const [a0,a1,b0,b1]=[at(a,j),at(a,j+1),at(b,j),at(b,j+1)],flat=j%3===2||j===m-1,wide=max(a1[1]-a0[1],b1[1]-b0[1]),damp=max(now.near,before.near);
-    const green=flat&&wide>1.2,k=j/3|0,tone=3.99*flow(i/4,k+60);c.set(green?moss[(i+j)%3]:rock[floor(tone)]).multiplyScalar(green?1:.9+.2*dice(i,j+50));
-    // Wet beside the water, and moss that hangs over the rims.
-    if(!green){c.lerp(wet,.8*damp);if(j%3===1)c.lerp(hanging,.65*clamp(2.4*flow(i/2.5,k+80)-.9))}
-    p.face([x-4,a0[0],a0[1]],[x,b0[0],b0[1]],[x,b1[0],b1[1]],[x-4,a1[0],a1[1]],c.getHex(),green?surface.grass:surface.rock)
+    const green=flat&&wide>1.2,k=j/3|0;
+    if(green){p.face([x-3,a0[0],a0[1]],[x,b0[0],b0[1]],[x,b1[0],b1[1]],[x-3,a1[0],a1[1]],moss[(i+j)%3],surface.grass);continue}
+    // Rock in soft bands, wet beside the water, with moss that hangs over the rims.
+    const corner=(i,q,up)=>{const tone=2.99*flow(i/5,k+60),n=floor(tone);c.set(rock[n]).lerp(next.set(rock[n+1]),tone-n).multiplyScalar(.9+.2*dice(i,j+50));return [c.lerp(wet,.7*damp).lerp(hanging,.85*up*clamp(3*flow(i/3,k+80)-1)).clone(),p.q(i*3+x0,...q)]};
+    const low=j%3?.35:0,high=j%3?1:.35,v=[corner(i-1,a0,low),corner(i,b0,low),corner(i,b1,high),corner(i-1,a1,high)];
+    for(const n of [0,1,2,0,2,3])emit(surface.rock,v[n][1],v[n][0])
    }
   }
   before=now
@@ -239,40 +242,102 @@ function gorge(p,{x0,x1,top,front,falls}){
  const ledges=[];for(let x=x0+6;x<x1-4;x+=4.5){const {line,near:n}=profile(x);if(n<.05)for(let j=2;j<line.length-1;j+=3){const wide=min(line[j+1][1]-line[j][1],14);if(wide>2.6)ledges.push([x,line[j][0],line[j][1],wide])}}
  return {profile,ledges}
 }
-// Water that comes down such a wall: a ribbon along its profile that breaks white on
-// every ledge. Its streaks run down with the clock.
+// A brook in the ravine it has worn: from its mouth in the rim up along `path`, some `cut`
+// metres below the land there, in pools with a step between them. What comes back is a
+// list of [x, z, level, sideways x, sideways z], the mouth first.
+function brook({path,lip,cut=11},land){
+ const line=new T.CatmullRomCurve3(path.map(([x,z])=>V(x,0,z))),n=Math.round(line.getLength()/3);let level=lip,rise=8;
+ return Array.from({length:n+1},(_,i)=>{
+  const q=line.getPointAt(i/n),d=line.getTangentAt(i/n),bed=land(q.x,q.z)-mix(cut,1.5,(i/n)**2);
+  if(i>2&&bed>level+rise){level=bed-1;rise=5+7*dice(i,3)}else level+=.25;
+  return [q.x,q.z,level,d.z,-d.x]
+ })
+}
+// The banks of that ravine, over land that is lowered below it, with boulders in the bends.
+function ravine(p,w,bed,land,grass){
+ const inner=w/2,out=[27,17,11,6.5,3,.4,-inner*.55],across=[...out.map(a=>-(a+inner)),0,...out.map(a=>a+inner).reverse()],c=new T.Color(),shade=new T.Color(),stones=[0x8f867a,0xa39a8a,0x77736c];let before=null;
+ const row=bed.map(([x,z,level,ax,az],i)=>across.map((v,j)=>{
+  const a=abs(v)-inner,X=x+ax*v,Z=z+az*v,own=land(X,Z);
+  if(a<=0)return [X,level-.5,Z];
+  const rim=max(own+.6,a<9?level+2+1.4*dice(i,j):-1e9),u=clamp((a-.3)/(5.5+3*dice(i>>1,j>7?1:2)));
+  return [X+.9*dice(i,j+20),a>20?own-1.6:mix(level-.4,rim,u*u*(3-2*u)),Z+.9*dice(j,i+30)]
+ }));
+ for(let i=1;i<row.length;i++)for(let j=1;j<across.length;j++){
+  const [a,b,e,f]=[row[i-1][j-1],row[i-1][j],row[i][j],row[i][j-1]],steep=abs(b[1]-a[1])>1.15*abs(across[j]-across[j-1])||min(abs(across[j]),abs(across[j-1]))<inner+3;
+  if(steep)c.set(stones[floor(2.99*dice(i>>1,j))]).multiplyScalar(.75+.25*dice(i,j));else c.set(grass[0]).lerp(shade.set(grass[1]),.25*dice(i,j));
+  p.face(a,b,e,f,c.getHex(),steep?surface.rock:surface.grass)
+ }
+ bed.forEach(([x,z,level,ax,az],i)=>{for(const s of [-1,1])if(dice(i,s+5)<(i<3?1:.5)){const v=s*(inner+.6+1.6*dice(i,s+7)),k=(i?1.3:2.6)+1.5*dice(i,s+9);lump(p,x+ax*v,level+.3*k,z+az*v,k,k*.8,i*3+s,stones[i%3],surface.rock,.3)}})
+}
+// The way of the water from the source to the sea, as [x, y, z, sideways x, sideways z,
+// width, metres fallen since the last edge]: down the brook, over the rim and from ledge
+// to ledge down the wall, in an arc that leaves the rock.
+function descent(f,bed,line){
+ const way=[],wide=f.w;
+ const drop=(x,y0,z0,y1,z1,ax,az,w0,w1)=>{const h=y0-y1,n=max(3,Math.ceil(h/2.5));for(let i=1;i<=n;i++){const u=i/n;way.push([mix(x[0],x[1],sqrt(u)),y0-h*u,mix(z0,z1,sqrt(u)),ax,az,mix(w0,w1,u),max(.1,h*u)])}};
+ for(let i=bed.length-1;i>0;i--){
+  const [x,z,y,ax,az]=bed[i],[x1,z1,y1,bx,bz]=bed[i-1],w=wide*(.8-.35*i/bed.length);
+  way.push([x,y+.3,z,ax,az,w,0]);if(y-y1>2)drop([mix(x,x1,.1),x1],y+.3,mix(z,z1,.1),y1+.3,z1,bx,bz,w,w*1.1)
+ }
+ const steps=[];for(let j=2;j<line.length-1;j+=3){const [y,z]=line[j],after=j===line.length-2?-1e9:line[j+1][1];if(j===line.length-2||after-z>2.5)steps.push([y,z])}
+ let from=null;const down=steps.reverse();
+ down.forEach(([y,z],k)=>{
+  const foot=k+1<down.length?down[k+1][0]:-8.4,w0=wide*(.72+.2*k),w1=w0*1.45,reach=1.15*sqrt(y-foot);
+  if(from)way.push([f.x,y+.3,mix(from,z,.5),1,0,w0,0]);
+  way.push([f.x,y+.35,z+.5,1,0,w0,0]);drop([f.x,f.x],y+.3,z-.2,foot+.3,z-.8-reach,1,0,w0,w1);from=z-.8-reach
+ });
+ return way
+}
+// Rocks that stand in the rims: at both ends, and two that part a broad stream.
+function rims(p,way){
+ way.forEach(([x,y,z,ax,az,w,h],i)=>{if(h||!((way[i+1]?.[6]||0)>0))return;const drop=way.slice(i+1).findIndex(q=>!q[6]),far=drop<0?9:drop;if(far<3)return;
+  for(const [u,k] of w>11?[[-1.08,2.1],[-.42,1.1],[.34,1.25],[1.08,2.3]]:[[-1.15,1.1],[1.15,1.25]]){const r=k*(.8+.5*dice(i,k*10));lump(p,x+ax*u*w/2,y+.1*r,z+az*u*w/2-.5,r,r*.85,i+k*9,0x6d6a62,surface.rock,.3)}
+  // A long drop breaks on knobs of rock on its way.
+  if(w>11&&far>11)for(const [u,q,r] of [[-1.02,.42,3.3],[.3,.56,3.1],[1.04,.3,3.6]]){const [X,Y,Z,,,W]=way[i+1+floor(q*far)];lump(p,X+u*W/2,Y,Z+(u<1&&u>-1?-.5:.5),r*1.1,r*1.2,i+r*7,0x625f58,surface.rock,.32,r*1.3)}
+ })
+}
+// Water in white threads that stretch as they fall. A second, thinner veil hangs before
+// each long drop. The edges are soft and fray further down.
 let running,drifting;
 const noise=`float rnd(vec2 p){p=fract(p*vec2(.1031,.1130));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(rnd(i),rnd(i+vec2(1.,0.)),f.x),mix(rnd(i+vec2(0.,1.)),rnd(i+1.),f.x),f.y);}`;
-function falling(m,ribbons){
- const pos=[],way=[],index=[],v=V(),n=8;
- for(const [x,w,line] of ribbons){
-  const down=line.slice(0,-1).filter((q,j)=>j%3!==1&&!(j%3===2&&j<line.length-2&&line[j+1][1]<q[1]+2.5)&&!(j&&j%3===0&&q[1]<line[j-1][1]+2.5)).reverse();let run=0;
-  // The lip: the stream comes over the edge.
-  down.unshift([down[0][0]+.1,down[0][1]+9]);
-  down.forEach(([y,z],j)=>{
-   if(j)run+=Math.hypot(y-down[j-1][0],z-down[j-1][1]);const foot=j===0?.3:j%2?.45:1,wide=w*(.74+.26*min(1,run/70));
-   for(let i=0;i<=n;i++){const u=2*i/n-1;v.set(x+u*wide/2,y+(j%2?.55:.25),z-(j%2?.7:1.6)-1.5*(1-u*u)).applyMatrix4(m);pos.push(v.x,v.y,v.z);way.push(u,run,foot,wide)}
-   if(j)for(let i=0;i<n;i++){const o=pos.length/3-n-1+i,q=o-n-1;index.push(q,q+1,o+1,q,o+1,o)}
+function falling(m,ways){
+ const pos=[],way=[],own=[],index=[],v=V(),n=10;
+ for(const line of ways)for(const veil of [0,1]){
+  let run=0,open=false;
+  line.forEach(([x,y,z,ax,az,w,h],j)=>{
+   if(j)run+=Math.hypot(x-line[j-1][0],y-line[j-1][1],z-line[j-1][2]);
+   const last=line[j+1]?.[6]||0;if(veil&&!h&&!last){open=false;return}
+   const wide=w*(veil?1.12:1),front=veil?.5+.09*h:0;
+   for(let i=0;i<=n;i++){const u=2*i/n-1;v.set(x+ax*u*wide/2,y,z+az*u*wide/2-(h?front+1.1*(1-u*u)*min(1,h/4):0)).applyMatrix4(m);v.y+=h<4?(.45*cos(9*u+line[0][0])-.35)*(1-h/4)*min(1,w/9):0;pos.push(v.x,v.y,v.z);way.push(u,run,h,wide);own.push(veil,line[0][0])}
+   if(open)for(let i=0;i<n;i++){const o=pos.length/3-n-1+i,q=o-n-1;index.push(q,q+1,o+1,q,o+1,o)}
+   open=true
   })
  }
- const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('way',new T.Float32BufferAttribute(way,4));g.setIndex(index);
- running??=new T.ShaderMaterial({name:'waterfall',side:T.DoubleSide,fog:false,
-  vertexShader:`attribute vec4 way;varying vec4 at;varying vec3 ray;void main(){at=way;ray=position-cameraPosition;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('way',new T.Float32BufferAttribute(way,4));g.setAttribute('own',new T.Float32BufferAttribute(own,2));g.setIndex(index);
+ running??=new T.ShaderMaterial({name:'waterfall',side:T.DoubleSide,fog:false,transparent:true,depthWrite:false,
+  vertexShader:`attribute vec4 way;attribute vec2 own;varying vec4 at;varying vec2 kind;varying vec3 ray;void main(){at=way;kind=own;ray=position-cameraPosition;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
   fragmentShader:`#define LASTING
 #include <air>
-varying vec4 at;varying vec3 ray;
+varying vec4 at;varying vec2 kind;varying vec3 ray;
 ${noise}
-void main(){float t=airState.z,x=at.x*at.w,y=at.y-t*11.,far=clamp(fwidth(x)*1.4,0.,1.);
- float a=noise(vec2(x*.8,y*.09)),b=noise(vec2(x*2.6+7.,y*.2+t)),c=noise(vec2(x*.35,at.y*.12-t*.6)),fine=mix(b,.5,far);
- if(abs(at.x)+.3*(noise(vec2(at.x*3.+at.w,y*.16))-.35)*(1.-.6*far)>.94)discard;
- float white=smoothstep(.42,.86,.55*a+.5*fine+.18*c)+smoothstep(.62,1.,at.z)*(.55+.6*fine)+.35*smoothstep(.6,1.,abs(at.x));
- vec3 deep=mix(vec3(.05,.27,.36),vec3(.2,.55,.66),a),n=normalize(cross(dFdx(ray),dFdy(ray))+vec3(0.,1e-12,0.));n=normalize(mix(n,vec3(0.,1.,0.),.35));
- gl_FragColor=vec4(haze(mix(deep,vec3(.96,.99,1.),clamp(white,0.,1.))*(lightOn(ray,n)*.9+.12*(1.-airDark.z)),ray),1.);
+void main(){float t=airState.z,u=at.x,h=at.z,x=u*at.w*.5+kind.x*31.+kind.y,falls=smoothstep(0.,1.5,h),deep=clamp(h/26.,0.,1.),veil=kind.x;
+ // Along a brook the pattern drifts; in a fall it stretches with the speed.
+ float q=mix(at.y*.3-t*1.5,sqrt(h+1.5)*2.5-t*(2.9+.5*veil),falls),far=clamp(fwidth(x)*1.5,0.,1.);
+ x+=.8*(noise(vec2(x*.35,q*.7))-.5);
+ float a=noise(vec2(x*.42,q*.6)),b=noise(vec2(x*1.25+5.,q*.95)),c=mix(noise(vec2(x*3.6+9.,q*1.25)),.5,far),body=.42*a+.36*b+.26*c;
+ // Rocks in the rim part the water; it closes again on its way down.
+ float parted=1.;if(at.w>11.){parted=min(smoothstep(.03,.13,abs(u-.34-.06*b)),smoothstep(.02,.10,abs(u+.42+.05*a)));parted=mix(1.,mix(parted,1.,smoothstep(5.,20.,h)),falls);}
+ float edge=1.-abs(u),fray=mix(.10,.42,deep),soft=smoothstep(0.,mix(.10,.30,deep),edge-fray*(1.-smoothstep(.2,.75,body))*.55);
+ float white=mix(smoothstep(.44,.64,body)*.8+.1,clamp(.34*smoothstep(.3,.6,body)+h*.16,0.,1.),falls);
+ float solid=mix(.9,mix(.96,smoothstep(.30,.52,body)*.8+.2,deep*.9),falls),alpha=soft*parted*mix(solid,smoothstep(.42,.74,body)*.7*smoothstep(1.,7.,h),veil);
+ vec3 tone=mix(vec3(.10,.36,.42),mix(vec3(.27,.50,.66),vec3(1.),smoothstep(.24,.66,.42*a+.36*b+.34*c)),clamp(white,0.,1.));
+ vec3 n=normalize(vec3(0.,.75,0.)-normalize(vec3(ray.x,0.,ray.z))*.65);
+ gl_FragColor=vec4(haze(tone*(lightOn(ray,n)*.74+.1*(1.-airDark.z)),ray),alpha);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }`});
- const mesh=new T.Mesh(g,running);g.computeBoundingSphere();group.add(mesh)
+ const mesh=new T.Mesh(g,running);g.computeBoundingSphere();mesh.renderOrder=1;group.add(mesh)
 }
 // Mist where the water lands: soft clouds that rise, spread and fade.
 function vapour(places){
@@ -285,12 +350,12 @@ function vapour(places){
 #include <air>
 varying vec2 at;varying vec3 ray;varying float life,own;
 ${noise}
-void main(){float d=length(at),a=smoothstep(1.,.1,d+.45*(noise(at*2.2+own*40.+airState.z*.15)-.4))*life*.5;
+void main(){float d=length(at),a=smoothstep(.95,0.,d+.75*(.6*noise(at*2.1+own*40.+airState.z*.13)+.4*noise(at*4.7-own*17.-airState.z*.2)-.38))*life*.34;
  gl_FragColor=vec4(haze(vec3(.95,.98,1.)*(lightOn(ray,vec3(0.,1.,0.))*.8+.1),ray),a);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }`});
  const o=new T.InstancedMesh(g,drifting,places.length);places.forEach((q,i)=>o.setMatrixAt(i,q));o.computeBoundingSphere();o.boundingSphere.radius+=20;o.renderOrder=2;group.add(o)
 }
-return {axle,snout,mill,sails,lampAt,lighthouse,diner,barn,blooms,cabin,tri,lump,limb,maple,crown,birch,spruce,shrub,tuft,boulder,islet,dory,racer,stilts,camper,pale,gorge,falling,vapour}
+return {axle,snout,mill,sails,lampAt,lighthouse,diner,barn,blooms,cabin,tri,lump,limb,maple,crown,birch,spruce,shrub,tuft,boulder,islet,dory,racer,stilts,camper,pale,gorge,brook,ravine,descent,rims,falling,vapour}
 })();

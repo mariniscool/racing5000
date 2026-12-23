@@ -2,8 +2,9 @@
 const hasDetail=Array.from({length:Math.ceil(total/64)},(_,j)=>detailItems(j*64+32)).some(items=>Object.keys(items).length);
 // graphics.js calls worldDetail on a level change; calling it again is harmless.
 function worldLevel(q){graphics.choose(q);worldDetail(q)}
-// The props along the road; landmarks stand all ride and bring models of their own.
-function worldMeshes(){const out=[];scene.traverse(o=>{if(o.isInstancedMesh&&!landmarks.includes(o.parent))out.push(o)});return out}
+// The props along the road; landmarks stand all ride and bring models of their own, and
+// so do the effects of a crash.
+function worldMeshes(){const out=[];scene.traverse(o=>{if(o.isInstancedMesh&&!landmarks.includes(o.parent)&&o.parent!==crashFX.root)out.push(o)});return out}
 function worldFrames(n){for(let i=0;i<n;i++)draw()}
 
 soraTest('LOW builds no instanced detail',({check})=>{
