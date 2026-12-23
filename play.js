@@ -4,9 +4,9 @@ let crashing=false,crashReason='',accumulator=0;
 let outro=0,finishSpeed=0;
 function pressed(k){return !!keys[k]}
 const metres=practiceEnd-practiceStart;
-// Later practice sectors start rolling at a fixed 162 km/h, closer to a
+// Later practice sectors start rolling at a fixed 205 km/h, closer to a
 // ranked split. Ranked rides and the first sector always start standing.
-const rollingStart=practice&&practiceStart>0?45:0;
+const rollingStart=practice&&practiceStart>0?57:0;
 const clock=t=>{let n=Math.round(t*100);return [floor(n/6000),floor(n/100)%60,n%100].map(n=>String(n).padStart(2,'0')).join(':').replace(/:(\d\d)$/,'.$1')};
 $('length').textContent='/ '+(metres/1000).toFixed(2)+' KM';
 [$('switch').href,$('switch').textContent]=world.next;
@@ -127,13 +127,13 @@ function note(key,length,amp,t,bus){
    gain.gain.exponentialRampToValueAtTime(.0001,t+length);
    tone.connect(gain).connect(bus);tone.start(t);tone.stop(t+length+.03)
   }
-// Five gears: each revs to 7000 rpm before the next one drops it, and the
-// top gear holds about 5400 rpm at the coupé's 198 km/h cruise, and as much at the
-// top speed of any other car.
+// Six gears: each revs to 7000 rpm before the next one drops it, so the engine still
+// climbs and shifts on the last stretch to the top speed. The top gear holds about
+// 5300 rpm at the coupé's 252 km/h cruise, and as much at the top speed of any other car.
 function enginePitch(speed){
- speed*=55/handling[model.id].top;
- const gear=speed>=46?4:speed>=35?3:speed>=24?2:speed>=13?1:0;
- return {gear,rpm:900+6100*speed/[13,24,35,46,75][gear]}
+ speed*=handling.coupe.top/handling[model.id].top;
+ const tops=[14,25,37,49,62,97],gear=tops.findIndex((v,i)=>speed<v||i===5);
+ return {gear,rpm:900+6100*speed/tops[gear]}
 }
 function score(){
  const a=audio;
@@ -184,9 +184,9 @@ function volume(){
  busEngine.gain.setTargetAtTime(active?.5*near*near:0,t,.1);
  busLoop?.playbackRate.setTargetAtTime(.8+.2*(bus?bus.v:BUS)/BUS,t,.1);
  finishBus.gain.setTargetAtTime(mode==='finish'&&!muted?1:0,t,.01);
- wind.frequency.setTargetAtTime(480+d.speed*12+abs(d.slip)*1850,t,.1);
- hiss.gain.setTargetAtTime(active?nitroPull*.084+d.speed*.00073+abs(d.slip)*.24+d.impact*.14:0,t,.09);
- race.sound(t,active);
+ wind.frequency.setTargetAtTime(480+d.speed*12+900*rushing(d)+abs(d.slip)*1850,t,.1);
+ hiss.gain.setTargetAtTime(active?nitroPull*.084+d.speed*.00073+.055*rushing(d)+abs(d.slip)*.24+d.impact*.14:0,t,.09);
+ race.sound(t,active);passBy(d,active);
  roar.gain.setTargetAtTime(.34*nitroPull,t,.05);roarBand.frequency.setTargetAtTime(420+1300*nitroPull,t,.12);
  echo.gain.setTargetAtTime(active&&tunnel(d.s)?.38*gloom(d.s):0,t,.14);
  sea.gain.setTargetAtTime(.24*shore(d.s),t,.7);gulls(t);
@@ -564,6 +564,9 @@ const rushPass=(()=>{
  }
 })();
 let nitroPull=0,kick=0;
+// How fast it is to look at and to hear, without a boost: 0 up to 110 km/h, 1 at the
+// coupé's top speed. Drives the asphalt's streaks, the wind and the blur at the edges.
+const rushing=d=>smoothstep(30,handling.coupe.top,d.speed);
 
 // HUD values are only written to the DOM when they change.
 const hudShown={};
@@ -619,16 +622,17 @@ function draw(){
  const braking=pressed('ArrowDown')||pressed('KeyS');
  for(let f of tail)f.material.opacity=braking?1:.76;
  red.color.set(braking?0xff555a:0xff114c);
- // A calm chase camera that looks down the route. With speed it eases back and
- // widens a little, and a boost widens it 6 degrees more. It stays level and
- // never shakes, swings or cuts away; how fast a boost is shows round it.
+ // A calm chase camera that looks down the route. With speed it widens and comes
+ // lower and closer, so the car stays as large while the road runs past faster; a
+ // boost widens it 6 degrees more. It stays level and never shakes, swings or cuts
+ // away; how fast a boost is shows round it.
  boostVisual(run,nitroPull,tilt,lift);
  const driving=mode==='drive';
  const fast=clamp(surge),wide=clamp(camera.aspect-.55);
- const back=7.7+1.1*fast+max(0,1-camera.aspect)*4-1.11*endEase;
- camera.position.copy(at(s-back,follow+wide*4.25*endEase,2.4+.42*fast-.89*endEase+.8*pose.lift));
+ const back=7.7-.7*fast+max(0,1-camera.aspect)*4-1.11*endEase;
+ camera.position.copy(at(s-back,follow+wide*4.25*endEase,2.4-.3*fast-.89*endEase+.8*pose.lift));
  camera.lookAt(at(s+9+4*fast,offset*.76,.04+.09*fast+.55*pose.lift).lerp(at(s,offset,1.22),endEase));
- camera.fov=55+6*fast+6*nitroPull+19*clamp((1.3-camera.aspect)*1.6);
+ camera.fov=55+13*fast+6*nitroPull+19*clamp((1.3-camera.aspect)*1.6);
  if(mode==='crash')crashFX.animate(run);
  camera.updateProjectionMatrix();sky.position.copy(camera.position);terrain.frame(camera.position);
  let inside=0;
@@ -676,7 +680,7 @@ function draw(){
  plume.material.uniforms.carAt.value.copy(car.position).y+=.8;
  upload(marks,['position','mark'],markSent,markIndex,markCount,6);markSent=markIndex;
  upload(smoke,['from','move','look'],puffSent,puffIndex,smokeCount,1);puffSent=puffIndex;
- heightPixels.value=renderer.domElement.height;volume();rushPass(driving?nitroPull:0,s)
+ heightPixels.value=renderer.domElement.height;volume();roadUniforms.rush.value=rushing(run);rushPass(driving?max(nitroPull,graphics.level?.42*rushing(run):0):0,s)
 }
 
 let frames=0,budget=0,refresh=1/30,maxRatio=renderer.getPixelRatio();

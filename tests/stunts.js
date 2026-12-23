@@ -7,7 +7,7 @@ soraTest('a ramp launches the car and it lands on the road',({check})=>{
  const [lip,lane]=ramp,raf=window.requestAnimationFrame;let flew=0,top=0,shadow,height,far=0,near=99;
  window.requestAnimationFrame=()=>0;
  try{
-  toggle();run.s=lip-30;run.offset=lane;run.speed=55;run.surge=1;keys.KeyW=true;
+  toggle();run.s=lip-30;run.offset=lane;run.speed=70;run.surge=1;keys.KeyW=true;
   last=1000;
   for(let t=1000,i=0;i<600&&mode==='drive'&&(run.s<lip+5||run.air);i++){
    tick(t+=1000/60);
@@ -19,17 +19,17 @@ soraTest('a ramp launches the car and it lands on the road',({check})=>{
   }
  }finally{window.requestAnimationFrame=raf}
  const time=run.airTime;
- check(time>1.2&&time<1.6&&top>3&&top<4.5,'flight '+time.toFixed(2)+' s, '+top.toFixed(2)+' m high');
+ check(time>1.2&&time<1.6&&top>3.6&&top<4.9,'flight '+time.toFixed(2)+' s, '+top.toFixed(2)+' m high');
  check(!run.air&&run.y===0&&mode==='drive','landed on the road');
  check(abs(shadow-.077)<.02&&abs(height-.027)<.2,'shadow '+shadow.toFixed(3)+' m over the road, car '+height.toFixed(2));
  check(abs(flew-time)<.05,'slow motion: '+flew.toFixed(2)+' s real for a '+time.toFixed(2)+' s flight');
- check(near>7.5&&far<10,'the camera left the chase: '+near.toFixed(1)+' to '+far.toFixed(1)+' m');
+ check(near>6.8&&far<9.5,'the camera left the chase: '+near.toFixed(1)+' to '+far.toFixed(1)+' m');
 });
 soraTest('a boost pad gives its own boost, not a drift boost',({check})=>{
  const pad=padLanes.find(([s])=>s-30>=practiceStart&&s+60<practiceEnd);
  if(!pad)return check(practice||!sunset,'no boost pad');
  const [s,lane]=pad;
- toggle();run.s=s-20;run.offset=lane;run.speed=50;keys.KeyW=true;
+ toggle();run.s=s-20;run.offset=lane;run.speed=64;keys.KeyW=true;
  for(let i=0;i<60&&!run.pad;i++)step(.01);
  check(run.pad>1.3&&!run.boosts&&!run.boost,'pad '+run.pad+', boosts '+run.boosts);
  draw();check($('coach').textContent==='BOOST PAD'&&jets.every(j=>j.jet.visible),'coach '+$('coach').textContent);
@@ -63,17 +63,17 @@ function busRun(speed,lane){
  return Object.assign(out,{mode,bumps:run.bumps,road:!run.air&&run.y===0,ahead:run.s-traffic.bus().s})
 }
 soraTest('a fast car rides the bus, a slow one never touches it',({check})=>{
- const j=busRun(55,1.65);
+ const j=busRun(70,1.65);
  if(!j)return check(practice||!sunset,'no jump');
  check(!j.slid,'drifted on the roof');
  check(j.ride>RIDE-.02&&j.coach==='BUS RIDE','ride '+j.ride.toFixed(2)+' s, '+j.coach);
  check(j.mode==='drive'&&!j.bumps&&j.road&&j.ahead>6,j.mode+', bumps '+j.bumps+', '+j.ahead.toFixed(1)+' m ahead of the bus');
  reset();change('ready');clearInput();
- const k=busRun(38,2.7);
+ const k=busRun(43,2.7);
  check(k.ride<0&&k.mode==='drive'&&!k.bumps&&k.road,'slow: ride '+k.ride+', '+k.mode+', bumps '+k.bumps);
 });
 soraTest('the bus takes a car from either side of its ramp',({check})=>{
- const j=busRun(55,2.7);
+ const j=busRun(70,2.7);
  if(!j)return check(practice||!sunset,'no jump');
  check(j.ride>RIDE-.02&&!j.bumps,'ride '+j.ride.toFixed(2)+' s');
 });

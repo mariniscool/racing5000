@@ -123,7 +123,7 @@ soraTest('the camera is calm, with no setting for it',({check})=>{
  const up=V(),level=()=>{up.set(1,0,0).applyQuaternion(camera.quaternion);return abs(up.y)<1e-9};
  // Behind the car, in metres along the road, across it and above it.
  const place=()=>[camera.position.distanceTo(car.position),camera.position.y-at(run.s-8,0).y,camera.fov];
- toggle();run.s=practiceStart+60;run.speed=50;run.surge=.9;keys.KeyW=true;for(let i=0;i<50;i++)step(.01);
+ toggle();run.s=practiceStart+60;run.speed=65;run.surge=.93;keys.KeyW=true;for(let i=0;i<50;i++)step(.01);
  for(const [name,happens] of [['a rail hit',()=>{run.impact=1}],['a landing',()=>{run.landing=1}],['a bump',()=>{pose.rollRate+=.8;pose.heaveRate-=.6}],['a boost',()=>{run.boost=run.boostLength=1.6;run.boosts++;kick=1}]]){
   draw();let was=place();happens();
   for(let i=0;i<60;i++){
@@ -142,9 +142,10 @@ soraTest('the camera is calm, with no setting for it',({check})=>{
 soraTest('a boost shows and sounds without any setting',({check,sim})=>{
  // Clear of pads, whose own boost would follow on this one, and of ramps.
  let s=practiceStart+60;while([...pads,...ramps].some(([p])=>p>s-20&&p<s+260))s+=20;
- toggle();run.s=s;run.speed=54;run.surge=1;keys.KeyW=true;sim(.3);draw();
+ toggle();run.s=s;run.speed=70;run.surge=1;keys.KeyW=true;sim(.3);draw();
  const calm=camera.fov;
- check(!gust.visible&&!boostPool.visible&&jets.every(j=>!j.jet.visible),'a boost before the boost');
+ const wind=gust.material.uniforms.amount;
+ check(wind.value<.3&&!boostPool.visible&&jets.every(j=>!j.jet.visible),'a boost before the boost');
  const lamps=[...air.lampAt.value.slice(0,4)];
  const tones=gameloopFakeAudio(()=>{run.pad=0;effectSound(true)});
  check(tones.length===2&&tones[0].frequency.value===110,'no low hit in '+tones.map(o=>o.frequency.value));
@@ -154,7 +155,7 @@ soraTest('a boost shows and sounds without any setting',({check,sim})=>{
  const [,,,power]=air.lampAt.value,[r,g,b]=air.lampHue.value;
  check(power>8&&b>g&&g>r&&power!==lamps[3],'the flames light nothing: '+power);
  sim(1.6);check(popLight>0||popEnd>run.time-.4,'no pops as the boost ends');
- sim(1);draw();check(!gust.visible&&!boostPool.visible&&abs(camera.fov-calm)<.6,'the boost goes on, view '+camera.fov.toFixed(1)+' from '+calm.toFixed(1));
+ sim(1);draw();check(wind.value<.3&&!boostPool.visible&&abs(camera.fov-calm)<.6,'the boost goes on, view '+camera.fov.toFixed(1)+' from '+calm.toFixed(1));
 });
 
 soraTest('Sunset Pass: night in both cities, day between them, the aurora on Snow Peak',({check})=>{

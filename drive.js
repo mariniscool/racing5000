@@ -1,16 +1,16 @@
 // Ranked times are not comparable across versions; bump on any change that
 // alters ranked finish times.
-const RANKED_VERSION=10;
+const RANKED_VERSION=11;
 // Arcade gravity in the air (m/s²) and the steepest climb off a lip (m/s).
-const GRAVITY=12.5,LAUNCH=9.5;
+const GRAVITY=15,LAUNCH=10.5;
 // How each car drives. top: its speed without nitro, which adds nitro (m/s). pull:
-// how hard it gets there (m/s²). steer: how fast it answers the keys, against push,
+// how hard it gets there (m/s²), less from half its top speed on. steer: how fast it answers the keys, against push,
 // how hard a bend carries it out. slide: how far it keeps sliding in a drift, scrub:
 // the speed that costs. charge: how soon a drift is good for nitro. soft: what a
 // gravel shoulder takes off its speed. top, pull and nitro of the others are a share of
 // the coupé's, so they keep up when it changes. Another number is another ranked time.
 const handling={
-  coupe:{top:55,pull:15,nitro:18,steer:14.8,push:35,slide:1.52,scrub:2,charge:2.45,soft:14},
+  coupe:{top:70,pull:17,nitro:20,steer:14.8,push:35,slide:1.52,scrub:2,charge:2.45,soft:14},
   hatch:{top:.964,pull:1.133,nitro:1,steer:16,push:34,slide:1.3,scrub:1.4,charge:3.1,soft:12},
   cabrio:{top:.982,pull:.9,nitro:1.11,steer:14.4,push:35,slide:1.95,scrub:.8,charge:2.3,soft:14},
   rally:{top:.982,pull:1.2,nitro:.945,steer:14.8,push:31,slide:1.5,scrub:.8,charge:2.8,soft:3},
@@ -170,7 +170,10 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false,ground,road=plainRoad
   const coast=-(2.4+.00165*d.speed*d.speed+1.6*d.slide+car.soft/3.5*soft);
   // Above the target (after nitro or while drifting), lifting the throttle
   // must never be faster than staying on it. Only braking exceeds coasting.
-  const engine=limit((target-d.speed)*1.75,car.pull+power*7);
+  // The last stretch to the top speed takes a while, so a straight keeps
+  // pulling, and what a boost gave on top of it ebbs away slowly.
+  const keen=unit(2*d.speed/car.top-1),pulls=car.pull*(1-.72*keen*(1-power))+power*7;
+  const engine=Math.max(d.speed>car.top?-5-car.soft*soft:-car.pull-power*7,Math.min(pulls,(target-d.speed)*1.75));
   // In the air nothing changes the speed.
   const a=air?0:brake?limit(-d.speed*3.5,23):
     (gas||power>0?Math.max(coast,engine):coast)-pull;
@@ -178,7 +181,7 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false,ground,road=plainRoad
   d.speed=Math.max(0,d.speed+a*dt);
   if(brake&&!air&&d.speed<.18)d.speed=0;
   d.follow=follow(d.follow,d.offset*.73-d.slip*1.55,5);
-  d.surge=follow(d.surge,d.speed/56,3.8);
+  d.surge=follow(d.surge,d.speed/handling.coupe.top,3.8);
   if(d.s>0||d.speed>0)d.time+=dt;
   // k is the heading change over about 31 m of road (positive turns right,
   // positive offset is right), so the inside line covers the bend sooner.

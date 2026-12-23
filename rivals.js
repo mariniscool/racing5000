@@ -13,16 +13,16 @@ const rivals=(()=>{
   {name:'VEGA',color:0x7a4de8,home:3.4,late:.2,pace:0},
   {name:'DASH',color:0xf6b21c,home:-3.2,late:.3,pace:-.4},
   {name:'MILO',color:0x2f7df0,home:.4,late:.4,pace:-.8}];
- // cruise: the speed they let the gas go at (m/s, in the coupé that tops out at 55; in
+ // cruise: the speed they let the gas go at (m/s, in the coupé that tops out at 70; in
  // another car the same share of its own).
  // wait: how much of the player's lead or lag they answer, in m/s at 250 m: behind
  // they cruise faster, ahead slower. drift: the share of bends they take for nitro,
  // from which part of the bend on. fault: the share of bends that goes wrong. pads and
  // jumps: the share of those they go for. line: how far to the inside they dare.
  const levels=[null,
-  {name:'EASY',about:'Steering alone can win',cruise:48.8,wait:3,drift:.1,from:.2,fault:.24,pads:.15,jumps:.35,line:.45,late:.45},
-  {name:'MEDIUM',about:'Drift now and then',cruise:53.6,wait:1.5,drift:.42,from:.3,fault:.14,pads:.5,jumps:.5,line:.75,late:.2},
-  {name:'HARD',about:'Every boost counts',cruise:55,wait:3,drift:.62,from:.34,fault:.08,pads:.8,jumps:.5,line:.9,late:0}];
+  {name:'EASY',about:'Steering alone can win',cruise:62,wait:3,drift:.1,from:.2,fault:.24,pads:.15,jumps:.35,line:.45,late:.45},
+  {name:'MEDIUM',about:'Drift now and then',cruise:66,wait:1.5,drift:.42,from:.3,fault:.14,pads:.5,jumps:.5,line:.75,late:.2},
+  {name:'HARD',about:'Every boost counts',cruise:70,wait:3,drift:.62,from:.34,fault:.08,pads:.8,jumps:.5,line:.9,late:0}];
  // The grid: two rows of three behind the start line, the player last. The road is
  // built from 32 m before the start, and the camera hangs 8 m behind the player.
  const slot=i=>({s:3.4-5.4*i,offset:i%2?2.3:-2.3});
@@ -84,7 +84,7 @@ const rivals=(()=>{
   r.to=to
  }
  function drive(r,dt,cars,ahead){
-  const d=r.d,s=d.s,v=d.speed,{steer,push:thrown}=handling[d.car],road=roadAt(s),k=turn(s),over=s>=total;
+  const d=r.d,s=d.s,v=d.speed,{top,steer,push:thrown}=handling[d.car],road=roadAt(s),k=turn(s),over=s>=total;
   const i=bends.findIndex(([from,len])=>s>=from-20&&s<from+len),plan=r.bends[i],from=i<0?0:(s-bends[i][0])/bends[i][1];
   r.fault=plan&&!over?plan.fault:'';
   if(r.tick++%10===0)choose(r,cars);
@@ -103,6 +103,8 @@ const rivals=(()=>{
   if(hand&&input*side<.5)input=side*(d.offset*side>3.6?.36:.55);
   // The speed they want, and never into the car in front.
   let cruise=over?clamp((total+380-s)*.4,0,26):r.cruise-(ahead===null?0:level.wait*clamp((s-ahead)/250,-1,1));
+  // On the gas what a boost gave ebbs away slowest.
+  const free=cruise,ebbing=!over&&v>top;
   let brake=over?v>cruise+2:r.fault==='brake'&&from>-.05&&from<.22&&v>34;
   for(const c of cars){
    const gap=c.s-s;
@@ -114,7 +116,7 @@ const rivals=(()=>{
   }
   r.braking=brake;
   const before=onPad(s,d.offset);
-  driveStep(d,dt,input,brake,hand&&!brake,k,total+400,v<cruise&&!brake,stunt,road);
+  driveStep(d,dt,input,brake,hand&&!brake,k,total+400,(v<cruise||ebbing&&cruise===free)&&!brake,stunt,road);
   if(!d.air&&d.y<.5&&!before&&onPad(d.s,d.offset))d.pad=padTime
  }
  // How far two cars are into each other sideways, 0 if they aren't.

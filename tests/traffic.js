@@ -37,7 +37,7 @@ soraTest('a walker crosses in one go, whatever the car does',({check})=>{
   check(abs(calm[0]+half(c)+.55)<.05&&calm.length>700,'starts at '+calm[0]);
   const slip=calm.findIndex((x,i)=>i&&abs(x-calm[i-1]-.0165)>1e-9&&abs(x-half(c)-.7)>1e-9);
   check(slip<0,'not one pace at '+c+': from '+calm[slip-1]+' to '+calm[slip]);
-  for(const speed of [30,45,55,73])for(const offset of [()=>-4,()=>2.15,()=>5,t=>4*sin(4*t)]){
+  for(const speed of [30,45,55,70,90,98])for(const offset of [()=>-4,()=>2.15,()=>5,t=>4*sin(4*t)]){
    const path=walk(speed,offset);
    check(path.length>100&&path.every((x,i)=>abs(x-calm[i])<1e-9),'the walker minds a car at '+speed+' m/s at '+c)
   }
@@ -46,7 +46,7 @@ soraTest('a walker crosses in one go, whatever the car does',({check})=>{
 });
 soraTest('at any speed there is a way round a walker, without the brake',({check})=>{
  if(practice)return;
- for(const {at:[c],lead} of world.crossings)for(const speed of [25,35,40,45,50,55,60,66,73])for(const from of [-2,2.15,4.7]){
+ for(const {at:[c],lead} of world.crossings)for(const speed of [25,35,40,45,50,55,60,66,73,80,90,98])for(const from of [-2,2.15,4.7]){
   const clear=[-1,1].some(way=>{
    reset();change('ready');toggle();keys.KeyW=true;traffic.reset(c-lead-60);
    Object.assign(run,{s:c-lead-40,offset:from});
