@@ -42,7 +42,7 @@ check = r"""
   add('brand',$('brand'),textRects);add('route',$('route'),textRects);
   for(const b of document.querySelectorAll('nav button'))add('#'+b.id,b);
   add('km',$('km').parentElement,e=>[...textRects($('km')),...textRects($('length'))]);
-  add('track',$('track'));add('switch',$('switch'));add('practiceBtn',$('practiceBtn'));add('raceBtn',$('raceBtn'));add('carBtn',$('carBtn'));
+  add('track',$('track'));add('switch',$('switch'));add('practiceBtn',$('practiceBtn'));add('raceBtn',$('raceBtn'));add('garageBtn',$('garageBtn'));
   add('sectorLabel',$('sectorLabel'),textRects);
   add('clock',$('clock'),textRects);add('count',$('count'),textRects);
   add('dial',$('dial'));
@@ -50,6 +50,9 @@ check = r"""
   add('fastRetry',$('fastRetry'));add('notice',$('notice'),textRects);
   add('pedalHint',$('pedalHint'),textRects);add('firstLesson',$('firstLesson'));
   add('drift',$('drift'));add('coach',$('coach'),textRects);
+  compare(state,list)
+ }
+ function compare(state,list){
   for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){
    const [a,ra]=list[i],[b,rb]=list[j];
    if(a==='drift'&&b==='coach')continue;
@@ -57,6 +60,17 @@ check = r"""
   }
   for(const [name,rects] of list)for(const r of rects)
    if(r.left<-.5||r.top<-.5||r.right>W+.5||r.bottom>H+.5)problems.push(state+': '+name+' off screen');
+ }
+ // The garage on every shelf, with a car of the player's own and one that isn't.
+ function garageItems(id){
+  for(const page of ['cars','paint','rims','neon','parts']){
+   showroom.turnTo(page);const list=[];
+   const add=(name,e,measure=box)=>{if(shown(e))list.push([name,measure(e).filter(r=>r.width&&r.height)])};
+   for(const part of ['State','Name','About','Bars','Money','Hint'])add(part,$('garage'+part),textRects);
+   for(const part of ['Close','Tabs','Tuning','Try','Go'])add(part,$('garage'+part));
+   [...$('garageShelf').children].forEach((e,i)=>add('shelf '+i,e));
+   compare('garage '+id+' '+page,list)
+  }
  }
  const settle=()=>document.getAnimations().forEach(a=>a.finish());
  muted=true;
@@ -87,6 +101,9 @@ check = r"""
  // Between two others, so that both gaps show.
  run.s=rivals.field[2].d.s+4;draw();items('race');
  run.s=practiceEnd-1;run.speed=50;step(.05);draw();settle();items('race finish');
+ $('garageBtn').click();
+ for(const id of ['coupe','rally']){showroom.choose(id);settle();garageItems(id)}
+ $('garage').close();
  console.log('SORA_LAYOUT '+JSON.stringify({size:W+'x'+H,mode:finished,problems}))
 })()
 </script>

@@ -12,7 +12,8 @@ function raced({level=1,heat=1,slowly=()=>false,each=()=>{}}={}){
 }
 // Runs fn in a race and puts the time trial back.
 const inRace=fn=>{try{return fn()}finally{race.choose(0);reset();change('ready');clearInput()}};
-const stored=()=>JSON.stringify(Object.entries(localStorage).sort());
+// All but the prize money.
+const stored=()=>JSON.stringify(Object.entries(localStorage).filter(([k])=>k!=='sora-garage').sort());
 soraTest('the same race twice ends exactly the same, the next one differs',({check})=>{
  if(practice)return;
  inRace(()=>{
@@ -74,7 +75,7 @@ soraTest('the others drift through bends and brake for one only by mistake',({ch
   check(total<3000||drifts>500&&hot>1.1,drifts+' steps of drift, '+hot.toFixed(2)+' of the pace')
  })
 });
-soraTest('a race counts down, shows places and saves nothing',({check})=>{
+soraTest('a race counts down, shows places and saves no time',({check})=>{
  if(practice)return;
  const before=stored();
  inRace(()=>{

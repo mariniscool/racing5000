@@ -18,15 +18,21 @@ In the settings you can choose the graphics quality and read how drifting works.
 
 ## Cars
 
-Choose Car for one of five: the coupé, a hatchback that turns in at once and has its nitro first, a roadster with long slides and strong nitro, a rally car with the most grip that hardly minds gravel, and a hypercar that tops out at 275 km/h but runs wide in bends. Every car has its own leaderboard and medals on every ride. The game remembers your choice, and `?car=hatch`, `cabrio`, `rally` or `hyper` in the address opens it with that car.
+Choose Garage. Your car stands on a turntable by the sea; drag it, or use the arrow keys, to see it from all sides. You start with the coupé and buy the others: a hatchback that turns in at once and has its nitro first, a roadster with long slides and strong nitro, a rally car with the most grip that hardly minds gravel, and a hypercar that tops out at 275 km/h but runs wide in bends. TEST DRIVE lets you try any car on the first sector for free. Every car has its own leaderboard and medals on every ride. The game remembers your choice, and `?car=hatch`, `cabrio`, `rally` or `hyper` in the address opens it with that car once it is yours.
+
+## Money
+
+Every drift earns money: for its length, and more for a GREAT or PERFECT exit and in a chain. A finish pays by its medal, and extra for a new record and the daily goal. In a race the prize depends on your place and the level. What you earned stays yours, also after a crash. Practice pays nothing.
+
+In the garage it buys cars, paint, rims, neon under the car and parts. You see paint, rims and neon on the car before you pay, and what you bought fits every car. Parts are for one car: engine, nitro, tyres and drift kit, three levels each. A car with parts has a leaderboard of its own, and with PARTS OFF it drives as it came. Money and purchases stay in this browser.
 
 ## Race
 
-Choose Race for a race against five drivers over the whole ride, on a road closed to other traffic. They drive the same car as you, whichever you chose, overtake and make mistakes. On EASY you win by drifting through every bend; on MEDIUM you need the nitro too; on HARD every boost counts. Your place and the gaps to the cars ahead and behind are at the bottom left. Touching another car costs a little speed, nothing else. Restarting gives you the same race again; after a finish the next one is different. Races don't count for the leaderboard.
+Choose Race for a race against five drivers over the whole ride, on a road closed to other traffic. They drive the same car as you, whichever you chose, but without parts, overtake and make mistakes. On EASY you win by drifting through every bend; on MEDIUM you need the nitro too; on HARD every boost counts. Your place and the gaps to the cars ahead and behind are at the bottom left. Touching another car costs a little speed, nothing else. Restarting gives you the same race again; after a finish the next one is different. Races don't count for the leaderboard, but they pay.
 
 ## Project
 
-drive.js calculates the driving behavior. world-sunset.js holds the route and its scenery (worlds.js explains the format), sky.js gives every world its light, its sky and its sea, materials.js makes the surfaces and scenery.js builds what stands along the road, road.js builds the road, car.js the car and terrain.js the land around the route. controls.js handles the keys. play.js runs the clock, camera, sound and game flow. With Python 3, `python3 build.py` rebuilds the offline HTML and the source zip. Three.js r160 is under the MIT license. See THREE-LICENSE.txt.
+drive.js calculates the driving behavior. world-sunset.js holds the route and its scenery (worlds.js explains the format), sky.js gives every world its light, its sky and its sea, materials.js makes the surfaces and scenery.js builds what stands along the road, road.js builds the road, car.js the car, money.js and showroom.js the garage, and terrain.js the land around the route. controls.js handles the keys. play.js runs the clock, camera, sound and game flow. With Python 3, `python3 build.py` rebuilds the offline HTML and the source zip. Three.js r160 is under the MIT license. See THREE-LICENSE.txt.
 
 ## Sounds
 

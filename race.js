@@ -95,12 +95,12 @@ const race=(()=>{
  rivals.levels.forEach((l,n)=>{
   if(!n)return;
   const b=document.createElement('button'),text=document.createElement('small');
-  b.dataset.level=n;b.textContent=l.name;text.textContent=l.about;b.append(text);
+  b.dataset.level=n;b.textContent=l.name;text.textContent=l.about+' · '+dollars(pay.race[n][0]);b.append(text);
   b.onclick=()=>go(n);$('raceLevels').append(b)
  });
  $('timeTrial').onclick=()=>go(0);
  function go(n){menu.close();choose(n);reset();change('ready');window.draw();$('start').focus()}
- return {choose,restart,started,tick,keepTime,rollOut,state,finish,summary,draw,order,
+ return {places,choose,restart,started,tick,keepTime,rollOut,state,finish,summary,draw,order,
   sound:(t,active)=>cars?.sound(t,active&&level>0),bumped:()=>tapped&&{s:(tapped.r.d.s+run.s)/2,offset:(tapped.r.d.offset+run.offset)/2,side:Math.sign(tapped.r.d.offset-run.offset)||1},
   get level(){return level},get times(){return times},get clock(){return now},set heat(n){heat=n;over=false}}
 })();

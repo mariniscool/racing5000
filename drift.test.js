@@ -508,6 +508,23 @@ wide[car]=Math.max(...[.3,.5,.7].map(t=>Math.abs(ride(car,t,()=>({steer:-1,k:-.0
     check(best(gravel,true)==='rally'&&gravel.rally<gravel.coupe/2,'the rally car minds gravel least: '+JSON.stringify(gravel));
     check(best(wide)==='cabrio','the roadster slides widest: '+JSON.stringify(wide));
     check(new Set(cars.map(c=>JSON.stringify(handling[c]))).size===cars.length,'every car drives differently');
+    // Parts from the garage. Without any the car is the stock one itself; each part helps
+    // in what it is for, more at every level, and never makes a car lose a bend.
+    const none={engine:0,nitro:0,tyres:0,drift:0};
+    for(const car of cars){
+      check(tuned(car)===handling[car]&&tuned(car,null)===handling[car]&&tuned(car,none)===handling[car]&&createDrive(car).tune===handling[car],car+' without parts is the stock car');
+      const gains={engine:p=>tuned(car,p).top,nitro:p=>tuned(car,p).nitro,tyres:p=>bendPace(.3,tuned(car,p)),drift:p=>tuned(car,p).charge};
+      for(const [part,of] of Object.entries(gains))for(let n=1;n<=3;n++)check(of({...none,[part]:n})>of({...none,[part]:n-1}),car+': '+part+' '+n);
+      const full={engine:3,nitro:3,tyres:3,drift:3},h=tuned(car,full),run=(parts,hz=100)=>{
+        const d=createDrive(car,parts);
+        for(let i=0;i<20*hz;i++){const t=i/hz%5,bend=t>2&&t<3.2;driveStep(d,1/hz,bend&&d.offset<2?1:0,false,bend&&t<2.9,bend?.26:.02,1e9,true)}
+        return d
+      };
+      const stock=run(),fast=run(full);
+      check(!stock.wrecks&&!fast.wrecks&&fast.s>stock.s*1.01&&fast.s<stock.s*1.15,car+' with every part gets '+(100*fast.s/stock.s-100).toFixed(1)+'% further');
+      for(const hz of [30,60,240])check(Math.abs(run(full,hz).s/fast.s-1)<.03,car+' with every part at '+hz+' Hz');
+      check(h.top<=handling[car].top*1.05&&h.steer>=handling[car].steer&&h.push<=handling[car].push,car+' stays the same kind of car')
+    }
   }
   return passed;
 }

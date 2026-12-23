@@ -100,27 +100,28 @@ soraTest('the cars can be told apart by their outline alone',({check})=>{
   check(both/either<.9,a+' and '+b+' look '+(100*both/either).toFixed(1)+'% alike')
  }
 });
-soraTest('another car takes the road at once and is remembered',({check})=>{
- const button=id=>$('carList').querySelector('[data-car='+id+']');
+soraTest('another car takes the road at once and is remembered',({check})=>keepStorage(['sora-garage'],()=>{
+ const button=id=>$('garageShelf').querySelector('[data-id='+id+']');
  try{
-  $('carBtn').click();check($('carMenu').open,'the menu stays shut');
-  button('hatch').click();
-  check(!$('carMenu').open&&mode==='ready'&&document.activeElement===$('start'),'after choosing: '+mode);
+  localStorage.setItem('sora-garage','{"money":0,"cars":["hatch"]}');
+  $('garageBtn').click();check($('garage').open,'the garage stays shut');
+  button('hatch').click();check(button('hatch').getAttribute('aria-pressed')==='true'&&button('coupe').getAttribute('aria-pressed')==='false','the garage shows another car');
+  $('garageGo').click();$('garage').dispatchEvent(new Event('close'));
+  check(!$('garage').open&&mode==='ready'&&document.activeElement===$('start'),'after choosing: '+mode);
   check(model.id==='hatch'&&run.car==='hatch'&&localStorage.getItem('sora-car')==='hatch','the hatchback was not taken');
-  check(button('hatch').getAttribute('aria-pressed')==='true'&&button('coupe').getAttribute('aria-pressed')==='false','the menu shows another car');
   check(teal.color.getHex()===hatch.fit.paint&&wheels.every(w=>abs(abs(w.position.x)-hatch.fit.track)<.01),'the old car is still there');
   // A crash scorches it and lets it go like the coupé.
   crashFX.begin('car',40);crashFX.advance(.3);crashFX.animate(run);crashFX.stop();draw();check(car.visible&&teal.color.getHex()===hatch.fit.paint,'after a crash');
   // A link opened it with another car; the one chosen since then stays.
   const link=location.search;
   try{
-   routeParams.set('car','rally');history.replaceState(null,'','?'+routeParams);button('hatch').click();
+   routeParams.set('car','rally');history.replaceState(null,'','?'+routeParams);takeCar('hatch');
    check(!new URLSearchParams(location.search).has('car')&&new URLSearchParams(location.search).size===new URLSearchParams(link).size,'the link still asks for the rally car: '+location.search)
   }finally{routeParams.delete('car');history.replaceState(null,'',link||location.pathname)}
   takeCar('nonsense');check(model.id==='hatch','took a car that is not there')
  }finally{inCars(()=>{},['coupe'])}
  check(run.car==='coupe'&&wheels.every(w=>abs(abs(w.position.x)-.9)<.01),'the coupé is not back')
-});
+}));
 soraTest('every car has its own times',({check})=>{
  if(practice)return;
  const all=garage.map(c=>c.id),keyOf=id=>soraBoard.key(world.board)+(id==='coupe'?'':'-'+id);

@@ -67,8 +67,8 @@ body[data-state=drive] #progress,body[data-state=drive] #clock{transition:opacit
 #riderLabel{display:block;color:#dccce9;margin-bottom:8px;font-size:12px}
 #raceBoard .pair{display:flex;gap:8px}
 #raceBoard .pair>*{border-radius:9px;padding:10px}
-#boardTabs button,#carTabs button{flex:1}
-#carTabs{margin-top:8px}#raceBoard #carTabs button{padding:8px 2px;font-size:11px}
+#boardTabs button,#carTabs button,#kitTabs button{flex:1}
+#carTabs,#kitTabs{margin-top:8px}#raceBoard :is(#carTabs,#kitTabs) button{padding:8px 2px;font-size:11px}
 #raceBoard [aria-pressed=true]{color:#1e1634;background:#8bffe3}
 #raceBoard input{user-select:text;min-width:0;flex:1;background:#0a092d80;border:1px solid #fff4;color:white;font:700 16px Arial}
 #raceBoard table{width:100%;margin-top:13px;border-collapse:collapse;table-layout:fixed;text-align:right;font-size:clamp(12px,3vw,15px);font-variant-numeric:tabular-nums}
@@ -91,8 +91,8 @@ body:not([data-state=drive]) #pedalHint{display:none}
 [hidden]{display:none!important}
 :focus-visible{outline:3px solid #ffdc94;outline-offset:3px}
 #progress{width:max(29vw,260px);white-space:nowrap}
-#practiceBtn,#raceBtn,#carBtn,#fastRetry{background:#1a102ac9;padding:8px 14px;border:1px solid #fff4;border-radius:20px;font:bold 12px Arial}
-#practiceBtn:hover,#raceBtn:hover,#carBtn:hover,#fastRetry:hover{background:#463359}
+#practiceBtn,#raceBtn,#garageBtn,#fastRetry{background:#1a102ac9;padding:8px 14px;border:1px solid #fff4;border-radius:20px;font:bold 12px Arial}
+#practiceBtn:hover,#raceBtn:hover,#garageBtn:hover,#fastRetry:hover{background:#463359}
 #fastRetry{position:absolute;bottom:6%;left:50%;transform:translateX(-50%);padding:11px 22px}
 #sectorLabel{color:#ffdc94;font-size:11px;letter-spacing:.1em}
 #notice small{letter-spacing:.11em}
@@ -119,7 +119,7 @@ body:not([data-state=drive]) #pedalHint{display:none}
 #help{font-size:clamp(11px,1.1vw,14px)}
 #pause[hidden]{display:none}
 #pedalHint{line-height:1.45}
-@media(max-width:940px){#switch,#practiceBtn,#raceBtn,#carBtn{padding-inline:9px}nav{gap:5px}nav button{width:36px;height:36px}}
+@media(max-width:940px){#switch,#practiceBtn,#raceBtn,#garageBtn{padding-inline:9px}nav{gap:5px}nav button{width:36px;height:36px}}
 @media(max-height:500px){
  #progress{width:246px;top:0}
  #notice,#notice small{line-height:1.1}
@@ -151,22 +151,64 @@ body:not([data-race="0"]) :is(#record,#shareTime){display:none!important}
 #raceMenu button:not(.close){display:flex;justify-content:space-between;align-items:center;width:100%;min-height:50px;margin-top:9px;padding:0 16px;border-radius:9px;font:italic 1000 17px Arial}
 #raceMenu button small{font-style:normal;letter-spacing:.02em;text-transform:none;font-size:12px;color:#ffdc94}
 #raceMenu [aria-pressed=true]{color:#1e1634;background:#8bffe3}#raceMenu [aria-pressed=true] small{color:#1e1634}
-#carList button{display:grid;grid-template-columns:1fr auto;width:100%;margin-top:7px;padding:7px 16px;border-radius:9px;text-align:left;font:italic 1000 17px Arial}
-#carList button>small{grid-row:2;font-style:normal;letter-spacing:.02em;font-size:12px;color:#ffdc94}
-#carList .bars{grid-area:1/2/3/3;font:700 9px/12px Arial;letter-spacing:.08em}#carList .bars span{display:grid;grid-template-columns:42px 44px;align-items:center}
-#carList .bars i{height:5px;background:#ffdc94;transform:skew(-14deg)}
-#carList [aria-pressed=true]{color:#1e1634;background:#8bffe3}#carList [aria-pressed=true]>small{color:#1e1634}#carList [aria-pressed=true] .bars i{background:#1e1634}
 #raceMenu #timeTrial{justify-content:center;font:bold 13px Arial;background:none}
 #shareTime{margin-left:14px;min-height:44px;background:#1a102add;border:1px solid #fff5;border-radius:22px;padding:8px 14px;font:bold 12px Arial}
 body:not([data-state=finish]) #shareTime,#shareTime[hidden]{display:none}
 .window #quality{display:flex;margin-bottom:14px}#qualityText{color:#94ffe6;font-size:13px}
+/* The garage (showroom.js): the 3D hall shows through, the shelf stands below it. */
+body[data-garage]>:not(canvas,dialog){visibility:hidden}
+#garage{inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;padding:0;border:0;color:#fff;background:linear-gradient(#130b3070,transparent 26%,transparent 56%,#12082cd9 86%);overflow:hidden;touch-action:none;cursor:grab}
+#garage:active{cursor:grabbing}#garage::backdrop{background:none}
+#garageCar{position:absolute;left:3.3vw;top:4.5vh;pointer-events:none;text-shadow:0 2px 12px #1a0c30b0}
+#garageCar small{color:#94ffe6;font-size:clamp(10px,.85vw,15px)}#garageCar h2{margin:2px 0 0;font:italic 1000 clamp(32px,4.9vw,84px)/1 Arial;letter-spacing:-.05em}
+#garageCar p{margin:6px 0 0;font-size:clamp(12px,1.1vw,17px)}
+#garageBars{margin-top:1.6vh}#garageBars p{display:grid;grid-template-columns:5.6em clamp(90px,11vw,190px);align-items:center;margin:0 0 .5em;font:800 clamp(10px,.8vw,14px) Arial;letter-spacing:.1em}
+#garageBars span{display:flex;height:6px;background:#160a2a80;transform:skew(-22deg)}#garageBars i{background:#fff4e2;transition:width .3s}#garageBars i+i{background:#ffb14f}
+#garagePurse{position:absolute;right:3.3vw;top:4.5vh;display:flex;align-items:center;gap:18px}
+#garageMoney{font:italic 1000 clamp(22px,2.6vw,42px)/1 Arial;letter-spacing:-.03em;color:#ffdc94;font-variant-numeric:tabular-nums;text-shadow:0 2px 12px #1a0c30b0}
+#garageClose{width:42px;height:42px;border-radius:50%;font-size:22px}
+#garageDock{position:absolute;left:3.3vw;right:3.3vw;bottom:3.4vh;cursor:default}
+#garageRow{position:relative;display:flex;align-items:center;gap:10px;margin-bottom:12px}#garageTabs{display:flex;gap:4px;transform:skew(-14deg)}
+#garageTabs button{padding:.65em 1.1em;border:0;background:#1a102ab8;font:italic 900 clamp(14px,1.05vw,19px) Arial;text-transform:uppercase}#garageTabs button:hover{background:#463359}
+#garage [aria-pressed=true]{color:#1e1634}#garageTabs [aria-pressed=true]{background:#fff4e2}
+#garageHint{flex:1;min-width:0;letter-spacing:.02em;text-transform:none;font-size:clamp(12px,.9vw,16px);font-weight:600;color:#e4ddee;text-align:right}
+@media(max-width:940px){#garageHint{position:absolute;right:0;bottom:100%;margin-bottom:7px;text-shadow:0 1px 6px #1a0c30}}
+#garageGo{min-width:170px;padding:.8em 1.6em;border:0;background:#93ffea;color:#151732;transform:skew(-12deg);font:900 italic clamp(15px,1.3vw,20px) Arial;white-space:nowrap}
+#garageGo:hover{background:#fff}#garageGo.buy{background:#ffdc94}#garageGo:disabled{background:#1a102ab8;color:#ffdc94;cursor:default}
+#garageTry,#garageTuning{padding:11px 16px;background:#1a102ab8;border:1px solid #fff5;border-radius:22px;color:#fff;font:bold clamp(12px,.9vw,16px) Arial;text-decoration:none;white-space:nowrap}#garageTry:hover,#garageTuning:hover{background:#463359}
+#garage #garageTuning[aria-pressed=true]{background:#ffb14f;border-color:transparent}
+#garageShelf{display:grid;gap:8px;height:clamp(92px,16.5vh,150px)}#garageShelf button{border:0;padding:0}
+#garageShelf.cars{grid-template-columns:repeat(5,minmax(0,1fr))}#garageShelf.parts{grid-template-columns:repeat(4,minmax(0,1fr))}
+#garageShelf.cars button{position:relative;overflow:hidden;background:#2a1d3d;text-align:left;border-radius:10px}
+#garageShelf.cars img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 62%}
+#garageShelf.cars b{position:absolute;left:11px;top:9px;font:italic 1000 clamp(12px,1.25vw,19px)/1 Arial;letter-spacing:-.02em;color:#fff;text-shadow:0 1px 6px #1a102a}
+#garageShelf.cars small{position:absolute;right:9px;bottom:7px;padding:3px 8px;border-radius:9px;background:#1a102ad9;letter-spacing:.02em;font-size:clamp(12px,.95vw,17px);color:#fff}
+#garageShelf.cars .own{color:#94ffe6}#garageShelf.cars .can{background:#ffdc94;color:#291744}
+#garageShelf.cars [aria-pressed=true]{box-shadow:0 0 0 3px #fff4e2}
+#garageShelf:is(.paint,.rims,.neon){grid-template-columns:repeat(auto-fill,minmax(clamp(52px,5.1vw,84px),1fr));align-content:center;justify-items:center;gap:4px}
+#garageShelf:is(.paint,.rims,.neon) button{background:none;display:grid;justify-items:center;gap:3px;border-radius:8px}
+#garageShelf:is(.paint,.rims,.neon) i{width:clamp(30px,5.2vh,46px);aspect-ratio:1;border-radius:50%;border:2px solid #ffffff59;background:radial-gradient(circle at 35% 28%,#ffffffb8,transparent 34%),var(--c)}
+#garageShelf .metal i{background:linear-gradient(140deg,#fff9 8%,transparent 38%,#0006 62%,#fff5 88%),var(--c)}#garageShelf .matte i{background:var(--c)}
+#garageShelf .pearl i{background:linear-gradient(140deg,#ffb0e0 0,transparent 45%,#54e0ff 100%),var(--c)}#garageShelf .chrome i{background:linear-gradient(#fff 0 12%,#9fc2e8 40%,#4b4652 52%,#e8c8b0 62%,#fff)}
+#garageShelf.neon i:not(.none){background:radial-gradient(#fff 18%,var(--c) 46%);box-shadow:0 0 14px var(--c)}#garageShelf i.none{background:linear-gradient(45deg,transparent 46%,#fff9 46% 54%,transparent 54%)}
+#garageShelf:is(.paint,.rims,.neon) [aria-pressed=true] i{border-color:#fff;outline:3px solid #ffdc94;outline-offset:2px}
+#garageShelf button small{font-size:clamp(11px,.85vw,15px);letter-spacing:.01em;color:#fff;min-height:15px}
+#garageShelf.parts div{display:grid;grid-template:auto auto 1fr/1fr auto;gap:3px 8px;padding:9px 13px;background:#2a1d3de0;border-radius:10px}
+#garageShelf.parts b{font:italic 1000 clamp(14px,1.45vw,21px)/1.1 Arial;letter-spacing:-.02em}#garageShelf.parts small{grid-area:2/1/3/3;letter-spacing:.01em;text-transform:none;font-size:clamp(11px,.95vw,14px);font-weight:600;line-height:1.25;color:#e4ddee}
+#garageShelf.parts button{grid-area:3/1/4/3;place-self:end;padding:clamp(4px,1vh,8px) 13px;border-radius:9px;background:#ffdc94;color:#291744;font:italic 900 clamp(15px,1.1vw,20px) Arial}#garageShelf.parts button[aria-disabled=true]{background:#ffffff1f;color:#fffc;cursor:default}
+#garageShelf .pips{display:flex;gap:4px;align-self:center}#garageShelf .pips i{width:13px;height:13px;transform:skew(-14deg);background:#ffffff2e}#garageShelf .pips .on{background:#ffb14f}
+#garageBtn span{color:#ffdc94;font-variant-numeric:tabular-nums}#garageBtn.can{background:#ffdc94;color:#291744}#garageBtn.can span{color:inherit}
+/* What a ride earns: beside the clock, and under the result. */
+#earned{margin-left:.5em;font:italic 900 15px/1 Arial;letter-spacing:0;color:#ffdc94;font-variant-numeric:tabular-nums}
+.payout{display:flex;align-items:center;gap:12px;width:fit-content;margin:auto;padding:6px 15px;border-radius:12px;background:#1a102ad9;font:800 11px/1.6 Arial;letter-spacing:.04em;color:#fff;text-align:left}
+#notice .payout b{display:inline;font:italic 1000 26px/1 Arial;letter-spacing:-.03em;color:#ffdc94;font-variant-numeric:tabular-nums}
 </style></head>
 <body>
 <div id="shade"></div>
 <header><div><div id="brand"><i></i>SORA</div><small id="route">Sunset Pass</small></div>
-<div id="progress"><b id="km">0.00</b> <span id="length"></span><div id="track"><div id="bar"></div></div><a id="switch"></a> <button id="practiceBtn" aria-haspopup="dialog">Practice</button> <button id="raceBtn" aria-haspopup="dialog">Race</button> <button id="carBtn" aria-haspopup="dialog">Car</button><small id="sectorLabel" hidden></small></div>
+<div id="progress"><b id="km">0.00</b> <span id="length"></span><div id="track"><div id="bar"></div></div><a id="switch"></a> <button id="practiceBtn" aria-haspopup="dialog">Practice</button> <button id="raceBtn" aria-haspopup="dialog">Race</button> <button id="garageBtn" aria-haspopup="dialog">Garage <span></span></button><small id="sectorLabel" hidden></small></div>
 <nav><button id="options" aria-label="Driving aids and settings" title="Driving aids and settings" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><g fill="none"><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></g></svg></button><button id="podium" aria-label="Leaderboard" aria-haspopup="dialog" title="Leaderboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v1h4v3q0 6-6 7a7 7 0 0 1-4 2v3h5v2H6v-2h5v-3a7 7 0 0 1-4-2Q1 13 1 7V4h4zM5 6H3v1q0 3 2.8 4.4A13 13 0 0 1 5 6zm14 0a13 13 0 0 1-.8 5.4Q21 10 21 7V6z"/></svg></button><button id="music" aria-label="Music on or off" title="Music on/off (N)" aria-pressed="false">♫</button><button id="mute" title="Sound on/off (M)" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M2 9h5l6-5v16l-6-5H2z"/><g stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round"><path id="waves" d="M16 8Q20 12 16 16M19 5Q26 12 19 19"/><path id="cross" d="M16 9l6 6m0-6l-6 6"/></g></svg></button><button id="pause" aria-label="Pause" title="Pause (P)">Ⅱ</button></nav></header>
-<footer><div id="clock"><div id="raceHud" hidden><div id="place"></div><p id="ahead"><i id="aheadHue"></i><span id="aheadName"></span><b id="aheadGap"></b></p><p id="behind"><i id="behindHue"></i><span id="behindName"></span><b id="behindGap"></b></p></div><small id="lineDelta" hidden></small><div id="record" hidden></div><small>Ride time</small><div id="timer">00:00.00</div></div>
+<footer><div id="clock"><div id="raceHud" hidden><div id="place"></div><p id="ahead"><i id="aheadHue"></i><span id="aheadName"></span><b id="aheadGap"></b></p><p id="behind"><i id="behindHue"></i><span id="behindName"></span><b id="behindGap"></b></p></div><small id="lineDelta" hidden></small><div id="record" hidden></div><small>Ride time <b id="earned"></b></small><div id="timer">00:00.00</div></div>
 <div id="dial"></div></footer>
 <div id="pedalHint"><b>Hold W or ↑ to drive</b></div><div id="notice"></div><div id="count" hidden></div><div id="drift"><small id="coach"></small><div id="slip"></div></div>
 <div id="menu"><button id="start">START RIDE　❯❯</button><button id="shareTime">SHARE TIME</button><button id="restart">↻ RESTART</button><div id="help"><kbd>W</kbd><kbd>↑</kbd> Gas　 <kbd>A</kbd><kbd>D</kbd> Steer　　 <kbd>Space</kbd> Drift · release on green　　 <kbd>↓</kbd> Brake</div></div>
@@ -175,6 +217,7 @@ body:not([data-state=finish]) #shareTime,#shareTime[hidden]{display:none}
 <small id="boardScope"></small><h2 id="boardTitle">Leaderboard</h2>
 <div class="pair" id="boardTabs" role="group" aria-label="Ride"></div>
 <div class="pair" id="carTabs" role="group" aria-label="Car"></div>
+<div class="pair" id="kitTabs" role="group" aria-label="Parts" hidden></div>
 <table aria-label="Ten fastest rides"><thead><tr><th>#</th><th>Driver</th><th>Boosts</th><th>Time</th></tr></thead><tbody id="rankRows"></tbody></table>
 <p id="boardHint"></p>
 <form id="nameForm"><label for="driverName" id="riderLabel"></label>
@@ -191,17 +234,17 @@ body:not([data-state=finish]) #shareTime,#shareTime[hidden]{display:none}
 </dialog>
 <dialog id="raceMenu" class="window" aria-labelledby="raceTitle">
 <button class="close" aria-label="Close" autofocus>×</button>
-<small>Six cars · not ranked</small>
+<small>Six cars · prize money</small>
 <h2 id="raceTitle">Race five drivers</h2>
-<p>The whole ride on a closed road, without other traffic. They drive the same car as you. First over the line wins.</p>
+<p>The whole ride on a closed road, without other traffic. They drive the same car as you, without parts. First over the line wins the prize beside the level, the others less.</p>
 <div id="raceLevels"></div>
 <button id="timeTrial" hidden>Back to the time trial</button>
 </dialog>
-<dialog id="carMenu" class="window" aria-labelledby="carTitle">
-<button class="close" aria-label="Close" autofocus>×</button>
-<small>Every car has its own leaderboard</small>
-<h2 id="carTitle">Choose your car</h2>
-<div id="carList"></div>
+<dialog id="garage" aria-labelledby="garageName">
+<div id="garageCar"><small id="garageState" role="status"></small><h2 id="garageName"></h2><p id="garageAbout"></p><div id="garageBars" aria-hidden="true"></div></div>
+<div id="garagePurse"><b id="garageMoney" role="status"></b><button id="garageClose" aria-label="Close the garage" title="Close (Esc)">×</button></div>
+<div id="garageDock"><div id="garageRow"><div id="garageTabs" role="group" aria-label="Shelves"><button data-page="cars">Cars</button><button data-page="paint">Paint</button><button data-page="rims">Rims</button><button data-page="neon">Neon</button><button data-page="parts">Parts</button></div><small id="garageHint"></small><button id="garageTuning"></button><a id="garageTry">TEST DRIVE</a><button id="garageGo"></button></div>
+<div id="garageShelf"></div></div>
 </dialog>
 <dialog id="settings" class="window" aria-labelledby="optionsTitle">
 <button class="close" aria-label="Close" autofocus>×</button>
@@ -240,4 +283,4 @@ try{const savedQuality=localStorage.getItem('sora-quality');
  if(['0','1','2'].includes(savedQuality))graphicsLevel=+savedQuality;
 }catch{}
 </script>
-<script src="game.js"></script><script src="sky.js"></script><script src="materials.js"></script><script src="scenery.js"></script><script src="road.js"></script><script src="car-coupe.js"></script><script src="car-hatch.js"></script><script src="car-cabrio.js"></script><script src="car-rally.js"></script><script src="car-hyper.js"></script><script src="car.js"></script><script src="summit.js"></script><script src="terrain.js"></script><script src="leaderboard.js"></script><script src="trail.js"></script><script src="sounds.js"></script><script src="effects.js"></script><script src="models.js"></script><script src="graphics.js"></script><script src="traffic.js"></script><script src="crash.js"></script><script src="car-rival.js"></script><script src="rivals.js"></script><script src="race.js"></script><script src="weather.js"></script><script src="dial.js"></script><script src="play.js"></script><script src="controls.js"></script></body></html>
+<script src="game.js"></script><script src="sky.js"></script><script src="materials.js"></script><script src="scenery.js"></script><script src="road.js"></script><script src="car-coupe.js"></script><script src="car-hatch.js"></script><script src="car-cabrio.js"></script><script src="car-rally.js"></script><script src="car-hyper.js"></script><script src="money.js"></script><script src="car.js"></script><script src="summit.js"></script><script src="terrain.js"></script><script src="leaderboard.js"></script><script src="trail.js"></script><script src="sounds.js"></script><script src="effects.js"></script><script src="models.js"></script><script src="graphics.js"></script><script src="traffic.js"></script><script src="crash.js"></script><script src="car-rival.js"></script><script src="rivals.js"></script><script src="race.js"></script><script src="weather.js"></script><script src="dial.js"></script><script src="play.js"></script><script src="showroom.js"></script><script src="controls.js"></script></body></html>

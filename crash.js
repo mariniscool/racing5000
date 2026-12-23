@@ -52,7 +52,7 @@ const crashFX=(()=>{
  const surfaces=[],lights=[];
  car.traverse(o=>{
   if(o.isMesh&&!o.material.transparent)surfaces.push([o,o.material]);
-  if(o.isSprite||o.isMesh&&o.material.blending===T.AdditiveBlending)lights.push(o)
+  if(o.isSprite||o===underglow||o.isMesh&&o.material.blending===T.AdditiveBlending)lights.push(o)
  });
  const otherBody=traffic.other;
  function scorch(on){
