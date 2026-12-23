@@ -45,8 +45,7 @@ check = r"""
   add('track',$('track'));add('switch',$('switch'));add('practiceBtn',$('practiceBtn'));
   add('sectorLabel',$('sectorLabel'),textRects);
   add('clock',$('clock'),textRects);
-  // The speed ring (r=91 of 100) sits inside the square dial box.
-  add('dial',$('dial'),e=>{const r=e.getBoundingClientRect(),i=r.width*.045;return [new DOMRect(r.x+i,r.y+i,r.width-2*i,r.height-2*i)]});
+  add('dial',$('dial'));
   add('start',$('start'));add('restart',$('restart'));add('share',$('shareTime'));add('help',$('help'),textRects);
   add('fastRetry',$('fastRetry'));add('notice',$('notice'),textRects);
   add('pedalHint',$('pedalHint'),textRects);add('firstLesson',$('firstLesson'));

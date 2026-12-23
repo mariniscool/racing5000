@@ -17,10 +17,17 @@ button{color:white;background:#21143280;border:1px solid #ffffff50;cursor:pointe
 button:hover{background:#ffffff33}button:active{scale:.96}nav{display:flex;gap:10px}nav button{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;backdrop-filter:blur(8px)}
 svg{width:20px;fill:currentColor}#mute.off #waves{display:none}#mute:not(.off) #cross{display:none}
 #timer{font:italic bold clamp(22px,2.5vw,39px) Arial;font-variant-numeric:tabular-nums;letter-spacing:-1px}
-#lineDelta[hidden]{display:none}#clock{margin-bottom:1vh}#clock small,#dial small{color:#8bffeb}
-#dial{position:relative;width:clamp(128px,16vw,242px);aspect-ratio:1;text-align:center;display:grid;place-content:center;margin-bottom:-2vh}
-#dial svg{position:absolute;width:100%;inset:0;overflow:visible}
-#speed{font:italic 1000 clamp(43px,5.4vw,85px)/1 Arial;letter-spacing:-.07em;padding-right:.09em}
+#lineDelta[hidden]{display:none}#clock{margin-bottom:1vh}#clock small{color:#8bffeb}
+/* The speedometer (dial.js) runs off the right edge of the screen. */
+#dial{position:relative;width:clamp(150px,20.5vw,360px);margin-right:-3.3vw}
+#dial svg{display:block;width:100%;fill:none}#dial text{font:700 21px Arial}
+#dial path{transition:stroke .25s}#dial #revs{transition:stroke-dasharray .1s linear}
+#dial.boost{--stripe0:#8feaff!important;--stripe1:#4ec6fa!important;--stripe2:#3a92f5!important}
+#dial.boost #revs{transition-duration:.3s}
+/* While a boost lasts, light runs along the stripes. */
+#dial .rush{stroke:#fff;opacity:0;stroke-dasharray:12 16 34 14 96 168}body[data-state=drive] #dial.boost .rush{animation:rush .45s linear infinite}
+@keyframes rush{from{opacity:.85;stroke-dashoffset:340}to{opacity:.85;stroke-dashoffset:0}}
+#speed{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #menu{position:absolute;left:50%;transform:translateX(-50%);text-align:center;bottom:4.8vh;white-space:nowrap}
 #start{font:900 italic clamp(15px,1.3vw,21px) Arial;background:#93ffea;color:#151732;padding:.85em 2.5em;border:0;transform:skew(-12deg);box-shadow:0 5px 28px #16f7ca38;letter-spacing:.035em}
 #start:hover{background:white}#help{margin-top:2.1vh;text-shadow:0 1px 5px #140b28;font-size:13px;font-weight:600}
@@ -34,11 +41,11 @@ kbd{font:700 11px Arial;border:1px solid #fff9;border-radius:4px;background:#251
 #coach{position:absolute;left:-50%;width:200%;text-align:center;bottom:13px;font-size:clamp(13px,1.3vw,17px);letter-spacing:.04em;text-shadow:0 1px 5px #000;white-space:nowrap;transform:skew(16deg)}
 #music{font-size:21px}#music[aria-pressed=true]{color:#15112b;background:#94ffe6}
 #notice{pointer-events:none}
-#clock,#dial,header{text-shadow:0 2px 6px #190e30aa}
+#clock,header{text-shadow:0 2px 6px #190e30aa}
 @media(max-height:500px){
  #help{display:none}#start{padding:9px 22px}
  #notice{top:24%;font-size:23px}
- #dial{width:90px}#speed{font-size:31px}#timer{font-size:18px}
+ #timer{font-size:18px}
  #switch{padding:5px 10px}
 }
 #record{font-size:12px;margin-bottom:8px;letter-spacing:.04em}#record.split{font:italic 900 clamp(18px,2vw,30px) Arial}
@@ -143,12 +150,7 @@ body:not([data-state=finish]) #shareTime,#shareTime[hidden]{display:none}
 <div id="progress"><b id="km">0.00</b> <span id="length"></span><div id="track"><div id="bar"></div></div><a id="switch"></a> <button id="practiceBtn" aria-haspopup="dialog">Practice</button><small id="sectorLabel" hidden></small></div>
 <nav><button id="options" aria-label="Driving aids and settings" title="Driving aids and settings" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><g fill="none"><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></g></svg></button><button id="podium" aria-label="Leaderboard" aria-haspopup="dialog" title="Leaderboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v1h4v3q0 6-6 7a7 7 0 0 1-4 2v3h5v2H6v-2h5v-3a7 7 0 0 1-4-2Q1 13 1 7V4h4zM5 6H3v1q0 3 2.8 4.4A13 13 0 0 1 5 6zm14 0a13 13 0 0 1-.8 5.4Q21 10 21 7V6z"/></svg></button><button id="music" aria-label="Music on or off" title="Music on/off (N)" aria-pressed="false">♫</button><button id="mute" title="Sound on/off (M)" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M2 9h5l6-5v16l-6-5H2z"/><g stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round"><path id="waves" d="M16 8Q20 12 16 16M19 5Q26 12 19 19"/><path id="cross" d="M16 9l6 6m0-6l-6 6"/></g></svg></button><button id="pause" aria-label="Pause" title="Pause (P)">Ⅱ</button></nav></header>
 <footer><div id="clock"><small id="lineDelta" hidden></small><div id="record" hidden></div><small>Ride time</small><div id="timer">00:00.00</div></div>
-<div id="dial"><svg viewBox="0 0 200 200" fill="none"><g fill="none" transform="rotate(135 100 100)" stroke="#fff5">
-<circle cx="100" cy="100" r="90" pathLength="240" stroke-width="2" stroke-dasharray="180 60"/>
-<circle cx="100" cy="100" r="81" pathLength="240" stroke-width="8" stroke-dasharray="1 3" stroke="#fff9"/>
-<circle cx="100" cy="100" r="70" pathLength="240" stroke-width="5" stroke-dasharray="180 60"/>
-<circle id="needle" cx="100" cy="100" r="70" pathLength="240" stroke-width="6" stroke-dasharray="1 240" stroke="#7bffed"/>
-<circle cx="100" cy="100" r="90" pathLength="240" stroke-width="4" stroke-dasharray="0 153 27 60" stroke="#ff6685"/></g></svg><div id="speed">0</div><small>km/h</small></div></footer>
+<div id="dial"></div></footer>
 <div id="pedalHint"><b>Hold W or ↑ to drive</b></div><div id="notice"></div><div id="drift"><small id="coach"></small><div id="slip"></div></div>
 <div id="menu"><button id="start">START RIDE　❯❯</button><button id="shareTime">SHARE TIME</button><button id="restart">↻ RESTART</button><div id="help"><kbd>W</kbd><kbd>↑</kbd> Gas　 <kbd>A</kbd><kbd>D</kbd> Steer　　 <kbd>Space</kbd> Drift · release on green　　 <kbd>↓</kbd> Brake</div></div>
 <dialog id="raceBoard" aria-labelledby="boardTitle">
@@ -527,23 +529,28 @@ const props={
 //  moon      azimuth, elevation, brightness; stars: 0 to 1
 //  lamps     how far street lamps, headlights and windows are on, 0 to 1
 //  lift, gamma, gain, saturation   the colour correction, per channel
+//  stripes   the speedometer's three stripes, from the outside in
 const skies={
  morning:{exposure:1.05,sun:[.62,.2,0xffe2b0,9],light:[.85,.42,0xffca90,3.5],
   sky:[0xffdcb4,0xa9cbe0,0x4a86c6,0x7c7a66],glow:[0xffb870,.55,2.6],ambient:[0xb4cdf0,0x97826c,1.35],
   haze:[.0027,70],clouds:[0xfff0dc,0xa9a6c4,.42],peaks:[.55,0xc9c4cc,0xeed6c4,0xfff1e2],moon:[-.3,.24,0],stars:0,lamps:.12,
-  lift:[.012,.008,0],gamma:[1.02,1,.98],gain:[1.03,1,.95],saturation:1.06},
+  lift:[.012,.008,0],gamma:[1.02,1,.98],gain:[1.03,1,.95],saturation:1.06,
+  stripes:[0xffd58a,0xff9a8c,0x7fb0f2]},
  noon:{exposure:1,sun:[2.2,.95,0xfff6e2,12],light:[2.2,.85,0xfff0d6,4.1],
   sky:[0xbfe0f2,0x62abe6,0x1c5fb8,0x8b9278],glow:[0xfff2d4,.2,2.4],ambient:[0xb5d6ff,0x9c957c,1.55],
   haze:[.0015,220],clouds:[0xffffff,0xa9bfdc,.52],peaks:[.55,0x9dbdd6,0xc2d4de,0xe9f1f6],moon:[-.3,.24,0],stars:0,lamps:0,
-  lift:[0,0,0],gamma:[1,1,1],gain:[1.01,1,.985],saturation:1.1},
+  lift:[0,0,0],gamma:[1,1,1],gain:[1.01,1,.985],saturation:1.1,
+  stripes:[0xffe79a,0x74c8ff,0x3f82ea]},
  sunset:{exposure:1.05,sun:[.37,.118,0xffc070,10],light:[.72,.4,0xff9a58,3.7],
   sky:[0xff8a6a,0xc94a78,0x3a2266,0x4a2c44],glow:[0xffa040,.75,3.4],ambient:[0xb4a6ea,0x94646a,1.75],
   haze:[.0022,140],clouds:[0xffa878,0x7a3f74,.44],peaks:[.95,0xa84a78,0xe08478,0xf6b8a0],moon:[-.3,.24,.35],stars:.25,lamps:.35,
-  lift:[.012,0,.02],gamma:[1.02,1,.98],gain:[1.03,1,.96],saturation:1.06},
+  lift:[.012,0,.02],gamma:[1.02,1,.98],gain:[1.03,1,.96],saturation:1.06,
+  stripes:[0xffa564,0xf0609a,0x9a70ec]},
  night:{exposure:1.15,sun:[.37,-.16,0xff9a58,0],light:[-.75,.62,0x9fbcff,.95],
   sky:[0x2c4272,0x14224c,0x070c22,0x0c1220],glow:[0x4a5a9a,.12,2],ambient:[0x6f8cd0,0x2e3450,.62],
   haze:[.0024,120],clouds:[0x42558c,0x131b3a,.36],peaks:[.95,0x263a66,0x4a66a4,0x9fb6e6],moon:[-.3,.3,1],stars:1,lamps:1,
-  lift:[0,.004,.016],gamma:[.99,1,1.03],gain:[.97,.99,1.05],saturation:1.05}
+  lift:[0,.004,.016],gamma:[.99,1,1.03],gain:[.97,.99,1.05],saturation:1.05,
+  stripes:[0xff7ecb,0xa878ff,0x5aa2ff]}
 };
 const plainWorld={
  name:'',             // on screen, in the title and on the leaderboard
@@ -2528,6 +2535,7 @@ const flatSky=o=>{
   skyLight:rgb(o.ambient[0],o.ambient[2]),groundLight:rgb(o.ambient[1],o.ambient[2]),
   sunAt:o.sun.slice(0,2),moonAt:o.moon.slice(0,2),
   lift:o.lift,gamma:o.gamma,gain:o.gain,look:[o.exposure,o.saturation],
+  stripes:o.stripes.flatMap(c=>rgb(c)),
   // Not mixed: the sun goes down before the moon takes over.
   from:toward(az,el),tint:rgb(o.light[2],o.light[3])}
 };
@@ -5923,43 +5931,31 @@ const crashFX=(()=>{
 </script><script>
 'use strict';
 // A shower where the world has rain. It wraps in world space so it sweeps
-// past the lens in corners. Rear wheel spray uses the same draw and clock.
+// past the lens in corners. The tyres throw up what lies on the road.
 const showerFX=(()=>{
- const drops=1800,spray=340,points=new Float32Array((drops+spray)*6);
- for(let i=0;i<drops+spray;i++){
+ const drops=1800,points=new Float32Array(drops*6);
+ for(let i=0;i<drops;i++){
   const u=(i*.61803399)%1,v=(i*.75487766)%1,w=(i*.56984029)%1;
   points.set([u,v,w,u,v,w],6*i)
  }
  const geo=new T.BufferGeometry();
  geo.setAttribute('position',new T.BufferAttribute(points,3));
- geo.setAttribute('particle',new T.Float32BufferAttribute(Array.from({length:points.length/3},(_,i)=>i),1));
- const u={clock:skyTime,amount:{value:0},speed:{value:0},rear:{value:body.matrixWorld}};
+ geo.setAttribute('end',new T.Float32BufferAttribute(Array.from({length:2*drops},(_,i)=>i%2),1));
+ const amount={value:0};
  const rain=new T.LineSegments(geo,new T.ShaderMaterial({
-  uniforms:u,transparent:true,depthWrite:false,
+  uniforms:{clock:skyTime,amount},transparent:true,depthWrite:false,
   vertexShader:`#include <air>
-   attribute float particle;uniform float clock,amount,speed;
-   uniform mat4 rear;
+   attribute float end;uniform float clock,amount;
    varying vec4 tint;
-   // Drops catch the light of the sky and of the lamps they fall past.
-   vec3 shine(vec3 p){return .35*(skyLight+groundLight)+.05*sunTint+.09*glowLight(p-cameraPosition,vec3(0.,1.,0.));}
    void main(){
-    float end=mod(particle,2.);
-    vec3 p;
-    if(particle<${2*drops}.){
-     vec3 box=vec3(42.,18.,42.);
-     vec3 q=position*box+clock*vec3(2.,-19.,0.);
-     p=cameraPosition+mod(q-cameraPosition+box*.5,box)-box*.5;
-     float d=distance(p,cameraPosition);
-     tint=vec4(shine(p),amount*.58*smoothstep(2.,6.,d)*(1.-smoothstep(14.,21.,d))*(1.-end));
-     p+=vec3(-.082,.65,0.)*end;
-    }else{
-     float age=fract(position.z+clock*4.);
-     float side=sign(position.x-.5);
-     float t=age+end*.092;
-     vec3 local=vec3(1.03*side+(position.y-.5)*t*1.8,.09+t*(1.-t)*abs(position.x-.5)*4.,1.62+t*speed*6.);
-     p=(rear*vec4(local,1.)).xyz;
-     tint=vec4(shine(p),amount*speed*.72*(1.-age)*(1.-end));
-    }
+    vec3 box=vec3(42.,18.,42.);
+    vec3 q=position*box+clock*vec3(2.,-19.,0.);
+    vec3 p=cameraPosition+mod(q-cameraPosition+box*.5,box)-box*.5;
+    float d=distance(p,cameraPosition);
+    // Drops catch the light of the sky and of the lamps they fall past.
+    vec3 shine=.35*(skyLight+groundLight)+.05*sunTint+.09*glowLight(p-cameraPosition,vec3(0.,1.,0.));
+    tint=vec4(shine,amount*.58*smoothstep(2.,6.,d)*(1.-smoothstep(14.,21.,d))*(1.-end));
+    p+=vec3(-.082,.65,0.)*end;
     gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
    }`,
   fragmentShader:`varying vec4 tint;void main(){gl_FragColor=tint;
@@ -5967,14 +5963,181 @@ const showerFX=(()=>{
 }`
  }));
  rain.visible=false;rain.frustumCulled=false;rain.renderOrder=2;scene.add(rain);
+
+ // Spray: every tyre throws up drops and mist where it rolls, more out of the
+ // pools that shine on the road (materials.js). The rear tyres leave two
+ // plumes in the wake, the front ones wings of water beside the car. A
+ // particle keeps a share of the car's speed, and is drawn as long as it moves
+ // past the lens while the shutter is open. Water sends light on in the way it
+ // was going: lamps and neon ahead shine through it, the tail lights redden
+ // it and the flames of a boost turn it blue. One draw, only on wet road above
+ // LOW.
+ const count=3000,cloud=new T.InstancedBufferGeometry();
+ cloud.setIndex([0,1,2,0,2,3]);
+ cloud.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));
+ // Place and birth; speed and a random number; mist or drop, strength, the road's slope.
+ for(const [name,n] of [['from',4],['move',4],['look',3]])
+  cloud.setAttribute(name,new T.InstancedBufferAttribute(new Float32Array(count*n),n).setUsage(T.DynamicDrawUsage));
+ cloud.instanceCount=count;
+ const u={clock:skyTime,pace:{value:V()},rear:{value:body.matrixWorld},glow:{value:0}},[tailX,tailY,tailZ]=coupe.tail;
+ const spray=new T.Mesh(cloud,new T.ShaderMaterial({uniforms:u,transparent:true,depthWrite:false,
+  vertexShader:`#include <air>
+   attribute vec4 from,move;attribute vec3 look;
+   uniform float clock;uniform vec3 pace;uniform mat4 rear;uniform float glow;
+   varying vec2 corner;varying vec3 tint,ray;varying float alpha,lift;flat varying vec2 kind;
+   // Drops fall as they fly; mist soon hangs in the air.
+   vec3 place(float t){
+    float drag=mix(2.6,1.1,look.x);
+    return from.xyz+move.xyz*(1.-exp(-drag*t))/drag-vec3(0.,mix(.5,4.9,look.x)*t*t,0.);
+   }
+   void main(){
+    float t=clock-from.w,seed=move.w,life=mix(.55+.4*seed,.3+.35*seed,look.x),age=t/life;
+    gl_Position=vec4(0.,0.,2.,1.);
+    if(t<0.||age>=1.)return;
+    vec3 p=place(t);vec4 a=viewMatrix*vec4(p,1.);
+    if(a.z>-.6)return;
+    // Where it was when the shutter opened, seen from the lens that moves along.
+    float open=min(t,.011);vec4 b=viewMatrix*vec4(place(t-open)+pace*open,1.);b.z=min(b.z,-.3);
+    vec2 way=a.xy/a.z-b.xy/b.z;way=way/max(length(way),1e-5);
+    corner=position.xy;kind=vec2(look.x,seed);ray=p-cameraPosition;
+    lift=p.y-from.y-look.z*length(p.xz-from.xz);
+    if(look.x>.5){
+     a=mix(b,a,corner.y*.5+.5);
+     a.xy+=vec2(-way.y,way.x)*corner.x*max(.002+.0055*seed*seed*seed,-a.z*.0005);
+     alpha=look.y*(1.-age*age)*smoothstep(-.02,.03,lift);
+    }else{
+     float r=mix(.1,.5+.45*seed,1.-exp(-7.*t));
+     vec2 off=vec2(-way.y,way.x)*corner.x*r-way*corner.y*r*1.8;
+     a.xy+=off;lift+=off.x*viewMatrix[1][0]+off.y*viewMatrix[1][1];
+     alpha=look.y*smoothstep(0.,.05,t)*(1.-age)*smoothstep(1.,4.,-a.z);
+    }
+    if(alpha<.003)return;
+    vec3 eye=normalize(ray),light=mix(groundLight,skyLight,.6)*(1.-.88*airState.x)
+     +sunTint*sunShade(ray,vec3(0.,1.,0.))*(1.-airState.x)*(.3+2.*pow(max(dot(eye,sunWay),0.),6.));
+    // The lamp of a boost hangs inside the plume: dimmed, or it bleaches the strands.
+    for(int i=0;i<${LAMPS};i++){
+     if(lampAt[i].w<=0.)break;
+     vec3 l=lampAt[i].xyz-ray;float q=dot(l,l),far=max(1.-q/900.,0.),c=max(dot(l,eye)*inversesqrt(q),0.);
+     light+=lampHue[i]*lampAt[i].w*far*far/(1.+.05*q)*min(.12+q/50.,1.)*(.3+.6*c*c+2.6*pow(c,10.));
+    }
+    vec3 own=(p-rear[3].xyz)*mat3(rear);own.x=abs(own.x);
+    vec3 stop=own-vec3(${tailX},${tailY},${tailZ});
+    light+=glow*vec3(1.,.035,.09)/(1.+5.*dot(stop,stop));
+    tint=light*.6;
+    gl_Position=projectionMatrix*a;
+   }`,
+  fragmentShader:`#include <air>
+#include <surface>
+   varying vec2 corner;varying vec3 tint,ray;varying float alpha,lift;flat varying vec2 kind;
+   void main(){
+    float a=alpha,side=1.-corner.x*corner.x;vec3 c=tint;
+    if(kind.x>.5){a*=side*(.35+.65*smoothstep(-1.,.8,corner.y));c*=.5+3.*kind.y*kind.y;}
+    else{
+     float r=max(1.-dot(corner,corner),0.);vec2 q=corner*vec2(.16,.1)+kind.y*vec2(7.,13.);
+     // Torn into strands along its way, with fine drops in it.
+     float strands=texture(surfaces,vec3(q*vec2(2.2,.7),5.)).b,fine=texture(surfaces,vec3(q*vec2(5.,2.2),9.)).b;
+     a*=r*smoothstep(.36,.74,strands+.7*(fine-.5))*1.15*smoothstep(0.,.3,lift);
+    }
+    if(a<.004)discard;
+    gl_FragColor=vec4(haze(c,ray),min(a,1.));
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+   }`}));
+ spray.visible=false;spray.frustumCulled=false;spray.renderOrder=2;scene.add(spray);
+ // How deep the water stands under a tyre: the pools the road's shader draws, deepest in
+ // the two tracks that tyres polish in every lane.
+ function pool(s,l){
+  const {data,width:n}=air.surfaces.value.image,texel=(u,v,layer)=>data[4*(n*(n*layer+floor((v%1+1)%1*n))+floor((u%1+1)%1*n))+2]/255;
+  const w=half(s)/7,a=abs(l),k=half(s)<5.49?abs(abs(a-3.5*w)-.78):min(abs(abs(a-1.62*w)-.78),abs(abs(a-4.72*w)-.78));
+  return smoothstep(.5,.62,texel(l/31+.3,s/31+.3,5)+.12*(texel(s*.031,l*.083,1)-.5)+.05*exp(-9*k*k))
+ }
+ const last={clock:0,s:0,air:false,seen:false,wheels:[V(),V(),V(),V()]},due=new Float32Array(8);
+ let next=0,sent=0,warm=0;
+ function throwUp(kind,p,birth,forward,lateral,up,strength,h,slope){
+  const i=next++%count,a=cloud.attributes;
+  a.from.setXYZW(i,p.x,p.y,p.z,birth);
+  a.move.setXYZW(i,sin(h)*forward+cos(h)*lateral,up+slope*forward,-cos(h)*forward+sin(h)*lateral,Math.random());
+  a.look.setXYZ(i,kind,strength,slope)
+ }
+ // Per metre driven, so it looks the same at every frame rate.
+ function wheels(s,d,wet){
+  const now=skyTime.value,way=s-last.s,landed=last.air&&!d.air?d.landing*wet:0,yaw=pose.yaw,h=heading(s),f=Math.random;
+  if(now<last.clock){cloud.attributes.from.array.fill(-1e4);cloud.attributes.from.clearUpdateRanges();cloud.attributes.from.needsUpdate=true;next=sent=0}
+  const on=spray.visible&&last.seen&&way>0&&way<12&&!d.air&&d.y<.2,pace=clamp((d.speed-6)/44)*wet;
+  const slope=(at(s+2).y-at(s-2).y)/4,slide=abs(yaw)>.14?(yaw>0?-1:1)*clamp((abs(yaw)-.14)/.38):0,spot=V();
+  for(let w=0;w<4;w++){
+   const side=w%2?1:-1,back=w<2,z=back?1.5:-1.3,l=d.offset+side*.9*cos(yaw)-z*sin(yaw),along=s-side*.9*sin(yaw)-z*cos(yaw);
+   const p=at(along,l,.05),before=last.wheels[w];
+   if(on){
+    const deep=pool(along,l),much=pace*(back?.75+.5*deep:.15+1.1*deep);
+    due[w]+=way*much*(back?2.6:1.8)+12*landed;due[w+4]+=way*much*(back?26:20)+90*landed;
+    for(;due[w]>=1;due[w]--){
+     const x=f();spot.lerpVectors(before,p,x);
+     throwUp(0,spot,mix(last.clock,now,x),d.speed*(back?.4+.2*f():.68+.12*f()),
+      back?side*(.2+1.8*f())+slide*(2+4*f()):side*(1.5+3*f())*(.5+deep),(back?1.6+2.4*f():.7+1.3*f())*(.5+.5*pace+landed),min(1,.55+.4*much),h,slope)
+    }
+    for(;due[w+4]>=1;due[w+4]--){
+     const x=f();spot.lerpVectors(before,p,x);
+     throwUp(1,spot,mix(last.clock,now,x),d.speed*(back?.35+.35*f():.66+.2*f()),
+      back?side*(3.6*f()-.6)+slide*(1+7*f()):side*(1+6*f())*(.4+deep),(back?1+4.5*f():.6+3.2*f()*(.4+deep))*(.5+.5*pace+landed),.35+.6*f(),h,slope)
+    }
+   }
+   before.copy(p)
+  }
+  // The first frame in the rain sends the whole buffer, so nothing starts in it.
+  last.clock=now;last.s=s;last.air=d.air;last.seen=spray.visible;
+  u.pace.value.set(sin(h)*d.speed,slope*d.speed,-cos(h)*d.speed);
+  u.glow.value=9*skyNow.dark[2]*(tail[0].material.opacity-.4);
+  upload(cloud,['from','move','look'],sent,next,count,1);sent=next
+ }
  function frame(s,d){
   let wet=0;for(const [a,b] of world.rain)wet+=smoothstep(a-20,a+90,s)*(1-smoothstep(b-90,b+20,s));
-  u.amount.value=graphics.level?wet:0;
-  u.speed.value=d.air||d.y>.2?0:clamp((d.speed-8)/42);
-  rain.visible=u.amount.value>0;
-  geo.setDrawRange(0,2*(drops+(u.speed.value?spray:0)))
+  // Drawn once without a drop at a new level, or the first rain waits for its shaders.
+  amount.value=wet;rain.visible=spray.visible=graphics.level>0&&(wet>0||warm!==graphics.level&&world.rain.length>0);warm=graphics.level;
+  if(world.rain.length)wheels(s,d,wet*(1-air.airState.value.x))
  }
- return {rain,frame}
+ return {rain,spray,frame,get thrown(){return next}}
+})();
+
+</script><script>
+'use strict';
+// The speedometer: a bend of a mountain pass, open to the edge of the screen,
+// with the speed inside it. Three stripes in the colours of the sky (worlds.js)
+// drive round it with the engine's revs, so they fall back at every gear as the
+// sound does. A boost turns them ice blue and sends them off the screen.
+const drawDial=(()=>{
+ // The figures are the game's own: centre lines in a box of 28 by 46.
+ const figures=['M11 0H17Q28 0 28 11V35Q28 46 17 46H11Q0 46 0 35V11Q0 0 11 0Z','M5 9L17 0V51.5',
+  'M0 13V11Q0 0 11 0H17Q28 0 28 11V13Q28 20 22 24L5 35Q0 38.5 0 46H33','M-4 0H27L13 18.5H17Q28 18.5 28 29.5V35Q28 46 17 46H11Q0 46 0 35V33',
+  'M21 51.5V0H18L0 34H33','M30 0H2L1 19.5H17Q28 19.5 28 30.5V35Q28 46 17 46H11Q0 46 0 35V33',
+  'M21-4L3 21Q0 25.5 0 31V35Q0 46 11 46H17Q28 46 28 35V31Q28 20 17 20H4','M-5 0H27L9 51',
+  'M11 21Q1.5 21 1.5 12V10Q1.5 0 11 0H17Q26.5 0 26.5 10V12Q26.5 21 17 21H11Q0 21 0 32V35Q0 46 11 46H17Q28 46 28 35V32Q28 21 17 21',
+  'M7 50L25 25Q28 20.5 28 15V11Q28 0 17 0H11Q0 0 0 11V15Q0 26 11 26H24'];
+ // Radius and width of the stripes, from the outside in.
+ const stripes=[[82,14],[69,8],[60.5,4.5]],bend=(r,x=330)=>`M${x} ${100+r}H112A${r} ${r} 0 0 1 112 ${100-r}H${x}`;
+ const lanes=more=>stripes.map(([r,w],i)=>`<path d="${bend(r)}" stroke="var(--stripe${i})" stroke-width="${w}"${more}/>`).join('');
+ const dial=$('dial');
+ dial.innerHTML=`<span id="speed"></span><svg viewBox="0 0 320 200" aria-hidden="true"><g transform="translate(37) skewX(-11)">
+<path d="${bend(89)}Z" fill="#170c26" fill-opacity=".66"/>${lanes(' opacity=".2"')}
+<mask id="driven" maskUnits="userSpaceOnUse" x="0" y="0" width="340" height="200"><path id="revs" d="${bend(73)}" stroke="#fff" stroke-width="40"/></mask>
+<g mask="url(#driven)">${lanes('')}${lanes(' class="rush"')}</g>
+<g stroke="#fff6e8" stroke-width="11.5">${[92,146,200].map(x=>`<path class="figure" transform="translate(${x-14} 67) scale(1.27)"/>`).join('')}</g>
+<text x="244" y="131" fill="#fff6e8">km/h</text></g></svg>`;
+ const slots=[...dial.querySelectorAll('.figure')],hue=new T.Color(),shown=[];
+ // Write only what changes, as hud() does.
+ const set=(key,value,write)=>{if(shown[key]!==value)write(shown[key]=value)};
+ return (d,boosting)=>{
+  boosting&&=mode==='drive';
+  const speed=String(Math.round(d.speed*3.6));
+  set('speed',speed,()=>{
+   $('speed').textContent=speed+' km/h';
+   slots.forEach((slot,i)=>set('figure'+i,figures[speed.at(i-3)]||'',path=>slot.setAttribute('d',path)))
+  });
+  // Idle just enters the bend, the cruise leaves it and 7000 rpm comes near the edge.
+  set('revs',boosting?700:Math.round(14+enginePitch(d.speed).rpm*.0795),length=>$('revs').setAttribute('stroke-dasharray',length+' 999'));
+  set('boost',boosting,on=>dial.classList.toggle('boost',on));
+  stripes.forEach((_,i)=>set('hue'+i,hue.fromArray(skyNow.stripes,3*i).getStyle(),colour=>dial.style.setProperty('--stripe'+i,colour)))
+ }
 })();
 
 </script><script>
@@ -6546,7 +6709,7 @@ function hud(id,prop,value){
  if(shown[prop]===value)return;
  shown[prop]=value;const e=$(id);
  if(prop==='text')e.textContent=value;else if(prop==='hidden')e.hidden=value;
- else if(prop==='dash')e.setAttribute('stroke-dasharray',value);else e.style[prop]=value
+ else e.style[prop]=value
 }
 // Dusk follows route progress.
 const [dusk,nightfall]=world.dusk||[1e5,1],polar=world.aurora;
@@ -6599,9 +6762,8 @@ function draw(){
  // widens a little, and a boost widens it 6 degrees more. It stays level and
  // never shakes, swings or cuts away; how fast a boost is shows round it.
  boostVisual(run,nitroPull,tilt,lift);
- const driving=mode==='drive',punch=driving?kick*kick:0;
+ const driving=mode==='drive';
  const fast=clamp(surge),wide=clamp(camera.aspect-.55);
- hud('speed','scale',1+.18*punch);
  const back=7.7+1.1*fast+max(0,1-camera.aspect)*4-1.11*endEase;
  camera.position.copy(at(s-back,follow+wide*4.25*endEase,2.4+.42*fast-.89*endEase+.8*pose.lift));
  camera.lookAt(at(s+9+4*fast,offset*.76,.04+.09*fast+.55*pose.lift).lerp(at(s,offset,1.22),endEase));
@@ -6627,9 +6789,8 @@ function draw(){
  for(let part of parts)part.visible=part.userData.s<s+sight&&part.userData.s>s-88;
  for(const part of parts)if(part.visible&&part.userData.lift)part.userData.lift.update(skyTime.value);
  hud('pedalHint','hidden',run.time>0);
- hud('timer','text',clock(time));hud('speed','text',Math.round(speed*3.6));
+ hud('timer','text',clock(time));
  hud('km','text',((run.s-practiceStart)/1000).toFixed(2));hud('bar','width',(run.s-practiceStart)/metres*100+'%');
- hud('needle','dash',(speed*2.45)+' 240');
  hud('route','text',mode==='ready'?world.name:world.district(s));
  const warn=abs(offset)>4.85+out(s,offset),boosting=max(run.boost,run.pad)>0,miss=run.feedbackTime>0,ride=traffic.bus()?.ride,riding=ride>=0&&ride<RIDE;
  // A flight's air time shows for 1.6 s after landing, unless a drift needs the coach.
@@ -6648,7 +6809,7 @@ function draw(){
  hud('slip','background',accent);
  hud('slip','boxShadow','0 0 15px '+accent);
  hud('coach','color',miss?'#ff9d8a':run.ready||boosting||aired||riding?accent:'#fff');
- hud('speed','color',boosting?'#83edff':'');
+ drawDial(run,boosting);
  plume.material.uniforms.carAt.value.copy(car.position).y+=.8;
  upload(marks,['position','mark'],markSent,markIndex,markCount,6);markSent=markIndex;
  upload(smoke,['from','move','look'],puffSent,puffIndex,smokeCount,1);puffSent=puffIndex;
