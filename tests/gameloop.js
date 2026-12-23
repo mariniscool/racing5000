@@ -123,6 +123,9 @@ soraTest('the camera is calm, with no setting for it',({check})=>{
  const up=V(),level=()=>{up.set(1,0,0).applyQuaternion(camera.quaternion);return abs(up.y)<1e-9};
  // Behind the car, in metres along the road, across it and above it.
  const place=()=>[camera.position.distanceTo(car.position),camera.position.y-at(run.s-8,0).y,camera.fov];
+ // On LOW: the camera is the same on every level, and this draws 260 frames.
+ const was=graphics.chosen;graphics.choose(0);
+ try{
  toggle();run.s=practiceStart+60;run.speed=65;run.surge=.93;keys.KeyW=true;for(let i=0;i<50;i++)step(.01);
  for(const [name,happens] of [['a rail hit',()=>{run.impact=1}],['a landing',()=>{run.landing=1}],['a bump',()=>{pose.rollRate+=.8;pose.heaveRate-=.6}],['a boost',()=>{run.boost=run.boostLength=1.6;run.boosts++;kick=1}]]){
   draw();let was=place();happens();
@@ -137,7 +140,7 @@ soraTest('the camera is calm, with no setting for it',({check})=>{
  const p=camera.position.clone(),q=camera.quaternion.clone(),fov=camera.fov;
  crashFX.begin('car',40);crashing=true;mode='crash';
  for(let i=0;i<20;i++){crashFX.advance(.1);draw();check(camera.position.distanceTo(p)<.02&&camera.quaternion.angleTo(q)<.01&&camera.fov===fov,'the crash moved the camera')}
- crashFX.stop();crashing=false
+ }finally{crashFX.stop();crashing=false;graphics.choose(was)}
 });
 soraTest('a boost shows and sounds without any setting',({check,sim})=>{
  // Clear of pads, whose own boost would follow on this one, and of ramps.

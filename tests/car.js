@@ -138,21 +138,17 @@ soraTest('every car has its own times',({check})=>{
   $('raceBoard').close()
  })
 });
-// Steering alone earns silver and the simple drift bot SORA, in every car.
+// Steering and braking earn silver, drifting for nitro as well SORA, in every car.
 soraTest('every car finishes on every road, and its medals are as far away as the coupé\'s',({check})=>{
  if(practice)return;
  inCars(id=>{
-  for(const held of [0,.75]){
+  for(const drift of [false,true]){
    reset();change('ready');clearInput();toggle();
-   let h=0;
-   for(let i=0;i<30000&&mode==='drive'&&run.s<total-60;i++){
-    const k=turn(run.s),dodge=soraDodge();
-    keys.KeyW=true;keys.KeyD=dodge?dodge.KeyD:k>.1;keys.KeyA=dodge?dodge.KeyA:k<-.1;
-    h=abs(k)>.1?h+.01:0;keys.Space=h>0&&h<held;step(.01)
-   }
+   for(let i=0;i<30000&&mode==='drive'&&run.s<total-60;i++){soraKeys({drift});step(.01)}
+   check(!run.wrecks,id+' crashed '+run.wrecks+' times, braking for every bend');
    check(mode==='drive',id+' ended in '+mode+' at '+run.s);
    const time=run.time+60/run.speed,medal=soraBoard.medal(time);
-   if(world.medals)check(held?medal==='SORA':/^(SILVER|GOLD)/.test(medal),id+(held?' drifting ':' steering ')+time.toFixed(2)+' earns '+medal)
+   if(world.medals)check(drift?medal==='SORA':/^(SILVER|GOLD)/.test(medal),id+(drift?' drifting ':' steering ')+time.toFixed(2)+' earns '+medal)
   }
  })
 });
