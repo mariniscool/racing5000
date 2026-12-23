@@ -66,12 +66,12 @@ vec3 airColor(vec3 d){
  return mix(mix(airLow,airMid,smoothstep(0.,.21,h)),airTop,smoothstep(.12,.62,h))+airGlow*exp(-airShape.x*distance(d,airSun));
 }
 // ray: from the camera to the surface, here and below.
-// What you drive toward stands out of the haze from 200 m on (LASTING, see landmark()
-// in scenery.js), and fades into the sky before the picture ends.
+// Skylines (LASTING, in materials.js) stand out of the haze from 200 m on, all but their
+// feet, and fade into the sky before the picture ends.
 float hazeAmount(vec3 ray){
  float far=length(ray),end=0.;
 #ifdef LASTING
- end=smoothstep(1650.,2000.,far);far=min(far,160.+.2*far);
+ end=smoothstep(1650.,2000.,far);far=min(far,mix(far,160.+.2*far,smoothstep(-8.,60.,cameraPosition.y+ray.y)));
 #endif
  float q=far*airShape.y;
  return max(end,1.-exp(-q*q*exp(-max(cameraPosition.y+ray.y-12.,0.)*airShape.z)-.25*q*exp(-max(cameraPosition.y+ray.y,0.)*airShape.z)));

@@ -3,7 +3,7 @@
 // straight to the screen, without sun shadows or reflections. MEDIUM and HIGH
 // compute the frame in high contrast and turn it into a picture at the end,
 // with bloom, light shafts and the world's colour correction. MEDIUM has sun
-// shadows close by, HIGH as far as you can tell, and reflections in sea and rain.
+// shadows up to 160 m, HIGH as far as you can tell, and reflections in sea and rain.
 // Nothing here reads or writes the simulation, so ranked runs are unchanged.
 const graphics=(()=>{
  const names=['LOW','MEDIUM','HIGH'];
@@ -64,12 +64,13 @@ const graphics=(()=>{
   none.compareFunction=T.LessEqualCompare;none.needsUpdate=true;air.shadeMap.value=none;
   let plan=null;
   // What stands along the road is long and thin: a sphere round it is in every map, the
-  // box of its own points only where it belongs.
+  // box of its own points only where it belongs. All its instances count, also those
+  // that only HIGH draws.
   const boxes=new WeakMap(),still=new T.Matrix4();
   frustum.intersectsObject=o=>{
    if(!T.Frustum.prototype.intersectsObject.call(frustum,o))return false;
    if(o.geometry.isInstancedBufferGeometry||!o.matrixWorld.equals(still))return true;
-   if(!boxes.has(o)){const from=o.isInstancedMesh?o:o.geometry;if(!from.boundingBox)from.computeBoundingBox();boxes.set(o,from.boundingBox)}
+   if(!boxes.has(o)){const many=o.isInstancedMesh,from=many?o:o.geometry,n=o.count;if(many)o.count=o.instanceMatrix.count;if(!from.boundingBox)from.computeBoundingBox();if(many)o.count=n;boxes.set(o,from.boundingBox)}
    return frustum.intersectsBox(boxes.get(o))
   };
   shadow.getViewportCount=()=>plan.ranges.length;

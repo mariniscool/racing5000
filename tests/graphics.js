@@ -274,3 +274,16 @@ soraTest('the shadow of the arch lies there before you reach it',({check})=>{
   }
  }finally{graphics.choose(was);reset()}
 });
+// The boxes that pick what goes in a shadow map were made of what MEDIUM draws.
+soraTest('HIGH casts the shadows of what MEDIUM leaves out',({check})=>{
+ if(!sunset)return;
+ const was=graphics.chosen;let n=0;
+ try{
+  graphics.choose(1);for(const s of [4000,730]){run.s=s;draw()}graphics.choose(2);draw();
+  for(const part of parts)for(const o of part.userData.detail||[])if(o.castShadow&&o.visible&&o.boundingBox){
+   const had=o.boundingBox;n++;o.boundingBox=null;o.computeBoundingBox();
+   check(had.containsBox(o.boundingBox),'a box is too small at '+part.userData.s+' m')
+  }
+  check(n>9,'only '+n+' boxes')
+ }finally{graphics.choose(was);reset()}
+});

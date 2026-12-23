@@ -230,7 +230,7 @@ function landmark(name,make){
   const base=own.onBeforeCompile,key=own.customProgramCacheKey();
   own.onBeforeCompile=shader=>{base(shader);shader.fragmentShader=shader.fragmentShader.replace(dissolve,'')};
   own.customProgramCacheKey=()=>key+'-landmark';return [m,own]
- })).set(facade,Object.assign(facade.clone(),{vertexShader:facade.vertexShader.replace('850.','3e3')}));
+ }));
  const section=[group,buffers];
  group=new T.Group();group.name=name;buffers=new Map();make();batchLights(group);
  for(const [m,b] of buffers){

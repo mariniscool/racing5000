@@ -6,7 +6,7 @@
 // follow the distance to the road and the world's own land(). Within 31 m of the road
 // the land stays under the road's own strips, except over the tunnels, where
 // it covers them (the portals hide the seam). Far tiles sink below the horizon
-// (gentler than the skylines) and their haze thins with height, so the peaks stand out
+// and their haze thins with height, so the peaks stand out
 // of the fog. Forests of low conifers ride on each tile as one instanced draw,
 // fewer of them below HIGH. Visual only: it never touches the simulation.
 const terrain=(()=>{
@@ -277,7 +277,7 @@ void main(){gl_Position=projectionMatrix*viewMatrix*vec4(planted(),1.);}`,fragme
   for(const {userData:{forest:g}} of tiles.values())if(g){
    const sphere=g.boundingSphere,{reach,mid,halfHeight}=g.userData;
    const d=Math.hypot(p.x-sphere.center.x,p.z-sphere.center.z);
-   const near=.0004*max(0,d-reach-1000)**2,far=.0004*max(0,d+reach-1000)**2;
+   const near=.0004*max(0,d-reach-1500)**2,far=.0004*max(0,d+reach-1500)**2;
    sphere.center.y=mid-(near+far)*.5;
    sphere.radius=Math.hypot(reach,halfHeight+(far-near)*.5)+.1
   }
