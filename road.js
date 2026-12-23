@@ -60,16 +60,6 @@ function roadAt(s){
  return underCar
 }
 const turn=s=>angles[floor(s+24)]-angles[floor(s-7)];
-// Whether a car has to brake now for a bend within reach, at `ease` m/s²: what the
-// rivals and the tests drive by. care: the share of the bend's own pace they go for.
-function tooFast(d,care=.97,ease=18){
- const v2=d.speed**2;
- for(let x=0;x<v2/2/ease;x+=5){
-  const s=min(d.s+x,total+200);
-  if(v2-2*ease*x>(care*bendPace(turn(s),d.car,between(tilts,s),d.slide))**2)return true
- }
- return false
-}
 // Road coordinates of a world point near distance s, without allocating.
 function toRoad(p,s,to){
  for(let k=0;k<2;k++){const i=floor(s),c=centers[i],a=angles[i],dx=p.x-c.x,dz=p.z-c.z;s=i+dx*sin(a)-dz*cos(a);const l=dx*cos(a)+dz*sin(a);to.set(s,l,p.y-mix(c.y,centers[i+1].y,s-i)+drop(s,l))}

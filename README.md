@@ -6,7 +6,7 @@ Open index.html in a browser with WebGL. Or open Sora.html to play the game as a
 
 Hold W or ↑ to accelerate. Let go to coast. The clock starts when you pull away. The standard steering assist stays on. Steer with A and D or the arrow keys. While turning in, hold Space until it turns green, then let go for a boost. Hold the down arrow or S to brake.
 
-Brake before a sharp bend. A little too fast and the tyres smoke and the car runs wide; much too fast and you crash into the wall. Then you start again from a standstill at that spot, and the clock runs on. A drift holds the bend a little faster than steering alone.
+Drift through sharp bends and you never have to brake. As long as you hold Space the car holds any bend, at any speed, and so it does on the nitro you get for it. Only steering in at full speed makes the tyres smoke and the car run wide, into the wall. Then you start again from a standstill at that spot, and the clock runs on. A gentle bend needs no drift.
 
 P pauses, R restarts, M toggles the sound and N controls the optional music.
 
@@ -22,7 +22,7 @@ Choose Car for one of five: the coupé, a hatchback that turns in at once and ha
 
 ## Race
 
-Choose Race for a race against five drivers over the whole ride, on a road closed to other traffic. They drive the same car as you, whichever you chose, overtake and make mistakes. On EASY you win by steering and braking well; on MEDIUM you need a drift now and then; on HARD every boost counts. Your place and the gaps to the cars ahead and behind are at the bottom left. Touching another car costs a little speed, nothing else. Restarting gives you the same race again; after a finish the next one is different. Races don't count for the leaderboard.
+Choose Race for a race against five drivers over the whole ride, on a road closed to other traffic. They drive the same car as you, whichever you chose, overtake and make mistakes. On EASY you win by drifting through every bend; on MEDIUM you need the nitro too; on HARD every boost counts. Your place and the gaps to the cars ahead and behind are at the bottom left. Touching another car costs a little speed, nothing else. Restarting gives you the same race again; after a finish the next one is different. Races don't count for the leaderboard.
 
 ## Project
 
@@ -46,7 +46,7 @@ Boost pads on the road give a short boost. Ramps launch the car. On a full ride 
 
 ## Drifting and boost
 
-Drive at least 69 km/h, steer into a bend and hold Space until it turns green. Once the meter is full, the sparks and the meter turn green and you hear two tones. Then let go for nitro. The car speeds up even without gas. The sharper the bend and the higher your speed, the faster the meter fills. If you let go as the bend opens up, the nitro lasts up to 2 seconds; in the middle of the bend, 1.2 seconds. The inside of a bend is shorter than the outside. Brake before you press Space, not during the drift. Every tap against the guardrail costs 0.5 seconds. Every boost shows: long exhaust flames that light up the road, wind streaking past, a slightly wider view and a low roar. There's nothing to set for it. Letting go too early, holding too long, steering the wrong way, braking or hitting the guardrail costs you the boost. You can't build a new drift during nitro. M also turns the effects off.
+Drive at least 69 km/h, steer into a bend and hold Space until it turns green. Once the meter is full, the sparks and the meter turn green and you hear two tones. Then let go for nitro. The car speeds up even without gas. The sharper the bend and the higher your speed, the faster the meter fills. If you let go as the bend opens up, the nitro lasts up to 2 seconds; in the middle of the bend, 1.2 seconds. The inside of a bend is shorter than the outside. Don't brake during the drift. Every tap against the guardrail costs 0.5 seconds. Every boost shows: long exhaust flames that light up the road, wind streaking past, a slightly wider view and a low roar. There's nothing to set for it. Letting go too early, holding too long, steering the wrong way, braking or hitting the guardrail costs you the boost. You can't build a new drift during nitro. M also turns the effects off.
 
 ## Leaderboard
 

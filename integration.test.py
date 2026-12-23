@@ -51,31 +51,34 @@ function soraPassWalker(ahead=2.5,way=0){
  // Where the walker is by then, and the room the rails leave.
  const x=traffic.crossX()+traffic.direction()*WALK*max(0,gap)/max(run.speed,1);
  soraWay=way||soraWay||[-1,1].filter(w=>w*x+2.3<4.9+out(cross,w)).sort((a,b)=>abs(x+2.5*a-run.offset)-abs(x+2.5*b-run.offset))[0];
- const to=x+2.5*soraWay;
- if(soraWay<0?run.offset<to:run.offset>to)return null;
- return {KeyD:run.offset<to,KeyA:run.offset>to}
+ const to=x+2.5*soraWay,soon=run.offset+.3*run.lateral;
+ if(soraWay<0?soon<to:soon>to)return null;
+ return {KeyD:soon<to,KeyA:soon>to}
 }
-// They keep clear of same-direction traffic too: with a car under 70 m ahead they
+// They keep clear of same-direction traffic too: with a car 1.5 s ahead they
 // steer for the other lane until past it.
 function soraDodge(){
  const walker=soraPassWalker();if(walker)return walker;
- const c=traffic.flow().filter(c=>!c.bus&&c.s-run.s>-4&&c.s-run.s<70).sort((a,b)=>a.s-b.s)[0];
+ const c=traffic.flow().filter(c=>!c.bus&&c.s-run.s>-4&&c.s-run.s<max(70,1.5*run.speed)).sort((a,b)=>a.s-b.s)[0];
  if(!c)return null;
  const wide=spread(run.s),target=((c.move?c.to:c.place)<3.2?4.7:1.65)*wide;
  return {KeyD:run.offset<target-.35,KeyA:run.offset>target+.35}
 }
-// A bot's keys for one step: gas, brake before a bend that is too fast, a key toward
-// the bend unless the car is well inside it, and round what is ahead. drift: also Space
-// from the moment it need not brake any more, until the bend opens or it takes long.
+// A bot's keys for one step: gas all the way, a key toward the bend unless the car is
+// well inside it, and round what is ahead. It holds Space where steering alone won't do,
+// until the bend opens: that never earns nitro. nitro: it drifts through every bend, lets
+// go when that pays and only holds on where the car is still too fast.
 let soraDrift=0;
-function soraKeys({drift=false,care=.97,brakes=true,dodge=soraDodge()}={}){
- const k=turn(run.s),side=Math.sign(k),hot=brakes&&tooFast(run,care);
+function soraKeys({nitro=false,dodge=soraDodge()}={}){
+ const k=turn(run.s),side=Math.sign(k),pace=s=>bendPace(turn(min(s,total)),run.car,roadAt(min(s,total)).tilt);
+ const sharp=!run.boost&&run.speed>.95*min(pace(run.s),pace(run.s+.2*run.speed));
  if(abs(k)<.08)soraDrift=0;
  if(soraDrift===1&&(run.ready&&abs(k)<.62*abs(run.peak)||run.hold>1.25||run.spoiled))soraDrift=2;
- if(drift&&!soraDrift&&!hot&&!run.boost&&abs(k)>.12&&run.speed>22)soraDrift=1;
- const slides=drift&&soraDrift===1,into=abs(k)>.1&&run.offset*side<half(run.s)-(slides?4:3);
- Object.assign(keys,{KeyW:!hot&&!(slides&&tooFast(run,care,3)),KeyS:hot&&!slides,Space:slides,
-  KeyD:dodge?dodge.KeyD:into&&k>0,KeyA:dodge?dodge.KeyA:into&&k<0})
+ else if(nitro&&!soraDrift&&!run.boost&&abs(k)>.12&&run.speed>22)soraDrift=1;
+ else if(soraDrift===2&&!run.drifting&&sharp)soraDrift=3;
+ const slides=nitro?soraDrift%2===1:sharp||run.drifting&&abs(k)>.12;
+ const into=abs(k)>.1&&run.offset*side<half(run.s)-(slides?4:3);
+ Object.assign(keys,{KeyW:true,KeyS:false,Space:slides,KeyD:dodge?dodge.KeyD:into&&k>0,KeyA:dodge?dodge.KeyA:into&&k<0})
 }
 </script>
 """
@@ -91,7 +94,7 @@ function testSession(){
  function check(ok,label){if(!ok)throw Error(label);count++}
  const sim=duration=>{for(let i=0;i<Math.round(duration*100)&&mode==='drive';i++)step(.01)};
  const drive=()=>{
-  for(let i=0;i<26000&&mode==='drive';i++){soraKeys({drift:true});step(.01)}
+  for(let i=0;i<26000&&mode==='drive';i++){soraKeys({nitro:true});step(.01)}
  };
  muted=true;
  check(run.s===practiceStart&&mode==='ready','bad initial state');
@@ -131,7 +134,7 @@ function testSession(){
   const t=run.time;
   // The bot drives the same ride every time. Another time means the driving
   // changed: see RANKED_VERSION in AGENTS.md.
-  const botTime={sunset:148.05,test:10.56,roads:51.32,sunrise:134.48}[world.id];
+  const botTime={sunset:123.23,test:9.08,roads:41.8,sunrise:120.31}[world.id];
   check(abs(t-botTime)<.005,'bot time '+t.toFixed(2)+' instead of '+botTime);
   check(soraBoard.best()===Math.round(t*100)/100&&$('notice').querySelectorAll('.sectors span').length===sectorStarts.length,'result and splits');
   toggle();drive();

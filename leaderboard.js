@@ -112,7 +112,7 @@ const soraBoard=(()=>{
   scores.push(lastResult);scores.sort((a,b)=>a.time-b.time);
   write(key(mine()),JSON.stringify(scores.slice(0,10)),durable)
  }
- // Centiseconds. Steering and braking earn silver, a bot that drifts too SORA.
+ // Centiseconds. Drifting through the bends earns silver, a bot that gets the nitro too SORA.
  let targets;
  const medals=['BRONZE','SILVER','GOLD','SORA'];
  const seconds=n=>(Math.abs(n)/100).toFixed(2);
