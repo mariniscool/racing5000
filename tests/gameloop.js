@@ -189,9 +189,10 @@ soraTest('nobody runs into a car that gets back on the road after a crash',({che
  const calm=(who,crowd)=>{
   Object.assign(run,{speed:0,offset:2.15*spread(run.s),lateral:0,wreck:.02,safe:WRECK*.02+1.5,bumps:0});
   for(let i=0;i<400;i++){
-   const s=run.s;if(i<20)crowd();const moved=run.s-s;step(.01);
+   const s=run.s;if(i<200)crowd();const moved=run.s-s;step(.01);
    check(!moved&&run.s>=s&&run.s-s<.8,who+' pushed it '+(run.s-s).toFixed(2)+' m');
-   if(run.safe)check(!run.bumps,who+' hit it')
+   // Side by side for 2 s, longer than the crash protects by itself.
+   if(i<200)check(run.safe>0&&!run.bumps,who+' hit it after '+(i/100)+' s')
   }
   check(!run.safe&&run.speed>30,who+': still out of reach at '+run.speed)
  };

@@ -56,7 +56,7 @@ soraTest('nobody gets stuck in a hundred races, and steering and braking win on 
   }
  })
 });
-soraTest('the others drift through bends and never brake for one',({check})=>{
+soraTest('the others drift through bends and brake for one only by mistake',({check})=>{
  if(practice)return;
  inRace(()=>{
   race.choose(3);reset();change('ready');toggle();
