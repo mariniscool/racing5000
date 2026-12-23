@@ -5,7 +5,7 @@ $('loader').textContent=world.name.toUpperCase()+'　 /　LOADING …';
 const V=(...a)=>new T.Vector3(...a),clamp=(n,a=0,b=1)=>max(a,min(b,n)),mix=(a,b,t)=>a+(b-a)*t;
 let seed=7251;
 function rnd(){seed=(1664525*seed+1013904223)>>>0;return seed/4294967296}
-const scene=new T.Scene(),camera=new T.PerspectiveCamera(57,1,.08,2100);
+const scene=new T.Scene(),camera=new T.PerspectiveCamera(57,1,.3,2100);
 let renderer;
 try{renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});if(!renderer.capabilities.isWebGL2)throw Error('No WebGL 2')}
 catch(e){$('loader').remove();$('notice').innerHTML='WebGL unavailable<small>Open this file in a browser with hardware acceleration.</small>';throw e}

@@ -339,8 +339,8 @@ const graphics=(()=>{
  }
 
  // Every lamp that lights what stands round it: street lamps and the lights
- // beside them every 32 m, tunnel lamps every 16 m. Each fades in ahead and out
- // behind by its own distance along the road, so none switches on in view. Lamps
+ // beside them every 32 m, tunnel lamps every 16 m. Each fades in slowly ahead
+ // and out behind by its own distance along the road, so none switches on in view. Lamps
  // on both sides and neon reach less far, which keeps them within LAMPS.
  const places=[],white=new T.Color(1,1,1);let placed=null;
  function findLamps(s){
@@ -360,7 +360,7 @@ const graphics=(()=>{
  function placeLights(eye){
   const lamps=skyNow.dark[2],a=air.lampAt.value,c=air.lampHue.value;let n=0;
   for(const {s,p,r,g,b,power,reach,indoor} of places){
-   const d=s-seen.s,far=clamp((reach-d)/30)*clamp((d+24)/8)*(indoor?1:lamps)*power;
+   const d=s-seen.s,far=clamp((reach-d)/(.4*reach))*clamp((d+24)/8)*(indoor?1:lamps)*power;
    if(far<.05||n===LAMPS)continue;
    const i=n*4,j=3*n++;a[i]=p.x-eye.x;a[i+1]=p.y-eye.y;a[i+2]=p.z-eye.z;a[i+3]=far;c[j]=r;c[j+1]=g;c[j+2]=b
   }
