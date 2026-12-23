@@ -177,47 +177,58 @@ function lighthouse(s){
  shape(trunk,s,capeAt,h(14),1.66*k,1.77*k,1.66*k,0xffeaa3,lit);
  shape(pine,s,capeAt,h(15.88),2*k,2.5*k,2*k,0xa83156);flare(group,at(s,capeAt,h(14)),36,0xffab68,1)
 }
-// The harbour opens onto the bay. The boats sit directly on the water plane.
-function yacht(s){
- const l=25+rnd()*24,deck=-8-at(s).y;
- const pt=(x,y)=>at(s,l+x,deck+y);
- quad(lit,pt(-4,-.17),pt(4,-.17),pt(5.3,1.4),pt(-5.3,1.4),0xc48178);
- box(s,l,deck+8,.12,16,.12,0x271e36);
+// Harbor City: gabled houses with shops and terraces, a quay full of masts, a market
+// under strings of lights and warehouses behind the zebra. The houses stand 14 m from
+// the middle of a 14 m road.
+const nearWalk=s=>crossings.some(x=>abs(x-s)<26),onMarket=s=>s>=market[0]&&s<market[1];
+const place=(s,l,y=.2,turned=0,k=1)=>azure.stand(s,kerb(s,l),y,turned,k),planes=[[],[]],tables=[[],[]];
+const harbour=(a,b)=>()=>{
+ const {pen,dice}=azure;
  for(const d of [-1,1]){
-  const tip=pt(.25*d,d>0?15.7:12.4);
-  quad(lit,pt(.25*d,2),pt(4.7*d,2.2),tip,tip,d>0?0xffdac2:0xb4758e);
- }
- flare(group,pt(0,16),2.6,0xffdab0,.85)
-}
-// The great wheel, 120 m high: the road runs between its legs and under its rim.
-function ferrisWheel(s){
- const a=angles[s],hub=66,origin=at(s,0,hub),pt=(x,y,z=0)=>origin.clone().add(V(x*cos(a)+z*sin(a),y,x*sin(a)-z*cos(a)));
- function beam(x0,y0,z0,x1,y1,z1,w,col,mat=lit){
-  const ratio=w/Math.hypot(x1-x0,y1-y0),dx=(y0-y1)*ratio,dy=(x1-x0)*ratio;
-  quad(mat,pt(x0-dx,y0-dy,z0),pt(x0+dx,y0+dy,z0),pt(x1+dx,y1+dy,z1),pt(x1-dx,y1-dy,z1),col)
- }
- for(const d of [-1,1]){
-  // Two legs a side, from the axle to the street on the left and the water on the right.
-  for(const z of [-7,7]){
-   beam(0,0,z*.8,d*33,d<0?-hub-2:-hub-9,z*1.6,1.1,0x7a4a66,solid);
-   beam(d*16,-32,z*1.2,d*17,-32,z*1.2,1.4,0xffb491)
+  if(d>0&&b<=quayEnd)continue;
+  for(let s=max(a,d>0?quayEnd+6:cityIn+4),k=a+d*7;s<b-4;k++){
+   const w=8+3.4*dice(k,40),mid=s+w/2;s+=w;if(d<0&&abs(mid-wheel)<17||nearWalk(mid)||s>cityOut-8)continue;
+   metro.gabled(pen(place(mid,d*14,0),k%7),k,{w:w*1.03})
   }
-  box(s,d*33,d<0?-1.5:-6,7,d<0?7:9,28,0x38283f)
+  // Life on the pavement: trees, terraces, walkers and stalls.
+  for(let s=a+6,k=a*3+d;s<b-4;s+=6,k++){
+   if(nearWalk(s)||d>0&&s<quayEnd+8||d<0&&abs(s-wheel)<17||arrows.has(2*Math.round(s/2)))continue;
+   if(onMarket(s)){metro.stall(pen(place(s,d*11.4)),k);for(let j=0;j<2;j++)azure.person(pen(place(s-2+2.4*j+dice(k,j),d*(9.9+.5*dice(k,j+3)),.2,PI*(dice(k,j+5)<.4)+.8*dice(k,j+7)-.4)),k*2+j);continue}
+   if(k%4===0)planes[k%8>3?1:0].push(place(s,d*10.9,.2,6*dice(k,8),.9+.2*dice(k,9)));
+   else if(dice(k,1)<.55)tables[k%2].push(place(s,d*(11.7+.6*dice(k,2)),.2,6*dice(k,3)));
+   if(dice(k,4)<.6)azure.person(pen(place(s+2.5,d*(9.9+dice(k,5)),.2,(dice(k,6)<.5?-1:1)*PI/2+.5*dice(k,7))),k)
+  }
  }
- box(s,0,hub,4.2,4.2,15,0x613451);
- for(const z of [-2.6,2.6])for(let j=0;j<48;j++){
-  const t=PI*j/24,next=PI*(j+1)/24;
-  for(const r of [51,54.6])beam(r*cos(t),r*sin(t),z,r*cos(next),r*sin(next),z,r>52?.55:.3,r>52?0xffca7b:0xff8274);
-  if(j%4===0)beam(0,0,z,51*cos(t),51*sin(t),z,.16,0xffb491)
- }
- for(let j=0;j<24;j++){
-  const t=PI*j/12,x=57*cos(t),y=57*sin(t)-1.6,c=j%2?0x6cfff5:0xff6689;
-  shape(cube,s,x,hub+y,4.6,3.6,4.2,0x381c45);
-  for(const z of [-1,1])beam(x-1.9,y,z*2.34,x+1.9,y,z*2.34,.9,c);
-  flare(group,pt(x,y),11,c,.7)
- }
- flare(group,origin,34,0xffbeb0,.94)
+ // Warehouses behind the zebra: dark up to above the head of who crosses.
+ for(const x of crossings)if(x>=a&&x<b)for(const d of [-1,1])for(const j of [-13,13])metro.warehouse(pen(place(x+j,d*14,0)),j+d)
+};
+// The trees and tables of all of it, drawn once.
+function terraces(){planes.forEach((list,k)=>azure.plant(metro.lightTree,list,{k}));tables.forEach((list,k)=>azure.plant((p,k)=>azure.parasol(p,k,true),list,{k,detail:true}))}
+// The quay: sloops with their lights on, a tall ship, and a liner across the freeway.
+function moorings(){
+ const {stand,pen,plant}=azure,sea=(s,l,turned=0,k=1)=>stand(s,l,-8-centers[floor(s)].y,turned,k),list=[];
+ for(let s=1530,k=0;s<quayEnd-10;s+=11,k++)if(abs(s-wheel)>26&&(s<2040||s>2228)&&abs(s-1760)>34&&azure.dice(k,3)<.86)list.push(sea(s,kerb(s,9.6)+8.6,(azure.dice(k,1)<.4?PI:0)+.08*azure.dice(k,2),1));
+ for(const v of [0,1,2])plant(metro.moored,list.filter((_,i)=>i%3===v),{k:v,key:'swell',code:bob});
+ metro.tallShip(pen(sea(1760,kerb(1760,9.6)+8,PI/2)));
+ metro.liner(pen(sea(1660,136,PI/2+.05)));
+ // The container port, before the first houses.
+ const port=pen(sea(1440,96));port.box(0,3,12,150,11,60,0x6a6068,surface.plaster);[-50,-6,40].forEach((x,k)=>metro.crane(pen(sea(1440,96).multiply(new T.Matrix4().makeTranslation(x,8.4,0))),k));metro.boxes(pen(sea(1440,96).multiply(new T.Matrix4().makeTranslation(0,8.5,18))),5,11,5)
 }
+// The funfair on its pier, past the great wheel.
+const pierAt=2130;
+function funfair(){
+ const {stand,pen,plant,dice}=azure,l=kerb(pierAt,9.6),at=(x,z,y=0,turned=0)=>stand(pierAt,l,0).multiply(new T.Matrix4().makeRotationY(turned).setPosition(x,y,z)),p=pen(at(0,0));
+ p.box(0,-.35,21,108,.7,42,0x8a6248,surface.wood);for(let x=-50;x<=50;x+=12.5)for(const z of [3,20,39])p.put('post',x,-8,z,.6,15,.6,0x5a4238,surface.wood);
+ for(const [a,b] of [[[-54,42],[54,42]],[[-54,0],[-54,42]],[[54,0],[54,42]]]){const w=Math.hypot(b[0]-a[0],b[1]-a[1]);p.box((a[0]+b[0])/2,1,(a[1]+b[1])/2,abs(b[0]-a[0])+.12,.12,abs(b[1]-a[1])+.12,0xfff0dc);p.box((a[0]+b[0])/2,-.5,(a[1]+b[1])/2,abs(b[0]-a[0])+.3,.18,abs(b[1]-a[1])+.3,0xffb45e,lit)}
+ metro.coaster(pen(at(2,25)));plant(metro.train,[at(2,25)],{key:'coaster',code:metro.trainCode,reach:60});
+ metro.dropTower(pen(at(-40,12)));plant(metro.dropRing,[at(-40,12)],{key:'drop',code:metro.dropCode,reach:46});
+ plant(metro.carousel,[at(-16,12)],{key:'carousel',code:'transformed.xz=rot(.35*t)*transformed.xz;'});
+ for(let i=0;i<7;i++)metro.booth(pen(at(-4+7.4*i,5,0,dice(i,2)*.2-.1)),i);
+ for(let i=0;i<40;i++)azure.person(pen(at(-50+100*dice(i,1),1+8*dice(i,2),0,6*dice(i,3))),i);
+ for(let x=-52;x<54;x+=13)metro.bulbs(p,[x,6,1.4],[x+13,6,1.4],1.1,[0xffdf9c,0xff8a6a,0x7fe8ff],.9),p.put('stem',x,3,1.4,.09,6,.09,metro.iron)
+}
+function bigWheel(){const f=azure.stand(wheel,0,0,-PI/2);metro.wheelLegs(azure.pen(f),-9);azure.plant(metro.wheel,[f.clone().multiply(new T.Matrix4().setPosition(0,metro.wheelHub,0))],{key:'wheel',code:'transformed.xy=rot(.07*t)*transformed.xy;'})}
+const clock=()=>azure.stand(2740,0,0,-PI/2).multiply(new T.Matrix4().setPosition(-2,-1,118));
 function spire(s){
  const l=kerb(s,-21);
  box(s,l,21,7,54,7,0x211831);
@@ -270,7 +281,7 @@ function skyline(from,to,sides){
   const w=13+dr()*16,dd=w*(.7+.6*dr()),r=Math.hypot(w,dd)/2,p=at(s,d*(near+r+dr()**1.6*spread));
   if(towers.some(t=>t.p.distanceTo(p)<t.r+r+4))continue;
   // Overpasses keep a corridor free of towers.
-  if(!roadClear(p,s,r+min(near,60),900)||p.distanceTo(at(wheel))<r+75||overpasses.some(x=>{const q=p.clone().sub(at(x)),a=angles[x];return abs(q.x*cos(a)+q.z*sin(a))<230&&abs(q.x*sin(a)-q.z*cos(a))<r+14}))continue;
+  if(!roadClear(p,s,r+min(near,60),900)||p.distanceTo(at(wheel))<r+75||p.distanceTo(V(0,0,0).applyMatrix4(clock()))<r+45||overpasses.some(x=>{const q=p.clone().sub(at(x)),a=angles[x];return abs(q.x*cos(a)+q.z*sin(a))<230&&abs(q.x*sin(a)-q.z*cos(a))<r+14}))continue;
   towers.push({p,r});
   // Taller toward the middle of the city, a few giants; setbacks narrow the top.
   const core=sin(PI*clamp((s-from)/(to-from))),h=p.y+26+dr()**2*(60+210*core)+(dr()<.07*core?120:0),tiers=1+floor(dr()*3);
@@ -321,20 +332,20 @@ skyline(cityIn,cityOut-60,[[-1,30,200],[1,250,320,cityIn,quayEnd],[1,30,200,quay
 }
 // Everything along the road from s to s+2 but the road itself.
 function build(s){
-const e=s+2,city=town(s),clearOfWheel=abs(s-wheel)>30;
+const e=s+2,city=town(s);
 if(onPeak(s))summit.build(s);
 if(city&&s>=finalCity&&!quay(s)&&s%24===0&&!underpass(s,24))tower(s,1);
 if(s>=cityIn&&s<quayEnd)freeway(s,e,bayway(s),bayway(e),-1.2);
 if(overpasses.includes(s))overpass(s);
-if(quay(s)&&quay(s+50)&&s%36===0&&clearOfWheel)yacht(s);
-if(s>=market[0]&&s<market[1]&&s%12===0&&!nearZebra(s))lanterns(s);
+if((onMarket(s)&&s%12===0||s>quayEnd&&s<cityOut-30&&s%48===0)&&!nearZebra(s))lanterns(s);
 if(onBridge(s))span(s)
 }
 // What the road was laid out for, in sight from far away.
 function landmarks(){
- for(const [a,b] of [[-45,290],[410,780],[780,1140],[1140,1500],[3400,3740],[4060,4400],[4400,4700],[4700,5050],[5050,5400]])landmark('Woods '+a,woods(a,b),a<cityIn?[-1e9,cityOut]:[2400,6000]);
+ for(const [a,b] of [[-45,290],[410,780],[780,1140],[1140,1500],[3400,3740],[4060,4400],[4400,4700],[4700,5050],[5050,5400]])landmark('Woods '+a,woods(a,b),a<cityIn?[-1e9,cityOut]:[2900,6000]);
  const sun=(name,make)=>landmark(name,make,[-1e9,cityOut]);sun('Bay',bay);sun('Start',startLine);sun('Balloons',balloons);
- landmark('Ferris wheel',()=>ferrisWheel(wheel));
+ for(const [a,b] of [[1500,1820],[1820,2140],[2140,2460],[2460,2780],[2780,3096]])landmark('Harbour '+a,harbour(a,b),[a<2300?-1e9:1500,cityOut]);
+ sun('Terraces',terraces); sun('Moorings',moorings);sun('Funfair',funfair);sun('Ferris wheel',bigWheel);sun('Clock tower',()=>metro.clockTower(azure.pen(clock())));
  landmark('Star Bridge',()=>{for(let s=bridgeIn;s<bridgeOut;s+=4)cables(s);pylons.forEach(pylon)});
  landmark('Waterfall',()=>waterfall(bridgeOut));
  landmark('Lighthouse',()=>lighthouse(lighthouseAt));
@@ -408,7 +419,8 @@ if(quay(s)&&d>0){
  }else band(9.5,9.5,.2,0x39304e,2.9)
  return
 }
-if(s%16===0&&!underpass(s,16)&&abs(s-wheel)>40&&abs(s-gate)>8)building(s,d);
+if(!neonCity)band(9.5,15,.2,0x6a5a62);
+if(neonCity&&s%16===0&&!underpass(s,16)&&abs(s-gate)>8)building(s,d);
 if(neonCity&&clear&&s%32===8){
  boxOut(s,d*7.9,1.75,.11,3.5,.11,0x2a1325);
  boxOut(s,d*7.9,2.86,.8,1.79,.16,0x291937);
@@ -505,7 +517,7 @@ function grove(make,k,list,o){
 const autumn=[0xd8482c,0xe8743a,0xf0a03c,0xb83430,0xe25a34,0xa8a040,0xf2b84c],fresh=[0x6a9a44,0x7fae4c,0x568a40,0x94b45a],heath=[0xc85a34,0xa8783c,0x8a8a44,0xb84a3c];
 // What grows beside the open road from a to b.
 const woods=(a,b)=>()=>{
- const {dice,pick,stand}=azure,lists={maple:[[],[],[]],crown:[[],[]],birch:[[],[]],spruce:[[],[]],shrub:[[],[]],tuft:[[]],boulder:[[],[]]};
+ const {dice,pick,stand}=azure,lists={maple:[[],[]],crown:[[]],birch:[[]],spruce:[[],[]],shrub:[[]],tuft:[[]],boulder:[[]]};
  const probe={},valley=inValley(a),put=(name,k,s,d,l,y,size,tint)=>{const all=lists[name];all[k%all.length].push([azure.stand(s,d*(l+out(s,d)),y,6*dice(k,91),size),tint])};
  const leaves=k=>valley?pick(fresh,k,5):pick(autumn,k,5),needles=k=>pick([0xffffff,0xd8e4d0,0xe8e0c8],k,6),granite=s=>colorsAt(s).land.rock[0];
  for(let s=a+3,k=(a+50)*7;s<b-3;s+=4.5){

@@ -16,9 +16,9 @@ function drawPrint(c){
  const person=(x,y,s,col)=>{ring(x,y-58*s,11*s,col);c.fillStyle=col;c.beginPath();c.moveTo(x-19*s,y);c.quadraticCurveTo(x-21*s,y-46*s,x,y-47*s);c.quadraticCurveTo(x+21*s,y-46*s,x+19*s,y);c.fill()};
  const shelf=(k,x,y,w,n,cols,tall)=>{fill('#3a2018',x,y,w,6);for(let i=0;i<n;i++){const u=w/n,h=tall*(.6+.4*rnd(k,i));fill(cols[floor(rnd(k,i+40)*cols.length)],x+i*u+u*.14,y-h,u*.72,h)}};
  for(let i=0;i<12;i++){
-  const x=(i%4)*W,y=(i>>2)*H,cold=i>5,g=c.createLinearGradient(0,y,0,y+H);
+  const x=(i%4)*W,y=(i>>2)*H,cold=i>5,g=c.createLinearGradient(0,0,0,H);
   const [top,low]=[['#ffc874','#c8662e'],['#ffd896','#b8683a'],['#ffcf80','#d07a3a'],['#ffd8a0','#9a5230'],['#ff9f5a','#7a2f22'],['#ffe0a8','#7f8a4a'],['#ffb060','#a83020'],['#5a3cc8','#1a1050'],['#ff8ac0','#5a2068'],['#eafcff','#8fd8ee'],['#ff5a9a','#3a1050'],['#fff0b0','#e06a90']][i];
-  c.save();c.beginPath();c.rect(x,y,W,H);c.clip();c.translate(x,y);g.addColorStop(0,top);g.addColorStop(1,low);c.fillStyle=c.createLinearGradient(0,0,0,H);{const q=c.createLinearGradient(0,0,0,H);q.addColorStop(0,top);q.addColorStop(1,low);c.fillStyle=q}c.fillRect(0,0,W,H);
+  c.save();c.beginPath();c.rect(x,y,W,H);c.clip();c.translate(x,y);g.addColorStop(0,top);g.addColorStop(1,low);c.fillStyle=g;c.fillRect(0,0,W,H);
   // Lamps above, and what each shop has on its shelves.
   const bottles=['#3f8a5a','#c8902c','#8a2f3a','#e8d8a0','#3a6a9a'],books=['#a83a30','#2f5f8a','#d8a03c','#4a7a4a','#e8dcc0'],goods=['#ff5a6a','#ffd040','#4ac0e8','#5ad080','#ff9a40','#fff'];
   if(i===0||i===4||i===10){shelf(i,40,110,430,26,bottles,46);shelf(i+20,40,178,430,24,bottles,48);fill('#4a2418',0,246,W,95);fill('#8a4a28',0,238,W,12);for(let k=0;k<4;k++)person(70+k*118+24*rnd(i,k),252,1.25,'#3a1a1c')}
@@ -70,7 +70,7 @@ function upright(p,i,x,y,z,h){
 const bricks=[0x9a4a3a,0x7a3a34,0xb8643c,0x4a6470,0xd8b888,0x8a5a4a,0x3f5a58,0xc87848];
 function gabled(p,k,{w=9,floors=3+floor(2*dice(k,1)),d=12,shop=true}={}){
  const col=pick(bricks,k,2),g=shop?4.4:1,H=g+3.5*floors,kind=floor(4*dice(k,3)),line=oblong(-w/2,0,w/2,d),top=[3.6,4.2,3.4,1.2][kind];
- p.walls(line,-3,g,0x4a3434,99,99);p.walls(line,g,H,col,w/Math.round(w/2.4),3.5);
+ p.walls(line,-3,g,0x4a3434,99,99);p.walls(line,g,H,col,w/Math.round(w/2.1),3.5);
  if(shop){picture(p,front(floor(6*dice(k,4))),-w/2+.5,w/2-.5,.45,3.6,-.06);p.box(0,3.95,-.12,w,.7,.35,cream);board(p,floor(8*dice(k,5)),0,3.35,-.5,min(5.2,w-2));if(k%3)p.awning(0,3.55,-.3,w-1,pick([0xb83a34,0x2f6a70,0xd89a3c],k,6),1.7)}
  // White bands between the floors, a warm line of light under the gable, and sills.
  for(let f=1;f<=floors;f++)p.box(0,g+3.5*f-.1,-.08,w+.1,.2,.3,cream);p.box(0,H-.45,-.2,w-.4,.1,.1,0xffb868,lit);
@@ -143,6 +143,16 @@ function liner(p){
  // Bulbs from the bow over the mast and the funnels to the stern.
  const rope=[[13,-96],[y+20,-34],[y+13,8],[y+13,42],[14,94]];for(let i=0;i<4;i++){const [a,b]=[rope[i],rope[i+1]],n=Math.round((b[1]-a[1])/3);for(let j=0;j<n;j++){const t=j/n;p.put('dot',0,mix(a[0],b[0],t)-3*sin(PI*t),mix(a[1],b[1],t),.34,.34,.34,0xffe6a8,lit)}}
 }
+// A tall ship at the quay, its sails furled and bulbs along the rigging: bow toward -z.
+function tallShip(p){
+ const line=(g,y=0)=>{const pts=[];for(let i=0;i<=5;i++){const t=i/5;pts.push([(5.2-g)*sin(PI/2*t)**.7,-26+g+y+15*t])}pts.push([5-g,20-g],[3.6-g,25-g]);return [...pts,...pts.slice(1).reverse().map(([x,z])=>[-x,z])]};
+ p.slope(line(1.6,4),-1,line(0),4.4,0x5a3626,surface.wood);p.walls(line(0),4.4,5.8,0xf0dcb8,99,99);p.ledge(line(0),4.3,.2,.16,0xffc878,lit);p.ledge(line(0),5.8,.3,.25,0x8a5a3a,surface.wood);p.lid(line(.4),5,0x9a7048,surface.wood);p.box(0,6.6,17,7.4,3,11,0x6a4430,surface.wood);p.box(0,6.9,11.45,5.6,1.2,.1,0xffc070,lit);
+ p.put('stem',0,8.6,-31,.26,15,.26,0x7a5234,surface.wood,0,-PI/2+.35);
+ const tops=[[-12,33],[2,38],[14,28]];
+ for(const [z,h] of tops){p.put('post',0,h/2+4,z,.36,h,.36,0x7a5234,surface.wood);for(let j=1;j<5;j++){const y=5+j*h/5.2,w=7.4-1.25*j;p.box(0,y,z-.4,2*w,.24,.24,0x7a5234,surface.wood);for(let i=0;i<5;i++)p.put('bud',(i-2)*w*.4,y+.35,z-.4,w*.23,.4,.42,0xf0dcb8)}}
+ const gold=[0xffe2a0];bulbs(p,[0,11,-37],[0,36,-12],1.6,gold,1.4);bulbs(p,[0,36,-12],[0,41,2],.8,gold,1.4);bulbs(p,[0,41,2],[0,31,14],.8,gold,1.4);bulbs(p,[0,31,14],[0,8,24],1.4,gold,1.4);
+ for(const s of [-1,1])for(const [z,h] of tops)bulbs(p,[s*5,6,z+2],[0,h*.8+4,z],.3,gold,1.6)
+}
 // A crane of the container port, its arm out toward -z.
 function crane(p,k){
  const col=[0xd8543a,0x2f7f9a][k%2],bar=(a,b,w)=>{const [x,y,z]=[0,1,2].map(i=>(a[i]+b[i])/2),d=[0,1,2].map(i=>b[i]-a[i]),l=Math.hypot(...d);p.put('box',x,y,z,w,w,l,col,surface.plain,Math.atan2(d[0],d[2]),-Math.asin(d[1]/l))};
@@ -154,5 +164,83 @@ function crane(p,k){
 }
 // Stacked containers: n along x, m high.
 function boxes(p,k,n,m){for(let i=0;i<n;i++)for(let j=0;j<2;j++){const h=1+floor(m*dice(k+i,j));for(let y=0;y<h;y++)p.box((i-(n-1)/2)*12.6,1.3+2.6*y,j*2.7,12.2,2.5,2.4,pick([0xb8443a,0x2f6a8a,0xd89a3c,0x4a7a5a,0xb8b0a8,0x7a4a7a],k+i,y*2+j))}}
-return {names,uprights,picture,front,nameAt,uprightAt,board,upright,gabled,warehouse,clockTower,stall,lightTree,moored,liner,crane,boxes,iron,cream}
+// The great wheel over the harbour street, 120 m high, its hub at the origin; it
+// turns in the plane of x and y. Its spokes are a star of light.
+const wheelHub=70;
+function wheel(p){
+ const R=55,n=24,ring=(r,z,w,tone,made=lit)=>{for(let i=0;i<96;i++){const [a,b]=[i,i+1].map(j=>2*PI*j/96),f=(t,k)=>[k*cos(t),k*sin(t),z];p.face(f(a,r-w),f(b,r-w),f(b,r+w),f(a,r+w),tone(i),made)}};
+ const warm=i=>[0xff5a78,0xff8a4a,0xffc45a,0xff8a4a][floor(i/4)%4],white=()=>0xfff0d8,grey=()=>0x6a5470;
+ for(const s of [-1,1]){
+  ring(R,s*2.7,.42,warm);ring(R-3.4,s*2.6,.16,white);ring(R*.62,s*2.4,.22,i=>i%8<4?0x64e8ff:0xa48cff);ring(R-1.7,s*2.5,.5,grey,surface.plain);
+  for(let i=0;i<n;i++){
+   const a=2*PI*i/n,c=cos(a),d=sin(a),bar=(from,to,w,col,z=2.4)=>p.box((from+to)/2*c,(from+to)/2*d,s*z,to-from,w,.1,col,lit,0,0,a);
+   p.box(R*.5*c,R*.5*d,s*2.2,R,.2,.2,0x6a5470,surface.plain,0,0,a);
+   // The star: long and short rays in turn, and a tip of another colour.
+   if(i%2)bar(7,R*.6,.34,0xff6a8a);else{bar(5,R*.6,.5,0xffd27a);bar(R*.64,R-4,.34,i%4?0x64e8ff:0xffd27a)}
+   for(let j=0;j<3;j++){const b=a+(j+.5)*PI/36;p.box((R-1.7)*cos(b),(R-1.7)*sin(b),s*2.62,.5,.5,.12,0xfff4d0,lit,0,0,b)}
+  }
+ }
+ for(let i=0;i<n;i++){
+  const a=2*PI*i/n,x=(R+2.6)*cos(a),y=(R+2.6)*sin(a),col=[0xff5a78,0x3fd0d8,0xffb84a][i%3];
+  p.box(R*cos(a),R*sin(a),0,.4,.4,5.4,0x6a5470);
+  p.put('ball',x,y,0,2.2,2.2,2.1,0xfff2e0);p.put('drum',x,y,0,2.3,.5,2.3,col,lit,0,PI/2);for(const s of [-1,1])p.put('drum',x,y,s*2.05,1.35,.1,1.35,0xffe2a0,lit,0,PI/2)
+ }
+ p.put('drum',0,0,0,3.4,8,3.4,0x6a3a54,surface.plain,0,PI/2);for(const s of [-1,1]){p.put('drum',0,0,s*4.1,2.6,.2,2.6,0xffe0a0,lit,0,PI/2);p.put('drum',0,0,s*4.2,1.3,.2,1.3,0xff5a78,lit,0,PI/2)}
+}
+// Its legs over the road: the front looks at the player, y=0 is the street, and the
+// feet stand `low` deep on the side of the water (minus x).
+function wheelLegs(p,low=-9){
+ const bar=(a,b,w,col,made=surface.plain)=>{const d=[0,1,2].map(i=>b[i]-a[i]),l=Math.hypot(...d);p.put('box',...[0,1,2].map(i=>(a[i]+b[i])/2),w,w,l,col,made,Math.atan2(d[0],d[2]),-Math.asin(d[1]/l))};
+ for(const s of [-1,1]){
+  const foot=s<0?low:-1,at=(t,z)=>[s*36*t,wheelHub+(foot-wheelHub)*t,z*(4.6+6*t)];
+  for(const z of [-1,1]){
+   bar(at(0,z),at(1,z),1.7,0x7a4a66);
+   // A row of bulbs up each leg, on the side of the player.
+   for(let i=1;i<34;i++){const [x,y,w]=at(i/34,z);p.box(x,y,w-1,.5,.5,.2,i%3?0xffd48a:0xff6a8a,lit)}
+  }
+  for(let t=.2;t<1;t+=.2){bar(at(t,-1),at(t,1),.9,0x7a4a66);bar(at(t,-1),at(min(1,t+.2),1),.5,0x7a4a66)}
+  p.box(s*36,foot-1,0,8,5,30,0x4a3a44,surface.plaster)
+ }
+}
+// The roller coaster on the pier: its loop, a train that follows it and the same
+// line for the shader.
+const loop=a=>[42*cos(a)+4*cos(3*a),13+7.5*sin(2*a+.6)+3.4*cos(3*a),13.5*sin(a)-3*sin(2*a)];
+function coaster(p){
+ const n=120,at=i=>loop(2*PI*i/n),bar=(a,b,w,col,made)=>{const d=[0,1,2].map(i=>b[i]-a[i]),l=Math.hypot(...d);p.put('box',...[0,1,2].map(i=>(a[i]+b[i])/2),w,w,l+.1,col,made,Math.atan2(d[0],d[2]),-Math.asin(d[1]/l))};
+ for(let i=0;i<n;i++){
+  const a=at(i),b=at(i+1),l=Math.hypot(b[0]-a[0],b[2]-a[2]),u=[(b[2]-a[2])/l,(a[0]-b[0])/l],off=(q,k,y=0)=>[q[0]+u[0]*k,q[1]+y,q[2]+u[1]*k];
+  for(const k of [-.7,.7])bar(off(a,k),off(b,k),.2,0xff5a8a,surface.plain);bar(off(a,0,-.5),off(b,0,-.5),.26,i%6<3?0xff4f88:0x62e6ff,lit);bar(off(a,-.7),off(a,.7),.14,0xf4e8e0,surface.plain);
+  if(i%4===0){const s=[a[0],0,a[2]];for(const k of [-1.3,1.3])bar(off(a,k*.5,-.4),[s[0]+u[0]*k,.2,s[2]+u[1]*k],.24,0xe8dcd4,surface.plain);if(a[1]>9)bar([s[0]-u[0],a[1]*.5,s[2]-u[1]],[s[0]+u[0],a[1]*.5,s[2]+u[1]],.16,0xe8dcd4,surface.plain)}
+ }
+}
+function train(p){
+ for(let i=0;i<6;i++){const x=-i*2.7,c=[0xff4f70,0xffc040][i%2];p.box(x,.7,0,2.3,.8,1.5,c);p.box(x-.8,1.3,0,.3,.9,1.4,0x2a2438);p.box(x,.32,0,2.35,.14,1.56,0xffe6a0,lit);for(const z of [-.36,.36]){p.box(x+.1,1.4,z,.34,.6,.4,pick([0x2f8fc0,0xf2b84c,0x3f8f6a],i,z>0));p.put('bud',x+.1,1.9,z,.18,.2,.18,0xf0c8a4);p.box(x+.35,2,z,.1,.6,.1,0xf0c8a4)}}
+ p.box(1.3,.75,0,.2,.4,.9,0xfff2c0,lit)
+}
+const trainCode=`{float a=.42*t+transformed.x*.0215;vec3 q=vec3(42.*cos(a)+4.*cos(3.*a),13.+7.5*sin(2.*a+.6)+3.4*cos(3.*a),13.5*sin(a)-3.*sin(2.*a));
+ vec3 f=normalize(vec3(-42.*sin(a)-12.*sin(3.*a),15.*cos(2.*a+.6)-10.2*sin(3.*a),13.5*cos(a)-6.*cos(2.*a))),r=normalize(cross(f,vec3(0.,1.,0.)));
+ transformed=q+r*transformed.z+cross(r,f)*transformed.y;}`;
+// A free fall tower: the mast, and the ring of seats that climbs and drops.
+function dropTower(p){
+ for(const [x,z] of [[-1,-1],[1,-1],[1,1],[-1,1]])p.box(x,24,z,.4,48,.4,0xf4e8e0);for(let y=2;y<48;y+=2)for(let i=0;i<4;i++){const a=i*PI/2;p.box(sin(a),y,cos(a),2.6,.2,.16,0xf4e8e0,surface.plain,a,0,y%4?.7:-.7)}
+ for(let y=3;y<47;y+=1.6)for(let i=0;i<4;i++){const a=i*PI/2;p.box(1.26*sin(a),y,1.26*cos(a),.7,.5,.1,[0xff4f88,0xffb84a,0x62e6ff][floor(y/6)%3],lit,a)}
+ p.put('cone',0,50,0,3,4,3,0xff5a78);p.put('ball',0,52.4,0,.6,.6,.6,0xfff0c0,lit)
+}
+const dropRing=p=>{p.put('tube',0,0,0,2.4,1.2,2.4,0x3a3050);p.put('tube',0,.8,0,2.6,.3,2.6,0xffe6a0,lit);for(let i=0;i<10;i++){const a=i*PI/5;p.box(2.8*sin(a),-.1,2.8*cos(a),.9,1.3,.5,i%2?0xff5a78:0x3fd0d8,surface.plain,a);p.put('bud',3*sin(a),.8,3*cos(a),.2,.24,.2,0xf0c8a4)}};
+const dropCode='{float a=fract(t*.07);transformed.y+=mix(3.,42.,a<.62?smoothstep(0.,.62,a):a<.74?1.:pow(1.-smoothstep(.74,.86,a),1.6));}';
+// A merry-go-round under a striped tent.
+function carousel(p){
+ for(let i=0;i<16;i++){const [a,b]=[i,i+1].map(j=>j*PI/8),f=(r,t,y)=>[r*cos(t),y,r*sin(t)],c=i%2?0xfff2e0:0xe8486a;p.face(f(5.4,a,5),f(5.4,b,5),f(.4,b,7.8),f(.4,a,7.8),c,surface.plain);p.face(f(5.4,a,4.3),f(5.4,b,4.3),f(5.4,b,5),f(5.4,a,5),i%2?0xffd48a:0xff6a8a,lit);p.box(5*cos(a),2.5,5*sin(a),.12,4.6,.12,0xf2c860);p.box(3.7*cos(a),1.5+.3*(i%3),3.7*sin(a),1.3,.7,.4,[0xfff6ea,0x8a5a3c,0x3a3040][i%3],surface.plain,-a+PI/2);p.box(3.7*cos(a)-.6*sin(a),2.1+.3*(i%3),3.7*sin(a)+.6*cos(a),.4,.8,.3,[0xfff6ea,0x8a5a3c,0x3a3040][i%3],surface.plain,-a+PI/2)}
+ p.put('drum',0,.2,0,5.4,.4,5.4,0x8a5a4c,surface.wood);p.put('tube',0,2.6,0,1.6,4.6,1.6,0xffc878,lit);p.put('ball',0,8.2,0,.5,.5,.5,0xffe6a0,lit)
+}
+// A booth with a lit front, for tickets and sweets.
+function booth(p,k){
+ const c=pick([0xe8486a,0x3fb0b8,0xf2a83c,0x7a5ac0],k);p.box(0,1.5,1.4,3.4,3,2.4,c);p.box(0,1.75,.17,2.8,1.4,.1,0xffe0a0,lit);p.box(0,.95,-.05,3.2,.14,.7,cream);p.awning(0,3.3,.3,3.8,c,1.4);p.put('cone',0,4,1.4,2.7,1.8,2.7,c);for(let i=0;i<7;i++)p.put('bud',-1.8+.6*i,3.2-.05*(i%2),-1.05,.11,.11,.11,0xffe6a0,lit)
+}
+// A string of bulbs from one point of the frame to another.
+function bulbs(p,a,b,sag=1.5,cols=[0xffdf9c],step=1){
+ const n=max(2,Math.round(Math.hypot(...a.map((x,i)=>b[i]-x))/step)),f=t=>[0,1,2].map(i=>mix(a[i],b[i],t)-(i===1)*4*sag*t*(1-t));
+ for(let i=0;i<n;i++){const [q,r]=[f(i/n),f((i+1)/n)];p.face(q,r,[r[0],r[1]+.05,r[2]],[q[0],q[1]+.05,q[2]],iron,surface.plain);if(i)p.put('dot',q[0],q[1]-.12,q[2],.13,.15,.13,cols[i%cols.length],lit)}
+}
+return {tallShip,wheel,wheelHub,wheelLegs,coaster,train,trainCode,dropTower,dropRing,dropCode,carousel,booth,bulbs,names,uprights,picture,front,nameAt,uprightAt,board,upright,gabled,warehouse,clockTower,stall,lightTree,moored,liner,crane,boxes,iron,cream}
 })();
