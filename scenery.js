@@ -7,36 +7,39 @@ const parts=[];
 const pine=new T.ConeGeometry(1,1,7).toNonIndexed(),drum=new T.CylinderGeometry(1,1,1,14).toNonIndexed(),dome=new T.SphereGeometry(1,14,6,0,PI*2,0,PI/2).toNonIndexed();
 // What each shape is made of when it is just `solid` (materials.js).
 stone.made=surface.rock;leaf.made=pine.made=surface.leaf;trunk.made=surface.wood;drum.made=dome.made=surface.plaster;
-let group,buffers,indoor=0;
+// bulk: how big the thing that is being drawn looks from afar, in metres.
+let group,buffers,indoor=0,bulk=1/0;
 // Surfaces share the buffer of `solid`: their uv says which it is and how
 // deep it stands in a tunnel. half: half the width of the road, for the pavement.
 function emit(mat,p,color,u=0,v=0,half=7){
 if(mat.kind!==undefined||mat===solid||mat===lit){u=mat.kind??0;v=indoor;if(mat!==lit)mat=solid}
-let b=buffers.get(mat);if(!b){b={p:[],c:[],uv:[],half:[]};buffers.set(mat,b)}
-b.p.push(p.x,p.y,p.z);b.c.push(color.r,color.g,color.b);b.uv.push(u,v);if(mat===pavement)b.half.push(half)}
+let b=buffers.get(mat);if(!b){b={p:[],c:[],uv:[],half:[],bulk:[]};buffers.set(mat,b)}
+b.bulk.push(bulk);b.p.push(p.x,p.y,p.z);b.c.push(color.r,color.g,color.b);b.uv.push(u,v);if(mat===pavement)b.half.push(half)}
 // In the snow, pale ground and rock are snow.
 const snowed=(made,s,color)=>snowy(s)&&color.g>.2&&made!==surface.plain?surface.snow:made;
-// Group static lights by section. The camera-facing vertices are expanded in view space.
-const lamps=new T.ShaderMaterial({
+// Group static lights by section. The camera-facing vertices are expanded in view
+// space. They fade from `near` to `far` metres away.
+const lampMaterial=(near,far)=>new T.ShaderMaterial({
  ...added,
  vertexShader:`attribute vec3 tint;attribute float radius;
- varying vec2 corner;varying vec3 glow;
+ varying vec2 corner;varying vec3 glow,ray;
  void main(){
-  vec4 p=modelViewMatrix*vec4(position,1.);
-  corner=uv*2.-1.; glow=tint*(1.-smoothstep(80.,290.,-p.z));
-  p.xy+=radius*(uv-.5);
-  gl_Position=projectionMatrix*p;
+  ray=position-cameraPosition;vec4 seen=modelViewMatrix*vec4(position,1.);
+  corner=uv*2.-1.; glow=tint*(1.-smoothstep(${near}.,${far}.,-seen.z));
+  seen.xy+=radius*(uv-.5);
+  gl_Position=projectionMatrix*seen;
  }`,
- fragmentShader:`#include <air>
-varying vec2 corner;varying vec3 glow;
+ fragmentShader:`#define LASTING
+#include <air>
+varying vec2 corner;varying vec3 glow,ray;
  void main(){
  float r=length(corner);float falloff=pow(max(0.,1.-r),2.65);
- gl_FragColor=vec4(glow*mix(.08,1.,airDark.z),falloff);
+ gl_FragColor=vec4(glow*mix(.08,1.,airDark.z)*(1.-hazeAmount(ray)),falloff);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  }`
-});
-function batchLights(section){
+}),lamps=lampMaterial(80,290),farLamps=lampMaterial(900,1900);
+function batchLights(section,material=lamps){
  const pos=[],tint=[],uv=[],radius=[];
  for(let lamp of section.children.slice())if(lamp.isSprite){
   const c=lamp.material.color.clone().multiplyScalar(lamp.material.opacity);
@@ -49,7 +52,7 @@ function batchLights(section){
  const g=new T.BufferGeometry();
  for(let [name,v,n] of [['position',pos,3],['uv',uv,2],['radius',radius,1],['tint',tint,3]])
   g.setAttribute(name,new T.Float32BufferAttribute(v,n));
- section.add(new T.Mesh(g,lamps))
+ section.add(new T.Mesh(g,material))
 }
 function flush(){
 batchLights(group);
@@ -65,8 +68,16 @@ const v=V(),was=indoor;
 if(mat===solid)mat=snowed(geo.made||(min(w,h,d)>1.9?surface.plaster:surface.plain),s,color);
 // A portal's headwall stands outside, whatever is above or beside the tube.
 if(abs(l)>8.1+out(s,l)||y>7)indoor=0;
+bulk=bulkOf(geo,w,h,d);
 for(let j=0;j<p.count;j++)emit(mat,v.fromBufferAttribute(p,j).applyMatrix4(m),color);
-indoor=was}
+indoor=was;bulk=1/0}
+// The middle one of the three sides of a form: a rod is as thick as it is wide.
+// The side of a square as big as the front of a thing: a cable is thin, but long
+// enough to show. A lucky number of its own makes it count for up to twice that, so
+// a hundred equal things don't come up together.
+let luck=0;
+const bulkOf=(geo,w,h,d)=>{if(!geo.boundingBox)geo.computeBoundingBox();luck=(luck+.618)%1;
+ const {min:a,max:b}=geo.boundingBox,[,m,l]=[w*(b.x-a.x),h*(b.y-a.y),d*(b.z-a.z)].sort((a,b)=>a-b);return sqrt(m*l)*(1+luck)};
 const box=(...args)=>shape(cube,...args);
 function quad(m,a,b,c,d,col,from=0,to=1,endCol=col){
 let t=new T.Color(col),e=new T.Color(endCol);
@@ -134,7 +145,7 @@ Object.assign(detailMats,{
  boat:moving(detailMat,'boat',sail),mastlight:moving(lit,'mastlight',sail),
  balloon:moving(detailMat,'balloon',drift),burner:moving(lit,'burner',drift),
  beam:moving(new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,fog:false,...added}),
-  'beam',`transformed.xz=rot(t*.8)*transformed.xz;vColor*=.1+.9*dusk;`)
+  'beam',`transformed.xz=rot(t*.8)*transformed.xz;vColor*=(.1+.9*dusk)*(1.-smoothstep(1700.,2000.,distance(instanceMatrix[3].xz,cameraPosition.xz)));`)
 });
 // What flies, sails or shines casts no shadow: a shadow would not move along.
 const shadeless=new Set(['rotor','gull','glider','boat','mastlight','balloon','burner','beam','leaf','globe','windows','wire']);
@@ -192,7 +203,6 @@ function addDetail(part,lv){
 // Adapts built sections to a new graphics level (called from graphics.js).
 // Down or up between MEDIUM and HIGH only changes counts; LOW drops the meshes.
 function worldDetail(lv){
- sparse(lv);
  for(const part of parts){
   const list=part.userData.detail;
   if(!lv){if(list)for(const o of list){part.remove(o);o.dispose()}part.userData.detail=null}
@@ -216,26 +226,49 @@ leaves.onBeforeRender=()=>{
  let n=0;for(let d=-30;d<=30;d+=10){const s=run.s+d;n+=!tunnel(s)&&world.leaves(s)}
  leafy.value=n/7*clamp(skyTime.value)
 };
-// Something big that is always there, unlike the sections, and doesn't dissolve or
-// sink with the distance: make() builds it with the usual box, shape and quad. One
-// mesh per material, in a group with this name. What make() adds to the group itself
-// and marks with userData.detail stays away on LOW.
+// Something big that is always there, unlike the sections: it doesn't dissolve, its
+// lights show from afar and it stands out of the haze (LASTING in sky.js) up to 2 km
+// away. make() builds it with the usual box, shape and quad. One mesh per material,
+// in a group with this name. What make() adds to the group itself and marks with
+// userData.detail stays away on LOW.
 let lasting,standing=false;
-const landmarks=[],sparse=lv=>{for(const g of landmarks)for(const o of g.children)if(o.userData.detail)o.visible=lv>0};
+const landmarks=[];
+// The far version of a landmark is the front of its own list of triangles: whatever
+// is small comes last, in order of size, and stays away while it covers less than a
+// pixel of a 1080p screen, or even less with luck. So the rest comes bit by bit, unseen. What
+// gives light is always there: however small, it blooms.
+function sorted(b,m){
+ const n=b.p.length/9,small=[],order=[];
+ for(let i=0;i<n;i++)(m!==lit&&b.bulk[3*i]<2.2?small:order).push(i);
+ const big=order.length;order.push(...small.sort((i,j)=>b.bulk[3*j]-b.bulk[3*i]));
+ const g=new T.BufferGeometry();
+ for(const [key,from,k] of [['position',b.p,9],['color',b.c,9],['uv',b.uv,6]]){
+  const to=new Float32Array(n*k);order.forEach((i,at)=>{for(let j=0;j<k;j++)to[at*k+j]=from[i*k+j]});g.setAttribute(key,new T.BufferAttribute(to,k/3))
+ }
+ g.userData={big,small:small.map(i=>b.bulk[3*i])};return g
+}
+// Every frame: how much of each landmark shows from the camera.
+function sift(){
+ for(const g of landmarks)for(const o of g.children){
+  if(o.userData.detail&&!graphics.level){o.visible=false;continue}
+  const {big,small}=o.geometry.userData;if(!small)continue;
+  const {center,radius}=o.isInstancedMesh?o.boundingSphere:o.geometry.boundingSphere,least=.001*max(0,camera.position.distanceTo(center)-radius)/(o.userData.grown||1);
+  let a=0,b=small.length;while(a<b){const m=(a+b)>>1;if(small[m]>=least)a=m+1;else b=m}
+  o.geometry.setDrawRange(0,3*(big+a));o.visible=big+a>0
+ }
+}
 function landmark(name,make,seen=[-1e9,1e9]){
  lasting??=new Map([[solid,surfaceMaterial()],[lit,glowMaterial()]].map(([m,own])=>{
   const base=own.onBeforeCompile,key=own.customProgramCacheKey();
-  own.onBeforeCompile=shader=>{base(shader);shader.fragmentShader=shader.fragmentShader.replace(dissolve,'')};
+  own.onBeforeCompile=shader=>{base(shader);shader.fragmentShader='#define LASTING\n'+shader.fragmentShader.replace(dissolve,'')};
   own.customProgramCacheKey=()=>key+'-landmark';return [m,own]
  }));
  const section=[group,buffers];
- group=new T.Group();group.name=name;group.userData.seen=seen;buffers=new Map();make();batchLights(group);
+ group=new T.Group();group.name=name;group.userData.seen=seen;buffers=new Map();make();batchLights(group,farLamps);
  for(const [m,b] of buffers){
-  const g=new T.BufferGeometry();
-  for(const [key,list,n] of [['position',b.p,3],['color',b.c,3],['uv',b.uv,2]])g.setAttribute(key,new T.Float32BufferAttribute(list,n));
-  const o=new T.Mesh(g,lasting.get(m)||m);o.castShadow=m!==lit;group.add(o)
+  const o=new T.Mesh(sorted(b,m),lasting.get(m)||m);o.geometry.computeBoundingSphere();o.castShadow=m!==lit;group.add(o)
  }
- scene.add(group);landmarks.push(group);sparse(typeof graphics==='object'?graphics.level:graphicsLevel);[group,buffers]=section
+ scene.add(group);landmarks.push(group);[group,buffers]=section
 }
 // One 64 m section: the road (road.js) and what the world puts round it.
 function makeSection(start){

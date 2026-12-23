@@ -337,7 +337,30 @@ function landmarks(){
  landmark('Waterfall',()=>waterfall(bridgeOut));
  landmark('Lighthouse',()=>lighthouse(lighthouseAt));
  landmark('Light City',()=>{neonGate(gate);spires.forEach(spire)});
- landmark('Observatory',()=>observatory(observatoryAt))
+ landmark('Observatory',()=>observatory(observatoryAt));
+ landmark('Laser',laser);landmark('Lanterns',lanternsAloft)
+}
+// The observatory's laser, straight up out of the slit of its dome. The mountain hides
+// the top of the route from Light City; this shows where it is.
+function laser(){
+ const g=new T.BufferGeometry(),pos=[],col=[],w=5,h=390,n=6,light=new T.Color(0x58ffa0).multiplyScalar(1.6);
+ // Two crossed sheets, bright along the middle and gone at the edges and the top.
+ for(const [x,z] of [[w,0],[0,w]])for(const d of [-1,1])for(let i=0;i<n;i++)for(const [k,j] of [[0,0],[d,0],[d,1],[0,0],[d,1],[0,1]]){
+  pos.push(k*x,h*(i+j)/n,k*z);const c=k?0:1-(i+j)/n;col.push(light.r*c,light.g*c,light.b*c)
+ }
+ g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));
+ const beam=new T.InstancedMesh(g,detailMats.beam,1);beam.setMatrixAt(0,new T.Matrix4().setPosition(at(observatoryAt,-66,-2)));beam.computeBoundingSphere();group.add(beam)
+}
+// Paper lanterns that rise over the valley beyond the finish.
+function lanternsAloft(){
+ const a=angles[total],o=at(total),dice=azure.dice,places=[[],[],[]];
+ for(let i=0;i<150;i++){
+  const f=150+1150*dice(i,1),l=(dice(i,2)-.5)*(260+f),k=1.6+1.6*dice(i,3);
+  places[i%3].push(new T.Matrix4().makeRotationY(6*dice(i,4)).scale(V(k,k,k)).setPosition(o.x+sin(a)*f+cos(a)*l,o.y-10+(.12+.3*dice(i,5))*f,o.z-cos(a)*f+sin(a)*l))
+ }
+ places.forEach((list,k)=>azure.plant(p=>{
+  p.put('drum',0,1.1,0,.8,2,.8,[0xffa040,0xff7a3c,0xffc468][k],lit);p.put('drum',0,.05,0,.6,.1,.6,0xfff0c0,lit)
+ },list,{key:'float',code:'transformed+=vec3(3.*sin(t*.05),2.*sin(t*.13),0.);'}))
 }
 function side(s,d){
 if(town(s))street(s,d);
@@ -680,7 +703,7 @@ addWorld('sunset',{
  surf:s=>quay(s)?.4:town(s)||inValley(s)||onPeak(s)?0:onBridge(s)?.3:1,
  rail:(s,d)=>!town(s)&&(d>0&&s>=bridgeOut&&s<finalCity?'wall':true),
  lamp:(s,d)=>d<0||onBridge(s)||town(s),
- sights:[['Ferris wheel',412,wheel],['Star Bridge',valley+2,pylons[0]],['Waterfall',bridgeIn-60,bridgeOut],['Lighthouse',bridgeIn+20,lighthouseAt],['Light City',4640,gate],['Observatory',8060,total]],
+ sights:[['Ferris wheel',412,wheel],['Star Bridge',valley+2,pylons[0]],['Waterfall',bridgeIn-60,bridgeOut],['Lighthouse',bridgeIn+20,lighthouseAt],['Light City',4640,gate],['Observatory',8060,total],['Laser',6800,total],['Lanterns',8400,total]],
  setup,landmarks,build,side,detail,land,forest,
  // A sunset over the bay, night in Harbor City and a bright day at the end of the
  // tunnel behind it. Along the cliffs the sun sinks again, through a golden afternoon

@@ -637,7 +637,7 @@ function draw(){
  }
  // How far the road shows, and where it dissolves (materials.js).
  const sight=renderer.getPixelRatio()<min(.7,maxRatio*.75)?270:395+further();air.airState.value.y=sight;
- graphics.lighting(s,inside);
+ graphics.lighting(s,inside);sift();
  let snow=0;for(let d=-30;d<=30;d+=10)snow+=snowy(s+d)&&!tunnel(s+d);
  showerFX.frame(s,run);
  flakes.material.uniforms.amount.value=snow/7;flakes.visible=snow>0&&graphics.level>0;

@@ -48,15 +48,15 @@ soraTest('gas alone, but for going round walkers, reaches the finish of a full w
 });
 soraTest('Sunrise Pass stays within the budget of a frame',({check})=>{
  if(!sunrise)return;
- const {info}=renderer,detail=landmarks.flatMap(g=>g.children).filter(o=>o.userData.detail);
+ const was=graphics.chosen,{info}=renderer,detail=landmarks.flatMap(g=>g.children).filter(o=>o.userData.detail);
  try{
   info.autoReset=false;
   for(const s of [250,950,1450,1780,2200,2450,2706,2900,3170,3440,3780,4100,4330,4760,5100,5250,5545,5640,6530,6830,6880,7260,7480,7800]){
    run.s=s;draw();info.reset();draw();const {calls,triangles}=info.render;
    check(graphics.level!==1||calls<=350&&triangles<=8e5,calls+' draws and '+triangles+' triangles at '+s)
   }
-  worldDetail(0);check(detail.length>9&&detail.every(o=>!o.visible),'small things show on LOW')
- }finally{worldDetail(graphics.level);info.autoReset=true;reset();draw()}
+  graphics.choose(0);draw();check(detail.length>9&&detail.every(o=>!o.visible),'small things show on LOW')
+ }finally{graphics.choose(was);info.autoReset=true;reset();draw()}
 });
 // Landmarks that are out of sight are not drawn (`seen` in landmark()): where they
 // come and go, the picture must be the same with and without them.

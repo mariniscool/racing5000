@@ -45,6 +45,7 @@ soraTest('every landmark stands on the ground',({check})=>{
  const ray=new T.Raycaster(),down=V(0,-1,0),v=V();
  try{
   for(const [name,,place] of world.sights){
+   if(name==='Laser'||name==='Lanterns')continue;   // light, and what floats
    const {marks,things}=sightsFrom(place),mark=marks.find(m=>m.name===name),lands=things.filter(o=>o.material===terrain.landMat),sides={};
    if(name==='Waterfall')check(new T.Box3().setFromObject(mark).min.y<=-8,'the waterfall stops above the sea');
    for(const mesh of mark.children){
