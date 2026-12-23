@@ -56,7 +56,10 @@ const graphics=(()=>{
  T.ShaderLib.depth.vertexShader=T.ShaderLib.depth.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\ngl_Position.z=max(gl_Position.z,-gl_Position.w);');
  const shade=(()=>{
   const plans=[null,{size:2048,ranges:[[58,42,190]]},{size:2048,ranges:[[13,3,420],[54,40,420],[200,160,420]]}];
-  const shadow=sun.shadow,cam=shadow.camera,frustum=shadow._frustum,view=new T.Matrix4(),move=new T.Matrix4(),right=V(),up=V(),way=V(),at=V(),ahead=V();
+  // A camera for each range: three sends a camera's projection to a shader only when
+  // the camera is another one than before, so a shared one drew the far maps partly
+  // with the projection of the nearest.
+  const shadow=sun.shadow,cams=[0,1,2].map(()=>new T.OrthographicCamera()),frustum=shadow._frustum,view=new T.Matrix4(),move=new T.Matrix4(),right=V(),up=V(),way=V(),at=V(),ahead=V(),turn=new T.Quaternion();
   const half=new T.Matrix4().set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1),none=new T.DepthTexture(1,1);
   none.compareFunction=T.LessEqualCompare;none.needsUpdate=true;air.shadeMap.value=none;
   let plan=null;
@@ -64,12 +67,12 @@ const graphics=(()=>{
   shadow.getViewport=i=>shadow._viewports[i];
   shadow._viewports=[0,1,2].map(i=>new T.Vector4(i,0,1,1));
   shadow.updateMatrices=(light,i)=>{
-   const [w,front,reach]=plan.ranges[i],texel=2*w/plan.size;
+   const [w,front,reach]=plan.ranges[i],texel=2*w/plan.size,cam=shadow.camera=cams[i];
    at.copy(camera.position).addScaledVector(ahead,front);
    const snap=(axis,step)=>Math.round(at.dot(axis)/step)*step,x=snap(right,texel),y=snap(up,texel),z=snap(way,1);
    cam.left=cam.bottom=-w;cam.right=cam.top=w;cam.near=0;cam.far=reach+w*2.6;cam.updateProjectionMatrix();
    cam.position.set(0,0,0).addScaledVector(right,x).addScaledVector(up,y).addScaledVector(way,z+reach);
-   cam.updateMatrixWorld();
+   cam.quaternion.copy(turn);cam.updateMatrixWorld();
    view.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);frustum.setFromProjectionMatrix(view);
    // For the shaders: from a place relative to the camera to the map.
    view.premultiply(half).multiply(move.makeTranslation(camera.position)).toArray(air.shadeMatrix.value,16*i);
@@ -96,7 +99,7 @@ const graphics=(()=>{
    air.shadeInfo.value.set(on?plan.ranges.length:0,plan?plan.size:1,0,0);
    if(!on)return;
    way.copy(air.sunWay.value);right.set(0,1,0).cross(way).normalize();up.copy(way).cross(right);
-   cam.matrixWorld.makeBasis(right,up,way);cam.quaternion.setFromRotationMatrix(cam.matrixWorld);
+   turn.setFromRotationMatrix(view.makeBasis(right,up,way));
    camera.getWorldDirection(ahead).setY(0).normalize();
    sun.castShadow=renderer.shadowMap.enabled=true;stats.shadowFrames++
   }
