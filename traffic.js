@@ -238,10 +238,10 @@ const traffic=(()=>{
   if(road===null)return;
   const gap=road-d.s;
   // The car can drive into them, but they never walk into the car: while it
-  // stands or passes right in front of their feet, they wait there. They leave
-  // a car that stands or crawls room to swing out as it drives off.
+  // stands or passes right in front of their feet, they wait there. Until they
+  // are past its middle they leave a slow car room to swing out as it drives off.
   if(overlap(d,side*across-d.offset,gap,.29,.29))return 'walker';
-  const next=min(across+WALK*dt,7.7+kerb()),room=d.speed<15?.35:0;
+  const next=min(across+WALK*dt,7.7+kerb()),room=d.speed<15&&across<side*d.offset?.35:0;
   if(!overlap(d,side*next-d.offset,gap,.29+room,.29))across=next;
   if(gap< -14)road=null;
  }

@@ -85,7 +85,15 @@ soraTest('a car that stopped beside a walker can drive off',({check})=>{
   if(mode==='crash')hits.push(c+' m, stopped '+g.toFixed(1)+' m before, at '+from)
  }
  check(!crossings.length||beside>20,'only '+beside+' stops beside a walker');
- check(!hits.length,hits.length+' hits on driving off: '+hits.slice(0,4).join('; '))
+ check(!hits.length,hits.length+' hits on driving off: '+hits.slice(0,4).join('; '));
+ // One that stops just behind their back doesn't hold them up.
+ for(const {at:places,lead} of world.crossings)for(const c of places)for(const past of [.03,.1,.2,.3]){
+  traffic.reset(c-lead-60);Object.assign(run,{s:c-lead+1,offset:4,speed:0,slip:0});traffic.tick(run,.01);
+  const way=traffic.direction();while(traffic.crossX()*way<0)traffic.tick(run,.01);
+  const from=traffic.crossX();Object.assign(run,{s:c,offset:from-way*(1.29+past)});
+  for(let i=0;i<100;i++)traffic.tick(run,.01);
+  check(abs((traffic.crossX()-from)*way-WALK)<1e-6,'held up by a car behind them at '+c+', '+past+' m past it')
+ }
 });
 soraTest('no head-on crash for any steer/drift style',({check})=>{
  if(practice)return;
