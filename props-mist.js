@@ -83,7 +83,7 @@ function pillars(p,k,x0,x1,z,deep,y,foot,r=4.2){
 // A curtain of water w wide from y1 down to y0, bulging out toward -z.
 function curtain(p,k,x,w,y0,y1,z,bulge=3){
  const n=max(4,Math.round(w/2.6)),m=5,f=(i,j)=>{const u=i/n,t=j/m;return [x+(u-.5)*w*(1+.12*t),mix(y1,y0,t),z-bulge*sin(PI*(.12+.76*u))-1.6*sqrt(t)-.9*dice(k,i)*t]};
- for(let i=0;i<n;i++)for(let j=0;j<m;j++)p.face(f(i,j),f(i+1,j),f(i+1,j+1),f(i,j+1),[0xd9edf2,0xf2f9fb,0xc4e0e8,0xe8f4f7][(i*3+floor(4*dice(k,i+j*7)))%4],lit)
+ for(let i=0;i<n;i++)for(let j=0;j<m;j++)p.face(f(i,j),f(i+1,j),f(i+1,j+1),f(i,j+1),[0x86b9ca,0xc6e2ea,0x6fa6ba,0xa3cbd8][(i*3+(dice(k,i+j*7)<.25))%4],lit)
 }
 // A water lily, and the leaves round it.
 function lily(p,k){for(let i=0;i<6;i++){const a=i*2.4+k,r=1.5*sqrt(i);const x=r*cos(a),z=r*sin(a),q=.8+.4*dice(k,i),f=j=>[x+q*cos(j*PI/3),.05+.01*i,z+q*sin(j*PI/3)];for(const j of [0,3])p.face(f(j),f(j+1),f(j+2),f(j+3),[0x5c9a4a,0x6faa52,0x4b8642][i%3],surface.leaf)}for(let i=0;i<5;i++){const a=i*1.257;p.put('dot',.26*cos(a),.3,.26*sin(a),.2,.3,.2,k%2?0xf6a8c8:0xfff4f0)}p.put('dot',0,.35,0,.14,.24,.14,0xf4c63a)}
