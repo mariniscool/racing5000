@@ -67,8 +67,8 @@ body[data-state=drive] #progress,body[data-state=drive] #clock{transition:opacit
 #riderLabel{display:block;color:#dccce9;margin-bottom:8px;font-size:12px}
 #raceBoard .pair{display:flex;gap:8px}
 #raceBoard .pair>*{border-radius:9px;padding:10px}
-#boardTabs button,#carTabs button{flex:1}
-#carTabs{margin-top:8px}#raceBoard #carTabs button{padding:8px 2px;font-size:11px}
+#boardTabs button,#carTabs button,#kitTabs button{flex:1}
+#carTabs,#kitTabs{margin-top:8px}#raceBoard :is(#carTabs,#kitTabs) button{padding:8px 2px;font-size:11px}
 #raceBoard [aria-pressed=true]{color:#1e1634;background:#8bffe3}
 #raceBoard input{user-select:text;min-width:0;flex:1;background:#0a092d80;border:1px solid #fff4;color:white;font:700 16px Arial}
 #raceBoard table{width:100%;margin-top:13px;border-collapse:collapse;table-layout:fixed;text-align:right;font-size:clamp(12px,3vw,15px);font-variant-numeric:tabular-nums}
@@ -91,8 +91,8 @@ body:not([data-state=drive]) #pedalHint{display:none}
 [hidden]{display:none!important}
 :focus-visible{outline:3px solid #ffdc94;outline-offset:3px}
 #progress{width:max(29vw,260px);white-space:nowrap}
-#practiceBtn,#raceBtn,#carBtn,#fastRetry{background:#1a102ac9;padding:8px 14px;border:1px solid #fff4;border-radius:20px;font:bold 12px Arial}
-#practiceBtn:hover,#raceBtn:hover,#carBtn:hover,#fastRetry:hover{background:#463359}
+#practiceBtn,#raceBtn,#garageBtn,#fastRetry{background:#1a102ac9;padding:8px 14px;border:1px solid #fff4;border-radius:20px;font:bold 12px Arial}
+#practiceBtn:hover,#raceBtn:hover,#garageBtn:hover,#fastRetry:hover{background:#463359}
 #fastRetry{position:absolute;bottom:6%;left:50%;transform:translateX(-50%);padding:11px 22px}
 #sectorLabel{color:#ffdc94;font-size:11px;letter-spacing:.1em}
 #notice small{letter-spacing:.11em}
@@ -119,7 +119,7 @@ body:not([data-state=drive]) #pedalHint{display:none}
 #help{font-size:clamp(11px,1.1vw,14px)}
 #pause[hidden]{display:none}
 #pedalHint{line-height:1.45}
-@media(max-width:940px){#switch,#practiceBtn,#raceBtn,#carBtn{padding-inline:9px}nav{gap:5px}nav button{width:36px;height:36px}}
+@media(max-width:940px){#switch,#practiceBtn,#raceBtn,#garageBtn{padding-inline:9px}nav{gap:5px}nav button{width:36px;height:36px}}
 @media(max-height:500px){
  #progress{width:246px;top:0}
  #notice,#notice small{line-height:1.1}
@@ -151,22 +151,64 @@ body:not([data-race="0"]) :is(#record,#shareTime){display:none!important}
 #raceMenu button:not(.close){display:flex;justify-content:space-between;align-items:center;width:100%;min-height:50px;margin-top:9px;padding:0 16px;border-radius:9px;font:italic 1000 17px Arial}
 #raceMenu button small{font-style:normal;letter-spacing:.02em;text-transform:none;font-size:12px;color:#ffdc94}
 #raceMenu [aria-pressed=true]{color:#1e1634;background:#8bffe3}#raceMenu [aria-pressed=true] small{color:#1e1634}
-#carList button{display:grid;grid-template-columns:1fr auto;width:100%;margin-top:7px;padding:7px 16px;border-radius:9px;text-align:left;font:italic 1000 17px Arial}
-#carList button>small{grid-row:2;font-style:normal;letter-spacing:.02em;font-size:12px;color:#ffdc94}
-#carList .bars{grid-area:1/2/3/3;font:700 9px/12px Arial;letter-spacing:.08em}#carList .bars span{display:grid;grid-template-columns:42px 44px;align-items:center}
-#carList .bars i{height:5px;background:#ffdc94;transform:skew(-14deg)}
-#carList [aria-pressed=true]{color:#1e1634;background:#8bffe3}#carList [aria-pressed=true]>small{color:#1e1634}#carList [aria-pressed=true] .bars i{background:#1e1634}
 #raceMenu #timeTrial{justify-content:center;font:bold 13px Arial;background:none}
 #shareTime{margin-left:14px;min-height:44px;background:#1a102add;border:1px solid #fff5;border-radius:22px;padding:8px 14px;font:bold 12px Arial}
 body:not([data-state=finish]) #shareTime,#shareTime[hidden]{display:none}
 .window #quality{display:flex;margin-bottom:14px}#qualityText{color:#94ffe6;font-size:13px}
+/* The garage (showroom.js): the 3D hall shows through, the shelf stands below it. */
+body[data-garage]>:not(canvas,dialog){visibility:hidden}
+#garage{inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;padding:0;border:0;color:#fff;background:linear-gradient(#130b3070,transparent 26%,transparent 56%,#12082cd9 86%);overflow:hidden;touch-action:none;cursor:grab}
+#garage:active{cursor:grabbing}#garage::backdrop{background:none}
+#garageCar{position:absolute;left:3.3vw;top:4.5vh;pointer-events:none;text-shadow:0 2px 12px #1a0c30b0}
+#garageCar small{color:#94ffe6;font-size:clamp(10px,.85vw,15px)}#garageCar h2{margin:2px 0 0;font:italic 1000 clamp(32px,4.9vw,84px)/1 Arial;letter-spacing:-.05em}
+#garageCar p{margin:6px 0 0;font-size:clamp(12px,1.1vw,17px)}
+#garageBars{margin-top:1.6vh}#garageBars p{display:grid;grid-template-columns:5.6em clamp(90px,11vw,190px);align-items:center;margin:0 0 .5em;font:800 clamp(10px,.8vw,14px) Arial;letter-spacing:.1em}
+#garageBars span{display:flex;height:6px;background:#160a2a80;transform:skew(-22deg)}#garageBars i{background:#fff4e2;transition:width .3s}#garageBars i+i{background:#ffb14f}
+#garagePurse{position:absolute;right:3.3vw;top:4.5vh;display:flex;align-items:center;gap:18px}
+#garageMoney{font:italic 1000 clamp(22px,2.6vw,42px)/1 Arial;letter-spacing:-.03em;color:#ffdc94;font-variant-numeric:tabular-nums;text-shadow:0 2px 12px #1a0c30b0}
+#garageClose{width:42px;height:42px;border-radius:50%;font-size:22px}
+#garageDock{position:absolute;left:3.3vw;right:3.3vw;bottom:3.4vh;cursor:default}
+#garageRow{position:relative;display:flex;align-items:center;gap:10px;margin-bottom:12px}#garageTabs{display:flex;gap:4px;transform:skew(-14deg)}
+#garageTabs button{padding:.65em 1.1em;border:0;background:#1a102ab8;font:italic 900 clamp(14px,1.05vw,19px) Arial;text-transform:uppercase}#garageTabs button:hover{background:#463359}
+#garage [aria-pressed=true]{color:#1e1634}#garageTabs [aria-pressed=true]{background:#fff4e2}
+#garageHint{flex:1;min-width:0;letter-spacing:.02em;text-transform:none;font-size:clamp(12px,.9vw,16px);font-weight:600;color:#e4ddee;text-align:right}
+@media(max-width:940px){#garageHint{position:absolute;right:0;bottom:100%;margin-bottom:7px;text-shadow:0 1px 6px #1a0c30}}
+#garageGo{min-width:170px;padding:.8em 1.6em;border:0;background:#93ffea;color:#151732;transform:skew(-12deg);font:900 italic clamp(15px,1.3vw,20px) Arial;white-space:nowrap}
+#garageGo:hover{background:#fff}#garageGo.buy{background:#ffdc94}#garageGo:disabled{background:#1a102ab8;color:#ffdc94;cursor:default}
+#garageTry,#garageTuning{padding:11px 16px;background:#1a102ab8;border:1px solid #fff5;border-radius:22px;color:#fff;font:bold clamp(12px,.9vw,16px) Arial;text-decoration:none;white-space:nowrap}#garageTry:hover,#garageTuning:hover{background:#463359}
+#garage #garageTuning[aria-pressed=true]{background:#ffb14f;border-color:transparent}
+#garageShelf{display:grid;gap:8px;height:clamp(92px,16.5vh,150px)}#garageShelf button{border:0;padding:0}
+#garageShelf.cars{grid-template-columns:repeat(5,minmax(0,1fr))}#garageShelf.parts{grid-template-columns:repeat(4,minmax(0,1fr))}
+#garageShelf.cars button{position:relative;overflow:hidden;background:#2a1d3d;text-align:left;border-radius:10px}
+#garageShelf.cars img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 62%}
+#garageShelf.cars b{position:absolute;left:11px;top:9px;font:italic 1000 clamp(12px,1.25vw,19px)/1 Arial;letter-spacing:-.02em;color:#fff;text-shadow:0 1px 6px #1a102a}
+#garageShelf.cars small{position:absolute;right:9px;bottom:7px;padding:3px 8px;border-radius:9px;background:#1a102ad9;letter-spacing:.02em;font-size:clamp(12px,.95vw,17px);color:#fff}
+#garageShelf.cars .own{color:#94ffe6}#garageShelf.cars .can{background:#ffdc94;color:#291744}
+#garageShelf.cars [aria-pressed=true]{box-shadow:0 0 0 3px #fff4e2}
+#garageShelf:is(.paint,.rims,.neon){grid-template-columns:repeat(auto-fill,minmax(clamp(52px,5.1vw,84px),1fr));align-content:center;justify-items:center;gap:4px}
+#garageShelf:is(.paint,.rims,.neon) button{background:none;display:grid;justify-items:center;gap:3px;border-radius:8px}
+#garageShelf:is(.paint,.rims,.neon) i{width:clamp(30px,5.2vh,46px);aspect-ratio:1;border-radius:50%;border:2px solid #ffffff59;background:radial-gradient(circle at 35% 28%,#ffffffb8,transparent 34%),var(--c)}
+#garageShelf .metal i{background:linear-gradient(140deg,#fff9 8%,transparent 38%,#0006 62%,#fff5 88%),var(--c)}#garageShelf .matte i{background:var(--c)}
+#garageShelf .pearl i{background:linear-gradient(140deg,#ffb0e0 0,transparent 45%,#54e0ff 100%),var(--c)}#garageShelf .chrome i{background:linear-gradient(#fff 0 12%,#9fc2e8 40%,#4b4652 52%,#e8c8b0 62%,#fff)}
+#garageShelf.neon i:not(.none){background:radial-gradient(#fff 18%,var(--c) 46%);box-shadow:0 0 14px var(--c)}#garageShelf i.none{background:linear-gradient(45deg,transparent 46%,#fff9 46% 54%,transparent 54%)}
+#garageShelf:is(.paint,.rims,.neon) [aria-pressed=true] i{border-color:#fff;outline:3px solid #ffdc94;outline-offset:2px}
+#garageShelf button small{font-size:clamp(11px,.85vw,15px);letter-spacing:.01em;color:#fff;min-height:15px}
+#garageShelf.parts div{display:grid;grid-template:auto auto 1fr/1fr auto;gap:3px 8px;padding:9px 13px;background:#2a1d3de0;border-radius:10px}
+#garageShelf.parts b{font:italic 1000 clamp(14px,1.45vw,21px)/1.1 Arial;letter-spacing:-.02em}#garageShelf.parts small{grid-area:2/1/3/3;letter-spacing:.01em;text-transform:none;font-size:clamp(11px,.95vw,14px);font-weight:600;line-height:1.25;color:#e4ddee}
+#garageShelf.parts button{grid-area:3/1/4/3;place-self:end;padding:clamp(4px,1vh,8px) 13px;border-radius:9px;background:#ffdc94;color:#291744;font:italic 900 clamp(15px,1.1vw,20px) Arial}#garageShelf.parts button[aria-disabled=true]{background:#ffffff1f;color:#fffc;cursor:default}
+#garageShelf .pips{display:flex;gap:4px;align-self:center}#garageShelf .pips i{width:13px;height:13px;transform:skew(-14deg);background:#ffffff2e}#garageShelf .pips .on{background:#ffb14f}
+#garageBtn span{color:#ffdc94;font-variant-numeric:tabular-nums}#garageBtn.can{background:#ffdc94;color:#291744}#garageBtn.can span{color:inherit}
+/* What a ride earns: beside the clock, and under the result. */
+#earned{margin-left:.5em;font:italic 900 15px/1 Arial;letter-spacing:0;color:#ffdc94;font-variant-numeric:tabular-nums}
+.payout{display:flex;align-items:center;gap:12px;width:fit-content;margin:auto;padding:6px 15px;border-radius:12px;background:#1a102ad9;font:800 11px/1.6 Arial;letter-spacing:.04em;color:#fff;text-align:left}
+#notice .payout b{display:inline;font:italic 1000 26px/1 Arial;letter-spacing:-.03em;color:#ffdc94;font-variant-numeric:tabular-nums}
 </style></head>
 <body>
 <div id="shade"></div>
 <header><div><div id="brand"><i></i>SORA</div><small id="route">Sunset Pass</small></div>
-<div id="progress"><b id="km">0.00</b> <span id="length"></span><div id="track"><div id="bar"></div></div><a id="switch"></a> <button id="practiceBtn" aria-haspopup="dialog">Practice</button> <button id="raceBtn" aria-haspopup="dialog">Race</button> <button id="carBtn" aria-haspopup="dialog">Car</button><small id="sectorLabel" hidden></small></div>
+<div id="progress"><b id="km">0.00</b> <span id="length"></span><div id="track"><div id="bar"></div></div><a id="switch"></a> <button id="practiceBtn" aria-haspopup="dialog">Practice</button> <button id="raceBtn" aria-haspopup="dialog">Race</button> <button id="garageBtn" aria-haspopup="dialog">Garage <span></span></button><small id="sectorLabel" hidden></small></div>
 <nav><button id="options" aria-label="Driving aids and settings" title="Driving aids and settings" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><g fill="none"><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></g></svg></button><button id="podium" aria-label="Leaderboard" aria-haspopup="dialog" title="Leaderboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v1h4v3q0 6-6 7a7 7 0 0 1-4 2v3h5v2H6v-2h5v-3a7 7 0 0 1-4-2Q1 13 1 7V4h4zM5 6H3v1q0 3 2.8 4.4A13 13 0 0 1 5 6zm14 0a13 13 0 0 1-.8 5.4Q21 10 21 7V6z"/></svg></button><button id="music" aria-label="Music on or off" title="Music on/off (N)" aria-pressed="false">♫</button><button id="mute" title="Sound on/off (M)" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M2 9h5l6-5v16l-6-5H2z"/><g stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round"><path id="waves" d="M16 8Q20 12 16 16M19 5Q26 12 19 19"/><path id="cross" d="M16 9l6 6m0-6l-6 6"/></g></svg></button><button id="pause" aria-label="Pause" title="Pause (P)">Ⅱ</button></nav></header>
-<footer><div id="clock"><div id="raceHud" hidden><div id="place"></div><p id="ahead"><i id="aheadHue"></i><span id="aheadName"></span><b id="aheadGap"></b></p><p id="behind"><i id="behindHue"></i><span id="behindName"></span><b id="behindGap"></b></p></div><small id="lineDelta" hidden></small><div id="record" hidden></div><small>Ride time</small><div id="timer">00:00.00</div></div>
+<footer><div id="clock"><div id="raceHud" hidden><div id="place"></div><p id="ahead"><i id="aheadHue"></i><span id="aheadName"></span><b id="aheadGap"></b></p><p id="behind"><i id="behindHue"></i><span id="behindName"></span><b id="behindGap"></b></p></div><small id="lineDelta" hidden></small><div id="record" hidden></div><small>Ride time <b id="earned"></b></small><div id="timer">00:00.00</div></div>
 <div id="dial"></div></footer>
 <div id="pedalHint"><b>Hold W or ↑ to drive</b></div><div id="notice"></div><div id="count" hidden></div><div id="drift"><small id="coach"></small><div id="slip"></div></div>
 <div id="menu"><button id="start">START RIDE　❯❯</button><button id="shareTime">SHARE TIME</button><button id="restart">↻ RESTART</button><div id="help"><kbd>W</kbd><kbd>↑</kbd> Gas　 <kbd>A</kbd><kbd>D</kbd> Steer　　 <kbd>Space</kbd> Drift · release on green　　 <kbd>↓</kbd> Brake</div></div>
@@ -175,6 +217,7 @@ body:not([data-state=finish]) #shareTime,#shareTime[hidden]{display:none}
 <small id="boardScope"></small><h2 id="boardTitle">Leaderboard</h2>
 <div class="pair" id="boardTabs" role="group" aria-label="Ride"></div>
 <div class="pair" id="carTabs" role="group" aria-label="Car"></div>
+<div class="pair" id="kitTabs" role="group" aria-label="Parts" hidden></div>
 <table aria-label="Ten fastest rides"><thead><tr><th>#</th><th>Driver</th><th>Boosts</th><th>Time</th></tr></thead><tbody id="rankRows"></tbody></table>
 <p id="boardHint"></p>
 <form id="nameForm"><label for="driverName" id="riderLabel"></label>
@@ -191,17 +234,17 @@ body:not([data-state=finish]) #shareTime,#shareTime[hidden]{display:none}
 </dialog>
 <dialog id="raceMenu" class="window" aria-labelledby="raceTitle">
 <button class="close" aria-label="Close" autofocus>×</button>
-<small>Six cars · not ranked</small>
+<small>Six cars · prize money</small>
 <h2 id="raceTitle">Race five drivers</h2>
-<p>The whole ride on a closed road, without other traffic. They drive the same car as you. First over the line wins.</p>
+<p>The whole ride on a closed road, without other traffic. They drive the same car as you, without parts. First over the line wins the prize beside the level, the others less.</p>
 <div id="raceLevels"></div>
 <button id="timeTrial" hidden>Back to the time trial</button>
 </dialog>
-<dialog id="carMenu" class="window" aria-labelledby="carTitle">
-<button class="close" aria-label="Close" autofocus>×</button>
-<small>Every car has its own leaderboard</small>
-<h2 id="carTitle">Choose your car</h2>
-<div id="carList"></div>
+<dialog id="garage" aria-labelledby="garageName">
+<div id="garageCar"><small id="garageState" role="status"></small><h2 id="garageName"></h2><p id="garageAbout"></p><div id="garageBars" aria-hidden="true"></div></div>
+<div id="garagePurse"><b id="garageMoney" role="status"></b><button id="garageClose" aria-label="Close the garage" title="Close (Esc)">×</button></div>
+<div id="garageDock"><div id="garageRow"><div id="garageTabs" role="group" aria-label="Shelves"><button data-page="cars">Cars</button><button data-page="paint">Paint</button><button data-page="rims">Rims</button><button data-page="neon">Neon</button><button data-page="parts">Parts</button></div><small id="garageHint"></small><button id="garageTuning"></button><a id="garageTry">TEST DRIVE</a><button id="garageGo"></button></div>
+<div id="garageShelf"></div></div>
 </dialog>
 <dialog id="settings" class="window" aria-labelledby="optionsTitle">
 <button class="close" aria-label="Close" autofocus>×</button>
@@ -277,6 +320,15 @@ const handling={
   hyper:{top:1.091,pull:1.467,nitro:1.11,steer:13.8,push:36,slide:1.2,scrub:3.5,charge:2,soft:17}
 };
 for(const [car,h] of Object.entries(handling))if(car!=='coupe')for(const k of ['top','pull','nitro'])h[k]*=handling.coupe[k];
+// The same car with parts from the garage, each at level 0 to 3: {engine, nitro, tyres,
+// drift}. Without any it is the very line above, so nothing changes for a stock car.
+function tuned(car,parts){
+  const h=handling[car],{engine=0,nitro=0,tyres=0,drift=0}=parts||{};
+  if(!(engine||nitro||tyres||drift))return h;
+  return {...h,top:h.top*(1+.008*engine),pull:h.pull*(1+.05*engine),nitro:h.nitro*(1+.045*nitro),
+    steer:h.steer*(1+.015*tyres),push:h.push*(1-.02*tyres),soft:h.soft*(1-.12*tyres),
+    charge:h.charge*(1+.06*drift),scrub:h.scrub*(1-.1*drift)};
+}
 // How fast a bend can be taken without a drift (m/s): k as below, tilt the road's fall
 // to the right. The sharper the bend the slower, and a road that leans into it takes
 // more. Faster than this the car runs wide, much faster it hits the wall, a crash that
@@ -285,7 +337,7 @@ for(const [car,h] of Object.entries(handling))if(car!=='coupe')for(const k of ['
 // THROUGH s after, time enough for the next drift.
 const GRIP=24,WRECK=1.3,THROUGH=.6;
 function bendPace(k,car='coupe',tilt=0){
-  const {steer,push}=handling[car],lean=Math.min(.2,Math.max(-.2,tilt*Math.sign(k)));
+  const {steer,push}=handling[car]||car,lean=Math.min(.2,Math.max(-.2,tilt*Math.sign(k)));
   return GRIP*(steer/push*35/14.8)**.2*Math.sqrt((1+2*lean)/Math.max(1e-6,Math.abs(k)));
 }
 function exitGrade(seconds){
@@ -301,9 +353,11 @@ function exitBoost(peak,k){
 // landing the last touchdown's impact (0..1), fading out. wreck: how long the car still
 // stands crashed against a wall (s), wrecks: how often it did, safe: how long nobody
 // runs into it after that (s). skid: how much too fast for the bend it goes (0 and up).
-// through: how long a drift that earned nitro still holds the road (s). glued: tyres that hold any bend, for the drivers of a race.
-function createDrive(car='coupe') {
-  return {car,s:0,speed:0,time:0,offset:2.15,lateral:0,slip:0,steer:0,
+// through: how long a drift that earned nitro still holds the road (s). glued: tyres that
+// hold any bend, for the drivers of a race. tune: how it drives, a line of handling or
+// that with parts.
+function createDrive(car='coupe',parts) {
+  return {car,tune:tuned(car,parts),s:0,speed:0,time:0,offset:2.15,lateral:0,slip:0,steer:0,
     hold:0,slide:0,impact:0,bumps:0,charge:0,boost:0,boosts:0,ready:false,spoiled:false,drifting:false,follow:1.57,surge:0,accel:0,
     feedback:"",feedbackTime:0,handDown:false,miss:"",carved:false,peak:0,boostLength:1.65,grade:"",perfect:0,chain:0,longest:0,
     pad:0,y:0,vy:0,air:false,airTime:0,landing:0,wreck:0,wrecks:0,safe:0,skid:0,through:0,glued:false};
@@ -324,7 +378,7 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false,ground,road=plainRoad
   d.steer=follow(d.steer,input,9);
   const alignment=d.steer*Math.sign(k);
   const grip=unit((d.speed-9)/15);
-  const car=handling[d.car],{half}=road,shoulder=d.offset<0?road.left:road.right,out=half-7+shoulder;
+  const car=d.tune,{half}=road,shoulder=d.offset<0?road.left:road.right,out=half-7+shoulder;
   // Off the ground: no drift, no tyre forces, and the steering only trims.
   const air=d.air,s0=d.s,o0=d.offset;
   d.feedbackTime=Math.max(0,d.feedbackTime-dt);d.safe=Math.max(0,d.safe-dt);
@@ -376,7 +430,7 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false,ground,road=plainRoad
   // after one that earned nitro, or on that nitro.
   if(d.boost<=0&&(Math.abs(k)<.06||k*d.peak<0))d.through=Math.max(0,d.through-dt);
   const held=Math.max(d.slide,unit(d.through/.3));
-  const load=air||d.glued?0:d.speed/bendPace(k,d.car,road.tilt)*(1-.85*held),skid=d.skid=Math.max(0,load-1);
+  const load=air||d.glued?0:d.speed/bendPace(k,car,road.tilt)*(1-.85*held),skid=d.skid=Math.max(0,load-1);
   // The assist keeps the car in the same share of the road at any width.
   const assist=air?0:((input===0?1.42:.78)+edge*3.4*(1-unit(skid/.1)))*(7/half);
   // A bend pushes the car out. A road that leans into it takes some of that
@@ -5669,6 +5723,131 @@ const hyper={
 
 </script><script>
 'use strict';
+// Money, and what it buys. Drifts, rides and races pay; the garage (showroom.js) sells
+// cars, paint, rims, neon and parts. Everything is kept in this browser only.
+const dollars=n=>'$'+Math.round(n).toLocaleString('en-US');
+// What there is to buy, by kind. A car is bought once, a colour once for all cars, and
+// parts for each car apart. The first of paint, rims and neon is how the car came.
+// finish: roughness, metalness, clear coat and how much its colour shifts with the angle.
+const finishes={gloss:[.4,.25,1,0],metal:[.3,.72,1,0],matte:[.62,.2,0,0],pearl:[.26,.55,1,1],chrome:[.05,1,1,0]};
+const shop={
+ cars:{coupe:0,hatch:8000,cabrio:14000,rally:22000,hyper:48000},
+ paint:[
+  {id:'own',name:'FACTORY',price:0},
+  ...[['coral','CORAL',0xf0563c],['tangerine','TANGERINE',0xf58220],['sun','SUN YELLOW',0xf5c022],['mint','MINT',0x5fd6ac],['sky','SKY BLUE',0x3f9df0],['bubblegum','BUBBLEGUM',0xf272a8],['cream','CREAM',0xf0e4c8],['ink','INK',0x14161d]].map(([id,name,color])=>({id,name,color,finish:'gloss',price:600})),
+  ...[['silver','SILVER',0xb9c0c8],['crimson','CRIMSON',0xa80f28],['emerald','EMERALD',0x067a50],['midnight','MIDNIGHT',0x16307c],['copper','COPPER',0xc0693a]].map(([id,name,color])=>({id,name,color,finish:'metal',price:1800})),
+  ...[['shadow','SHADOW',0x24252b],['sage','SAGE',0x7d8f74],['clay','CLAY',0xb06a50]].map(([id,name,color])=>({id,name,color,finish:'matte',price:3500})),
+  ...[['dusk','DUSK PEARL',0x8a3fc0],['lagoon','LAGOON PEARL',0x1f8f9c]].map(([id,name,color])=>({id,name,color,finish:'pearl',price:8000})),
+  {id:'chrome',name:'CHROME',color:0xe6e9ee,finish:'chrome',price:20000}],
+ rims:[{id:'own',name:'FACTORY',price:0},
+  ...[['steel','STEEL',0xc6ccd4],['black','BLACK',0x191a20],['white','WHITE',0xeeeeea],['bronze','BRONZE',0xa8703a],['gold','GOLD',0xe0ac3c],['red','RED',0xd8283a],['mint','MINT',0x6fe0ba],['pink','PINK',0xf06aa8]].map(([id,name,color])=>({id,name,color,price:900}))],
+ neon:[{id:'own',name:'NONE',price:0},
+  ...[['ice','ICE',0x3fd0ff],['pink','PINK',0xff3f9c],['violet','VIOLET',0x8a4cff],['amber','AMBER',0xff8a1f],['lime','LIME',0x5cff5a],['red','RED',0xff2436]].map(([id,name,color])=>({id,name,color,price:2500}))],
+ parts:[
+  {id:'engine',name:'ENGINE',about:'Higher top speed, pulls harder'},
+  {id:'nitro',name:'NITRO',about:'More speed in every boost'},
+  {id:'tyres',name:'TYRES',about:'Holds bends better'},
+  {id:'drift',name:'DRIFT KIT',about:'Nitro sooner, loses less speed'}],
+ // What level 1, 2 and 3 of a part cost.
+ levels:[1500,3500,7000]
+};
+// What a ride pays. A drift pays for its length and for the moment it ends, up to
+// three times over in a chain of GREAT and PERFECT ones.
+const pay={
+ metre:.5,grades:{GOOD:20,GREAT:40,PERFECT:60},chain:3,
+ ride:[300,600,900,1200,1500],// without a medal, then BRONZE to SORA
+ best:400,daily:500,
+ race:[null,[700,500,350,250,200,150],[1800,1200,800,500,350,250],[3200,2200,1500,900,600,400]]
+};
+const wallet=(()=>{
+ const KEY='sora-garage',START=1000;
+ // What this session couldn't store, and how much money was stored at that time.
+ let memory=null,base=0;
+ const list=a=>Array.isArray(a)?[...new Set(a.filter(x=>typeof x==='string'))]:[],plain=o=>o&&typeof o==='object'&&!Array.isArray(o)?o:{};
+ // Read every time: another tab may have earned or bought something.
+ const stored=()=>{try{return JSON.parse(localStorage.getItem(KEY))}catch{return null}};
+ function read(){
+  const kept=stored(),other=clean(kept);
+  if(!memory)return other;
+  // What another tab could store meanwhile stays earned, spent and bought.
+  const s=clean(memory);
+  if(!kept)return s;
+  s.money=Math.max(0,s.money+other.money-base);
+  for(const k of ['cars','paint','rims','neon'])s[k]=list([...s[k],...other[k]]);
+  for(const car of Object.keys(shop.cars))for(const {id} of shop.parts){
+   const n=level(other,car,id);if(n>level(s,car,id))s.parts[car]={...plain(s.parts[car]),[id]:n}
+  }
+  return s
+ }
+ function clean(s){
+  s=plain(s);
+  return {...s,money:Number.isFinite(s.money)?Math.max(0,Math.floor(s.money)):START,cars:list(['coupe',...list(s.cars)]),
+   paint:list(s.paint),rims:list(s.rims),neon:list(s.neon),looks:{...plain(s.looks)},parts:{...plain(s.parts)},stock:list(s.stock)}
+ }
+ function write(s){try{localStorage.setItem(KEY,JSON.stringify(s));memory=null}catch{memory=s;base=clean(stored()).money}}
+ const change=fn=>{const s=read(),done=fn(s);if(done!==false)write(s);return done!==false};
+ const spend=(s,price)=>price<=s.money&&(s.money-=price,true);
+ const level=(s,car,part)=>{const n=plain(s.parts[car])[part];return Number.isInteger(n)?Math.min(3,Math.max(0,n)):0};
+ const item=(kind,id)=>shop[kind].find(x=>x.id===id);
+ return {
+  get money(){return read().money},get saved(){return !memory},
+  earn(n){if(n>0)change(s=>{s.money+=Math.round(n)})},
+  owns:car=>shop.cars[car]===0||read().cars.includes(car),
+  has:(kind,id)=>id==='own'||read()[kind].includes(id),
+  buyCar:car=>change(s=>!s.cars.includes(car)&&car in shop.cars&&spend(s,shop.cars[car])&&!!s.cars.push(car)),
+  // Paint, rims or neon, once for every car, and straight onto this one.
+  buy:(kind,id,car)=>change(s=>{
+   const x=item(kind,id);if(!x||id==='own'||s[kind].includes(id)||!spend(s,x.price))return false;
+   s[kind].push(id);s.looks[car]={...plain(s.looks[car]),[kind]:id}
+  }),
+  wear:(kind,id,car)=>change(s=>{if(!item(kind,id)||id!=='own'&&!s[kind].includes(id))return false;s.looks[car]={...plain(s.looks[car]),[kind]:id}}),
+  // What a car wears: an entry of shop.paint, shop.rims and shop.neon.
+  look(car){const s=read(),worn=plain(s.looks[car]);return Object.fromEntries(['paint','rims','neon'].map(k=>[k,s[k].includes(worn[k])&&item(k,worn[k])||shop[k][0]]))},
+  level:(car,part)=>level(read(),car,part),
+  price:(car,part)=>shop.levels[level(read(),car,part)],
+  upgrade:(car,part)=>change(s=>{
+   const n=level(s,car,part);if(n>2||!shop.parts.some(p=>p.id===part)||!spend(s,shop.levels[n]))return false;
+   s.parts[car]={...plain(s.parts[car]),[part]:n+1};s.stock=s.stock.filter(c=>c!==car)
+  }),
+  // The parts a car drives with, or null when it has none or they are switched off.
+  parts(car){const s=read();if(s.stock.includes(car))return null;const own=Object.fromEntries(shop.parts.map(p=>[p.id,level(s,car,p.id)]));return Object.values(own).some(Boolean)?own:null},
+  tuning:car=>!read().stock.includes(car),
+  tune:(car,on)=>change(s=>{s.stock=s.stock.filter(c=>c!==car);if(!on)s.stock.push(car)})
+ }
+})();
+// What this ride has earned. Drift money is the player's at once, whatever happens next.
+const purse=(()=>{
+ let open=false,slid=0,drifts=0,last=0,lines=[];
+ const sum=()=>lines.reduce((all,[,n])=>all+n,0);
+ return {
+  start(on){open=on;slid=drifts=last=0;lines=[]},
+  // After every step: was says whether it drifted before, boosts how many it had and
+  // metres how far it came.
+  step(d,was,boosts,metres){
+   if(!open)return;
+   if(d.drifting){if(!was)slid=0;if(Math.abs(d.slip)>.2)slid+=metres;return}
+   if(!was)return;
+   const won=d.boosts>boosts,times=Math.min(pay.chain,Math.max(1,d.chain));
+   // Nothing for a drift that ended in the rail or never was in a bend.
+   last=d.impact||d.wreck||!d.carved?0:5*Math.round((slid*pay.metre+(won?pay.grades[d.grade]*times:0))/5);
+   slid=0;drifts+=last;wallet.earn(last)
+  },
+  // Something earned on the way, such as the daily goal: the player's at once too.
+  bonus(what,n){if(open){lines.push([what,n]);wallet.earn(n)}},
+  // The end of a ride: [what for, how much] for each reward. A drift over the line, d
+  // being the car, still counts for its length.
+  finish(rewards,d){
+   if(!open)return;
+   if(d?.drifting)this.step({carved:d.carved,impact:d.impact,boosts:0},true,0,0);
+   open=false;rewards=rewards.filter(([,n])=>n>0);wallet.earn(rewards.reduce((all,[,n])=>all+n,0));
+   lines=[...drifts?[['DRIFTS',drifts]]:[],...lines,...rewards]
+  },
+  get last(){return last},get drifts(){return drifts},get lines(){return lines},get total(){return sum()+(open?drifts:0)},get open(){return open}
+ }
+})();
+
+</script><script>
+'use strict';
 // The player's car. Every car-*.js holds the shape of one, this file gives it
 // materials, wheels and lights. Local +Z points toward the rear.
 // The cars to choose from; handling in drive.js says how each drives. medals: its
@@ -5681,11 +5860,12 @@ const garage=[
  {id:'rally',shape:rally,name:'RALLY CAR',about:'Most grip, also on gravel',medals:[1.012,1.027]},
  {id:'hyper',shape:hyper,name:'HYPERCAR',about:'Fastest of all, runs wide',medals:[.912,.9]}];
 // The car on the road: the one the link asks for, which is then chosen, or else the
-// last one chosen.
+// last one chosen. It has to be the player's own (money.js), except in practice: that is
+// where any car can be tried.
 let model=garage[0];
-{const pick=id=>garage.find(c=>c.id===id),asked=pick(routeParams.get('car'));
+{const pick=id=>garage.find(c=>c.id===id&&wallet.owns(id)),asked=pick(routeParams.get('car'));
  try{if(asked)localStorage.setItem('sora-car',asked.id);model=pick(localStorage.getItem('sora-car'))||model}catch{}
- model=asked||model}
+ model=asked||practice&&garage.find(c=>c.id===routeParams.get('car'))||model}
 const car=new T.Group(),body=new T.Group(),wheels=[],tail=[];
 scene.add(car);car.add(body);
 function mesh(geo,mat,parent=body,x=0,y=0,z=0){
@@ -5695,19 +5875,50 @@ const basic=color=>new T.MeshBasicMaterial({color,side:T.DoubleSide});
 // comes. The paint is grey there, so one colour repaints the whole car.
 const skin=(color,roughness,metalness,more)=>new T.MeshPhysicalMaterial({color,roughness,metalness,vertexColors:true,...more});
 const teal=skin(0xffffff,.4,.25,{clearcoat:1,clearcoatRoughness:.04}),dark=skin(0xffffff,.3,0,{clearcoat:1,clearcoatRoughness:.08}),
- rubber=skin(0xffffff,.85,0),metal=skin(0xffffff,.3,.85),rim=skin(0xffffff,.32,.8),
+ rubber=skin(0xffffff,.85,0),metal=skin(0xffffff,.3,.85),rim=skin(0xffffff,.32,.8),caliper=rim.clone(),
  glass=skin(0x10131f,.03,0,{transparent:true,opacity:.5,depthWrite:false,envMapIntensity:1.6}),
  lens=skin(0xffffff,.03,0,{transparent:true,opacity:.12,depthWrite:false,envMapIntensity:2}),
  red=new T.MeshBasicMaterial({color:0xff114c,vertexColors:true}),white=new T.MeshBasicMaterial({color:0xffefc6,vertexColors:true});
-function paintCar(color){teal.color.set(color)}
+// A colour, and a finish of money.js: roughness, metalness, clear coat and pearl.
+function paintCar(color,finish='gloss'){
+ const [rough,metalness,coat,pearl]=finishes[finish];
+ teal.color.set(color);teal.roughness=rough;teal.metalness=metalness;teal.clearcoat=coat;
+ teal.iridescence=pearl;teal.iridescenceIOR=1.9;teal.iridescenceThicknessRange=[180,420]
+}
+// Rims in another colour keep only the light and dark of their own.
+const dye={value:new T.Vector4()};
+rim.onBeforeCompile=s=>{
+ s.uniforms.dye=dye;
+ s.fragmentShader='uniform vec4 dye;\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nif(dye.w>0.)diffuseColor.rgb=dye.rgb*min(1.,.25+1.5*max(vColor.r,max(vColor.g,vColor.b)));')
+};
+function paintRims(color){const c=new T.Color(color??0);dye.value.set(c.r,c.g,c.b,+(color!==undefined))}
+// The neon under the car: light on the road round it, seen best by night.
+const underglow=new T.Mesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({...added,uniforms:{color:{value:new T.Color()},size:{value:new T.Vector2()},power:{value:0}},
+ vertexShader:'uniform vec2 size;varying vec2 p;void main(){p=position.xy*(2.*size+2.6);gl_Position=projectionMatrix*modelViewMatrix*vec4(p,0.,1.);}',
+ fragmentShader:`uniform vec3 color;uniform vec2 size;uniform float power;varying vec2 p;
+ void main(){vec2 d=abs(p)-size+.35;float q=length(max(d,0.))+min(max(d.x,d.y),0.)-.35;
+  gl_FragColor=vec4(color,power*smoothstep(-.9,-.1,q)*exp(-3.2*max(q,0.))*smoothstep(1.25,.5,q));
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+ }`}));
+// Its group says whether the car has neon; a crash puts out the light itself (crash.js).
+underglow.rotation.x=-PI/2;underglow.frustumCulled=false;car.add(new T.Group().add(underglow));
+// The car in the colours it wears, or in others to try on.
+function dress({paint,rims,neon}=wallet.look(model.id)){
+ const {fit}=model.shape,{uniforms}=underglow.material;
+ paintCar(paint.color??fit.paint,paint.finish);paintRims(rims.color);
+ for(const {userData:u} of wheels)u.blur.material.color.set(rims.color??fit.blur);
+ underglow.parent.visible=neon.color!==undefined;uniforms.color.value.set(neon.color??0);uniforms.size.value.set(...fit.shade)
+}
 // Whatever depends on the car's shape or driving registers here: it runs now, and
 // again when the player takes another car.
 const refits=[];
 function onCar(refit){refits.push(refit);refit()}
 function takeCar(id){
  model=garage.find(c=>c.id===id)||model;
- // A link that asks for another car would bring that one back at the next visit.
- try{localStorage.setItem('sora-car',model.id);if(routeParams.has('car')){routeParams.delete('car');history.replaceState(null,'','?'+routeParams)}}catch{}
+ // Only a car of the player's own is remembered. A link that asks for another car
+ // would bring that one back at the next visit.
+ if(wallet.owns(model.id))try{localStorage.setItem('sora-car',model.id);if(routeParams.has('car')){routeParams.delete('car');history.replaceState(null,'','?'+routeParams)}}catch{}
  for(const refit of refits)refit()
 }
 {
@@ -5740,7 +5951,7 @@ function takeCar(id){
    show(mesh(empty,rubber,side),'wheel','tyre');show(mesh(empty,rim,side),'wheel','rim');show(mesh(empty,rim,spokes),'wheel','spokes');
    const blur=mesh(blurGeo,new T.MeshLambertMaterial({transparent:true,depthWrite:false}),side,.1);blur.visible=false;
    // The brake doesn't spin: it turns back as far as the wheel turns.
-   show(mesh(empty,rim,side),'wheel','brake').updateMatrixWorld=function(force){this.rotation.x=-wheel.rotation.x;T.Object3D.prototype.updateMatrixWorld.call(this,force)};
+   show(mesh(empty,caliper,side),'wheel','brake').updateMatrixWorld=function(force){this.rotation.x=-wheel.rotation.x;T.Object3D.prototype.updateMatrixWorld.call(this,force)};
    wheel.userData={d,axle,spokes,blur};wheels.push(wheel)
   }
  }
@@ -5759,10 +5970,10 @@ function takeCar(id){
   tail.forEach((glow,i)=>glow.position.set((2*i-1)*x,y,z+.03));
   for(const {position,userData:u} of wheels){
    u.x=u.d*fit.track;u.z=fit.axles[u.axle];position.set(u.x,fit.radius,u.z);
-   u.blur.scale.setScalar(fit.rim/.25);u.blur.material.color.set(fit.blur)
+   u.blur.scale.setScalar(fit.rim/.25)
   }
   sign.position.set(0,py,pz+.004);sign.rotation.x=-lean;
-  paintCar(fit.paint)
+  dress()
  }
  onCar(wear)
 }
@@ -6259,11 +6470,16 @@ const soraBoard=(()=>{
  const cars=garage.map(c=>{
   const b=document.createElement('button');b.textContent=c.name;b.car=c.id;byId('carTabs').append(b);return b
  });
+ const kits=['STOCK','WITH PARTS'].map((name,i)=>{
+  const b=document.createElement('button');b.textContent=name;b.kit=!!i;byId('kitTabs').append(b);return b
+ });
  // Times only compare on the same road in the same car under the same rules: other
  // rules change RANKED_VERSION, another road its world's board. The coupé was there
- // first and has the plain name.
- const boardOf=(board,car=model.id)=>board+(car==='coupe'?'':'-'+car);
- const mine=()=>boardOf(world.board);
+ // first and has the plain name. A car with parts from the garage has a board apart, so
+ // the times of a stock car stand as they are; tuned says which this ride is for.
+ let tuned=false;
+ const boardOf=(board,car,kit)=>board+(car==='coupe'?'':'-'+car)+(kit?'-tuned':'');
+ const mine=()=>boardOf(world.board,model.id,tuned);
  const key=n=>'sora-ranked-v'+RANKED_VERSION+'-'+n;
  // Times from before the overhaul, up to version 8, were tests: the owner had them
  // thrown away. Version 8 goes once the rules are newer. Later times always stay.
@@ -6276,7 +6492,7 @@ const soraBoard=(()=>{
  const cs=t=>Math.round(t*100)/100;
  // Pending boards must be merged with storage before the next write.
  const memory=new Map();
- let durable=true,route=world.board,seat=model.id,lastResult=null,previous=null;
+ let durable=true,route=world.board,seat=model.id,kit=false,lastResult=null,previous=null;
  let splits=[],nextSector=1;
  function read(k){
   try{const v=localStorage.getItem(k);durable=true;return v}catch{durable=false;return null}
@@ -6304,9 +6520,12 @@ const soraBoard=(()=>{
  const playerKey='sora-rider';
  let player=clean(read(playerKey));
  function paint(){
-  const on=boardOf(route,seat),scores=load(on);
+  const on=boardOf(route,seat,kit),scores=load(on);
   tabs.forEach(b=>b.setAttribute('aria-pressed',String(b.board===route)));
   cars.forEach(b=>b.setAttribute('aria-pressed',String(b.car===seat)));
+  kits.forEach(b=>b.setAttribute('aria-pressed',String(b.kit===kit)));
+  // Nothing to choose until the car has parts or a time with them.
+  byId('kitTabs').hidden=!kit&&!shop.parts.some(p=>wallet.level(seat,p.id))&&!load(boardOf(route,seat,true)).length;
   rows.replaceChildren();
   scores.forEach((score,i)=>{
    const row=rows.insertRow();
@@ -6329,11 +6548,11 @@ const soraBoard=(()=>{
  }
  function show(){
   if(mode==='drive')change('pause');
-  route=world.board;seat=model.id;name.value=player;paint();modal.showModal();modal.scrollTop=0
+  route=world.board;seat=model.id;kit=tuned;name.value=player;paint();modal.showModal();modal.scrollTop=0
  }
  function rename(){
   player=clean(name.value);name.value=player;write(playerKey,player);
-  const on=boardOf(route,seat);
+  const on=boardOf(route,seat,kit);
   if(mode==='finish'&&lastResult?.route===on){
    const scores=load(on),entry=scores.find(s=>s.id===lastResult.id);
    if(entry){entry.name=player;write(key(on),JSON.stringify(scores),durable)}
@@ -6346,7 +6565,8 @@ const soraBoard=(()=>{
  name.onfocus=()=>name.select();
  name.onchange=rename;
  tabs.forEach(b=>b.onclick=()=>{route=b.board;paint()});
- cars.forEach(b=>b.onclick=()=>{seat=b.car;paint()});
+ cars.forEach(b=>b.onclick=()=>{seat=b.car;kit=false;paint()});
+ kits.forEach(b=>b.onclick=()=>{kit=b.kit;paint()});
  modal.onclose=()=>byId('podium').blur();
  modal.onclick=e=>{
   if(e.target!==modal)return;
@@ -6366,11 +6586,15 @@ const soraBoard=(()=>{
  let targets;
  const medals=['BRONZE','SILVER','GOLD','SORA'];
  const seconds=n=>(Math.abs(n)/100).toFixed(2);
+ // How many of the four a time earns.
+ const earned=time=>targets?targets.filter(goal=>Math.round(time*100)<=goal).length:0;
  function medal(time){
   if(!targets)return '';
-  const t=Math.round(time*100),i=targets.filter(goal=>t<=goal).length;
+  const t=Math.round(time*100),i=earned(time);
   return (i?medals[i-1]:'')+(i===4?'':(i?' · ':'')+medals[i]+' '+seconds(t-targets[i])+' S TO GO')
  }
+ // What the end of a ride pays (money.js), record: whether it beat the best time.
+ const rewards=(d,record)=>[[earned(d.time)?medals[earned(d.time)-1]:'FINISH',pay.ride[earned(d.time)]],['NEW RECORD',record?pay.best:0]];
  let splitKey,dailyKey;
  const sectors=sectorStarts.length,valid=a=>a?.length===sectors&&a.every(t=>Number.isFinite(t)&&t>0);
  let reference,ideal,daily,reached,until=0,shown=0;
@@ -6404,6 +6628,7 @@ const soraBoard=(()=>{
   el.className=el.style.color=''
  }
  function reset(){
+  tuned=!!wallet.parts(model.id);
   splitKey=key(mine())+'-sectors';dailyKey=key(mine())+'-daily';
   targets=world.medals?.map((t,i)=>Math.round(t*model.medals[i>>1]));
   nextSector=1;splits=[];lastResult=null;previous=null;reached=false;until=0;
@@ -6416,7 +6641,7 @@ const soraBoard=(()=>{
   if(nextSector>sectors||d.s<(sectorStarts[nextSector]??total))return;
   const sec=cs(d.time-splits.reduce((a,b)=>a+b,0));
   const met=bank(nextSector-1,sec);
-  splits.push(sec);reached||=met;
+  splits.push(sec);reached||=met;if(met)purse.bonus('DAILY GOAL',pay.daily);
   if(nextSector<sectors){
    const toast=byId('record'),ref=reference?.[nextSector-1],diff=cs(sec-ref);
    toast.textContent='S'+nextSector+' '+(Number.isFinite(diff)?(diff<0?'−':'+')+Math.abs(diff).toFixed(2):clock(sec))+(met?' · DAILY GOAL ✓':'');
@@ -6453,7 +6678,7 @@ const soraBoard=(()=>{
   pause.hidden=m!=='pause'&&m!=='drive';
   pause.title=m==='pause'?'Resume (P)':'Pause (P)';
   pause.setAttribute('aria-label',pause.title);
-  practiceBtn.hidden=byId('carBtn').hidden=byId('switch').hidden;
+  practiceBtn.hidden=byId('garageBtn').hidden=byId('switch').hidden;
   label.hidden=!practice||m!=='drive';
   if(practice){
    label.textContent='Practice · sector '+(practiceIndex+1);
@@ -6463,7 +6688,7 @@ const soraBoard=(()=>{
   }
   if(m==='drive')document.activeElement?.blur()
  }
- return {showingSplit:()=>until>0,shownFor:()=>performance.now()-shown,latestId:()=>lastResult?.id,medal,goalText,record,best,reset,progress,summary,state,key,load,board:mine,isOpen:()=>modal.open}
+ return {showingSplit:()=>until>0,shownFor:()=>performance.now()-shown,latestId:()=>lastResult?.id,medal,goalText,record,rewards,get tuned(){return tuned},best,reset,progress,summary,state,key,load,board:mine,isOpen:()=>modal.open}
 })();
 function boardOpen(){return soraBoard.isOpen()}
 function saveResult(d){soraBoard.record(d)}
@@ -7655,7 +7880,9 @@ const graphics=(()=>{
  // Meshes that existed before graphics.js cast by what they are: solid parts do.
  car.traverse(o=>{if(o.isMesh&&!o.material.transparent&&!o.material.isMeshBasicMaterial)o.castShadow=true});
  apply();
- return {set onLevel(f){onLevel=f},tune,choose,lower,restore,lighting,render,settled,stats,names,shade,post,places,
+ // The light and exposure of a room of its own, off the road (showroom.js).
+ function indoors(sky){seen.s=seen.inside=0;mixSky(sky,sky,1);renderer.toneMappingExposure=skyNow.look[0];water.material.uniforms.mirrored.value=0}
+ return {indoors,set onLevel(f){onLevel=f},tune,choose,lower,restore,lighting,render,settled,stats,names,shade,post,places,
   // crash.js: the paint of a car part, and how much brighter than white fire is.
   carMaterial:m=>m,look:{get fire(){return level?4:1}},
   get level(){return level},get chosen(){return chosen},get env(){return env},get envMap(){return env&&env.texture}}
@@ -8000,7 +8227,7 @@ const crashFX=(()=>{
  const surfaces=[],lights=[];
  car.traverse(o=>{
   if(o.isMesh&&!o.material.transparent)surfaces.push([o,o.material]);
-  if(o.isSprite||o.isMesh&&o.material.blending===T.AdditiveBlending)lights.push(o)
+  if(o.isSprite||o===underglow||o.isMesh&&o.material.blending===T.AdditiveBlending)lights.push(o)
  });
  const otherBody=traffic.other;
  function scorch(on){
@@ -8558,12 +8785,12 @@ const race=(()=>{
  rivals.levels.forEach((l,n)=>{
   if(!n)return;
   const b=document.createElement('button'),text=document.createElement('small');
-  b.dataset.level=n;b.textContent=l.name;text.textContent=l.about;b.append(text);
+  b.dataset.level=n;b.textContent=l.name;text.textContent=l.about+' · '+dollars(pay.race[n][0]);b.append(text);
   b.onclick=()=>go(n);$('raceLevels').append(b)
  });
  $('timeTrial').onclick=()=>go(0);
  function go(n){menu.close();choose(n);reset();change('ready');window.draw();$('start').focus()}
- return {choose,restart,started,tick,keepTime,rollOut,state,finish,summary,draw,order,
+ return {places,choose,restart,started,tick,keepTime,rollOut,state,finish,summary,draw,order,
   sound:(t,active)=>cars?.sound(t,active&&level>0),bumped:()=>tapped&&{s:(tapped.r.d.s+run.s)/2,offset:(tapped.r.d.offset+run.offset)/2,side:Math.sign(tapped.r.d.offset-run.offset)||1},
   get level(){return level},get times(){return times},get clock(){return now},set heat(n){heat=n;over=false}}
 })();
@@ -8783,7 +9010,7 @@ const drawDial=(()=>{
 
 </script><script>
 'use strict';
-let mode='ready',run=createDrive(model.id),keys={},held={},last=0,muted=false,music=false;
+let mode='ready',run=createDrive(model.id,wallet.parts(model.id)),keys={},held={},last=0,muted=false,music=false;
 let crashing=false,crashReason='',accumulator=0;
 let outro=0,finishSpeed=0;
 function pressed(k){return !!keys[k]}
@@ -8816,13 +9043,14 @@ function celebrate(record){
  (record?[60,64,67,72,79]:[60,64,67]).forEach((key,i)=>note(key,.42,.065,audio.currentTime+i*.095,finishBus))
 }
 function change(m){
- const finishing=m==='finish'&&mode!=='finish';
+ const finishing=m==='finish'&&mode!=='finish',place=finishing&&race.level?race.finish():0;
  // Read now: another tab may have been faster since this page loaded.
  const best=finishing&&!practice&&!race.level?soraBoard.best():0;
- const record=finishing&&race.level?race.finish()===1:best>0&&Math.round(run.time*100)<Math.round(best*100);
+ const record=finishing&&race.level?place===1:best>0&&Math.round(run.time*100)<Math.round(best*100);
  if(finishing)celebrate(record);
  $('notice').style.color=record?'#ffda78':'';
  if(finishing&&!race.level){saveResult(run);bestLine.finish(run)}
+ if(finishing)purse.finish(place?[[race.places[place]+' PLACE',pay.race[race.level][place-1]]]:soraBoard.rewards(run,record),run);
  if(m==='pause'){
   run.drifting=run.ready=run.handDown=false;run.charge=run.hold=run.slide=0;
   run.feedbackTime=0;accumulator=0
@@ -8837,16 +9065,24 @@ function change(m){
  $('fastRetry').hidden=!(m==='crash'&&crashing);
  if(m==='crash'){
   const cause=crashReason==='walker'?'Pedestrian':'Oncoming car';
-  $('notice').innerHTML='CRASH<small>'+cause+'<br>'+Math.round(run.s-practiceStart)+' m driven</small>'
- }else $('notice').innerHTML=m==='pause'?'PAUSED':m==='finish'?(race.level?race:soraBoard).summary(run):'';
+  $('notice').innerHTML='CRASH<small>'+cause+'<br>'+Math.round(run.s-practiceStart)+' m driven'+(purse.total?'<br>'+dollars(purse.total)+' earned':'')+'</small>'
+ }else $('notice').innerHTML=m==='pause'?'PAUSED':m==='finish'?(race.level?race:soraBoard).summary(run)+payout():'';
  $('start').textContent=(m==='crash'||m==='finish')?'RETRY　❯❯':m==='pause'?'RESUME　❯❯':'START RIDE　❯❯';
  $('pause').textContent=m==='drive'?'Ⅱ':'▶';
  $('pause').ariaLabel=m==='drive'?'Pause':'Drive';
  if(m!=='drive'){clearInput();hud('drift','opacity',0)}
  soraBoard.state(m);race.state(m);volume();
+ // Not made yet when the game starts.
+ if(m!=='drive'&&typeof showroom==='object')showroom.refresh()
+}
+// What a ride earned, under its result, and what that brings within reach.
+function payout(){
+ if(!purse.total)return '';
+ const next=showroom.next,short=next&&shop.cars[next.id]-wallet.money;
+ return '<div class="payout"><b>+'+dollars(purse.total)+'</b><span>'+purse.lines.map(([what,n])=>what+' '+dollars(n)).join(' · ')+(next?'<br>'+(short>0?next.name+' '+dollars(short)+' TO GO':'YOU CAN BUY THE '+next.name):'')+'</span></div>'
 }
 function reset(){
- crashFX.stop();crashing=false;nitroPull=0;traffic.reset(practiceStart);resetSparks();run=createDrive(model.id);run.s=practiceStart;soraBoard.reset();bestLine.reset();race.restart();
+ crashFX.stop();crashing=false;nitroPull=0;traffic.reset(practiceStart);resetSparks();run=createDrive(model.id,wallet.parts(model.id));run.s=practiceStart;soraBoard.reset();bestLine.reset();race.restart();purse.start(!practice&&!world.hidden);
  gear=shiftEnd=kick=0;headroom=retryDelay=0;graphics.restore();
  accumulator=beat=nextBeat=0;outro=finishSpeed=0;clearInput();
  landedAt=-9;
@@ -9203,9 +9439,9 @@ function step(dt){
  const input=riding?0:Number(pressed('KeyD')||pressed('ArrowRight'))-Number(pressed('KeyA')||pressed('ArrowLeft'));
  const brake=!riding&&(pressed('KeyS')||pressed('ArrowDown'));
  const wasReady=run.ready,boosts=run.boosts,bumps=run.bumps,pad=run.pad,feedback=run.feedbackTime,parked=run.time===0,gas=!riding&&(pressed('KeyW')||pressed('ArrowUp'));
- const air=run.air,s0=run.s,o0=run.offset,y0=run.y,wrecks=run.wrecks,v0=run.speed;
+ const slid=run.drifting,air=run.air,s0=run.s,o0=run.offset,y0=run.y,wrecks=run.wrecks,v0=run.speed;
  if(parked&&rollingStart&&run.s===practiceStart&&gas&&!brake)run.speed=max(run.speed,rollingStart);
- driveStep(run,dt,input,brake,pressed('Space'),turn(run.s),practiceEnd,gas,ground,roadAt(run.s));exhaust(run,dt,gas);
+ driveStep(run,dt,input,brake,pressed('Space'),turn(run.s),practiceEnd,gas,ground,roadAt(run.s));purse.step(run,slid,boosts,run.s-s0);exhaust(run,dt,gas);
  if(run.wrecks>wrecks)crashFX.begin('wall',v0,run);
  if(run.air&&!air)takeoff();else if(air&&!run.air)touchdown();
  // The clock starts when the car leaves its start, also for later sectors.
@@ -9379,6 +9615,8 @@ function wheelHeight(d,x,z,localZ,angle,under,slope){
  return radius+(d.air?max(contact,free):clamp(contact,free-.13,free+.13))
 }
 function draw(){
+ // Not while the garage has the car and the sun (showroom.js).
+ if(typeof showroom==='object'&&showroom.open)return showroom.draw();
  const {speed,offset,time,follow,surge}=run;
  const endEase=.5-.5*cos(PI*outro);
  const s=run.s+finishSpeed*.73*(1-(1-outro)**3);
@@ -9430,6 +9668,7 @@ function draw(){
    glow.position.set(x*cos(yaw)-reach*sin(yaw),.086-lift-reach*slope,reach*cos(yaw)+x*sin(yaw));
    glow.rotation.x=tilt;glow.rotation.z=-yaw;glow.material.opacity=flareStrength*(.46+.32*night.value)*fade
  }
+ underglow.position.y=.045-lift;underglow.rotation.set(tilt,0,-yaw);underglow.material.uniforms.power.value=fade*(.45+1.05*max(night.value,min(1,inside)));
  // How far the road shows, and where it dissolves (materials.js).
  const sight=renderer.getPixelRatio()<min(.7,maxRatio*.75)?270:395+further();air.airState.value.y=sight;
  graphics.lighting(s,inside);sift();
@@ -9440,6 +9679,7 @@ function draw(){
  for(const part of parts)if(part.visible&&part.userData.lift)part.userData.lift.update(skyTime.value);
  hud('pedalHint','hidden',run.time>0);
  hud('timer','text',clock(time));
+ hud('earned','text',mode!=='finish'&&purse.total?'+'+dollars(purse.total):'');
  const driven=max(0,run.s-practiceStart);
  hud('km','text',(driven/1000).toFixed(2));hud('bar','width',driven/metres*100+'%');
  hud('route','text',mode==='ready'?world.name:world.district(max(0,s)));
@@ -9451,7 +9691,7 @@ function draw(){
  const remaining=max(0,1.45-run.hold);
  const grade=run.ready?exitGrade(exitBoost(run.peak,turn(run.s))):run.boost>0?run.grade:'';
  const chain=run.chain>1?' ×'+run.chain:'';
- const reward=run.boost>0?grade+' · '+run.boostLength.toFixed(2)+' S'+chain:'';
+ const reward=run.boost>0?grade+' · '+run.boostLength.toFixed(2)+' S'+chain+(purse.last?' · +'+dollars(purse.last):''):'';
  hud('coach','text',miss?'✕ '+run.feedback:warn?'STEER BACK':riding?'BUS RIDE':aired?'AIR '+run.airTime.toFixed(1)+' s':boosting?(run.boost>0?reward:'BOOST PAD'):run.ready?'RELEASE · '+grade+' · '+remaining.toFixed(1)+' s':run.charge?'DRIFT':'STEER IN');
  const accent=miss||warn?'#ff8b76':aired||riding||grade==='PERFECT'?'#ffd36e':grade==='GREAT'?'#85ffe4':boosting?'#77dcff':run.ready?'#71ffda':'#ffb857';
  // A miss flashes the full bar in the accent colour, then fades it.
@@ -9542,16 +9782,383 @@ requestAnimationFrame(()=>{draw();requestAnimationFrame(tick)});
 
 </script><script>
 'use strict';
+// The garage: a hall open to the sea, where the player's car stands on a turntable to be
+// looked at, painted, fitted with parts, or bought (money.js). It is a scene of its own
+// that borrows the car, the sky, the sea and the sun from the road while it is open, and
+// goes through the same passes (graphics.js), so a car looks here as it does out there.
+const showroom=(()=>{
+ const hall=new T.Scene(),W=9.5,BACK=-7.4,H=5;
+ // Its own evening, whatever the world outside: the sun low over the sea, while the
+ // light that shapes the car comes from the front, over the viewer's left shoulder.
+ const evening=flatSky({...skies.sunset,exposure:1.02,sun:[.17,.1,0xffc070,9],light:[-2.6,.7,0xffe9d6,2.5],ambient:[0xa79be0,0x7a5560,.5],
+  haze:[.0011,160],clouds:[0xffa878,0x7a3f74,.4],peaks:[.5,0x8a4a7c,0xc46a80,0xe0a0a0],lamps:1});
+ const neonStripes=[0xffa564,0xf0609a,0x9a70ec];
+ // Lamps that light the hall: place, colour, strength.
+ const lights=[[0,4.3,1.5,0xfff0dc,6],[-4.8,4.2,3,0xffe2c4,3],[4.8,4.2,3,0xffe2c4,3],[-8.2,3,-1.5,0xffb26a,5],[8.2,2.7,-1.8,0xf0609a,5],[-3.4,2.6,-6.8,0xff8a4a,4],[3.8,2.6,-6.8,0xff8a4a,4]].map(([x,y,z,c,power])=>({p:V(x,y,z),c:new T.Color(c),power}));
+ let built=false,env=null,floor=null,props=null;
+
+ // Everything that stands still, drawn with the pen of props-azure.js.
+ function draw3d(make,cast){
+  const was=buffers;buffers=new Map();make();
+  for(const [m,b] of buffers){
+   const g=new T.BufferGeometry();for(const [key,list,n] of [['position',b.p,3],['color',b.c,3],['uv',b.uv,2]])g.setAttribute(key,new T.Float32BufferAttribute(list,n));
+   const o=new T.Mesh(g,m);o.castShadow=cast&&m===solid;hall.add(o)
+  }
+  buffers=was
+ }
+ const frameAt=(x,y,z,turned=0,k=1)=>new T.Matrix4().compose(V(x,y,z),new T.Quaternion().setFromEuler(new T.Euler(0,turned,0)),V(k,k,k));
+ function build(){
+  built=true;indoor=0;
+  const plum=0x46365e,dusk=0x5c4674,wood=0xa8744a,steel=0x3a3644,trim=0x26202f,cream=0xf2e2c8;
+  const p=azure.pen(frameAt(0,0,0)),{box,put,face}=p,{plaster}=surface;
+  // The shell casts no shadow: the light that shapes the car comes through the roof.
+  draw3d(()=>{
+   for(const d of [-1,1]){
+    face([d*W,0,BACK],[d*W,0,11],[d*W,H,11],[d*W,H,BACK],plum,plaster);
+    box(d*(W-.06),.55,1.8,.12,1.1,18.4,trim,surface.plain);box(d*(W-.1),1.14,1.8,.2,.08,18.4,wood,surface.wood);
+    // Posts of the open front.
+    box(d*(W-.35),H/2,BACK,.7,H,.6,dusk,plaster);box(d*3.35,H/2,BACK,.34,H,.4,steel);
+   }
+   face([-W,H,BACK],[W,H,BACK],[W,H,11],[-W,H,11],0x33284a,plaster);face([-W,0,11],[W,0,11],[W,H,11],[-W,H,11],plum,plaster);
+   box(0,H-.35,BACK,2*W,.7,.62,dusk,plaster);
+   // The roller doors, rolled up, with their rails.
+   for(const x of [-6.1,0,6.1]){put('drum',x,H-.62,BACK+.4,.34,5.6,.34,steel,surface.plain,0,0,PI/2);for(let i=0;i<3;i++)box(x,H-.86-.17*i,BACK+.05,5.6,.15,.06,i%2?0x575064:0x4b4458)}
+   // Beams, and the long lights between them.
+   for(let z=-5.6;z<10;z+=2.8)box(0,H-.17,z,2*W,.34,.26,wood,surface.wood);
+   for(const x of [-4.8,0,4.8]){box(x,H-.42,1.4,.62,.12,9.4,trim);box(x,H-.49,1.4,.42,.04,9.2,0xffeed6,lit)}
+   // Behind the viewer: light walls that only the paint sees.
+   box(-5.4,2.6,10.9,3.6,3.2,.1,0xffe9d2,lit);box(5.4,2.6,10.9,3.6,3.2,.1,0xd9c6ff,lit);
+   // The terrace over the sea.
+   for(let i=0;i<13;i++)box(-W-3+2*i,-.06,BACK-2.1,1.94,.12,4.2,i%2?0x9a6c48:0xa87a54,surface.wood);
+   for(let x=-W-3;x<=W+3;x+=2.15){box(x,.52,BACK-4,.07,1.05,.07,steel)}
+   for(const y of [.34,.66])box(0,y,BACK-4,25,.03,.03,steel);
+   box(0,1.06,BACK-4,25,.07,.13,wood,surface.wood);box(0,.05,BACK-4.02,25,.05,.05,0xffb060,lit);
+   // Three stripes in the colours of the evening run along the right wall, as on the dial.
+   neonStripes.forEach((c,i)=>{const y=3.35-.3*i,h=[.2,.13,.08][i];box(W-.04,y,2.6,.06,h,17,c,lit)});
+  },false);
+  draw3d(()=>{
+   // Left: a workbench with a red tool chest, a board of tools and tins of paint.
+   const x=-W+.75;
+   box(x,.94,-2,1.2,.09,5.2,wood,surface.wood);for(const z of [-4.4,.4])for(const d of [-.45,.45])box(x+d,.46,z,.09,.92,.09,steel);
+   box(x,.3,-2,1.05,.05,4.9,steel);
+   box(x+.02,.62,-3.35,1,.56,1.5,0xc63a34);for(let i=0;i<3;i++){box(x+.53,.42+.19*i,-3.35,.02,.16,1.4,0xdb4a40);box(x+.56,.46+.19*i,-3.35,.03,.03,1,0xd8d4cc)}
+   box(-W+.1,2.2,-2,.06,1.6,5,0x6d567f);
+   for(let i=0;i<15;i++){const z=-4.1+.3*i,l=.34+.4*azure.dice(i,3),y=2.72;box(-W+.17,y-l/2,z,.03,l,.05,i%3?0xb9bcc4:0xe0a040);box(-W+.17,y,z,.04,.1,.13,i%3?0x9a9ea8:0x3a3644)}
+   for(const y of [3.15])box(-W+.3,y,-2,.5,.06,5,wood,surface.wood);
+   [0xf0563c,0xf58220,0xf5c022,0x5fd6ac,0x3f9df0,0x8a3fc0,0xf272a8,0xf0e4c8,0xa80f28].forEach((c,i)=>{put('drum',-W+.32,3.36,-4.1+.52*i,.17,.34,.17,0xc9ccd2);put('drum',-W+.32,3.36,-4.1+.52*i,.176,.2,.176,c)});
+   put('drum',x,1.1,-.6,.13,.24,.13,0x3f9df0);box(x+.1,1.08,-1.6,.5,.2,.7,0x3a3644);box(x,1.03,.15,.34,.08,.5,cream);
+   // A lamp on the bench.
+   box(x-.2,1.02,.5,.26,.05,.26,trim);box(x-.2,1.35,.5,.04,.7,.04,trim);put('cone',x+.02,1.72,.5,.2,.26,.2,0xe0a040,surface.plain,0,0,.5);put('dot',x+.06,1.6,.5,.07,.05,.07,0xffe2a8,lit);
+   // Right: tyres on a rack, a stack of them and an oil drum.
+   const tyre=(tx,ty,tz,flat)=>{for(let k=0;k<2;k++)put('tube',tx,ty,tz,.36-.17*k,.24,.36-.17*k,k?0xb9bcc4:0x1d1a22,surface.plain,0,0,flat?0:PI/2);if(!flat)put('drum',tx,ty,tz,.19,.08,.19,0x8e929c,surface.plain,0,0,PI/2);
+    const ring=(y,s)=>{for(let j=0;j<16;j++){const a=2*PI*j/16,b=2*PI*(j+1)/16,q=(r,t)=>flat?[tx+r*cos(t),ty+y,tz+r*sin(t)]:[tx+y,ty+r*cos(t),tz+r*sin(t)];face(q(.19,a),q(.19,b),q(.36,b),q(.36,a),0x232028,surface.plain)}};ring(.12);ring(-.12)};
+   for(const y of [.62,1.62]){box(W-.55,y-.42,-3.4,.7,.06,3.5,steel);for(let i=0;i<4;i++)tyre(W-.55,y,-4.7+.86*i,false)}
+   for(const z of [-5.1,-1.7])for(const d of [-.3,.3])box(W-.55+d,1.05,z,.07,2.1,.07,steel);
+   for(let i=0;i<4;i++)tyre(W-1+.05*(i%2),.13+.25*i,.6,true);
+   put('drum',W-.8,.48,-6.2,.34,.96,.34,0x2f7f96);for(const y of [.2,.76])put('drum',W-.8,y,-6.2,.36,.05,.36,0x256577);
+   put('drum',-W+.95,.42,-6.1,.4,.84,.4,cream,plaster);
+  },true);
+  draw3d(()=>{
+   azure.palm(azure.pen(frameAt(-8.3,-1.2,BACK-6.5,.6,.72)),3);azure.palm(azure.pen(frameAt(8.9,-2,BACK-7.5,2.2,.8)),7);azure.palm(azure.pen(frameAt(-13.2,-2,BACK-9,1.7,.8)),5);
+   azure.yacht(azure.pen(frameAt(-30,-8,-88,1.2,1)),2);azure.sloop(azure.pen(frameAt(15,-8,-74,2.3,1.1)),4);azure.sloop(azure.pen(frameAt(38,-8,-150,.7,1.2)),5);azure.sloop(azure.pen(frameAt(-62,-8,-190,.4,1.3)),1);
+   azure.lighthouse(azure.pen(frameAt(-68,2,-215,0,1)));
+   // Its cape, and islands further out.
+   const land=azure.pen(frameAt(0,0,0));
+   for(const [lx,lz,w,h,d,c] of [[-70,-222,34,12,24,0x5c4a52],[-100,-240,60,22,34,0x544a58]])land.put('ball',lx,-8,lz,w,h,d,c,surface.rock);
+   for(let i=0;i<9;i++){const a=azure.dice(i,61),b=azure.dice(i,67);land.put('ball',70+15*i,-8,-330-26*a,17+9*b,(12+20*a)*(1-abs(i-5)/8),16,[0x5a465c,0x64505e,0x503e58][i%3],surface.rock,3*a,0,.3*b)}
+  },false);
+  // A deep bowl of cactus in the corner, and the sign over the stripes.
+  const sign=(text,w,h,colour,x,y,z,ry)=>{
+   const o=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({transparent:true,depthWrite:false,map:texture(1024,256,c=>{
+    c.font='italic 1000 210px Arial';c.textAlign='center';c.textBaseline='middle';c.shadowColor=colour;c.shadowBlur=26;c.lineJoin='round';
+    c.strokeStyle=colour;c.lineWidth=16;c.strokeText(text,512,132,900);c.shadowBlur=0;c.strokeStyle='#fff4e6';c.lineWidth=6;c.strokeText(text,512,132,900)})}));
+   o.material.color.setScalar(2.2);o.position.set(x,y,z);o.rotation.y=ry;hall.add(o)
+  };
+  sign('SORA',3.8,.95,'#ff6a9e',W-.12,4.0,-1.9,-PI/2);
+  makeFloor();
+  hall.fog=scene.fog
+ }
+
+ // The floor: polished concrete that mirrors the hall, with the three stripes of the
+ // dial running in from the sea and round the front of the car. The car stands on a
+ // turntable let into it: dark glass with a ring of light.
+ const mirror=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,samples:4,minFilter:T.LinearMipmapLinearFilter,generateMipmaps:true}),eye=new T.PerspectiveCamera(),look=V();
+ function makeFloor(){
+  floor=new T.Mesh(new T.PlaneGeometry(2*W,18.4),new T.ShaderMaterial({fog:false,
+   uniforms:{mirror:{value:null},mirrored:{value:0},mirrorMatrix:{value:new T.Matrix4()},pulse:{value:0},stripes:{value:neonStripes.map(c=>new T.Color(c))}},
+   vertexShader:'varying vec3 at;void main(){at=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(at,1.);}',
+   fragmentShader:`#include <air>
+   #include <surface>
+   varying vec3 at;uniform sampler2D mirror;uniform float mirrored,pulse;uniform mat4 mirrorMatrix;uniform vec3 stripes[3];
+   float band(float d,float from,float to){float w=fwidth(d);return smoothstep(from-w,from+w,d)*(1.-smoothstep(to-w,to+w,d));}
+   void main(){
+    vec3 ray=at-cameraPosition,v=normalize(ray),n=vec3(0.,1.,0.);
+    vec4 fine=texture(surfaces,vec3(at.xz/3.1,5.)),wide=texture(surfaces,vec3(at.zx/11.+.3,5.));
+    float worn=.7*wide.b+.5*fine.b;
+    vec3 base=vec3(.118,.098,.135)*(.45+1.1*worn);
+    // Joints between the slabs.
+    vec2 joint=abs(fract(at.xz/vec2(4.75,4.6)+vec2(0.,.39))-.5);vec2 w=fwidth(at.xz)/4.7+.0018;
+    base*=1.-.6*max(smoothstep(.5-w.x,.5,joint.x),smoothstep(.5-w.y,.5,joint.y));
+    // The bend: straight to the sea, round toward the viewer.
+    float d=at.z<0.?abs(at.x):length(at.xz),paint=0.;vec3 hue=vec3(0.);
+    float a=band(d,3.95,4.4),b=band(d,3.6,3.86),c=band(d,3.36,3.52);
+    hue=stripes[0]*a+stripes[1]*b+stripes[2]*c;paint=a+b+c;
+    base=mix(base,hue*(.4+.3*worn),paint*.95);
+    float far=length(at.xz),glass=1.-smoothstep(2.88,2.9,far);
+    base=mix(base,vec3(.012,.01,.018)*(1.+.5*step(.5,fract(far*6.))*(1.-smoothstep(.02,.1,fwidth(far*6.)))),glass);
+    vec2 bump=(fine.rg*2.-1.)*.012+(wide.rg*2.-1.)*.008;bump*=1.-.9*glass;
+    vec3 col=base*lightOn(ray,n);
+    float fresnel=.05+.06*glass+.62*pow(1.-max(-v.y,0.),3.6);
+    vec3 seen=airColor(reflect(v,n))*.25;
+    if(mirrored>0.){
+     vec4 q=mirrorMatrix*vec4(at,1.);vec2 uv=q.xy/q.w+bump;float soft=mix(1.+1.5*fine.a,.3,glass);
+     seen=vec3(0.);for(int i=-2;i<=2;i++)seen+=textureLod(mirror,uv+vec2(0.,float(i)*.004),soft).rgb*(.3-.1*abs(float(i)));
+     seen/=.9;
+    }
+    col+=seen*fresnel*mix(1.25-.5*worn,1.,glass);
+    col+=mix(vec3(1.,.6,.32)*3.,vec3(.5,1.,.85)*9.,pulse)*band(far,2.9,2.945)+vec3(.3,.9,.75)*pulse*band(far,2.95+2.2*(1.-pulse),3.05+2.6*(1.-pulse));
+    gl_FragColor=vec4(haze(col,ray),1.);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+   }`}));
+  floor.rotation.x=-PI/2;floor.position.set(0,0,1.8);hall.add(floor)
+ }
+ function reflectHall(){
+  const u=floor.material.uniforms;u.mirrored.value=+(graphics.level>0);if(!graphics.level)return;
+  const w=max(1,renderer.domElement.width>>1),h=max(1,renderer.domElement.height>>1);
+  if(mirror.width!==w||mirror.height!==h)mirror.setSize(w,h);
+  camera.updateMatrixWorld();
+  look.set(0,0,-1).applyQuaternion(camera.quaternion).add(camera.position);look.y*=-1;
+  eye.position.copy(camera.position);eye.position.y*=-1;
+  eye.up.set(0,1,0).applyQuaternion(camera.quaternion);eye.up.x*=-1;eye.up.z*=-1;
+  eye.lookAt(look);eye.updateMatrixWorld();eye.projectionMatrix.copy(camera.projectionMatrix);eye.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
+  u.mirrorMatrix.value.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(eye.projectionMatrix).multiply(eye.matrixWorldInverse);
+  const count=air.shadeInfo.value.x;air.shadeInfo.value.x=0;light(eye.position);
+  floor.visible=water.visible=false;u.mirror.value=null;
+  renderer.setRenderTarget(mirror);renderer.render(hall,eye);renderer.setRenderTarget(null);
+  floor.visible=water.visible=true;u.mirror.value=mirror.texture;air.shadeInfo.value.x=count
+ }
+ // The lamps as the shaders want them, from the eye that looks.
+ function light(from){
+  const a=air.lampAt.value,c=air.lampHue.value;
+  lights.forEach(({p,c:hue,power},i)=>{a[4*i]=p.x-from.x;a[4*i+1]=p.y-from.y;a[4*i+2]=p.z-from.z;a[4*i+3]=power;c[3*i]=hue.r;c[3*i+1]=hue.g;c[3*i+2]=hue.b});
+  a[4*lights.length+3]=0;air.beamAt.value.w=0
+ }
+
+ // Where to look from on each page: how far the car is turned, the eye (to the side, up
+ // and away), the point it looks at and how wide.
+ const views={cars:[2.5,-.5,1.35,7.9,0,.42,0,37],paint:[2.2,.3,1.7,7.2,0,.34,0,37],rims:[1.86,-1.1,.9,5.5,-.6,.2,0,37],neon:[.62,.2,1.05,7.4,0,.3,0,37],parts:[.8,-.3,1.8,7.2,0,.32,0,37]};
+ const shown={turn:0,view:[...views.cars]};
+ let open=false,page='cars',clockNow=0,pulse=0,dirty=false,last=0,drag=null,spun=0,trial=null,home=null;
+ const panel=$('garage'),shelf=$('garageShelf'),go=$('garageGo'),trying=$('garageTry'),tuning=$('garageTuning');
+ const kinds=['paint','rims','neon'];
+ const wearing=()=>{const worn=wallet.look(model.id);return trial?{...worn,[trial.kind]:trial.item}:worn};
+ const dearest=()=>garage.filter(c=>!wallet.owns(c.id)).sort((a,b)=>shop.cars[a.id]-shop.cars[b.id]);
+
+ function stage(){
+  car.position.set(0,.004,0);car.rotation.set(0,shown.turn,0);
+  body.rotation.set(0,0,0);body.position.set(0,0,0);
+  for(const w of wheels){
+   const {x,z,spokes,blur}=w.userData;
+   w.rotation.order='YXZ';w.rotation.y=z<0?-.32:0;w.position.set(x,model.shape.fit.radius,z);spokes.visible=true;blur.visible=false
+  }
+  const {contact}=graphics.shade;contact.position.y=.012;contact.rotation.set(-PI/2,0,0);contact.scale.setScalar(1);contact.material.uniforms.core.value=.8;
+  for(const g of tailGlow)g.visible=false;
+  for(const f of tail)f.material.opacity=.5;
+  underglow.position.y=.02;underglow.rotation.set(-PI/2,0,0);underglow.material.uniforms.power.value=1.5
+ }
+ function draw(){
+  stage();skyTime.value=clockNow;
+  graphics.indoors(evening);air.airState.value.set(0,1e4,skyTime.value,0);
+  const [,x,y,z,ax,ay,az,fov]=shown.view;
+  camera.position.set(x,y,z);camera.fov=fov;camera.updateProjectionMatrix();
+  camera.up.set(0,1,0);camera.lookAt(ax,ay,az);camera.updateMatrixWorld();
+  sky.position.copy(camera.position);
+  hall.environment=graphics.level?env:null;for(const m of coats)m.envMap=graphics.level?null:env;
+  light(camera.position);graphics.shade.frame();
+  floor.material.uniforms.pulse.value=pulse;reflectHall();light(camera.position);
+  graphics.post.begin();renderer.render(hall,camera);graphics.post.end()
+ }
+ // What the paint reflects: the hall itself without the car, from where it stands.
+ const coats=new Set();car.traverse(o=>{if(o.isMesh&&o.material.isMeshStandardMaterial)coats.add(o.material)});
+ function capture(){
+  const pm=new T.PMREMGenerator(renderer),from=V(0,.9,0),was=camera.position.clone();
+  car.visible=false;hall.environment=null;light(from);air.shadeInfo.value.x=0;floor.material.uniforms.mirrored.value=0;sky.position.set(0,0,0);
+  hall.position.y=-from.y;hall.updateMatrixWorld(true);light(V());
+  env=pm.fromScene(hall,.015,.1,1500).texture;
+  hall.position.y=0;hall.updateMatrixWorld(true);car.visible=true;sky.position.copy(was)
+ }
+
+ // The bars under the name: how the car compares with the best stock one. What its parts
+ // add stands on top in another colour.
+ const best=of=>max(...Object.values(handling).map(of));
+ const traits=[['SPEED',h=>h.top],['PULL',h=>h.pull],['GRIP',h=>h.steer/h.push],['SLIDE',h=>h.slide/h.scrub**.3],['NITRO',h=>h.nitro*h.charge**.25]].map(([name,of])=>{
+  const row=document.createElement('p'),bar=document.createElement('span'),own=document.createElement('i'),more=document.createElement('i'),full=best(of)*1.12;
+  row.append(name,bar);bar.append(own,more);$('garageBars').append(row);
+  return ()=>{const now=of(handling[model.id]),up=of(tuned(model.id,wallet.parts(model.id))),share=v=>100*clamp((v/full-.4)/.6);own.style.width=share(now)+'%';more.style.width=max(0,share(up)-share(now))+'%'}
+ });
+ const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e};
+ const pictures=new Map();
+ // One page of the shelf. Whatever stands on it is drawn again after every choice.
+ function fill(){
+  const at=shelf.contains(document.activeElement)&&document.activeElement.dataset.id,left=shelf.scrollLeft;
+  shelf.replaceChildren();shelf.className=page;
+  for(const b of $('garageTabs').children)b.setAttribute('aria-pressed',String(b.dataset.page===page));
+  if(page==='cars')for(const c of garage){
+   const b=el('button'),own=wallet.owns(c.id),name=el('b',c.name),price=el('small',own?'YOURS':dollars(shop.cars[c.id]),own?'own':wallet.money>=shop.cars[c.id]?'can':'');
+   b.dataset.id=c.id;b.setAttribute('aria-pressed',String(c===model));
+   if(pictures.has(c.id)){const img=el('img');img.src=pictures.get(c.id);img.alt='';b.append(img)}
+   b.append(name,price);b.onclick=()=>choose(c.id);shelf.append(b)
+  }
+  else if(page==='parts')for(const part of shop.parts){
+   const card=el('div'),n=wallet.level(model.id,part.id),price=wallet.price(model.id,part.id),b=el('button',price?dollars(price):'FULL'),pips=el('span','','pips');
+   for(let i=0;i<3;i++)pips.append(el('i',undefined,i<n?'on':''));
+   b.dataset.id=part.id;b.setAttribute('aria-disabled',String(!price||!wallet.owns(model.id)||price>wallet.money));b.ariaLabel=price?part.name+' level '+(n+1)+' for '+dollars(price):part.name+' is full';
+   card.append(el('b',part.name),pips,el('small',part.about),b);
+   b.onclick=()=>{if(wallet.owns(model.id)&&wallet.upgrade(model.id,part.id)){dirty=true;bought()}else refuse()};shelf.append(card)
+  }
+  else for(const x of shop[page]){
+   const b=el('button'),chip=el('i'),own=wallet.has(page,x.id),color=x.color??(page==='paint'?model.shape.fit.paint:page==='rims'?model.shape.fit.blur:null);
+   b.dataset.id=x.id;b.title=x.name;b.ariaLabel=x.name+(own?'':', '+dollars(x.price));b.className=(own?'own ':'')+(x.finish||'');
+   if(color!==null)chip.style.setProperty('--c','#'+new T.Color(color).getHexString());else chip.className='none';
+   b.setAttribute('aria-pressed',String(wearing()[page]===x));
+   b.append(chip,el('small',own?'':x.price<1000?'$'+x.price:'$'+x.price/1000+'K'));b.onclick=()=>tryOn(page,x);shelf.append(b)
+  }
+  if(at)shelf.querySelector('[data-id="'+at+'"]')?.focus({preventScroll:true});shelf.scrollLeft=left
+ }
+ function paint(){
+  const own=wallet.owns(model.id),{money}=wallet,item=trial?.item,price=!own?shop.cars[model.id]:item?item.price:0,short=price-money;
+  fill();traits.forEach(show=>show());
+  $('garageMoney').textContent=dollars(money);
+  $('garageName').textContent=model.name;$('garageAbout').textContent=model.about;
+  $('garageState').textContent=!own?'Not yours yet':item?item.name+(item.finish&&item.finish!=='gloss'&&item.finish!=='chrome'?' · '+item.finish:''):kinds.includes(page)?wearing()[page].name:wallet.parts(model.id)?'Tuned':'Stock';
+  go.textContent=!price?'DRIVE　❯❯':short>0?dollars(short)+' TO GO':'BUY　'+dollars(price);
+  go.classList.toggle('buy',price>0);go.disabled=short>0;
+  // Any car can be tried on the first sector, where nothing is saved or earned.
+  trying.hidden=own;trying.href=world.query+'&practice=1&car='+model.id;
+  tuning.hidden=page!=='parts'||!own;
+  const parts=shop.parts.some(p=>wallet.level(model.id,p.id)),on=wallet.tuning(model.id);
+  tuning.disabled=!parts;tuning.setAttribute('aria-pressed',String(parts&&on));tuning.textContent=parts?on?'PARTS ON':'PARTS OFF':'NO PARTS YET';
+  $('garageHint').textContent=!wallet.saved?'This browser saves nothing: money and cars last until you close the page':!own&&kinds.includes(page)?'Buy the car first to paint it':page==='parts'?'Times with parts on have a leaderboard of their own':page==='neon'?'Shines brightest at night':'';
+  refresh()
+ }
+ // The button on the start screen: what there is to spend, in gold once it buys a car.
+ function refresh(){
+  const {money}=wallet,next=dearest()[0];
+  $('garageBtn').querySelector('span').textContent=dollars(money);$('garageBtn').classList.toggle('can',!!next&&shop.cars[next.id]<=money)
+ }
+ function turnTo(name){page=name;trial=null;dress();paint();if(reduceMotion){shown.view=[...views[page]];shown.turn=views[page][0]}wake()}
+ function choose(id){
+  if(id===model.id)return;
+  trial=null;takeCar(id);rev();paint();wake()
+ }
+ function tryOn(kind,item){
+  // What is owned goes on at once, the rest to look at first.
+  if(wallet.owns(model.id)&&wallet.has(kind,item.id)){wallet.wear(kind,item.id,model.id);pictures.delete(model.id);trial=null}else trial={kind,item};
+  dress(wearing());paint();wake()
+ }
+ function bought(){pulse=1;chime();paint();wake()}
+ function refuse(){paint()}
+ go.onclick=()=>{
+  if(!wallet.owns(model.id)){if(wallet.buyCar(model.id)){takeCar(model.id);trial=null;rev();bought()}else refuse();return}
+  if(trial){const {kind,item}=trial;if(wallet.buy(kind,item.id,model.id)){pictures.delete(model.id);trial=null;dress();bought()}else refuse();return}
+  panel.close()
+ };
+ tuning.onclick=()=>{wallet.tune(model.id,!wallet.tuning(model.id));dirty=true;paint()};
+ for(const b of $('garageTabs').children)b.onclick=()=>turnTo(b.dataset.page);
+ // Sounds of its own, since those of a ride are off here.
+ let bus=null;
+ function ready(){if(muted)return false;sound();if(!audio)return false;if(!bus){bus=audio.createGain();bus.connect(audio.destination)}return true}
+ function chime(){if(ready())[64,71,76,83].forEach((key,i)=>note(key,.5,.07,audio.currentTime+.07*i,bus))}
+ function rev(){
+  if(!ready())return;
+  recording(audio,recordings.engineMid,b=>{
+   const t=audio.currentTime,src=audio.createBufferSource(),gain=audio.createGain(),{pull}=handling[model.id],high=1.25+.02*pull;
+   src.buffer=b;src.loop=true;src.playbackRate.setValueAtTime(.55,t);src.playbackRate.exponentialRampToValueAtTime(high,t+.28);src.playbackRate.exponentialRampToValueAtTime(.5,t+1.15);
+   gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(.3,t+.08);gain.gain.setValueAtTime(.3,t+.35);gain.gain.exponentialRampToValueAtTime(.0001,t+1.2);
+   src.connect(gain).connect(bus);src.start(t);src.stop(t+1.22)
+  })
+ }
+ // The car follows a drag to the side, or the arrow keys.
+ panel.addEventListener('pointerdown',e=>{if(e.target===panel){drag={x:e.clientX,from:spun};panel.setPointerCapture(e.pointerId)}});
+ panel.addEventListener('pointermove',e=>{if(drag){spun=drag.from+(e.clientX-drag.x)*.0075;wake()}});
+ for(const end of ['pointerup','pointercancel'])panel.addEventListener(end,()=>{drag=null});
+ panel.addEventListener('keydown',e=>{
+  if(e.code!=='ArrowLeft'&&e.code!=='ArrowRight')return;
+  e.preventDefault();spun+=e.code==='ArrowLeft'?-.2:.2;wake()
+ });
+ // Its own frames while it is open: the eye glides to the page's view. With reduced
+ // motion it is there at once, and only what changes is drawn.
+ let due=false;
+ function wake(){if(open&&!due){due=true;requestAnimationFrame(frame)}}
+ function frame(now){
+  due=false;if(!open)return;
+  const dt=min(.05,max(0,(now-last)/1000));last=now;clockNow+=dt;pulse=max(0,pulse-1.6*dt);
+  const ease=reduceMotion?1:1-exp(-5.5*dt),to=views[page];
+  if(!drag&&!reduceMotion&&page==='cars')spun+=.12*dt;
+  to.forEach((v,i)=>shown.view[i]+=(v-shown.view[i])*ease);
+  shown.turn=shown.view[0]+spun;
+  if(pictures.size<garage.length)photograph();
+  draw();if(!reduceMotion||pulse||pictures.size<garage.length)wake()
+ }
+ // A picture of every car for the shelf, one a frame, from the side in its own colours.
+ const studio=new T.Scene(),lens=new T.PerspectiveCamera(9.6,2.3,1,40);
+ function photograph(){
+  const c=garage.find(c=>!pictures.has(c.id)),was=model,clear=renderer.getClearColor(new T.Color()),size=renderer.getSize(new T.Vector2()),ratio=renderer.getPixelRatio();
+  model=c;for(const refit of refits)refit();
+  stage();car.rotation.y=2.18;graphics.indoors(evening);air.airState.value.set(0,1e4,0,0);air.shadeInfo.value.x=0;
+  studio.add(car,sun,ambient);studio.fog=scene.fog;studio.environment=env;graphics.shade.contact.visible=underglow.parent.visible=false;
+  lens.position.set(0,2.1,17);lens.lookAt(0,.8,0);lens.updateMatrixWorld();light(lens.position);
+  renderer.setPixelRatio(1);renderer.setSize(368,160,false);renderer.setClearColor(0x2a1d3d,1);renderer.render(studio,lens);
+  const {canvas}=texture(368,160,g=>g.drawImage(renderer.domElement,0,0)).source.data.getContext('2d');pictures.set(c.id,canvas.toDataURL('image/jpeg',.9));
+  renderer.setClearColor(clear);renderer.setPixelRatio(ratio);renderer.setSize(size.x,size.y);
+  hall.add(car,sun,ambient);graphics.shade.contact.visible=true;
+  model=was;for(const refit of refits)refit();dress(wearing());
+  if(page==='cars')fill()
+ }
+ function enter(){
+  // After a crash the car is black and its lights are out.
+  crashFX.stop();
+  if(!built)build();
+  open=true;dirty=false;home=model.id;page='cars';trial=null;spun=0;shown.view=[...views.cars];shown.turn=views.cars[0];
+  hall.add(car,sky,water,sun,ambient);was={...graphics.tune};Object.assign(graphics.tune,{shafts:.1,flare:.35,haze:0});
+  document.body.dataset.garage='';panel.showModal();paint();go.focus();last=performance.now();
+  if(!env){light(V());graphics.indoors(evening);capture()}
+  draw();wake()
+ }
+ let was=null;
+ function leave(){
+  if(!open)return;
+  // A car that was only looked at stays here.
+  // In practice it may be the one that is tried.
+  if(!wallet.owns(model.id)&&(model.id!==home||!practice))takeCar(practice||wallet.owns(home)?home:'coupe');
+  mirror.setSize(1,1);dress();open=false;scene.add(car,sky,water,sun,ambient);Object.assign(graphics.tune,was);
+  for(const g of tailGlow)g.visible=true;
+  delete document.body.dataset.garage;paint();
+  if(dirty||mode==='crash'||run.car!==model.id){reset();change('ready')}
+  // What is left to save for after the shopping.
+  const paid=$('notice').querySelector('.payout');if(paid)paid.outerHTML=payout();
+  window.draw();$('start').focus()
+ }
+ panel.addEventListener('close',leave);
+ $('garageClose').onclick=()=>panel.close();
+ $('garageBtn').onclick=enter;
+ paint();
+ return {enter,draw,frame,turnTo,choose,views,shown,pictures,refresh,get next(){return dearest()[0]},get open(){return open},get page(){return page}}
+})();
+
+</script><script>
+'use strict';
 (()=>{
- const options=$('settings'),sectors=$('practiceMenu'),races=$('raceMenu'),cars=$('carMenu');
- const modalOpen=()=>boardOpen()||options.open||sectors.open||races.open||cars.open;
+ const options=$('settings'),sectors=$('practiceMenu'),races=$('raceMenu');
+ const modalOpen=()=>boardOpen()||options.open||sectors.open||races.open||$('garage').open;
  const drivingKeys=['ArrowLeft','ArrowRight','ArrowDown','ArrowUp','KeyA','KeyD','KeyS','KeyW','Space'];
  const startButton=$('start'),pauseButton=$('pause');
  const share=$('shareTime');
  share.hidden=practice;
  share.onclick=async()=>{
   if(practice||mode!=='finish')return;
-  const text='SORA · '+world.label.toUpperCase()+' · '+model.name+' · '+clock(run.time);
+  const text='SORA · '+world.label.toUpperCase()+' · '+model.name+(soraBoard.tuned?' TUNED':'')+' · '+clock(run.time);
   if(navigator.share){
    try{await navigator.share({text});return}catch(e){if(e.name==='AbortError')return}
   }
@@ -9568,23 +10175,7 @@ requestAnimationFrame(()=>{draw();requestAnimationFrame(tick)});
  $('practiceBtn').onclick=()=>openPanel(sectors);
  $('options').onclick=()=>openPanel(options);
  $('raceBtn').onclick=()=>openPanel(races);
- // The cars, each with how it compares to the best of all five.
- const traits=[['SPEED',h=>h.top],['GRIP',h=>h.steer/h.push],['SLIDE',h=>h.slide],['NITRO',h=>h.nitro]]
-  .map(([name,of])=>[name,h=>of(h)/max(...Object.values(handling).map(of))]);
- for(const c of garage){
-  const b=document.createElement('button'),about=document.createElement('small'),bars=document.createElement('span');
-  b.dataset.car=c.id;b.append(c.name,about,bars);about.textContent=c.about;bars.className='bars';bars.ariaHidden='true';
-  for(const [name,of] of traits){
-   const row=document.createElement('span'),bar=document.createElement('i');
-   row.textContent=name;bar.style.width=Math.round(44*of(handling[c.id])**2)+'px';row.append(bar);bars.append(row)
-  }
-  b.onclick=()=>{cars.close();takeCar(c.id);reset();change('ready');showCar();draw();startButton.focus()};
-  $('carList').append(b)
- }
- function showCar(){for(const b of $('carList').children)b.setAttribute('aria-pressed',String(b.dataset.car===model.id))}
- showCar();
- $('carBtn').onclick=()=>openPanel(cars);
- for(const dialog of [sectors,races,options,cars]){
+ for(const dialog of [sectors,races,options]){
   dialog.querySelector('.close').onclick=()=>dialog.close();
   dialog.addEventListener('click',e=>{
    if(e.target!==dialog)return;
