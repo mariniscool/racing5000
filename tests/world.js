@@ -2,8 +2,9 @@
 const hasDetail=Array.from({length:Math.ceil(total/64)},(_,j)=>detailItems(j*64+32)).some(items=>Object.keys(items).length);
 // graphics.js calls worldDetail on a level change; calling it again is harmless.
 function worldLevel(q){graphics.choose(q);worldDetail(q)}
-// The props along the road; landmarks stand all ride and bring models of their own.
-function worldMeshes(){const out=[];scene.traverse(o=>{if(o.isInstancedMesh&&!landmarks.includes(o.parent))out.push(o)});return out}
+// The props along the road; landmarks stand all ride and bring models of their own, and
+// so do the effects of a crash.
+function worldMeshes(){const out=[];scene.traverse(o=>{if(o.isInstancedMesh&&!landmarks.includes(o.parent)&&o.parent!==crashFX.root)out.push(o)});return out}
 function worldFrames(n){for(let i=0;i<n;i++)draw()}
 
 soraTest('LOW builds no instanced detail',({check})=>{
@@ -86,18 +87,18 @@ soraTest('detail keeps clear of road, bridge and crossings',({check})=>{
  check(!bad.length,bad.slice(0,5).join(', '));
 });
 
-soraTest('landmarks: mills with rotors, a diner, lights on lamps, boats, balloons and villages, wires from pylon tips',({check})=>{
+soraTest('roadside props: turbines with rotors, lanterns that shine, wires from pylon tips',({check})=>{
  if(!sunset)return;
- const count={},pairs=[['mill','rotor'],['lantern','globe'],['boat','mastlight'],['village','windows'],['balloon','burner']];let wired=null;
+ const count={},pairs=[['mill','rotor'],['lantern','globe']];let wired=null;
  for(let start=-32;start<total;start+=64){
   const items=detailItems(start);
   for(const k in items)count[k]=(count[k]||0)+items[k].length;
   for(const [a,b] of pairs)check((items[a]||[]).length===(items[b]||[]).length,a+' without '+b+' at '+start);
   // Lights keep their window colour: full brightness, white tint.
-  for(const k of ['globe','windows','mastlight','burner'])check((items[k]||[]).every(x=>x[10]===1&&x[9]===0),'dimmed '+k+' at '+start);
+  check((items.globe||[]).every(x=>x[10]===1&&x[9]===0),'dimmed globe at '+start);
   if(items.wire&&!wired)wired=items
  }
- for(const k of ['mill','pylon','wire','diner','lantern','boat','village','gull','balloon','glider','beam'])check(count[k]>0,'no '+k);
+ for(const k of ['mill','pylon','wire','lantern','gull','glider','beam'])check(count[k]>0,'no '+k);
  // Every wire hangs from a tip of the first pylon and ends at the next one.
  const [,s,l,y]=wired.pylon[0],tips=props.pylon.tips,frame=s=>new T.Matrix4().compose(at(s,l,y),new T.Quaternion().setFromEuler(new T.Euler(0,-angles[s],0,'YXZ')),V(1,1,1));
  const ends=x=>wired.wire.map(w=>V(x,0,0).applyMatrix4(w[11]));
