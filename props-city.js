@@ -417,7 +417,7 @@ void main(){float t=airState.z,way=fract(t/40.+.4);life=smoothstep(0.,.12,way)*s
   fragmentShader:`#define LASTING
 #include <air>
 varying vec3 ray,own;varying float life;
-void main(){vec3 n=normalize(cross(dFdx(ray),dFdy(ray)));float rim=pow(1.-abs(dot(n,normalize(ray))),1.6),line=.72+.28*sin(own.y*9.-airState.z*2.);
+void main(){vec3 n=normalize(cross(dFdx(ray),dFdy(ray))+vec3(0.,1e-12,0.));float rim=pow(1.-abs(dot(n,normalize(ray))),1.6),line=.72+.28*sin(own.y*9.-airState.z*2.);
  float ribs=smoothstep(.82,1.,sin(own.x*7.))*step(own.y,-.4)*step(own.z,1.),spots=smoothstep(.93,1.,sin(own.z*2.3)*sin(own.y*3.1+1.));
  vec3 c=mix(vec3(.16,.75,1.),vec3(.85,.35,1.),clamp(own.z/26.+.5,0.,1.));
  gl_FragColor=vec4(c*(.1+1.05*rim+.55*ribs+.8*spots)*line*life*airDark.z*(1.-hazeAmount(ray)),1.);
@@ -484,5 +484,5 @@ void main(){float x=at.x,y=at.y,t=airState.z,wide=.16+.8*y*y;
 }`});
  const o=new T.InstancedMesh(g,water,places.length);places.forEach((v,i)=>o.setMatrixAt(i,v));o.computeBoundingSphere();o.renderOrder=3;group.add(o)
 }
-return {skytrain,neonHouse,vault,rainy,blossom,machines,beacon,needle,hoop,dashes,whale,fountains,screen,rod,pylon,tallShip,wheel,wheelHub,wheelLegs,coaster,train,trainCode,dropTower,dropRing,dropCode,carousel,booth,bulbs,names,uprights,picture,front,nameAt,uprightAt,board,upright,gabled,warehouse,clockTower,stall,lightTree,moored,liner,crane,boxes,iron,cream}
+return {skytrain,neonHouse,vault,rainy,blossom,machines,beacon,needle,hoop,dashes,whale,fountains,rod,pylon,tallShip,wheel,wheelHub,wheelLegs,coaster,train,trainCode,dropTower,dropRing,dropCode,carousel,booth,bulbs,board,gabled,warehouse,clockTower,stall,lightTree,moored,liner,crane,boxes,iron}
 })();

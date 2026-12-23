@@ -81,7 +81,10 @@ const summit=(()=>{
  // slit stands open, with a smaller dome, a stair with lamps and a mast.
  function observatory(p){
   const stone=0xb4aecb,pale=0xe6e2f2,n=24,ring=(r,y,h,c,made=surface.plain)=>p.put('tube',0,y,0,r,h,r,c,made);
-  p.put('drum',0,-6,0,33,12,33,0x5a5470,surface.rock);p.put('drum',0,.3,0,34,.6,34,pale,surface.snow);for(let i=0;i<40;i++){const a=i*PI/20;p.put('stem',33*cos(a),1.2,33*sin(a),.09,1.5,.09,0x3a3650);if(i%4===0)p.put('ball',33*cos(a),2.3,33*sin(a),.36,.4,.36,0xffd08a,lit)}ring(33,1.9,.12,0x3a3650);
+  p.put('drum',0,-14,0,33,28,33,0x5a5470,surface.rock);
+  // It stands on a crag of its own, above the trees.
+  for(let i=0;i<22;i++){const a=i*2*PI/22,k=azure.dice(i,3),x=(33+3*k)*cos(a),z=(33+3*k)*sin(a);p.put('bud',x,-13+3*k,z,6.5,11+4*k,6.5,[0x5a5470,0x676180,0x4e4862][i%3],surface.rock,i);p.put('bud',x,-2.6+6*k,z,5,1.7,5,pale,surface.snow,i)}
+  p.put('drum',0,.3,0,34,.6,34,pale,surface.snow);for(let i=0;i<40;i++){const a=i*PI/20;p.put('stem',33*cos(a),1.2,33*sin(a),.09,1.5,.09,0x3a3650);if(i%4===0)p.put('ball',33*cos(a),2.3,33*sin(a),.36,.4,.36,0xffd08a,lit)}ring(33,1.9,.12,0x3a3650);
   p.put('drum',0,8,0,21,16,21,stone,surface.plaster);p.put('drum',0,16.6,0,22.4,1.2,22.4,pale,surface.plaster);ring(22.5,15.8,.4,0xffb868,lit);ring(21.3,.9,1.2,0x7a7490,surface.rock);
   for(let i=0;i<n;i++){const a=(i+.5)*2*PI/n,c=cos(a),s=sin(a);p.box(21.1*s,8,21.1*c,1.3,15,.9,pale,surface.plaster,a);const b=i*2*PI/n;for(const [y,h] of [[4.4,3.8],[11.2,4.6]]){p.box(21*sin(b),y,21*cos(b),2.7,h,.3,0xffb45e,lit,b);p.box(21.15*sin(b),y,21.15*cos(b),.16,h,.2,0x3a3650,surface.plain,b);p.box(21.15*sin(b),y+.4,21.15*cos(b),2.7,.16,.2,0x3a3650,surface.plain,b)}}
   // The dome in strips; the one that looks over the road is open.

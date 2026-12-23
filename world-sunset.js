@@ -186,7 +186,7 @@ function lightBay(){
 // band of warm windows under a snowy dome with its slit turned to the sky, a
 // smaller dome, and a red beacon on a mast.
 const nearObservatory=s=>abs(s-observatoryAt)<66;
-const observatory=s=>summit.observatory(azure.pen(azure.stand(s,-66,2)));
+const observatory=s=>summit.observatory(azure.pen(azure.stand(s,-66,14)));
 // `sides` has [side, metres from the road to the first tower, how much deeper the
 // city is, and to where along the road].
 function skyline(from,to,sides){
@@ -264,18 +264,18 @@ if(onBridge(s))span(s)
 }
 // What the road was laid out for, in sight from far away.
 function landmarks(){
- for(const [a,b] of [[-45,290],[410,780],[780,1140],[1140,1500],[3400,3740],[4060,4400],[4400,4700],[4700,5050],[5050,5400]])landmark('Woods '+a,woods(a,b),a<cityIn?[-1e9,cityOut]:[2900,6000]);
+ for(const [a,b] of [[-45,290],[410,780],[780,1140],[1140,1500],[3400,3740],[4060,4400],[4400,4700],[4700,5050],[5050,5400]])landmark('Woods '+a,woods(a,b),[a<cityIn?-1e9:a<4100?2900:3480,b+130]);
  const sun=(name,make)=>landmark(name,make,[-1e9,cityOut]);sun('Bay',bay);sun('Start',startLine);sun('Balloons',balloons);
- for(const [a,b] of [[1500,1820],[1820,2140],[2140,2460],[2460,2780],[2780,3096]])landmark('Harbour '+a,harbour(a,b),[a<2300?-1e9:1500,cityOut]);
+ for(const [a,b] of [[1500,1820],[1820,2140],[2140,2460],[2460,2780],[2780,3096]])landmark('Harbour '+a,harbour(a,b),[a<2000?-1e9:a<2300?1300:1500,cityOut]);
  sun('Terraces',terraces); sun('Moorings',moorings);sun('Funfair',funfair);sun('Ferris wheel',bigWheel);sun('Clock tower',()=>metro.clockTower(azure.pen(clock())));
- landmark('Star Bridge',()=>{cables();for(const s of pylons)metro.pylon(azure.pen(azure.stand(s,0,0,-PI/2)),-34-at(s).y)},[2900,1e9]);landmark('Fjord',fjord,[2900,5600]);landmark('Meadows',meadows,[3400,6000]);
+ landmark('Star Bridge',()=>{cables();for(const s of pylons)metro.pylon(azure.pen(azure.stand(s,0,0,-PI/2)),-34-at(s).y)},[2900,1e9]);landmark('Fjord',fjord,[2900,5600]);landmark('Meadows',meadows,[3300,5500]);
  landmark('Waterfall',()=>waterfall(bridgeOut),[2900,5600]);
  landmark('Lighthouse',()=>lighthouse(lighthouseAt));
- for(const [a,b] of [[5418,5710],[5710,6010],[6010,6310],[6310,6620],[6620,6944]])landmark('Neon '+a,neonCity(a,b),[cityOut,cityEnd+700]);
- landmark('Light City',lightCity);landmark('Skytrain',skytrain,[cityOut,cityEnd+700]);landmark('Promenade',lightBay,[cityOut,cityEnd+900]);
+ for(const [a,b] of [[5418,5710],[5710,6010],[6010,6310],[6310,6620],[6620,6944]])landmark('Neon '+a,neonCity(a,b),[a<6300?cityOut:finalCity,cityEnd+700]);
+ landmark('Light City',lightCity);landmark('Skytrain',skytrain,[cityOut,cityEnd+700]);landmark('Promenade',lightBay,[finalCity,cityEnd+900]);
  landmark('Observatory',()=>observatory(observatoryAt));
- for(const [a,b] of [[cityEnd+14,7400],[7400,7850],[7850,8300],[8300,8900]])landmark('Taiga '+a,taiga(a,b),[6200,1e9]);landmark('Village',village,[6200,1e9]);landmark('Ski slope',skiSlope,[6200,1e9]);
- landmark('Laser',laser);landmark('Lanterns',lanternsAloft)
+ for(const [a,b] of [[cityEnd+14,7400],[7400,7850],[7850,8300],[8300,8900]])landmark('Taiga '+a,taiga(a,b),[6200,1e9]);landmark('Village',village,[6200,1e9]);landmark('Ski slope',skiSlope,[6700,1e9]);
+ landmark('Laser',laser);landmark('Lanterns',lanternsAloft,[6480,1e9])
 }
 // The observatory's laser, straight up out of the slit of its dome. The mountain hides
 // the top of the route from Light City; this shows where it is.
@@ -374,7 +374,7 @@ function cables(){
 // The waterfall drops down the far wall of the fjord, left of the bridge, in two
 // steps between pillars of basalt.
 function waterfall(s){
- const {stand,plant,pen,dice}=azure,o=centers[s].y,here=(x,y,z)=>stand(s,0,-o,-PI/2).multiply(new T.Matrix4().makeTranslation(x,y,z)),p=pen(here(0,0,0)),drops=[],spray=[],mid=94;
+ const {stand,plant,pen,dice}=azure,o=centers[s].y,here=(x,y,z)=>stand(s,0,-o,-PI/2).multiply(new T.Matrix4().makeTranslation(x,y,z)),p=pen(here(0,0,0)),drops=[],spray=[],mid=76;
  [[98,47,28,-46,mid],[46,-9,34,-64,mid-2]].forEach(([y,foot,w,z,x],i)=>{
   mist.pillars(p,i+3,x-w/2-4,x+w/2+4,z,15,y-1,foot-6,3.6);
   for(const d of [-1,1])mist.pillars(p,i*7+d+40,min(x+d*(w/2+4),x+d*(w/2+22+8*i)),max(x+d*(w/2+4),x+d*(w/2+22+8*i)),z-2-2*i,15,y+3-2*i,foot-8,3.6);
@@ -394,7 +394,7 @@ function fjord(){
  for(const [s,l,t,k] of [[3850,170,1.9,1.5],[4000,330,-.8,1.7]])azure.clipper(pen(sea(s,l,t,k)));
  wild.stilts(pen(sea(3905,-128,.1,1.5)),8);
  [[3650,210,2,1.8],[3560,330,3,2.4],[3790,300,5,2.2],[3960,140,1,1.4],[4130,230,4,1.9]].forEach(([s,l,k,size])=>{if(roadClear(at(s,l),s,40))wild.islet(pen(sea(s,l,k*2.1,size)),k)});
- for(const v of [0,1,2])plant(wild.racer,Array.from({length:4},(_,i)=>sea(3560+140*i+40*v,150+90*v+60*dice(i,v),-.7+.4*dice(i,v+3),1.5)),{k:v+1,key:'race',reach:40,code:sailing})
+ for(const v of [0,1,2])plant(wild.racer,Array.from({length:4},(_,i)=>sea(3560+140*i+40*v,150+90*v+60*dice(i,v),-.7+.4*dice(i,v+3),1.5)).filter(afloat),{k:v+1,key:'race',reach:40,code:sailing})
 }
 // The land beside the open road, as lines of ten points [metres to the side on a 14 m
 // road, height above it]: on the left a crag in two steps, which flattens into low
@@ -476,6 +476,7 @@ const woods=(a,b)=>()=>{
 // What floats moves with the swell.
 const bob='transformed.xy=rot(.05*sin(t*1.1))*transformed.xy;transformed.y+=.14*sin(t*.8);';
 const sailing='transformed.xy=rot(.13+.04*sin(t*.9))*transformed.xy;transformed.z-=26.*sin(t*.035);transformed.y+=.1*sin(t*.8);';
+const afloat=m=>[-40,-20,0,20,40].every(z=>{const p=V(0,0,z).applyMatrix4(m);return terrain.ground(p.x,p.z,{}).y<-9});
 const water=s=>-8-centers[floor(s)].y;
 // The bay of Sun Pass: islands of rock with pines, a hamlet on stilts under the road,
 // yachts racing in the last sun and fishermen with their lanterns.
@@ -486,7 +487,7 @@ function bay(){
  const boats=[[820,64],[845,72],[905,70],[930,62],[560,90],[590,104],[250,60],[60,58],[1180,70],[1210,84]];
  for(const v of [0,1,2])plant(wild.dory,boats.filter((_,i)=>i%3===v).map(([s,l],i)=>sea(s,l,2*i+v)),{k:v,key:'swell',code:bob});
  const race=Array.from({length:12},(_,i)=>[440+34*i+20*dice(i,1),190+110*dice(i,2)]).concat([[30,120],[150,210],[260,170]]).filter(([s,l])=>roadClear(at(s,l),s,70));
- for(const v of [0,1,2,3])plant(wild.racer,race.filter((_,i)=>i%4===v).map(([s,l],i)=>sea(s,l,-.7+.3*dice(i,v),1.25)),{k:v+1,key:'race',reach:40,code:sailing})
+ for(const v of [0,1,2,3])plant(wild.racer,race.filter((_,i)=>i%4===v).map(([s,l],i)=>sea(s,l,-.7+.3*dice(i,v),1.25)).filter(afloat),{k:v+1,key:'race',reach:40,code:sailing})
 }
 // The start: a deck over the drop with campers and a crowd, flags, and more people
 // under the crag.
@@ -507,7 +508,7 @@ function meadows(){
   for(let s=a;s<b;s+=6){
    const e=s+6,f=(s,x,h)=>at(s,-(l+x+out(s,-1)),bank(s,-1,l+x)+h),h=high(s),g=high(e);
    quad(surface.leaf,f(s,-.75,-.1),f(s,-.45,h),f(e,-.45,g),f(e,-.75,-.1),0x4a6a34);quad(surface.leaf,f(s,.75,-.1),f(s,.45,h),f(e,.45,g),f(e,.75,-.1),0x4a6a34);quad(surface.leaf,f(s,-.45,h),f(s,.45,h),f(e,.45,g),f(e,-.45,g),tint);
-   if(r<4)for(const x of [1.5,4.5])near.push([stand(s+x,-(l+out(s,-1)),bank(s+x,-1,l)-.12,0,1),tint])
+   if(r<3)for(const x of [1.5,4.5])near.push([stand(s+x,-(l+out(s,-1)),bank(s+x,-1,l)-.12,0,1),tint])
   }
  }
  grove(wild.blooms,1,near,{detail:true});
@@ -517,7 +518,7 @@ function meadows(){
  for(let s=4914;s<4936;s+=4)box(s,12.6,-.2,5.8,.3,4.05,0x9a7450,surface.wood),box(s,12.6,-6,.5,12,.5,0x5a4236,surface.wood);
  [[4330,250,1,1.7],[4660,190,4,1.6],[4800,260,5,2.1],[5090,170,2,1.3],[5250,230,3,1.8]].forEach(([s,l,k,size])=>{if(roadClear(at(s,l),s,40))wild.islet(pen(sea(s,l,k*2.1,size)),k)});
  for(const v of [0,1,2])plant(wild.dory,[[4640,80],[4760,60],[4830,95],[5010,70],[5130,60],[5300,75]].filter((_,i)=>i%3===v).map(([s,l],i)=>sea(s,l,2*i+v)),{k:v,key:'swell',code:bob});
- for(const v of [1,3])plant(wild.racer,Array.from({length:5},(_,i)=>sea(4420+190*i+60*v,130+110*dice(i,v),-.7+.4*dice(i,v+3),1.4)),{k:v+1,key:'race',reach:40,code:sailing})
+ for(const v of [1,3])plant(wild.racer,Array.from({length:5},(_,i)=>sea(4420+190*i+60*v,130+110*dice(i,v),-.7+.4*dice(i,v+3),1.4)).filter(afloat),{k:v+1,key:'race',reach:40,code:sailing})
 }
 // Balloons over the bay: a flock beside the jump, and some to look at before it.
 function balloons(){

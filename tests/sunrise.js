@@ -46,12 +46,12 @@ soraTest('gas alone, but for going round walkers, reaches the finish of a full w
  check(hits<=2,hits+' rail hits');
  reset();change('ready');clearInput()
 });
-soraTest('Sunrise Pass stays within the budget of a frame',({check})=>{
- if(!sunrise)return;
+soraTest('a full world stays within the budget of a frame',({check})=>{
+ if(!sunrise&&!sunset||practice)return;
  const was=graphics.chosen,{info}=renderer,detail=landmarks.flatMap(g=>g.children).filter(o=>o.userData.detail);
  try{
   info.autoReset=false;
-  for(const s of [250,950,1450,1780,2200,2450,2706,2900,3170,3440,3780,4100,4330,4760,5100,5250,5545,5640,6530,6830,6880,7260,7480,7800]){
+  for(const s of sunset?[10,250,810,1130,1420,2700,3720,4000,4320,4480,5700,5990,6190,6310,6590,7310,7710,8310,8760]:[250,950,1450,1780,2200,2450,2706,2900,3170,3440,3780,4100,4330,4760,5100,5250,5545,5640,6530,6830,6880,7260,7480,7800]){
    run.s=s;draw();info.reset();draw();const {calls,triangles}=info.render;
    check(graphics.level!==1||calls<=350&&triangles<=8e5,calls+' draws and '+triangles+' triangles at '+s)
   }
@@ -61,7 +61,7 @@ soraTest('Sunrise Pass stays within the budget of a frame',({check})=>{
 // Landmarks that are out of sight are not drawn (`seen` in landmark()): where they
 // come and go, the picture must be the same with and without them.
 soraTest('no landmark comes or goes in sight',({check})=>{
- if(!sunrise)return;
+ if(!sunrise&&!sunset||practice)return;
  const flat=document.createElement('canvas'),c=flat.getContext('2d',{willReadFrequently:true}),w=flat.width=480,h=flat.height=270;
  const picture=()=>{draw();c.drawImage(renderer.domElement,0,0,w,h);return c.getImageData(0,0,w,h).data};
  try{
