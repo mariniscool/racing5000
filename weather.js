@@ -39,7 +39,8 @@ const showerFX=(()=>{
  // particle keeps a share of the car's speed, and is drawn as long as it moves
  // past the lens while the shutter is open. Water sends light on in the way it
  // was going: lamps and neon ahead shine through it, the tail lights redden
- // it and a boost turns it blue. One draw, only on wet road above LOW.
+ // it and the flames of a boost turn it blue. One draw, only on wet road above
+ // LOW.
  const count=3000,cloud=new T.InstancedBufferGeometry();
  cloud.setIndex([0,1,2,0,2,3]);
  cloud.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));
@@ -47,11 +48,11 @@ const showerFX=(()=>{
  for(const [name,n] of [['from',4],['move',4],['look',3]])
   cloud.setAttribute(name,new T.InstancedBufferAttribute(new Float32Array(count*n),n).setUsage(T.DynamicDrawUsage));
  cloud.instanceCount=count;
- const u={clock:skyTime,pace:{value:V()},rear:{value:body.matrixWorld},glow:{value:new T.Vector2()}},[tailX,tailY,tailZ]=coupe.tail;
+ const u={clock:skyTime,pace:{value:V()},rear:{value:body.matrixWorld},glow:{value:0}},[tailX,tailY,tailZ]=coupe.tail;
  const spray=new T.Mesh(cloud,new T.ShaderMaterial({uniforms:u,transparent:true,depthWrite:false,
   vertexShader:`#include <air>
    attribute vec4 from,move;attribute vec3 look;
-   uniform float clock;uniform vec3 pace;uniform mat4 rear;uniform vec2 glow;
+   uniform float clock;uniform vec3 pace;uniform mat4 rear;uniform float glow;
    varying vec2 corner;varying vec3 tint,ray;varying float alpha,lift;flat varying vec2 kind;
    // Drops fall as they fly; mist soon hangs in the air.
    vec3 place(float t){
@@ -88,8 +89,8 @@ const showerFX=(()=>{
      light+=lampHue[i]*lampAt[i].w*far*far/(1.+.05*q)*(.3+.6*c*c+2.6*pow(c,10.));
     }
     vec3 own=(p-rear[3].xyz)*mat3(rear);own.x=abs(own.x);
-    vec3 stop=own-vec3(${tailX},${tailY},${tailZ}),jet=own-vec3(.69,.23,2.9);
-    light+=glow.x*vec3(1.,.035,.09)/(1.+5.*dot(stop,stop))+glow.y*vec3(.12,.62,1.)/(1.+1.6*dot(jet,jet));
+    vec3 stop=own-vec3(${tailX},${tailY},${tailZ});
+    light+=glow*vec3(1.,.035,.09)/(1.+5.*dot(stop,stop));
     tint=light*.6;
     gl_Position=projectionMatrix*a;
    }`,
@@ -154,7 +155,7 @@ const showerFX=(()=>{
   // The first frame in the rain sends the whole buffer, so nothing starts in it.
   last.clock=now;last.s=s;last.air=d.air;last.seen=spray.visible;
   u.pace.value.set(sin(h)*d.speed,slope*d.speed,-cos(h)*d.speed);
-  u.glow.value.set(9*skyNow.dark[2]*(tail[0].material.opacity-.4),9*clamp(max(d.boost,d.pad)/.35));
+  u.glow.value=9*skyNow.dark[2]*(tail[0].material.opacity-.4);
   upload(cloud,['from','move','look'],sent,next,count,1);sent=next
  }
  function frame(s,d){
