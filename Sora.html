@@ -2959,7 +2959,7 @@ $('loader').textContent=world.name.toUpperCase()+'　 /　LOADING …';
 const V=(...a)=>new T.Vector3(...a),clamp=(n,a=0,b=1)=>max(a,min(b,n)),mix=(a,b,t)=>a+(b-a)*t;
 let seed=7251;
 function rnd(){seed=(1664525*seed+1013904223)>>>0;return seed/4294967296}
-const scene=new T.Scene(),camera=new T.PerspectiveCamera(57,1,.08,2100);
+const scene=new T.Scene(),camera=new T.PerspectiveCamera(57,1,.3,2100);
 let renderer;
 try{renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});if(!renderer.capabilities.isWebGL2)throw Error('No WebGL 2')}
 catch(e){$('loader').remove();$('notice').innerHTML='WebGL unavailable<small>Open this file in a browser with hardware acceleration.</small>';throw e}
@@ -3034,7 +3034,7 @@ const air={
  lampAt:{value:new Float32Array(4*LAMPS)},lampHue:{value:new Float32Array(3*LAMPS)},
  beamAt:{value:new T.Vector4()},beamWay:{value:V(0,0,-1)},// headlights: place from the camera, strength
  // Sun shadows (graphics.js): maps side by side, from near to far.
- shadeMap:{value:null},shadeMatrix:{value:new Float32Array(48)},shadeInfo:{value:new T.Vector4()},
+ shadeMap:{value:null},shadeMatrix:{value:new Float32Array(48)},shadeInfo:{value:new T.Vector4()},shadeFar:{value:V()},
  surfaces:{value:null}                                   // textures (materials.js)
 };
 const airCode=`
@@ -3042,7 +3042,7 @@ const airCode=`
 #define AIR
 uniform vec3 airLow,airMid,airTop,airGlow,airSun,sunWay,sunTint,skyLight,groundLight,lampHue[${LAMPS}],beamWay;
 uniform vec4 airShape,airDark,airState,lampAt[${LAMPS}],beamAt,shadeInfo;
-uniform mat4 shadeMatrix[3];uniform highp sampler2DShadow shadeMap;
+uniform mat4 shadeMatrix[3];uniform vec3 shadeFar;uniform highp sampler2DShadow shadeMap;
 // How much sun and sky reaches a surface: 0 deep inside a tunnel.
 float openSky=1.;
 // The sky without clouds, sun or mountains, for a direction. Haze takes this
@@ -3052,16 +3052,23 @@ vec3 airColor(vec3 d){
  return mix(mix(airLow,airMid,smoothstep(0.,.21,h)),airTop,smoothstep(.12,.62,h))+airGlow*exp(-airShape.x*distance(d,airSun));
 }
 // ray: from the camera to the surface, here and below.
+// Skylines (LASTING, in materials.js) stand out of the haze from 200 m on, all but their
+// feet, and fade into the sky before the picture ends.
 float hazeAmount(vec3 ray){
- float q=length(ray)*airShape.y;
- return 1.-exp(-q*q*exp(-max(cameraPosition.y+ray.y-12.,0.)*airShape.z)-.25*q*exp(-max(cameraPosition.y+ray.y,0.)*airShape.z));
+ float far=length(ray),end=0.;
+#ifdef LASTING
+ end=smoothstep(1650.,2000.,far);far=min(far,mix(far,160.+.2*far,smoothstep(-8.,30.,cameraPosition.y+ray.y)));
+#endif
+ float q=far*airShape.y;
+ return max(end,1.-exp(-q*q*exp(-max(cameraPosition.y+ray.y-12.,0.)*airShape.z)-.25*q*exp(-max(cameraPosition.y+ray.y,0.)*airShape.z)));
 }
 vec3 haze(vec3 c,vec3 ray){
  vec3 d=normalize(ray);
  return mix(c,airColor(normalize(vec3(d.x,max(d.y,.012),d.z)))*(1.-.6*airState.x),hazeAmount(ray));
 }
 // 1 in the sun, 0 in shadow: nine soft taps in the first map that holds the
-// place. Each map fades over its edge into the next, the last one into sun.
+// place. Each map fades slowly into the next as you look further, the last one into
+// sun, so no line runs ahead of the car where shadows change.
 float sunShade(vec3 ray,vec3 n){
  float shade=1.,left=1.;
  for(int i=0;i<3;i++){
@@ -3069,7 +3076,7 @@ float sunShade(vec3 ray,vec3 n){
   // Off the surface by two and a half texels of this map, more at a slant.
   float texel=2.5/(length(vec3(shadeMatrix[i][0][1],shadeMatrix[i][1][1],shadeMatrix[i][2][1]))*shadeInfo.y);
   vec3 q=(shadeMatrix[i]*vec4(ray+n*texel*(1.4-dot(n,sunWay)),1.)).xyz;
-  vec2 e=abs(q.xy-.5);float w=1.-smoothstep(.42,.485,max(e.x,e.y));
+  vec2 e=abs(q.xy-.5);float w=(1.-smoothstep(.445,.49,max(e.x,e.y)))*(1.-smoothstep(.5,1.,length(ray)/shadeFar[i]));
   if(w<=0.||q.z<0.||q.z>1.)continue;
   float sum=0.,step=1.4/shadeInfo.y;
   for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++)
@@ -3386,6 +3393,7 @@ vec3 bumped(vec3 n,vec4 t,float k){
  return normalize(n+(a.y>max(a.x,a.z)?vec3(b.x,0.,b.y):a.x>a.z?vec3(0.,b.y,b.x):vec3(b,0.)));
 }`;
 T.ShaderChunk.surface=surfaceCode;
+const grainCode='float grain(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}';
 // Sections end where the road is built to; they dissolve there instead of
 // popping up.
 const dissolve='{float far=length(airRay0);if(far>.84*airState.y&&grain(gl_FragCoord.xy)<(far/airState.y-.84)*6.25)discard;}';
@@ -3418,7 +3426,7 @@ const solid=surfaceMaterial();
 // bright thing, at night and in tunnels it shines. Dark colours stay dark.
 const glowShader=shader=>{
  shader.vertexShader='flat varying vec2 vKind;\n'+shader.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nvKind=uv;');
- shader.fragmentShader='flat varying vec2 vKind;\n'+shader.fragmentShader.replace('#include <fog_pars_fragment>','#include <fog_pars_fragment>\nfloat grain(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}').replace('#include <color_fragment>',`#include <color_fragment>
+ shader.fragmentShader='flat varying vec2 vKind;\n'+shader.fragmentShader.replace('#include <fog_pars_fragment>','#include <fog_pars_fragment>\n'+grainCode).replace('#include <color_fragment>',`#include <color_fragment>
 vec3 airRay0=(vec4(vAir,0.)*viewMatrix).xyz;${dissolve}
 float shine=max(airDark.z,vKind.y),peak=max(vColor.r,max(vColor.g,vColor.b));
 diffuseColor.rgb*=mix(1.,mix(.75,2.6,shine),smoothstep(.12,.7,peak));`)
@@ -3429,39 +3437,45 @@ function glowMaterial(o){
 }
 const lit=glowMaterial();
 // Lit pictures, such as signs and tower fronts: `power` is how bright they are by
-// night, .8 of their colours by day.
-function signMaterial(map,power=1.6){
+// night, .8 of their colours by day. Those of a section dissolve with it.
+function signMaterial(map,power=1.6,section=false){
  const m=new T.MeshBasicMaterial({map,side:T.DoubleSide,vertexColors:true});
- m.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>\ndiffuseColor.rgb*=mix(.8,${power.toFixed(2)},airDark.z);`)};
- m.customProgramCacheKey=()=>'sign'+power;return m
+ m.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <fog_pars_fragment>','#include <fog_pars_fragment>\n'+grainCode).replace('#include <map_fragment>',`#include <map_fragment>
+${section?'vec3 airRay0=(vec4(vAir,0.)*viewMatrix).xyz;'+dissolve:''}
+diffuseColor.rgb*=mix(.8,${power.toFixed(2)},airDark.z);`)};
+ m.customProgramCacheKey=()=>'sign'+power+section;return m
 }
 // Fronts of tall buildings in one draw: uv is metres along the wall and up it,
 // colour the wall. Windows reflect the sky by day and light up at night. A
 // negative uv.x marks a light in its own colour, below -2.5 a red one that
-// flashes with the clock. Far away they sink below
-// the horizon instead of popping in at the far plane.
+// flashes with the clock. They show from afar, like a landmark.
 const facade=new T.ShaderMaterial({vertexColors:true,side:T.DoubleSide,fog:false,
  vertexShader:`varying vec3 tint,ray;varying vec2 face;
-void main(){vec4 p=modelMatrix*vec4(position,1.);p.y-=pow(max(0.,distance(p.xz,cameraPosition.xz)-850.),2.)*.0011;
+void main(){vec4 p=modelMatrix*vec4(position,1.);
  tint=color;face=uv;ray=p.xyz-cameraPosition;gl_Position=projectionMatrix*viewMatrix*p;}`,
- fragmentShader:`#include <air>
+ fragmentShader:`#define LASTING
+#include <air>
 #include <surface>
 varying vec3 tint,ray;varying vec2 face;
 float hash(vec2 p){return fract(sin(dot(p,vec2(23.53,54.38)))*43758.54);}
+// How much of a pixel, w cells wide at p, lies between a and b of its cells: counted
+// exactly, so the edges of far windows don't crawl.
+vec2 filled(vec2 p,vec2 a,vec2 b){return floor(p)*(b-a)+clamp(fract(p)-a,vec2(0.),b-a);}
+vec2 between(vec2 p,vec2 w,vec2 a,vec2 b){return (filled(p+.5*w,a,b)-filled(p-.5*w,a,b))/w;}
 void main(){
  // Whatever looks at its neighbours comes before the branch: lights and windows
  // meet inside one wall.
  vec3 c,n=flatNormal(ray),v=normalize(ray);float dusk=airDark.z;vec2 spot;
  // Window cells 2.6 m wide, 3.8 m a floor; past a pixel they blend to their average.
- vec2 cell=face/vec2(2.6,3.8),f=fract(cell),w=fwidth(cell);vec4 skin=surfaceAt(5,ray+cameraPosition,n,spot);
+ vec2 cell=face/vec2(2.6,3.8),w=max(fwidth(cell),1e-4),part=between(cell,w,vec2(.14,.22),vec2(.86,.84));vec4 skin=surfaceAt(5,ray+cameraPosition,n,spot);
  if(face.x<0.)c=tint*mix(.8,3.,dusk)*(face.x<-2.5?step(fract(airState.z*.6),.5):1.);
  else{
   float aa=clamp(1.5-2.5*max(w.x,w.y),0.,1.),r=hash(floor(cell)+floor(tint.rb*900.));
-  float roof=step(.7,abs(n.y)),pane=mix(.45,step(.14,f.x)*step(f.x,.86)*step(.22,f.y)*step(f.y,.84),aa)*(1.-roof),on=mix(.1+.5*dusk,step(.9-.5*dusk,r),aa);
+  float roof=step(.7,abs(n.y)),pane=part.x*part.y*(1.-roof),on=mix(.1+.5*dusk,step(.9-.5*dusk,r),aa);
   vec3 wall=tint*skin.b*lightOn(ray,bumped(n,skin,aa))*1.7;
   // Glass: each pane hangs a hair out of true, so the reflection breaks up.
-  vec3 bent=normalize(n+aa*.03*vec3(r-.5,hash(floor(cell)+7.)-.5,.5-r)),d=reflect(v,bent);float fresnel=.12+.88*pow(1.-min(abs(dot(v,n)),1.),4.);
-  vec3 glass=tint*.05+airColor(vec3(d.x,abs(d.y),d.z))*fresnel+sunTint*sunShade(ray,n)*pow(max(dot(d,sunWay),0.),180.)*4.;
+  vec3 bent=normalize(n+aa*.015*vec3(r-.5,hash(floor(cell)+7.)-.5,.5-r)),d=reflect(v,bent);float fresnel=.12+.88*pow(1.-min(abs(dot(v,n)),1.),4.);
+  vec3 glass=tint*.05+airColor(vec3(d.x,abs(d.y),d.z))*fresnel+sunTint*sunShade(ray,n)*pow(max(dot(d,sunWay),0.),60.)*1.4;
   glass+=on*mix(vec3(1.,.58,.3),vec3(.45,.75,1.),step(.72,fract(r*13.)))*(.25+1.5*dusk)*(.6+.4*fract(r*37.));
   c=mix(wall,glass,pane);
  }
@@ -3469,6 +3483,8 @@ void main(){
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }`});
+// The same for what stands in a section and dissolves with it.
+const streetFront=facade.clone();streetFront.fragmentShader=facade.fragmentShader.replace('void main(){',`void main(){\nvec3 airRay0=ray;${dissolve}`);
 // GLSL: 1 along the given stretches of road, fading over their ends.
 const stretches=(list,fade=22)=>list.map(([a,b])=>`smoothstep(${(a-fade).toFixed(1)},${(a+fade).toFixed(1)},along)-smoothstep(${(b-fade).toFixed(1)},${(b+fade).toFixed(1)},along)`).join('+')||'0.';
 // The road. uv is in metres over 14: across from the left kerb of a 14 m road,
@@ -3522,7 +3538,9 @@ if(wet>0.){
  reflectedLight.directSpecular+=streaks*wet*(.12+gloss)*(.5+.9*skin.b)*.6;
  if(mirrored==2.){
   vec4 q=mirrorMatrix*vec4(place,1.);vec2 at=q.xy/q.w+rough*.012;float blur=.004+.02*(1.-pool);
-  vec3 m=vec3(0.);for(int i=-2;i<=2;i++)m+=texture2D(mirror,at+vec2(0.,float(i)*blur)).rgb*(i==0?.3:.175);
+  // Drawn out toward the camera by nine soft looks that overlap, or they show as copies.
+  float soft=log2(max(blur*.6*float(textureSize(mirror,0).y),1.));
+  vec3 m=vec3(0.);for(int i=-4;i<=4;i++)m+=textureLod(mirror,at+vec2(0.,float(i)*.5*blur),soft).rgb*(.2-.04*abs(float(i)));
   radiance=mix(radiance,m,.92);
   reflectedLight.directSpecular+=m*wet*(.05+.3*pool);
  }
@@ -3589,7 +3607,7 @@ function flush(){
 batchLights(group);
 for(let [m,b] of buffers){let g=new T.BufferGeometry();for(let [key,arr,n] of [['position',b.p,3],['color',b.c,3],['uv',b.uv,2],['halfWidth',b.half,1]])if(arr.length)g.setAttribute(key,new T.Float32BufferAttribute(arr,n));
  if(m===pavement)g.computeVertexNormals();
- const o=new T.Mesh(g,m);o.castShadow=m===solid||m===facade;group.add(o)}
+ const o=new T.Mesh(g,m===facade?streetFront:m);o.castShadow=m===solid||m===facade;group.add(o)}
 const lv=typeof graphics==='object'?graphics.level:graphicsLevel;if(lv)addDetail(group,lv);
 scene.add(group);parts.push(group);buffers=null}
 function shape(geo,s,l,y,w,h,d,col,mat=solid,rot=0,tilt=0){
@@ -3612,7 +3630,7 @@ emit(m,a,t,0,from);emit(m,b,t,1,from);emit(m,c,e,1,to);emit(m,c,e,1,to);emit(m,d
 function strip(s,e,l,r,y,col,h=y,m=bandOf(s,abs(r-l),abs(h-y),col),l2=l,r2=r){quad(m,at(s,l,y),at(s,r,h),at(e,r2,h),at(e,l2,y),col)}
 const bandOf=(s,w,h,col)=>w<.5&&h>2||w<3&&w>1&&h<3?surface.plaster:w<3?surface.plain:snowed(h>.75*w?surface.rock:surface.grass,s,new T.Color(col));
 function signTex(label,bg,fg){
-return signMaterial(texture(512,128,c=>{c.fillStyle=bg;c.fillRect(0,0,512,128);c.fillStyle=fg;c.font='italic 1000 80px Arial';c.textAlign='center';c.fillText(label,256,92,478)}))}
+return signMaterial(texture(512,128,c=>{c.fillStyle=bg;c.fillRect(0,0,512,128);c.fillStyle=fg;c.font='italic 1000 80px Arial';c.textAlign='center';c.fillText(label,256,92,478)}),1.6,true)}
 
 // Roadside detail above LOW: the Blender props in props.js
 // become one InstancedMesh per kind and section, lit like `solid`. Geometry is
@@ -3761,7 +3779,7 @@ function landmark(name,make,seen=[-1e9,1e9]){
   const base=own.onBeforeCompile,key=own.customProgramCacheKey();
   own.onBeforeCompile=shader=>{base(shader);shader.fragmentShader=shader.fragmentShader.replace(dissolve,'')};
   own.customProgramCacheKey=()=>key+'-landmark';return [m,own]
- })).set(facade,Object.assign(facade.clone(),{vertexShader:facade.vertexShader.replace('850.','3e3')}));
+ }));
  const section=[group,buffers];
  group=new T.Group();group.name=name;group.userData.seen=seen;buffers=new Map();make();batchLights(group);
  for(const [m,b] of buffers){
@@ -4383,7 +4401,7 @@ const summit=(()=>{
 // follow the distance to the road and the world's own land(). Within 31 m of the road
 // the land stays under the road's own strips, except over the tunnels, where
 // it covers them (the portals hide the seam). Far tiles sink below the horizon
-// (gentler than the skylines) and their haze thins with height, so the peaks stand out
+// and their haze thins with height, so the peaks stand out
 // of the fog. Forests of low conifers ride on each tile as one instanced draw,
 // fewer of them below HIGH. Visual only: it never touches the simulation.
 const terrain=(()=>{
@@ -4454,9 +4472,9 @@ const terrain=(()=>{
  const ofArea=pick=>paints.map(pick).reduce((code,own,i,all)=>own===all[i-1]?code:`mix(${code},${own},area${i})`);
  const either=k=>ofArea(({land:{[k]:[a,b]}})=>`mix(${lin(a)},${lin(b)},r)`);
  const areasAt=w=>areas.map(([from,over],i)=>`float area${i+1}=smoothstep(${(-centers[from].z).toFixed(1)},${(1-centers[from+over].z).toFixed(1)},-${w}.z);`).join('');
- // Shared GLSL: sink beyond 1 km, flat facet normals and the haze of the sky,
+ // Shared GLSL: sink beyond 1.5 km, flat facet normals and the haze of the sky,
  // fully closed before the tiles end.
- const sink=`p.y-=pow(max(0.,distance(p.xz,cameraPosition.xz)-1e3),2.)*4e-4;`;
+ const sink=`p.y-=pow(max(0.,distance(p.xz,cameraPosition.xz)-1.5e3),2.)*2e-3;`;
  // Along the world's snow (the route runs toward -z) it lies down to the shore,
  // past the finish too when it lasts until there.
  const before=(s,w)=>`smoothstep(${(centers[s].z-250).toFixed(1)},${(centers[s].z+150).toFixed(1)},${w}.z)`;
@@ -4654,7 +4672,7 @@ void main(){gl_Position=projectionMatrix*viewMatrix*vec4(planted(),1.);}`,fragme
   for(const {userData:{forest:g}} of tiles.values())if(g){
    const sphere=g.boundingSphere,{reach,mid,halfHeight}=g.userData;
    const d=Math.hypot(p.x-sphere.center.x,p.z-sphere.center.z);
-   const near=.0004*max(0,d-reach-1000)**2,far=.0004*max(0,d+reach-1000)**2;
+   const near=.002*max(0,d-reach-1500)**2,far=.002*max(0,d+reach-1500)**2;
    sphere.center.y=mid-(near+far)*.5;
    sphere.radius=Math.hypot(reach,halfHeight+(far-near)*.5)+.1
   }
@@ -5583,7 +5601,7 @@ function makeVehicle(type,variant=0){
 // straight to the screen, without sun shadows or reflections. MEDIUM and HIGH
 // compute the frame in high contrast and turn it into a picture at the end,
 // with bloom, light shafts and the world's colour correction. MEDIUM has sun
-// shadows close by, HIGH as far as you can tell, and reflections in sea and rain.
+// shadows up to 160 m, HIGH as far as you can tell, and reflections in sea and rain.
 // Nothing here reads or writes the simulation, so ranked runs are unchanged.
 const graphics=(()=>{
  const names=['LOW','MEDIUM','HIGH'];
@@ -5634,21 +5652,34 @@ const graphics=(()=>{
  // flat onto the map's near side instead of cut off.
  T.ShaderLib.depth.vertexShader=T.ShaderLib.depth.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\ngl_Position.z=max(gl_Position.z,-gl_Position.w);');
  const shade=(()=>{
-  const plans=[null,{size:2048,ranges:[[58,42,190]]},{size:2048,ranges:[[13,3,420],[54,40,420],[200,160,420]]}];
-  const shadow=sun.shadow,cam=shadow.camera,frustum=shadow._frustum,view=new T.Matrix4(),move=new T.Matrix4(),right=V(),up=V(),way=V(),at=V(),ahead=V();
+  const plans=[null,{size:4096,ranges:[[90,83,190]]},{size:2048,ranges:[[16,8,420],[54,40,420],[200,160,420]]}];
+  // A camera for each range: three sends a camera's projection to a shader only when
+  // the camera is another one than before, so a shared one drew the far maps partly
+  // with the projection of the nearest.
+  const shadow=sun.shadow,cams=[0,1,2].map(()=>new T.OrthographicCamera()),frustum=shadow._frustum,view=new T.Matrix4(),move=new T.Matrix4(),right=V(),up=V(),way=V(),at=V(),ahead=V(),turn=new T.Quaternion();
   const half=new T.Matrix4().set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1),none=new T.DepthTexture(1,1);
   none.compareFunction=T.LessEqualCompare;none.needsUpdate=true;air.shadeMap.value=none;
   let plan=null;
+  // What stands along the road is long and thin: a sphere round it is in every map, the
+  // box of its own points only where it belongs. All its instances count, also those
+  // that only HIGH draws.
+  const boxes=new WeakMap(),still=new T.Matrix4();
+  frustum.intersectsObject=o=>{
+   if(!T.Frustum.prototype.intersectsObject.call(frustum,o))return false;
+   if(o.geometry.isInstancedBufferGeometry||!o.matrixWorld.equals(still))return true;
+   if(!boxes.has(o)){const many=o.isInstancedMesh,from=many?o:o.geometry,n=o.count;if(many)o.count=o.instanceMatrix.count;if(!from.boundingBox)from.computeBoundingBox();if(many)o.count=n;boxes.set(o,from.boundingBox)}
+   return frustum.intersectsBox(boxes.get(o))
+  };
   shadow.getViewportCount=()=>plan.ranges.length;
   shadow.getViewport=i=>shadow._viewports[i];
   shadow._viewports=[0,1,2].map(i=>new T.Vector4(i,0,1,1));
   shadow.updateMatrices=(light,i)=>{
-   const [w,front,reach]=plan.ranges[i],texel=2*w/plan.size;
+   const [w,front,reach]=plan.ranges[i],texel=2*w/plan.size,cam=shadow.camera=cams[i];
    at.copy(camera.position).addScaledVector(ahead,front);
    const snap=(axis,step)=>Math.round(at.dot(axis)/step)*step,x=snap(right,texel),y=snap(up,texel),z=snap(way,1);
    cam.left=cam.bottom=-w;cam.right=cam.top=w;cam.near=0;cam.far=reach+w*2.6;cam.updateProjectionMatrix();
    cam.position.set(0,0,0).addScaledVector(right,x).addScaledVector(up,y).addScaledVector(way,z+reach);
-   cam.updateMatrixWorld();
+   cam.quaternion.copy(turn);cam.updateMatrixWorld();
    view.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);frustum.setFromProjectionMatrix(view);
    // For the shaders: from a place relative to the camera to the map.
    view.premultiply(half).multiply(move.makeTranslation(camera.position)).toArray(air.shadeMatrix.value,16*i);
@@ -5658,6 +5689,7 @@ const graphics=(()=>{
   function use(level){
    if(shadow.map){shadow.map.dispose();shadow.map=null}
    plan=plans[level];air.shadeMap.value=none;air.shadeInfo.value.set(0,1,0,0);
+   air.shadeFar.value.fromArray([0,1,2].map(i=>plan?.ranges[i]?.96*(plan.ranges[i][0]+plan.ranges[i][1]):1));
    if(!plan)return;
    const n=plan.ranges.length;plan.size=min(plan.size,floor(renderer.capabilities.maxTextureSize/n));
    const map=shadow.map=new T.WebGLRenderTarget(n*plan.size,plan.size,{format:T.RedFormat,minFilter:T.NearestFilter,magFilter:T.NearestFilter});
@@ -5675,7 +5707,7 @@ const graphics=(()=>{
    air.shadeInfo.value.set(on?plan.ranges.length:0,plan?plan.size:1,0,0);
    if(!on)return;
    way.copy(air.sunWay.value);right.set(0,1,0).cross(way).normalize();up.copy(way).cross(right);
-   cam.matrixWorld.makeBasis(right,up,way);cam.quaternion.setFromRotationMatrix(cam.matrixWorld);
+   turn.setFromRotationMatrix(view.makeBasis(right,up,way));
    camera.getWorldDirection(ahead).setY(0).normalize();
    sun.castShadow=renderer.shadowMap.enabled=true;stats.shadowFrames++
   }
@@ -5702,7 +5734,7 @@ const graphics=(()=>{
  // plane moved onto it (Lengyel's oblique clip). The sea leaves the sky out and
  // adds that itself where nothing was drawn (alpha 0).
  const mirror=(()=>{
-  const target=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType});
+  const target=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,samples:4,minFilter:T.LinearMipmapLinearFilter,generateMipmaps:true});
   const eye=new T.PerspectiveCamera(),look=V(),up=V(),foot=V(),ray=V(),plane=new T.Plane(),clip=new T.Vector4(),q=new T.Vector4(),clear=new T.Color();
   const u=water.material.uniforms;u.mirror.value=target.texture;
   const flip=(v,n,k)=>v.addScaledVector(n,-2*(v.dot(n)-k));
@@ -5723,7 +5755,9 @@ const graphics=(()=>{
    eye.lookAt(look);eye.updateMatrixWorld();
    const m=eye.projectionMatrix.copy(camera.projectionMatrix),e=m.elements;
    u.mirrorMatrix.value.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(m).multiply(eye.matrixWorldInverse);
-   plane.set(up,-k).applyMatrix4(eye.matrixWorldInverse);
+   // The road itself lies in its plane, where it would cover the mirror one frame and
+   // not the next: it stays out, and so does what is painted on it.
+   pavement.visible=!road;plane.set(up,road?-k-.3:-k).applyMatrix4(eye.matrixWorldInverse);
    clip.set(plane.normal.x,plane.normal.y,plane.normal.z,plane.constant);
    q.set((Math.sign(clip.x)+e[8])/e[0],(Math.sign(clip.y)+e[9])/e[5],-1,(1+e[10])/e[14]);
    clip.multiplyScalar(2/clip.dot(q));e[2]=clip.x;e[6]=clip.y;e[10]=clip.z+1;e[14]=clip.w;
@@ -5738,7 +5772,7 @@ const graphics=(()=>{
    u.mirrored.value=-u.mirrored.value;
    renderer.setRenderTarget(target);renderer.render(scene,eye);renderer.setRenderTarget(null);
    u.mirrored.value=-u.mirrored.value;u.mirror.value=target.texture;
-   for(const o of hidden)o.visible=true;renderer.setClearColor(clear,alpha);
+   pavement.visible=true;for(const o of hidden)o.visible=true;renderer.setClearColor(clear,alpha);
    air.shadeInfo.value.x=count;placeLights(camera.position);
    stats.mirrorFrames++
   }
@@ -5903,8 +5937,8 @@ const graphics=(()=>{
  }
 
  // Every lamp that lights what stands round it: street lamps and the lights
- // beside them every 32 m, tunnel lamps every 16 m. Each fades in ahead and out
- // behind by its own distance along the road, so none switches on in view. Lamps
+ // beside them every 32 m, tunnel lamps every 16 m. Each fades in slowly ahead
+ // and out behind by its own distance along the road, so none switches on in view. Lamps
  // on both sides and neon reach less far, which keeps them within LAMPS.
  const places=[],white=new T.Color(1,1,1);let placed=null;
  function findLamps(s){
@@ -5929,7 +5963,7 @@ const graphics=(()=>{
   const most=LAMPS-!nitro;
   if(nitro>0){const {x,y,z}=car.position,h=heading(seen.s);n=1;a[0]=x-3*sin(h)-eye.x;a[1]=y+.7-eye.y;a[2]=z+3*cos(h)-eye.z;a[3]=nitro;c[0]=.12;c[1]=.55;c[2]=1}
   for(const {s,p,r,g,b,power,reach,indoor} of places){
-   const d=s-seen.s,far=clamp((reach-d)/30)*clamp((d+24)/8)*(indoor?1:lamps)*power;
+   const d=s-seen.s,far=clamp((reach-d)/(.4*reach))*clamp((d+24)/8)*(indoor?1:lamps)*power;
    if(far<.05||n===most)continue;
    const i=n*4,j=3*n++;a[i]=p.x-eye.x;a[i+1]=p.y-eye.y;a[i+2]=p.z-eye.z;a[i+3]=far;c[j]=r;c[j+1]=g;c[j+2]=b
   }
