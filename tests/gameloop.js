@@ -198,9 +198,8 @@ soraTest('exhaust pops when lifting at speed',({check})=>{
  draw();check(popLight>0&&pops.every(p=>p.visible),'no pops after lifting at '+run.speed.toFixed(1)+' m/s');
  reset();draw();check(!popLight&&!pops.some(p=>p.visible),'pops left after reset');
 });
-soraTest('kick, rail hit and finish effects',({check})=>{
+soraTest('rail hit and finish effects',({check})=>{
  toggle();
- kick=1;draw();check(Number($('speed').style.scale)===1.18,'boost kick');
  resetSparks();run.offset=5.6;keys.KeyW=true;step(.01);
  check(particle===8&&run.impact===1,'rail burst');
  check(gameloopFakeAudio(()=>bonk(.12)).length===1,'rail thud');

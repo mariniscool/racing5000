@@ -566,7 +566,7 @@ function hud(id,prop,value){
  if(shown[prop]===value)return;
  shown[prop]=value;const e=$(id);
  if(prop==='text')e.textContent=value;else if(prop==='hidden')e.hidden=value;
- else if(prop==='dash')e.setAttribute('stroke-dasharray',value);else e.style[prop]=value
+ else e.style[prop]=value
 }
 // The ranked car follows its centre. Render the four contact patches
 // separately, without feeding suspension or camera data back into driveStep.
@@ -617,9 +617,8 @@ function draw(){
  // widens a little, and a boost widens it 6 degrees more. It stays level and
  // never shakes, swings or cuts away; how fast a boost is shows round it.
  boostVisual(run,nitroPull,tilt,lift);
- const driving=mode==='drive',punch=driving?kick*kick:0;
+ const driving=mode==='drive';
  const fast=clamp(surge),wide=clamp(camera.aspect-.55);
- hud('speed','scale',1+.18*punch);
  const back=7.7+1.1*fast+max(0,1-camera.aspect)*4-1.11*endEase;
  camera.position.copy(at(s-back,follow+wide*4.25*endEase,2.4+.42*fast-.89*endEase+.8*pose.lift));
  camera.lookAt(at(s+9+4*fast,offset*.76,.04+.09*fast+.55*pose.lift).lerp(at(s,offset,1.22),endEase));
@@ -645,9 +644,8 @@ function draw(){
  for(let part of parts)part.visible=part.userData.s<s+sight&&part.userData.s>s-88;
  for(const part of parts)if(part.visible&&part.userData.lift)part.userData.lift.update(skyTime.value);
  hud('pedalHint','hidden',run.time>0);
- hud('timer','text',clock(time));hud('speed','text',Math.round(speed*3.6));
+ hud('timer','text',clock(time));
  hud('km','text',((run.s-practiceStart)/1000).toFixed(2));hud('bar','width',(run.s-practiceStart)/metres*100+'%');
- hud('needle','dash',(speed*2.45)+' 240');
  hud('route','text',mode==='ready'?world.name:world.district(s));
  const warn=abs(offset)>4.85+out(s,offset),boosting=max(run.boost,run.pad)>0,miss=run.feedbackTime>0,ride=traffic.bus()?.ride,riding=ride>=0&&ride<RIDE;
  // A flight's air time shows for 1.6 s after landing, unless a drift needs the coach.
@@ -666,7 +664,7 @@ function draw(){
  hud('slip','background',accent);
  hud('slip','boxShadow','0 0 15px '+accent);
  hud('coach','color',miss?'#ff9d8a':run.ready||boosting||aired||riding?accent:'#fff');
- hud('speed','color',boosting?'#83edff':'');
+ drawDial(run,boosting);
  plume.material.uniforms.carAt.value.copy(car.position).y+=.8;
  upload(marks,['position','mark'],markSent,markIndex,markCount,6);markSent=markIndex;
  upload(smoke,['from','move','look'],puffSent,puffIndex,smokeCount,1);puffSent=puffIndex;

@@ -33,43 +33,52 @@
 //  moon      azimuth, elevation, brightness; stars and aurora: 0 to 1
 //  lamps     how far street lamps, headlights and windows are on, 0 to 1
 //  lift, gamma, gain, saturation   the colour correction, per channel
+//  stripes   the speedometer's three stripes, from the outside in
 const skies={
  morning:{exposure:1.05,sun:[.62,.2,0xffe2b0,9],light:[.85,.42,0xffca90,3.5],
   sky:[0xffdcb4,0xa9cbe0,0x4a86c6,0x7c7a66],glow:[0xffb870,.55,2.6],ambient:[0xb4cdf0,0x97826c,1.35],
   haze:[.0027,70],clouds:[0xfff0dc,0xa9a6c4,.42],peaks:[.55,0xc9c4cc,0xeed6c4,0xfff1e2],moon:[-.3,.24,0],stars:0,aurora:0,lamps:.12,
-  lift:[.012,.008,0],gamma:[1.02,1,.98],gain:[1.03,1,.95],saturation:1.06},
+  lift:[.012,.008,0],gamma:[1.02,1,.98],gain:[1.03,1,.95],saturation:1.06,
+  stripes:[0xffd58a,0xff9a8c,0x7fb0f2]},
  // The sun just over the horizon.
  sunrise:{exposure:1.05,sun:[.27,.035,0xffd9a0,11],light:[.5,.36,0xffb070,3.6],
   sky:[0xffb27c,0xf09a86,0x5a7cc0,0x7c6a5c],glow:[0xff9a50,.8,3],ambient:[0xb4cdf0,0x97826c,1.35],
   haze:[.0022,100],clouds:[0xfff0dc,0xa9a6c4,.42],peaks:[.55,0xb08a9c,0xe8b49c,0xffe0c8],moon:[-.3,.24,0],stars:0,aurora:0,lamps:.3,
-  lift:[.012,.008,0],gamma:[1.02,1,.98],gain:[1.03,1,.95],saturation:1.06},
+  lift:[.012,.008,0],gamma:[1.02,1,.98],gain:[1.03,1,.95],saturation:1.06,
+  stripes:[0xffcf8a,0xff8a94,0x9a8cf0]},
  // Morning mist between the trees, with the sun behind it: thick below, gone some 60 m up.
  mist:{exposure:1.05,sun:[.5,.3,0xfff0cc,7],light:[.6,.5,0xffe6b4,3.4],
   sky:[0xe4ead8,0xbcd6d8,0x7fb0cc,0x74826a],glow:[0xfff0c0,.55,1.9],ambient:[0xc2dcdc,0x8a9a74,1.5],
   haze:[.0042,26],clouds:[0xffffff,0xc4d2d2,.2],peaks:[.55,0xb4c8c4,0xd0dcd0,0xf0f4ec],moon:[-.3,.24,0],stars:0,aurora:0,lamps:.3,
-  lift:[.01,.014,.01],gamma:[1.02,1.02,1],gain:[1,1.01,.98],saturation:1.04},
+  lift:[.01,.014,.01],gamma:[1.02,1.02,1],gain:[1,1.01,.98],saturation:1.04,
+  stripes:[0xf4e6cf,0xa9d0d8,0x6f9cc4]},
  noon:{exposure:1,sun:[2.2,.95,0xfff6e2,12],light:[2.2,.85,0xfff0d6,4.1],
   sky:[0xbfe0f2,0x62abe6,0x1c5fb8,0x8b9278],glow:[0xfff2d4,.2,2.4],ambient:[0xb5d6ff,0x9c957c,1.55],
   haze:[.0015,220],clouds:[0xffffff,0xa9bfdc,.52],peaks:[.55,0x9dbdd6,0xc2d4de,0xe9f1f6],moon:[-.3,.24,0],stars:0,aurora:0,lamps:0,
-  lift:[0,0,0],gamma:[1,1,1],gain:[1.01,1,.985],saturation:1.1},
+  lift:[0,0,0],gamma:[1,1,1],gain:[1.01,1,.985],saturation:1.1,
+  stripes:[0xffe79a,0x74c8ff,0x3f82ea]},
  // Late in the afternoon: long shadows and a golden light.
  afternoon:{exposure:1.04,sun:[.37,.2,0xffdc98,11],light:[.72,.44,0xffc070,4.1],
   sky:[0xffd498,0xdcc0a8,0x4a86c8,0x86744e],glow:[0xffc868,.65,2.7],ambient:[0xb8c4e8,0xa08460,1.5],
   haze:[.0018,170],clouds:[0xffe8bc,0xb494a4,.46],peaks:[.7,0xb898a8,0xe8c094,0xfae0bc],moon:[-.3,.24,0],stars:0,aurora:0,lamps:.15,
-  lift:[.012,.004,.006],gamma:[1.02,1,.98],gain:[1.03,1.01,.95],saturation:1.08},
+  lift:[.012,.004,.006],gamma:[1.02,1,.98],gain:[1.03,1.01,.95],saturation:1.08,
+  stripes:[0xffdc8c,0xffa878,0x5c9cec]},
  // Sand in the air, with a pale disc of a sun in it.
  sandstorm:{exposure:1,sun:[2.2,.8,0xffd9a0,1.5],light:[2.2,.8,0xffc888,2],
   sky:[0xe6b87c,0xd8a266,0xb88250,0x9c6f45],glow:[0xffd898,.35,1.8],ambient:[0xf0c492,0xb48a58,1.7],
   haze:[.0052,500],clouds:[0xd8a468,0xb88050,0],peaks:[-1,0xc08850,0xd09a60,0xe0b080],moon:[-.3,.24,0],stars:0,aurora:0,lamps:.6,
-  lift:[.014,.006,0],gamma:[1.02,1,.98],gain:[1.03,1,.94],saturation:1.02},
+  lift:[.014,.006,0],gamma:[1.02,1,.98],gain:[1.03,1,.94],saturation:1.02,
+  stripes:[0xffc878,0xf08a5a,0xb86a8c]},
  sunset:{exposure:1.05,sun:[.37,.118,0xffc070,10],light:[.72,.4,0xff9a58,3.7],
   sky:[0xff8a6a,0xc94a78,0x3a2266,0x4a2c44],glow:[0xffa040,.75,3.4],ambient:[0xb4a6ea,0x94646a,1.75],
   haze:[.0022,140],clouds:[0xffa878,0x7a3f74,.44],peaks:[.95,0xa84a78,0xe08478,0xf6b8a0],moon:[-.3,.24,.35],stars:.25,aurora:0,lamps:.35,
-  lift:[.012,0,.02],gamma:[1.02,1,.98],gain:[1.03,1,.96],saturation:1.06},
+  lift:[.012,0,.02],gamma:[1.02,1,.98],gain:[1.03,1,.96],saturation:1.06,
+  stripes:[0xffa564,0xf0609a,0x9a70ec]},
  night:{exposure:1.15,sun:[.37,-.16,0xff9a58,0],light:[-.75,.62,0x9fbcff,.95],
   sky:[0x2c4272,0x14224c,0x070c22,0x0c1220],glow:[0x4a5a9a,.12,2],ambient:[0x6f8cd0,0x2e3450,.62],
   haze:[.0024,120],clouds:[0x42558c,0x131b3a,.36],peaks:[.95,0x263a66,0x4a66a4,0x9fb6e6],moon:[-.3,.3,1],stars:1,aurora:0,lamps:1,
-  lift:[0,.004,.016],gamma:[.99,1,1.03],gain:[.97,.99,1.05],saturation:1.05}
+  lift:[0,.004,.016],gamma:[.99,1,1.03],gain:[.97,.99,1.05],saturation:1.05,
+  stripes:[0xff7ecb,0xa878ff,0x5aa2ff]}
 };
 const plainWorld={
  name:'',             // on screen, in the title and on the leaderboard
