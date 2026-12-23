@@ -41,7 +41,7 @@ const [,cityIn,valley,finalCity]=sunset?sectorStarts:[];
 // A fingerprint of the roadside from tests/world.js. Separate loads of the
 // same world must agree; compared below.
 let soraDetail=0;
-// Bots brake for bends alone: they steer round a walker left (-1) or right (1), or else on
+// Bots never brake: they steer round a walker left (-1) or right (1), or else on
 // the side that was nearer `ahead` seconds before they meet, and stick to it. The
 // steering keys to hold, or null.
 let soraWay=0;
@@ -134,7 +134,7 @@ function testSession(){
   const t=run.time;
   // The bot drives the same ride every time. Another time means the driving
   // changed: see RANKED_VERSION in AGENTS.md.
-  const botTime={sunset:123.23,test:9.08,roads:41.8,sunrise:120.39}[world.id];
+  const botTime={sunset:124.36,test:9.08,roads:41.8,sunrise:120.82}[world.id];
   check(abs(t-botTime)<.005,'bot time '+t.toFixed(2)+' instead of '+botTime);
   check(soraBoard.best()===Math.round(t*100)/100&&$('notice').querySelectorAll('.sectors span').length===sectorStarts.length,'result and splits');
   toggle();drive();

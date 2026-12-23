@@ -279,11 +279,11 @@ function testDrift() {
     // A drift held over the lip ends quietly; none starts or charges in the air.
     {
       let flying=0,quiet=true,charging=false;
-      const j=jump(58,hz,d=>{
+      const j=jump(top,hz,d=>{
         if(d.air){flying++;quiet=quiet&&!d.drifting&&!d.charge&&!d.ready&&!d.miss&&!d.feedbackTime}
         else charging=d.drifting&&d.charge>0;
         // Hold the drift into a bend up to and over the lip, release mid-air.
-        return [.4,false,!d.air||flying<.4*hz,.15]
+        return [.4,false,!d.air||flying<.4*hz,.18]
       });
       check(charging&&quiet&&flying>hz&&!j.d.boosts&&!j.d.boost,'no drift, charge, cue or boost in the air');
     }

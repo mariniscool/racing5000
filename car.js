@@ -7,9 +7,9 @@
 const garage=[
  {id:'coupe',shape:coupe,name:'COUPÉ',about:'Good at everything',medals:[1,1]},
  {id:'hatch',shape:hatch,name:'HATCHBACK',about:'Turns in at once, quick nitro',medals:[1.024,1.02]},
- {id:'cabrio',shape:cabrio,name:'ROADSTER',about:'Long slides, strong nitro',medals:[1.006,1.005]},
- {id:'rally',shape:rally,name:'RALLY CAR',about:'Most grip, also on gravel',medals:[1.002,1.015]},
- {id:'hyper',shape:hyper,name:'HYPERCAR',about:'Fastest of all, runs wide',medals:[.915,.925]}];
+ {id:'cabrio',shape:cabrio,name:'ROADSTER',about:'Long slides, strong nitro',medals:[1.006,1.015]},
+ {id:'rally',shape:rally,name:'RALLY CAR',about:'Most grip, also on gravel',medals:[1.002,1.016]},
+ {id:'hyper',shape:hyper,name:'HYPERCAR',about:'Fastest of all, runs wide',medals:[.912,.914]}];
 // The car on the road: the one the link asks for, which is then chosen, or else the
 // last one chosen.
 let model=garage[0];
