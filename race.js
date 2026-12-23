@@ -9,6 +9,7 @@ const race=(()=>{
  const menu=$('raceMenu'),label=$('sectorLabel');
  // now: seconds since the start. times: everyone's finish once the player is done.
  let level=0,now=0,wait=0,lamp=0,heat=1,over=false,times=null,tapped=null,cars=null;
+ const made=new Map();
  // All six from first to last, the player as null.
  function order(){
   const time=r=>r?times?times[r.i]:r.time||1e9:times?run.time:1e9,s=r=>r?r.d.s:run.s;
@@ -16,7 +17,6 @@ const race=(()=>{
  }
  function choose(n){
   level=practice?0:n;heat=1;over=false;
-  if(level)cars??=rivalCars();
   document.body.dataset.race=level;
   for(const b of $('raceLevels').children)b.setAttribute('aria-pressed',String(+b.dataset.level===level));
   $('switch').href=world.next[0]+(level?'&race='+level:'');$('timeTrial').hidden=!level
@@ -27,8 +27,10 @@ const race=(()=>{
   now=0;wait=COUNTDOWN;lamp=9;times=tapped=null;
   cars?.root.removeFromParent();
   if(!level)return;
+  if(!made.has(model.id))made.set(model.id,rivalCars());
+  cars=made.get(model.id);
   scene.add(cars.root);
-  rivals.reset(level,heat);
+  rivals.reset(level,heat,model.id);
   for(const r of rivals.field)r.pose=stance();
   cars.reset();
   Object.assign(run,rivals.slot(5));run.follow=run.offset

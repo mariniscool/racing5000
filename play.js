@@ -1,5 +1,5 @@
 'use strict';
-let mode='ready',run=createDrive(),keys={},held={},last=0,muted=false,music=false;
+let mode='ready',run=createDrive(model.id),keys={},held={},last=0,muted=false,music=false;
 let crashing=false,crashReason='',accumulator=0;
 let outro=0,finishSpeed=0;
 function pressed(k){return !!keys[k]}
@@ -62,7 +62,7 @@ function change(m){
  soraBoard.state(m);race.state(m);volume();
 }
 function reset(){
- crashFX.stop();crashing=false;nitroPull=0;traffic.reset(practiceStart);resetSparks();run=createDrive();run.s=practiceStart;soraBoard.reset();bestLine.reset();race.restart();
+ crashFX.stop();crashing=false;nitroPull=0;traffic.reset(practiceStart);resetSparks();run=createDrive(model.id);run.s=practiceStart;soraBoard.reset();bestLine.reset();race.restart();
  gear=shiftEnd=kick=0;headroom=retryDelay=0;graphics.restore();
  accumulator=beat=nextBeat=0;outro=finishSpeed=0;clearInput();
  landedAt=-9;
@@ -128,8 +128,10 @@ function note(key,length,amp,t,bus){
    tone.connect(gain).connect(bus);tone.start(t);tone.stop(t+length+.03)
   }
 // Five gears: each revs to 7000 rpm before the next one drops it, and the
-// top gear holds about 5400 rpm at the 198 km/h cruise.
+// top gear holds about 5400 rpm at the coupé's 198 km/h cruise, and as much at the
+// top speed of any other car.
 function enginePitch(speed){
+ speed*=55/handling[model.id].top;
  const gear=speed>=46?4:speed>=35?3:speed>=24?2:speed>=13?1:0;
  return {gear,rpm:900+6100*speed/[13,24,35,46,75][gear]}
 }
@@ -374,8 +376,9 @@ function tyres(dt,d){
  const yaw=pose.yaw,h=heading(d.s),slide=d.speed>12?clamp((abs(yaw)-.14)/.38)*(d.drifting?1:.25):0;
  const amount=max(slide,d.speed<10&&d.time<2.5&&(pressed('KeyW')||pressed('ArrowUp'))?.5:0);
  const f=Math.random,out=yaw>0?-1:1,fx=sin(h),fz=-cos(h),rx=cos(h),rz=sin(h),i0=floor(d.s),slope=(centers[i0+2].y-centers[i0-2].y)/4;
+ const {track,axles}=model.shape.fit,wide=track+.04,rear=axles[1]+.01;
  for(let j=0;j<2;j++){
-  const side=j?1:-1,p=at(d.s-side*.94*sin(yaw)-1.38*cos(yaw),d.offset+side*.94*cos(yaw)-1.38*sin(yaw),.035+d.y);
+  const side=j?1:-1,p=at(d.s-side*wide*sin(yaw)-rear*cos(yaw),d.offset+side*wide*cos(yaw)-rear*sin(yaw),.035+d.y);
   const e=markEdge[j],w=.13+.11*abs(sin(yaw)),fall=w*Math.tan(lean(d.s));
   if(slide<.05)markLive[j]=false;
   else if(!markLive[j]||(p.x-(e[0]+e[3])/2)**2+(p.z-(e[2]+e[5])/2)**2>=.25){
@@ -427,7 +430,7 @@ function step(dt){
  // The clock starts when the car leaves its start, also for later sectors.
  if(parked&&run.s===practiceStart&&!run.speed)run.time=0;
  if(race.level)race.keepTime(run,dt,s0);
- for(let w of wheels)w.rotation.x=(w.rotation.x-run.speed*dt/.36)%(2*PI);
+ for(let w of wheels)w.rotation.x=(w.rotation.x-run.speed*dt/model.shape.fit.radius)%(2*PI);
  settle(dt,run,turn(run.s));
  const collision=race.level?race.tick(run,dt):traffic.tick(run,dt);
  if(collision){
@@ -496,9 +499,9 @@ function touchdown(){
   spark(at(run.s-.5*(i%4),run.offset+side*.55,.1+run.y),cos(a)*v+sin(a)*ahead,1+i%4,sin(a)*v-cos(a)*ahead)
  }
  if(n)for(const attr of Object.values(particleData))attr.needsUpdate=true;
- const i0=floor(run.s),slope=(centers[i0+2].y-centers[i0-2].y)/4,u=smoke.attributes;
+ const i0=floor(run.s),slope=(centers[i0+2].y-centers[i0-2].y)/4,u=smoke.attributes,{track,axles}=model.shape.fit;
  for(let w=0;w<4;w++){
-  const side=w%2?1:-1,p=at(run.s+(w<2?1.4:-1.4),run.offset+side*.95,.155+run.y),i=puffIndex++%smokeCount,ahead=run.speed*(.7+.1*f()),out=side*(1.5+2*f());
+  const side=w%2?1:-1,p=at(run.s-axles[w<2?0:1],run.offset+side*(track+.05),.155+run.y),i=puffIndex++%smokeCount,ahead=run.speed*(.7+.1*f()),out=side*(1.5+2*f());
   u.from.setXYZW(i,p.x,p.y,p.z,run.time);
   u.move.setXYZW(i,sin(a)*ahead+cos(a)*out,.5+.6*f(),-cos(a)*ahead+sin(a)*out,f());
   u.look.setXYZ(i,1.8+1.2*f(),.5*k,slope)
@@ -579,14 +582,14 @@ function chassisAngle(d,under,slope){
  return mix(deckAngle+clamp(pose.air-deckAngle,-.035,.035),pose.air,travel)
 }
 function wheelHeight(d,x,z,localZ,angle,under,slope){
- const free=-pose.droop-localZ*sin(angle);
- if(d.air&&d.y-under>.8)return .36+free;
+ const {radius}=model.shape.fit,free=-pose.droop-localZ*sin(angle);
+ if(d.air&&d.y-under>.8)return radius+free;
  // The leading wheel can pass the lip before the centre takes off.
  // Keep the lip tangent there instead of snapping to the lower road.
  const deck=stunt(d.s-z,d.offset+x),plane=under-z*slope;
  const surface=under===ROOF||abs(deck-plane)>.33?plane:deck;
  const contact=surface-d.y;
- return .36+(d.air?max(contact,free):clamp(contact,free-.13,free+.13))
+ return radius+(d.air?max(contact,free):clamp(contact,free-.13,free+.13))
 }
 function draw(){
  const {speed,offset,time,follow,surge}=run;
@@ -632,10 +635,11 @@ function draw(){
  for(const t of tunnelRanges)
    inside+=gloom(t[0])*clamp((s-t[0]+6)/12)*clamp((t[1]-s+6)/12);
   const flareStrength=braking?1:.42;
+ const reach=model.shape.tail[2]+.44702;
  for(let j=0;j<2;j++){
-   let x=(j?1:-1)*.71;
+   let x=(j?1:-1)*(model.shape.tail[0]+.03);
    const glow=tailGlow[j];
-   glow.position.set(x*cos(yaw)-2.54*sin(yaw),.086-lift-2.54*slope,2.54*cos(yaw)+x*sin(yaw));
+   glow.position.set(x*cos(yaw)-reach*sin(yaw),.086-lift-reach*slope,reach*cos(yaw)+x*sin(yaw));
    glow.rotation.x=tilt;glow.rotation.z=-yaw;glow.material.opacity=flareStrength*(.46+.32*night.value)*fade
  }
  // How far the road shows, and where it dissolves (materials.js).
@@ -718,7 +722,7 @@ function tick(now){
   if(race.level)race.rollOut(dt,run.s+finishSpeed*.73*(1-(1-outro)**3),run.speed);
   for(let name of ['slip','steer','accel','offset','follow','surge'])run[name]*=exp(-dt*3.2);
   for(let t=dt;t>1e-6;t-=.01)settle(min(.01,t),run,0);
-  for(let w of wheels)w.rotation.x-=run.speed*dt/.36;
+  for(let w of wheels)w.rotation.x-=run.speed*dt/model.shape.fit.radius;
   draw()
  }
  if(mode==='drive'){

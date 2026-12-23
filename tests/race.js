@@ -125,3 +125,24 @@ soraTest('a race on MEDIUM stays within 350 draw calls and 800,000 triangles',({
   }
  })}finally{graphics.choose(was)}
 });
+soraTest('in every car the others drive the same one, and EASY can be won by steering alone',({check})=>{
+ if(practice)return;
+ const long=world.id==='sunset'||world.id==='sunrise',was=graphics.chosen;
+ try{graphics.choose(1);inCars((id,fit)=>inRace(()=>{
+  for(let heat=1;heat<=(long?4:1);heat++){
+   const {mode:end,place,time}=raced({level:1,heat});
+   check(end==='finish'&&(!long||place===1),id+': EASY race '+heat+' ended in '+end+', place '+place);
+   check(rivals.field.every(r=>r.d.car===id)&&race.order().every(r=>!r||race.times[r.i]<time+40),id+': the others')
+  }
+  if(!long)return;
+  const {mode:end,place}=raced({level:3,heat:1});
+  check(end==='finish'&&place>1,id+': HARD by steering alone ended in '+end+', place '+place);
+  // The fullest frames of a race (the test above).
+  reset();change('ready');toggle();for(let i=0;i<300;i++)step(.01);
+  for(const s of world.id==='sunrise'?[7040,7280,7520]:[2480,4400,6800]){
+   run.s=s;rivals.field.forEach((r,i)=>Object.assign(r.d,{s:s+8+i*14,offset:i%2?3:-3,y:0,air:false}));
+   const {calls,triangles}=frameCost();
+   check(calls<=350&&triangles<=8e5,id+': '+calls+' draw calls and '+triangles+' triangles at '+s)
+  }
+ }),['hatch','cabrio','rally','hyper'])}finally{graphics.choose(was)}
+});

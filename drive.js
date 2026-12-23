@@ -3,10 +3,18 @@
 const RANKED_VERSION=10;
 // Arcade gravity in the air (m/s²) and the steepest climb off a lip (m/s).
 const GRAVITY=12.5,LAUNCH=9.5;
-// Distances in metres, steering in [-1, 1], angles in radians. pad is the
-// boost a pad gives (s left), apart from drift nitro (boost). y is the height
-// above the road, vy its rate; airTime the current or last flight (s);
-// landing the last touchdown's impact (0..1), fading out.
+// How each car drives. top: its speed without nitro, which adds nitro (m/s). pull:
+// how hard it gets there (m/s²). steer: how fast it answers the keys, against push,
+// how hard a bend carries it out. slide: how far it keeps sliding in a drift, scrub:
+// the speed that costs. charge: how soon a drift is good for nitro. soft: what a
+// gravel shoulder takes off its speed. Another number here is another ranked time.
+const handling={
+  coupe:{top:55,pull:15,nitro:18,steer:14.8,push:35,slide:1.52,scrub:2,charge:2.45,soft:14},
+  hatch:{top:53,pull:17,nitro:18,steer:16,push:34,slide:1.3,scrub:1.4,charge:3.1,soft:12},
+  cabrio:{top:54,pull:13.5,nitro:20,steer:14.4,push:35,slide:1.95,scrub:.8,charge:2.3,soft:14},
+  rally:{top:54,pull:18,nitro:17,steer:14.8,push:31,slide:1.5,scrub:.8,charge:2.8,soft:3},
+  hyper:{top:60,pull:22,nitro:20,steer:13.8,push:36,slide:1.2,scrub:3.5,charge:2,soft:17}
+};
 function exitGrade(seconds){
   return seconds>=2?'PERFECT':seconds>=1.6?'GREAT':'GOOD';
 }
@@ -14,8 +22,12 @@ function exitBoost(peak,k){
   const opening=Math.sign(k)!==Math.sign(peak)?1:1-Math.abs(k)/Math.max(.01,Math.abs(peak));
   return 1.2+.8*Math.min(1,Math.max(0,opening/.5));
 }
-function createDrive() {
-  return {s:0,speed:0,time:0,offset:2.15,lateral:0,slip:0,steer:0,
+// Distances in metres, steering in [-1, 1], angles in radians. pad is the
+// boost a pad gives (s left), apart from drift nitro (boost). y is the height
+// above the road, vy its rate; airTime the current or last flight (s);
+// landing the last touchdown's impact (0..1), fading out.
+function createDrive(car='coupe') {
+  return {car,s:0,speed:0,time:0,offset:2.15,lateral:0,slip:0,steer:0,
     hold:0,slide:0,impact:0,bumps:0,charge:0,boost:0,boosts:0,ready:false,spoiled:false,drifting:false,follow:1.57,surge:0,accel:0,
     feedback:"",feedbackTime:0,handDown:false,miss:"",carved:false,peak:0,boostLength:1.65,grade:"",perfect:0,chain:0,longest:0,
     pad:0,y:0,vy:0,air:false,airTime:0,landing:0};
@@ -36,7 +48,7 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false,ground,road=plainRoad
   d.steer=follow(d.steer,input,9);
   const alignment=d.steer*Math.sign(k);
   const grip=unit((d.speed-9)/15);
-  const {half}=road,shoulder=d.offset<0?road.left:road.right,out=half-7+shoulder;
+  const car=handling[d.car],{half}=road,shoulder=d.offset<0?road.left:road.right,out=half-7+shoulder;
   // Off the ground: no drift, no tyre forces, and the steering only trims.
   const air=d.air,s0=d.s,o0=d.offset;
   d.feedbackTime=Math.max(0,d.feedbackTime-dt);
@@ -74,13 +86,13 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false,ground,road=plainRoad
   // Side velocity follows the steering. With less rear grip the car carries
   // its sideways momentum longer. Countersteering helps settle it.
   const counter=d.lateral*d.steer<0;
-  const damping=3.1-d.slide*1.52+(counter?1.6:0);
+  const damping=3.1-d.slide*car.slide+(counter?1.6:0);
   // The assist keeps the car in the same share of the road at any width.
   const assist=air?0:((input===0?1.42:.78)+edge*3.4)*(7/half);
   // A bend pushes the car out. A road that leans into it takes some of that
   // push away, or all of it, but never pulls the car in; leaning out adds.
-  const outward=k*35*(.38+.62*pace),carried=limit(road.tilt*52,Math.abs(outward));
-  const drive=air?d.steer*4.4:d.steer*14.8-(outward-carried);
+  const outward=k*car.push*(.38+.62*pace),carried=limit(road.tilt*52,Math.abs(outward));
+  const drive=air?d.steer*4.4:d.steer*car.steer-(outward-carried);
   // Bias the released steering gently to the right, with less correction
   // on curves. Active steering can still use the full width of the road.
   const bias=input===0?(2.15-.95*bend)*(half/7):0;
@@ -116,7 +128,7 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false,ground,road=plainRoad
     const carving=bend>.24&&alignment>.32&&Math.abs(d.slip)>.24;
     if(carving)d.carved=true;
     // Faster and sharper corners charge sooner.
-    const rate=2.45*Math.min(1.6,Math.max(.6,d.speed/40*Math.abs(k)/.22));
+    const rate=car.charge*Math.min(1.6,Math.max(.6,d.speed/40*Math.abs(k)/.22));
     d.charge=unit(d.charge+dt*(carving?rate:d.charge===1?0:-.6));
     if(alignment<-.35&&bend>.35){d.spoiled=true;d.miss='STEER INTO THE BEND';}
   }
@@ -150,13 +162,13 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false,ground,road=plainRoad
   // do too, and wheels on a soft shoulder.
   const wide=unit(-Math.sign(k)*d.offset-half/2);
   const soft=shoulder>0?unit(Math.abs(d.offset)+.95-half):0,pull=9.81*road.slope;
-  const target=55+power*18-d.slide*(2+excess*12)-wide*12-soft*14-road.slope*35;
+  const target=car.top+power*car.nitro-d.slide*(car.scrub+excess*12)-wide*12-soft*car.soft-road.slope*35;
   // No throttle means rolling resistance, even when steering assist
   // straightens the car. Only active nitro can drive it on its own.
-  const coast=-(2.4+.00165*d.speed*d.speed+1.6*d.slide+4*soft);
+  const coast=-(2.4+.00165*d.speed*d.speed+1.6*d.slide+car.soft/3.5*soft);
   // Above the target (after nitro or while drifting), lifting the throttle
   // must never be faster than staying on it. Only braking exceeds coasting.
-  const engine=limit((target-d.speed)*1.75,15+power*7);
+  const engine=limit((target-d.speed)*1.75,car.pull+power*7);
   // In the air nothing changes the speed.
   const a=air?0:brake?limit(-d.speed*3.5,23):
     (gas||power>0?Math.max(coast,engine):coast)-pull;

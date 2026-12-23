@@ -38,7 +38,7 @@ const traffic=(()=>{
  const swap=lane=>lane<3?4.7:1.65;
  let plan=[],cars=[],pace=0,contact=null;
  // The bus jump, on rides and sectors it fits in. The bus shows up 320 m ahead
- // in the outer lane where a car at 198 km/h meets it at the ramp, and keeps
+ // in the outer lane where a car at its top speed meets it at the ramp, and keeps
  // to where a car at the player's speed (151 km/h or more) would find it at
  // take-off. Off the ramp
  // that fast play.js aims it: at the speed that has it under the landing, it
@@ -128,7 +128,8 @@ const traffic=(()=>{
   }
   if(busDue&&busJump-d.s<=765){
    busDue=false;
-   const s=max(d.s+150,busJump+reach(55)-(busJump-d.s)*BUS/55);
+   const {top}=handling[d.car];
+   const s=max(d.s+150,busJump+reach(top)-(busJump-d.s)*BUS/top);
    cars.push({bus:true,s,place:4.7,offset:4.7*spread(s),lane:4.7,to:4.7,lat:0,mesh:coach,move:0,shove:0,yaw:0,gap:AHEAD,touch:false,v:BUS,ride:-1,rel:0});
   }
   for(const c of cars){

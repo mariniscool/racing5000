@@ -1,14 +1,14 @@
 'use strict';
 (()=>{
- const options=$('settings'),sectors=$('practiceMenu'),races=$('raceMenu');
- const modalOpen=()=>boardOpen()||options.open||sectors.open||races.open;
+ const options=$('settings'),sectors=$('practiceMenu'),races=$('raceMenu'),cars=$('carMenu');
+ const modalOpen=()=>boardOpen()||options.open||sectors.open||races.open||cars.open;
  const drivingKeys=['ArrowLeft','ArrowRight','ArrowDown','ArrowUp','KeyA','KeyD','KeyS','KeyW','Space'];
  const startButton=$('start'),pauseButton=$('pause');
  const share=$('shareTime');
  share.hidden=practice;
  share.onclick=async()=>{
   if(practice||mode!=='finish')return;
-  const text='SORA · '+world.label.toUpperCase()+' · '+clock(run.time);
+  const text='SORA · '+world.label.toUpperCase()+' · '+model.name+' · '+clock(run.time);
   if(navigator.share){
    try{await navigator.share({text});return}catch(e){if(e.name==='AbortError')return}
   }
@@ -25,7 +25,23 @@
  $('practiceBtn').onclick=()=>openPanel(sectors);
  $('options').onclick=()=>openPanel(options);
  $('raceBtn').onclick=()=>openPanel(races);
- for(const dialog of [sectors,races,options]){
+ // The cars, each with how it compares to the best of all five.
+ const traits=[['SPEED',h=>h.top],['GRIP',h=>h.steer/h.push],['SLIDE',h=>h.slide],['NITRO',h=>h.charge*h.nitro]]
+  .map(([name,of])=>[name,h=>of(h)/max(...Object.values(handling).map(of))]);
+ for(const c of garage){
+  const b=document.createElement('button'),about=document.createElement('small'),bars=document.createElement('span');
+  b.dataset.car=c.id;b.append(c.name,about,bars);about.textContent=c.about;bars.className='bars';
+  for(const [name,of] of traits){
+   const row=document.createElement('span'),bar=document.createElement('i');
+   row.textContent=name;bar.style.width=Math.round(44*of(handling[c.id])**2)+'px';row.append(bar);bars.append(row)
+  }
+  b.onclick=()=>{cars.close();takeCar(c.id);reset();change('ready');showCar();draw();startButton.focus()};
+  $('carList').append(b)
+ }
+ function showCar(){for(const b of $('carList').children)b.setAttribute('aria-pressed',String(b.dataset.car===model.id))}
+ showCar();
+ $('carBtn').onclick=()=>openPanel(cars);
+ for(const dialog of [sectors,races,options,cars]){
   dialog.querySelector('.close').onclick=()=>dialog.close();
   dialog.addEventListener('click',e=>{
    if(e.target!==dialog)return;

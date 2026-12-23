@@ -1,81 +1,13 @@
 # SORA fastback. blender -b --factory-startup --python tools/car-coupe.blender.py
 # Append -- --preview scratch/preview to inspect the actual packed meshes.
-import bpy, sys, base64, re
-from math import sin, cos, pi, sqrt, exp, radians, atan, tan, acos
+import sys
 from pathlib import Path
-from mathutils import Vector as V
-from mathutils.geometry import tessellate_polygon
-from mathutils.bvhtree import BVHTree
-import numpy as np
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from car_kit import *
 
-ROOT = Path(__file__).resolve().parents[1]
-args = sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
-BODY = 'paint gloss matte metal glass lens lamp stop'.split()
-WHEEL = 'tyre rim spokes brake'.split()
-parts = {k: [] for k in BODY + WHEEL}
-WHITE, BLACK, RUBBER, SILVER = 0xffffff, 0x202235, 0x20212a, 0xc3c6d0
 F, R = -1.40, 1.37
-AXLES = [(d,z,(.90*d,.36,z)) for d in (-1,1) for z in (F,R)]
+AXLES.extend((d,z,(.90*d,.36,z)) for d in (-1,1) for z in (F,R))
 NOSE, TAIL = -2.199, 2.155
-X,Y,Z = V((1,0,0)), V((0,1,0)), V((0,0,1))
-
-def mix(a,b,t):
-    return a+(b-a)*t
-
-def seq(a,b,n):
-    return [mix(a,b,i/n) for i in range(n+1)]
-
-def smooth(t):
-    t = min(1,max(0,t))
-    return t*t*(3-2*t)
-
-def curve(*knots):
-    # Cubic Hermite stations (distance, value, derivative).
-    def value(s):
-        for (a,x,m),(b,y,n) in zip(knots,knots[1:]):
-            if s<=b: break
-        t = (s-a)/(b-a)
-        return mix(x,y,t*t*(3-2*t)) + (b-a)*t*(1-t)*(m*(1-t)-n*t)
-    return value
-
-# Design coordinates throughout are the game's x, height, distance aft in metres.
-# A patch runs across its rows, then along them. Use a fresh patch for a crease.
-def patch(part, rows, out, colour=WHITE, *, normals=None, cycle=False, mirror=True):
-    rows = [[V(p) for p in row] for row in rows]
-    h,w = len(rows),len(rows[0])
-    def normal(j,i):
-        if normals: return V(normals[j][i]).normalized()
-        r = rows[j]
-        a = r[(i+1)%w if cycle else min(w-1,i+1)]-r[i-1 if i or cycle else 0]
-        b = rows[min(j+1,h-1)][i]-rows[max(j-1,0)][i]
-        n = a.cross(b)
-        if mirror and abs(r[i].x)<1e-6 and abs(n.y)+abs(n.z)>1e-8: n.x=0
-        if not n.length and cycle:
-            other = rows[1 if not j else -2]
-            n = (other[(i+1)%w]-other[i-1]).cross(b)
-        return n.normalized()
-    ns = [[normal(j,i) for i in range(w)] for j in range(h)]
-    for j in (0,h-1):
-        for i,n in enumerate(ns[j]):
-            if not n.length: ns[j][i]=ns[1 if not j else -2][i] if ns[1 if not j else -2][i].length else ns[j][max(0,i-1)]
-    for row in ns:
-        if not row[-1].length: row[-1]=row[-2]
-    if isinstance(out,int): sign = out
-    else:
-        n = ns[(h-1)//2][(w-1)//2]
-        sign = 1 if n.dot(out)>0 else -1
-    for side in ([1,-1] if mirror else [1]):
-        def vert(j,i):
-            p,n = rows[j][i],ns[j][i]
-            c = colour(j,i) if callable(colour) else colour
-            return ((side*p.x,p.y,p.z),(side*n.x*sign,n.y*sign,n.z*sign),c)
-        grid = [[vert(j,i) for i in range(w)] for j in range(h)]
-        for a,b in zip(grid,grid[1:]):
-            for i in range(w if cycle else w-1):
-                k = (i+1)%w
-                for tri in [(a[i],a[k],b[k]),(a[i],b[k],b[i])]:
-                    if len(set(p[0] for p in tri))<3: continue
-                    parts[part].append(tri if sign*side>0 else tri[::-1])
 
 width = curve((NOSE,.936,.40),(-1.91,.996,.12),(F,1.034,0),(-.21,.963,0),
               (.38,.982,.081),(1.29,1.048,0),(1.86,1.019,-.13),(TAIL,.944,-.49))
@@ -311,25 +243,6 @@ def panel(rows,ns,sign,cut,door=False):
                 patch('paint',[[a,right],[left,left]],sign)
                 patch('matte',[[left,right],[dd,b-nb*.005]],sign,RUBBER)
                 patch('matte',[[dd,b-nb*.005],[c-nc*.005,c-nc*.005]],sign,RUBBER)
-
-def surface_normals(rows):
-    def tangent(r,i):
-        # Weight by chord length so tiny bevel stations do not change the
-        # highlight on a neighbouring large panel.
-        if not i: return (r[1]-r[0]).normalized()
-        if i==len(r)-1: return (r[i]-r[i-1]).normalized()
-        a,b = r[i]-r[i-1],r[i+1]-r[i]
-        return a.normalized()*b.length + b.normalized()*a.length
-    cols = list(zip(*rows))
-    result = []
-    for j,r in enumerate(rows):
-        line = []
-        for i,p in enumerate(r):
-            n = tangent(r,i).cross(tangent(cols[i],j)).normalized()
-            if abs(p.x)<1e-6: n.x=0
-            line.append(n.normalized() if n.length else line[-1])
-        result.append(line)
-    return result
 
 def body():
     a,bonnet = flares(F)
@@ -581,26 +494,6 @@ def interior(ss):
     for x in [.279,.421]: tube('matte',[(x,.875,.604),(x,.988,.635)],.014,0x848392)
     pad([(.936,.626,0,0,0),(.948,.626,.12,.068,0),(.965,.63,.142,.079,0),
          (1.072,.666,.138,.074,0),(1.102,.67,.113,.063,0),(1.112,.67,0,0,0)])
-
-def block(part,p,d,c,*,mirror=True,axes=(X,Y,Z)):
-    p = V(p)
-    a,b,e = (v*l*.5 for v,l in zip(axes,d))
-    for u,v,w in [(a,b,e),(b,e,a),(e,a,b)]:
-        for i in [-1,1]:
-            patch(part,[[p+u*j+v*k+w*i for j in [-1,1]] for k in [-1,1]],w*i,c,mirror=mirror)
-
-def tube(part,points,r,c,n=8,mirror=True):
-    rows = []
-    pts = list(map(V,points))
-    for j,p in enumerate(pts):
-        d = (pts[min(j+1,len(pts)-1)]-pts[max(j-1,0)]).normalized()
-        a = d.orthogonal().normalized() if not rows else d.cross(b).normalized()
-        b = a.cross(d)
-        rows.append([p+(a*cos(t)+b*sin(t))*r for t in seq(0,2*pi,n)[:-1]])
-    patch(part,rows,-1,c,mirror=mirror,cycle=True)
-    if (pts[0]-pts[-1]).length<.0001: return
-    for side in [0,-1]:
-        patch(part,[rows[side],[pts[side]]*n],1 if not side else -1,c,mirror=mirror,cycle=True)
 
 class End:
     # u runs along the bumper, from the centre to the tangent at the wheel
@@ -889,10 +782,6 @@ def exhaust():
     End(1).blade('gloss',[(0,.323,.35),(.44,.327,.357),(.54,.312,.354),(.58,.314,.35),
                         (.63,.32,.346),(.687,.323,.34),(.74,.325,.335),(.79,.328,.331)],-.039,.087,0x242531)
 
-def spin(part,profile,colour,n=40):
-    rows = [[(x,r*cos(a),r*sin(a)) for a in seq(0,2*pi,n)[:-1]] for x,r in profile]
-    patch(part,rows,1,colour,cycle=True,mirror=False)
-
 def wheel():
     bronze,edge,shadow = 0xc48147,0xf5c17f,0x714832
     # Positive x faces out. Cross section goes up the inside wall, across the
@@ -978,56 +867,6 @@ def refine(name,splits,conform=False):
         add((mid,b,c))
     for tri in parts[name]: add(tri)
     parts[name] = result
-
-def tree(data,names,include_wheels=False):
-    points,faces = [],[]
-    def mesh(name,d=1,centre=(0,0,0)):
-        p,n,c,f = data[name]
-        faces.extend((f.astype(int)+len(points)).tolist())
-        points.extend((p*[d,1,1]/10000+centre).tolist())
-    for name in names: mesh(name)
-    if include_wheels:
-        for d,z,centre in AXLES:
-            for name in WHEEL: mesh(name,d,centre)
-    return BVHTree.FromPolygons(points,faces,all_triangles=True)
-
-def occlude(data):
-    # Equal-area Fibonacci hemisphere. Weight by cosine and fade each hit to
-    # zero at the local search radius. A turning wheel keeps its own AO.
-    rays = []
-    for i in range(80):
-        z = (i+.5)/80
-        a = i*pi*(3-sqrt(5))
-        r = sqrt(1-z*z)
-        rays.append(V((r*cos(a),r*sin(a),z)))
-    for names in [BODY,WHEEL]:
-        bvh = tree(data,[k for k in names if k not in ('glass','lens')],names==BODY)
-        for k in names:
-            if k in ('lamp','stop','lens','glass'): continue
-            p,n,c,f = data[k]
-            radius = .18 if names==WHEEL else .39
-            for j,(point,normal) in enumerate(zip(p/10000,n/32767)):
-                axis = V(normal).normalized()
-                # Clear the 5 mm flush appliques. Otherwise vertices under
-                # their centres drag false black streaks across the doors.
-                origin = V(point)+axis*(.009 if k=='paint' else .00065)
-                rot = Z.rotation_difference(axis)
-                occ = 0
-                for ray in rays:
-                    dist = bvh.ray_cast(origin,rot@ray,radius)[3]
-                    if dist is not None: occ += ray.z*(1-dist/radius)**2
-                c[j] = np.rint(c[j]*(1-.82*occ/40))
-            if k=='paint':
-                # Filter the samples across small connected faces only. Hard
-                # edges and panel gaps have their own vertex indices.
-                a,b = f.reshape(-1),np.roll(f,1,axis=1).reshape(-1)
-                weights = np.exp(-np.sum(((p[a]-p[b])/275.)**2,axis=1))
-                total = np.bincount(a,weights,minlength=len(p))
-                value = c[:,0].astype(float)
-                for _ in range(3):
-                    value = (value+np.bincount(a,value[b]*weights,minlength=len(p)))/(1+total)
-                c[:] = np.rint(value[:,None])
-            print('AO',k,flush=True)
 
 def clearances(data):
     # Even the steered tyre fits inside a sphere of radius hypot(.36,.135).
@@ -1117,17 +956,6 @@ def check(data):
             assert abs(seat.ray_cast((x,y,2.25),-Z,.3)[0].z-2.088)<.0001
     return [round(v,5) for v in tail]
 
-def pack(name):
-    lut,faces = {},[]
-    for tri in parts[name]:
-        face = []
-        for p,n,c in tri:
-            v = tuple(round(v*10000) for v in p)+tuple(round(v*32767) for v in n)+tuple(c>>k&255 for k in (16,8,0))
-            face.append(lut.setdefault(v,len(lut)))
-        faces.append(face)
-    a = np.array(list(lut)).reshape(-1,9)
-    return [a[:,:3].astype('<i2'),a[:,3:6].astype('<i2'),a[:,6:].astype('u1'),np.array(faces,dtype='<u2').reshape(-1,3)]
-
 def write():
     splits = set()
     for part in ['paint','gloss','metal','matte']: refine(part,splits)
@@ -1139,27 +967,7 @@ def write():
         _,keep,inverse = np.unique(np.hstack((p,n,c)),axis=0,return_index=True,return_inverse=True)
         data[k] = p[keep],n[keep],c[keep],inverse.reshape(-1)[f].astype('<u2')
     tail = check(data)
-    lines = ['// Generated by tools/car-coupe.blender.py, do not edit. Base64 little-endian triples:',
-             '// position i16 (0.1 mm), normal i16 / 32767, color u8 sRGB, index u16 CCW. Y up, nose -Z.',
-             "'use strict';",'const coupe={',f' tail:{tail},plate:[0.476,2.088,0],']
-    for group,names in [('body',BODY),('wheel',WHEEL)]:
-        lines.append(' '+group+':{')
-        for k in names:
-            arrays = data[k]
-            v,t = len(arrays[0]),len(arrays[-1])
-            print(k,v,t)
-            fields = ','.join(key+":'"+base64.b64encode(a.tobytes()).decode()+"'" for key,a in zip(
-                ['position','normal','color','index'],arrays))
-            lines.append(f'  {k}:{{vertices:{v},tris:{t},{fields}}},')
-        lines.append(' },')
-    lines.append('};')
-    buf = ('\n'.join(lines)+'\n').encode()
-    print('bytes',len(buf),flush=True)
-    print('Total tris',sum(len(data[k][3])*(4 if k in WHEEL else 1) for k in parts))
-    file = ROOT/'car-coupe.js'
-    assert len(buf)<=1200000
-    file.write_bytes(buf)
-    return file
+    return save('coupe',f'fit:{{axles:[-1.4,1.37],track:.9,radius:.36,pipes:[.69,.23,2.18],paint:0x189b9a,rim:.25,blur:0x8a6a4c,shade:[1,2.3]}},tail:{tail},plate:[0.476,2.088,0],',data)
 
 def blender(v):
     x,y,z = v

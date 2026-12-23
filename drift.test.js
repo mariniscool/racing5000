@@ -411,6 +411,45 @@ function testDrift() {
       check(d.perfect===Number(grade==='PERFECT')&&d.longest===Number(grade!=='GOOD'),'chain '+grade);
     }
   }
+  // The other cars: the same rules with another character each. All of them reach
+  // their own top speed, take a bend with steering alone, and drift for nitro.
+  {
+    const check=(ok,name)=>{if(!ok)throw Error(name);passed++},cars=Object.keys(handling),ride=(car,seconds,script,hz=100,from={})=>{
+      const d=Object.assign(createDrive(car),from);let hits=0;
+      for(let i=0;i<Math.round(seconds*hz);i++){const p=d.time,at=script(d,i/hz);driveStep(d,1/hz,at.steer||0,!!at.brake,!!at.hand,at.k||0,1e9,at.gas!==false,undefined,at.road);if(d.time-p>.3)hits++}
+      return {d,hits}
+    };
+    const same=JSON.stringify(ride('coupe',20,(d,t)=>({steer:t%4<1?1:0,k:t%4<1?.3:0,hand:t%4<.7})).d);
+    const plain=createDrive();for(let i=0;i<2000;i++){const t=i/100;driveStep(plain,.01,t%4<1?1:0,false,t%4<.7,t%4<1?.3:0,1e9,true)}
+    check(same===JSON.stringify(plain),'the coupé is the car without a name');
+    const tops={},launch={},charged={},gravel={},wide={};
+    for(const car of cars){
+      const h=handling[car];
+      tops[car]=ride(car,20,()=>({})).d.speed;
+      check(Math.abs(tops[car]-h.top)<.1,car+' tops out at '+tops[car].toFixed(1));
+      check(ride(car,2.5,()=>({}),100,{speed:h.top,boost:3}).d.speed>h.top+h.nitro-1,car+': nitro');
+      launch[car]=ride(car,2,()=>({})).d.speed;
+      check(launch[car]>=26,car+' pulls away: '+launch[car].toFixed(1)+' m/s after 2 s');
+      for(const side of [-1,1])for(const k of [.12,.2,.3]){
+        const bend=ride(car,4,d=>({steer:Math.sign(k*side)*(d.offset*side<2),k:k*side}),100,{speed:h.top});
+        check(!bend.hits&&bend.d.speed>h.top-12,car+' takes a bend of '+k*side+' by steering: '+bend.hits+' hits, '+bend.d.speed.toFixed(1)+' m/s')
+      }
+      const loose=ride(car,12,()=>({}),100,{speed:h.top,offset:-3});
+      check(!loose.hits&&Math.abs(loose.d.offset-2.15)<.2,car+' finds its lane by itself');
+      let ready=0;const drift=hz=>{ready=0;return ride(car,1.6,(d,t)=>{if(d.ready&&!ready)ready=t;return {steer:t<1?1:0,k:t<1?.26:.02,hand:t<1}},hz,{speed:46,offset:-1}).d};
+      const {boosts,s,speed}=drift(100);charged[car]=ready;
+      check(boosts===1&&ready>.1&&ready<.8,car+' drifts for nitro: ready after '+ready.toFixed(2)+' s');
+      for(const hz of [30,60,240]){const d=drift(hz);check(d.boosts===1&&Math.abs(d.s-s)<2&&Math.abs(d.speed-speed)<1.5,car+' drifts the same at '+hz+' Hz: '+(d.s-s).toFixed(2)+' m, '+(d.speed-speed).toFixed(2)+' m/s')}
+      gravel[car]=h.top-ride(car,1,()=>({steer:1,road:{half:7,left:0,right:3,tilt:0,slope:0}}),100,{speed:h.top,offset:7.6}).d.speed;
+wide[car]=Math.max(...[.3,.5,.7].map(t=>Math.abs(ride(car,t,()=>({steer:-1,k:-.05,hand:true}),100,{speed:46,offset:4}).d.lateral)));
+    }
+    const best=(of,low)=>cars.reduce((a,b)=>(low?of[b]<of[a]:of[b]>of[a])?b:a);
+    check(best(tops)==='hyper'&&best(launch)==='hyper','the hypercar is the fastest');
+    check(best(charged,true)==='hatch','the hatchback has its nitro first: '+JSON.stringify(charged));
+    check(best(gravel,true)==='rally'&&gravel.rally<gravel.coupe/2,'the rally car minds gravel least: '+JSON.stringify(gravel));
+    check(best(wide)==='cabrio','the roadster slides widest: '+JSON.stringify(wide));
+    check(new Set(cars.map(c=>JSON.stringify(handling[c]))).size===cars.length,'every car drives differently');
+  }
   return passed;
 }
 console.log(testDrift()+' checks');
