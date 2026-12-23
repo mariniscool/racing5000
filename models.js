@@ -108,14 +108,15 @@ function makeWalker(){
     }
   }
   finish();
-  root.userData.walk=phase=>{
-    const swing=Math.sin(phase);
+  // The stride at a phase, or standing with both feet on the ground.
+  root.userData.walk=(phase,still=false)=>{
+    const swing=still?0:Math.sin(phase),lift=still?0:.079*Math.cos(phase);
     torso.position.y=.024*Math.abs(swing);
     torso.rotation.y=.095*swing;
     for(let i=0;i<2;i++){
       const leg=legs[i],stride=swing*(i?-1:1);
       leg.rotation.z=.51*stride;
-      leg.position.y=.066+.544*Math.cos(leg.rotation.z)-.047*Math.sin(leg.rotation.z)+.079*Math.max(0,Math.cos(phase)*(i?-1:1));
+      leg.position.y=.066+.544*Math.cos(leg.rotation.z)-.047*Math.sin(leg.rotation.z)+Math.max(0,lift*(i?-1:1));
       arms[i].rotation.z=-.42*stride+.06
     }
   };

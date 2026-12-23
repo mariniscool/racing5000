@@ -177,30 +177,28 @@ soraTest('sun shadows stand still while the car drives',({check})=>{
 });
 
 soraTest('grade and vignette on MEDIUM and HIGH, no film grain',({check})=>{
- const was=graphics.chosen,m0=motionLevel,r0=reduceMotion,u=graphics.post.uniforms,{tune}=graphics;
+ const was=graphics.chosen,u=graphics.post.uniforms,{tune}=graphics;
  try{
-  graphics.choose(1);motionLevel=1;reduceMotion=false;run.s=practiceStart;graphicsFrames(2);
+  graphics.choose(1);run.s=practiceStart;graphicsFrames(2);
   check(u.vignette.value===tune.vignette&&u.vignette.value>0,'MEDIUM: vignette '+u.vignette.value);
   check([...u.lift.value].every((v,i)=>abs(v-mix(daySky.lift[i],nightSky.lift[i],night.value))<1e-6),'grade follows night');
   graphics.choose(2);graphicsFrames(2);
   check(!('grain' in u)&&!('grain' in tune),'no film grain on HIGH');
-  motionLevel=0;reduceMotion=true;graphicsFrames(1);
-  check(u.vignette.value===tune.vignette,'reduced motion keeps the vignette');
   if(sunset&&!practice){
    run.s=practiceEnd-5;graphicsFrames(1);
    check(night.value===1&&[...u.gain.value].every((v,i)=>abs(v-nightSky.gain[i])<1e-6),'night grade at the end of the route');
   }
- }finally{motionLevel=m0;reduceMotion=r0;graphics.choose(was);reset()}
+ }finally{graphics.choose(was);reset()}
 });
 
 // Light shafts, lens flare and heat haze, reusing the bloom's targets.
-soraTest('shafts and heat haze: haze scaled by motion, HIGH only, none in tunnels',({check})=>{
- const was=graphics.chosen,m0=motionLevel,r0=reduceMotion,u=graphics.post.uniforms,{tune}=graphics;
+soraTest('shafts and heat haze: haze on HIGH only, none in tunnels',({check})=>{
+ const was=graphics.chosen,u=graphics.post.uniforms,{tune}=graphics;
  try{
   // Sunset Pass's first bend looks into the low sun; elsewhere the first place that does, by day and outside a tunnel.
   let place=95;
   const view=()=>{run.s=place;graphicsFrames(1)};
-  graphics.choose(2);motionLevel=1;reduceMotion=false;view();
+  graphics.choose(2);view();
   const facing=()=>u.shafts.value>0&&u.flare.value.z>0;
   if(!sunset){
    const clear=()=>facing()&&!night.value&&!tunnelRanges.some(([a,b])=>place>a-10&&place<b+10);
@@ -210,13 +208,10 @@ soraTest('shafts and heat haze: haze scaled by motion, HIGH only, none in tunnel
   check(facing(),'HIGH shafts and flare toward the sun: '+u.shafts.value+', '+u.flare.value.z);
   check(renderer.info.programs.every(p=>!p.diagnostics||p.diagnostics.runnable),'a shader failed to compile');
   check(u.haze.value.z===tune.haze,'HIGH haze '+u.haze.value.z);
-  motionLevel=.5;view();check(abs(u.haze.value.z-tune.haze*.5)<1e-9,'haze scales with motion: '+u.haze.value.z);
-  motionLevel=0;reduceMotion=true;view();check(u.haze.value.z===0&&u.shafts.value>0,'reduced motion: haze '+u.haze.value.z);
-  motionLevel=1;reduceMotion=false;
   graphics.choose(1);view();check(u.shafts.value>0&&u.haze.value.z===0,'MEDIUM: shafts only');
   const dark=tunnelRanges.find(t=>!t[4]);if(!dark)return;
   run.s=(dark[0]+dark[1])/2;graphicsFrames(1);check(u.shafts.value===0&&u.flare.value.z===0,'no sun shafts or flare in tunnels');
- }finally{motionLevel=m0;reduceMotion=r0;graphics.choose(was);reset()}
+ }finally{graphics.choose(was);reset()}
 });
 
 // The sea mirrors the world above it on HIGH, by the sea and outside tunnels,

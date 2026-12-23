@@ -1,7 +1,8 @@
 'use strict';
 // A single encounter at a time. Spawn locations are spaced away from crossings.
-// Below this speed (m/s, 90 km/h) a car has heeded a crossing warning.
-const HEED=25;
+// A walker's pace (m/s). They set out when the car is their crossing's lead away
+// and cross in one go, whatever the car does.
+const WALK=1.65;
 // The bus at the bus jump: its pace (m/s), how long a car rides it (s) and
 // the height of its roof (m).
 const BUS=34,RIDE=3,ROOF=vehicleSizes.bus[2];
@@ -16,13 +17,12 @@ const traffic=(()=>{
  });
  const marker=new T.Sprite(new T.SpriteMaterial({map:icon,transparent:true,depthWrite:false}));
  walker.add(marker);
- const warning=$('hazard');
  let passes,walks,carAt=null,road=null,side=1,across=0;
  // Lanes are named by their place on a 14 m road: 1.65, 4.7 and the oncoming
  // car's. Everyone drives where that lane runs on the road they are on, and a
  // walker crosses it from kerb to kerb.
  const oncomingX=()=>lane*spread(carAt),kerb=()=>half(road)-7;
- let warned=false,passed=false,calm=false,last=0;
+ let passed=false;
  // Same-direction traffic: a few cars, vans and trucks in the player's two
  // lanes, slower than the player. Each shows up 320 m ahead on road it never
  // leaves, clear of crossings and the bus jump; past a ramp it keeps to the
@@ -195,10 +195,10 @@ const traffic=(()=>{
   walks=world.crossings
     .flatMap(({at,side,lead})=>pick(at,s=>s-start>=145&&s<end,true)
     .map(s=>({s,side:choose(side,-side),lead:random?155+Math.random()*160:lead})));
-  warned=false;lay(random,start,end);cars=[];pace=0;contact=null;
+  lay(random,start,end);cars=[];pace=0;contact=null;
   busDue=busJump>=start&&busJump+250<=end;aim=false;
   for(const m of [...fleet.flat(),coach])m.visible=false;
-  carAt=road=null;walker.rotation.set(0,0,0);marker.visible=true;other.visible=walker.visible=false;warning.hidden=true;
+  carAt=road=null;walker.rotation.set(0,0,0);marker.visible=true;other.visible=walker.visible=false;
  }
  // Project both vehicle footprints on the road and car axes.
  function overlap(d,x,z,w,l){
@@ -233,55 +233,37 @@ const traffic=(()=>{
   }
   if(road===null&&walks.length&&walks[0].s-d.s<=walks[0].lead){
    const event=walks.shift();
-   road=event.s;side=event.side;across=-7.55-kerb();calm=false;last=d.offset;
+   road=event.s;side=event.side;across=-7.55-kerb();
   }
-  warned=(carAt!==null&&carAt>d.s&&carAt-d.s<200)||
-    (road!==null&&road>d.s&&across<7.7+kerb());
   if(road===null)return;
   const gap=road-d.s;
-  // Until the car has slowed below 90 km/h the walker steps into its lane and
-  // stays there. After that they yield to it for good and run clear of
-  // its path: before its centre line back to their own kerb, past it on to
-  // the far one, faster than the assist swings the car after them. A car
-  // standing still 6 m or more back lets them cross. Depends only on the
-  // car's state, so ranked runs stay deterministic.
-  if(gap>-3&&d.speed<HEED)calm=true;
-  // Judge the car's line half a second ahead, so a swerving car isn't chased.
-  const ahead=across-side*(d.offset+(d.offset-last)/max(dt,.001)*.5);last=d.offset;
-  const yieldTo=gap>-3&&calm&&(d.speed>0||gap<6);
-  across=yieldTo?(ahead<0?max(-7.55-kerb(),across-6*dt):across+6*dt):
-   calm||gap<=-3?across+1.65*dt:clamp(side*d.offset,across-2.5*dt,across+2.5*dt);
+  // The car can drive into them, but they never walk into the car: while it
+  // stands or passes right in front of their feet, they wait there. Until they
+  // are past its middle they leave a slow car room to swing out as it drives off.
   if(overlap(d,side*across-d.offset,gap,.29,.29))return 'walker';
-  if(gap< -14||across>7.7+kerb())road=null;
+  const next=min(across+WALK*dt,7.7+kerb()),room=d.speed<15&&across<side*d.offset?.35:0;
+  if(!overlap(d,side*next-d.offset,gap,.29+room,.29))across=next;
+  if(gap< -14)road=null;
  }
  function draw(d){
-  let label='',distance=0,shout=false;
   drawFlow();
   other.visible=carAt!==null;walker.visible=road!==null;
   if(other.visible){
    other.position.copy(at(carAt,oncomingX(),.028));
    other.rotation.set(Math.atan((at(carAt+1,oncomingX()).y-at(carAt-1,oncomingX()).y)/2),-heading(carAt),-lean(carAt),'YXZ');
-   distance=carAt-d.s;
-   // Shout when less than 1.1 m is left between the two, on a 14 m road left of
-   // the centre line.
-   if(distance>0&&distance<200){shout=d.offset<oncomingX()-lane-.3;label=shout?'Oncoming car · KEEP RIGHT':'Oncoming car · keep right'}
   }
   if(walker.visible){
    walker.position.copy(at(road,side*across,abs(across)>7.13+kerb()?.24:.034));
    marker.visible=mode!=='crash';
    walker.rotation.set(0,-heading(road)+(side<0?PI:0),0,'YXZ');
    for(const part of walker.children)if(part.isMesh&&part.material.transparent)part.visible=true;
-   walker.userData.walk(across*5.2);
+   walker.userData.walk(across*5.2,across===7.7+kerb());
+   // They show up walking: the marker fades in over their first steps and is
+   // gone once they are across.
    const size=clamp((road-d.s)*.033,.68,3.8);
+   marker.material.opacity=clamp(min(across+7.55+kerb(),7.7+kerb()-across)/1.2);
    marker.scale.setScalar(size);
    marker.position.y=2.04+size*.5;
-   distance=road-d.s;
-   if(distance>0)label=(side>0?'Crossing right →':'← Crossing left')+(calm?' · they wait':' · brake below 90');
-  }
-  warning.hidden=!label||mode!=='drive';
-  if(!warning.hidden){
-   warning.textContent=label+'　'+Math.ceil(distance)+' m';
-   warning.classList.toggle('urgent',walker.visible||shout)
   }
  }
  reset();
@@ -292,5 +274,5 @@ const traffic=(()=>{
    const c=cars.find(c=>c.bus),need=c&&(land+1.2-c.s)/time;
    if(!(c?.ride<0&&need>12&&need<60))return false;
    aim=true;c.v=need;c.move=1e-6;return true
-  },hazard:()=>warned,calm:()=>calm,walker,other,crossX:()=>side*across,crossS:()=>road,direction:()=>side}
+  },walker,other,crossX:()=>side*across,crossS:()=>road,direction:()=>side}
 })();

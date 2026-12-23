@@ -92,25 +92,23 @@ soraTest('the mountain over a tunnel falls to one side',({check})=>{
 });
 soraTest('car, wheels and camera lie with the road',({check})=>{
  if(!shaped)return;
- const v=V(),p=V(),motion=[motionLevel,reduceMotion];let leaned=0,climbed=0;
- try{
-  motionLevel=1;reduceMotion=false;toggle();run.speed=50;
-  for(let i=0;i<12000&&mode==='drive';i++){
-   const k=turn(run.s);keys.KeyD=k>.1;keys.KeyA=k<-.1;keys.KeyS=traffic.crossS()!==null&&!traffic.calm();keys.KeyW=!keys.KeyS;
-   step(.01);
-   if(i%25||run.air||run.landing||stunt(run.s,run.offset)||mode!=='drive')continue;
-   draw();car.updateMatrixWorld(true);
-   leaned=max(leaned,abs(car.rotation.z));climbed=max(climbed,abs(car.rotation.x));
-   check(abs(car.rotation.z+lean(run.s))<1e-9,'car leans '+car.rotation.z+' at '+run.s);
-   for(const w of wheels){
-    toRoad(w.getWorldPosition(p),run.s,v);
-    check(abs(v.z-.387)<.09,'a wheel '+(v.z-.387).toFixed(3)+' m off the road at '+run.s.toFixed(0))
-   }
-   toRoad(camera.position,run.s-9,v);
-   check(v.z>1.4&&v.z<5,'camera '+v.z.toFixed(2)+' m above the road at '+run.s.toFixed(0));
+ const v=V(),p=V();let leaned=0,climbed=0;
+ toggle();run.speed=50;
+ for(let i=0;i<12000&&mode==='drive';i++){
+  const k=turn(run.s);Object.assign(keys,{KeyW:true,KeyD:k>.1,KeyA:k<-.1},soraPassWalker());
+  step(.01);
+  if(i%25||run.air||run.landing||stunt(run.s,run.offset)||mode!=='drive')continue;
+  draw();car.updateMatrixWorld(true);
+  leaned=max(leaned,abs(car.rotation.z));climbed=max(climbed,abs(car.rotation.x));
+  check(abs(car.rotation.z+lean(run.s))<1e-9,'car leans '+car.rotation.z+' at '+run.s);
+  for(const w of wheels){
+   toRoad(w.getWorldPosition(p),run.s,v);
+   check(abs(v.z-.387)<.09,'a wheel '+(v.z-.387).toFixed(3)+' m off the road at '+run.s.toFixed(0))
   }
-  check(leaned>.15&&climbed>.15,'leaned '+leaned.toFixed(2)+', climbed '+climbed.toFixed(2));
- }finally{[motionLevel,reduceMotion]=motion}
+  toRoad(camera.position,run.s-9,v);
+  check(v.z>1.4&&v.z<5,'camera '+v.z.toFixed(2)+' m above the road at '+run.s.toFixed(0));
+ }
+ check(leaned>.15&&climbed>.15,'leaned '+leaned.toFixed(2)+', climbed '+climbed.toFixed(2));
 });
 // Where a ramp or a pad lies follows from the world alone, not from road.js.
 soraTest('ramps and pads lie in their lanes at any width',({check})=>{
@@ -124,8 +122,8 @@ soraTest('ramps and pads lie in their lanes at any width',({check})=>{
   check(onPad(s,x+d*1.39)&&!onPad(s,x+d*1.41),'pad at '+s+' not round '+x.toFixed(2))
  }
 });
-// Hands off the wheel from start to finish. Only the walker is braked for, and a
-// slower car in the way holds the ride up without ending it.
+// Hands off the wheel from start to finish, but for the walker. A slower car in
+// the way holds the ride up without ending it.
 soraTest('gas alone reaches the finish over every shape',({check})=>{
  if(!shaped)return;
  let hits=0,contact=false,slowest=99,free=0;
@@ -133,9 +131,9 @@ soraTest('gas alone reaches the finish over every shape',({check})=>{
  const save=saveResult;saveResult=()=>{};
  toggle();
  for(let i=0;i<20000&&mode==='drive';i++){
-  keys.KeyS=traffic.crossS()!==null&&!traffic.calm();keys.KeyW=!keys.KeyS;step(.01);
+  Object.assign(keys,{KeyW:true,KeyD:false,KeyA:false},soraPassWalker());step(.01);
   hits+=run.contact&&!contact;contact=run.contact;
-  free=keys.KeyS||traffic.flow().some(c=>c.touch)?0:free+1;
+  free=traffic.flow().some(c=>c.touch)?0:free+1;
   if(run.s>300&&free>600)slowest=min(slowest,run.speed)
  }
  saveResult=save;
@@ -162,9 +160,9 @@ soraTest('traffic keeps to its side at any width, slower cars off the narrow str
  // The walker starts at the kerb of a wide road and leaves it at the other.
  traffic.reset(crossings[0]-200);run.s=crossings[0]-150;run.speed=30;run.offset=2;traffic.tick(run,.01);
  check(abs(traffic.crossX())>half(crossings[0])&&abs(traffic.crossX())<half(crossings[0])+1,'walker starts at '+traffic.crossX());
- const from=traffic.crossX();let to=from;run.speed=0;
- for(let i=0;i<4000&&traffic.crossS()!==null;i++){to=traffic.crossX();traffic.tick(run,.01)}
- check(traffic.crossS()===null&&to*from<0&&abs(to)>half(crossings[0])&&abs(to)<half(crossings[0])+1,'walker ends at '+to);
+ const from=traffic.crossX();run.speed=0;for(let i=0;i<4000;i++)traffic.tick(run,.01);
+ const to=traffic.crossX();
+ check(to*from<0&&abs(to)>half(crossings[0])&&abs(to)<half(crossings[0])+1,'walker ends at '+to);
  traffic.reset()
 });
 soraTest('the best line lies on a banked road',({check})=>{
