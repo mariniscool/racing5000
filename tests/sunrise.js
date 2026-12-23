@@ -30,7 +30,7 @@ soraTest('the road of a full world is free, over its land',({check})=>{
    }
    // Nothing hangs in the way between the lanes, up to 5 m high.
    for(let x=s;x<s+300;x+=20)if(!ramps.some(([r])=>r>x-20&&r<x+40))for(const l of [-spread(x)*3.5,spread(x)*3.2])for(const y of [.6,1.6,4,5]){
-    const a=at(x,l,y),b=at(x+20,l,y);ray.set(a,b.clone().sub(a).normalize());ray.far=a.distanceTo(b);
+    const a=at(x,l,y),b=at(x+20,l,y);ray.set(a,b.clone().sub(a).normalize());ray.far=a.distanceTo(b)-.01;
     const hit=ray.intersectObjects(things,false)[0];check(!hit,'something stands on the road at '+(x+(hit?.distance||0)).toFixed(0)+'/'+l.toFixed(1)+', '+y+' m high')
    }
   }
@@ -51,7 +51,7 @@ soraTest('a full world stays within the budget of a frame',({check})=>{
  const was=graphics.chosen,{info}=renderer,detail=landmarks.flatMap(g=>g.children).filter(o=>o.userData.detail);
  try{
   info.autoReset=false;
-  for(const s of sunset?[10,250,810,1130,1420,2700,3720,4000,4320,4480,5700,5990,6190,6310,6590,7310,7710,8310,8760]:[250,950,1450,1780,2200,2450,2706,2900,3170,3440,3780,4100,4330,4760,5100,5250,5545,5640,6530,6830,6880,7260,7480,7800]){
+  for(const s of sunset?[10,250,810,1130,1420,2700,3720,4000,4320,4480,5700,5990,6190,6310,6590,7310,7710,8310,8760]:[0,60,110,170,260,500,780,1020,1260,1370,1600,1780,1900,2060,2180,2420,2660,3040,3290,3790,4060,4330,4760,5100,5250,5545,5640,6530,6830,6880,7260,7480,7800]){
    run.s=s;draw();info.reset();draw();const {calls,triangles}=info.render;
    check(graphics.level!==1||calls<=350&&triangles<=8e5,calls+' draws and '+triangles+' triangles at '+s)
   }
@@ -92,4 +92,11 @@ soraTest('no landmark comes or goes in sight',({check})=>{
    check(off<4,off+' pixels change at '+s+' where landmarks change at '+edge);lastSection=null
   }
  }finally{reset();draw()}
+});
+// The mountains of terrain.js rose through the lake when Mist Valley moved to other
+// land: lake() then plants nothing and says nothing.
+soraTest('the lake of Mist Valley holds water',({check})=>{
+ if(!sunrise)return;
+ let lilies=0;landmarks.find(g=>g.name==='lake').traverse(o=>lilies+=o.isInstancedMesh?o.count:0);
+ check(lilies>60,'only '+lilies+' water lilies: the lake is dry')
 });
