@@ -71,7 +71,6 @@ if(abs(l)>8.1+out(s,l)||y>7)indoor=0;
 bulk=bulkOf(geo,w,h,d);
 for(let j=0;j<p.count;j++)emit(mat,v.fromBufferAttribute(p,j).applyMatrix4(m),color);
 indoor=was;bulk=1/0}
-// The middle one of the three sides of a form: a rod is as thick as it is wide.
 // The side of a square as big as the front of a thing: a cable is thin, but long
 // enough to show. A lucky number of its own makes it count for up to twice that, so
 // a hundred equal things don't come up together.
