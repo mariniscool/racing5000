@@ -96,22 +96,20 @@ for(const [k,{position,color,surface:made}] of Object.entries({...props,...world
  g.computeVertexNormals();g.computeBoundingSphere();detailGeo[k]=g
 }
 // Moving detail: a copy of a material whose vertex shader moves each instance
-// with the ride clock (frozen before the start, like the clouds) at the speed
-// of the camera-motion setting, so nothing moves with reduced motion; the
-// getter reads the setting at draw time. `code` works on the prop's own
-// coordinates (Y up, nose -Z) with `t`, the clock offset by the instance's
+// with the ride clock (frozen before the start, like the clouds). `code` works
+// on the prop's own coordinates (Y up, nose -Z) with `t`, the clock offset by the instance's
 // place. `rot` turns a pair of axes; `orbit` flies a circle of radius r round
 // the instance's origin, banked toward its centre.
-const leafy={value:0},animate={clock:skyTime,motion:{get value(){return motionLevel}},dusk:night,leafy};
+const leafy={value:0},animate={clock:skyTime,dusk:night,leafy};
 function moving(base,key,code){
  const m=base.clone();
  m.onBeforeCompile=shader=>{
   base.onBeforeCompile(shader);Object.assign(shader.uniforms,animate);
-  shader.vertexShader=`uniform float clock,motion,dusk,leafy;
+  shader.vertexShader=`uniform float clock,dusk,leafy;
 mat2 rot(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
 vec3 orbit(vec3 p,float r,float a,float bank){p.xy=rot(bank)*p.xy;p.x+=r;p.xz=rot(-a)*p.xz;return p;}
 `+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
- float t=clock*motion+instanceMatrix[3].x*.37+instanceMatrix[3].z*.23;
+ float t=clock+instanceMatrix[3].x*.37+instanceMatrix[3].z*.23;
  ${code}`)
  };
  m.customProgramCacheKey=()=>key+base.customProgramCacheKey();
@@ -194,6 +192,7 @@ function addDetail(part,lv){
 // Adapts built sections to a new graphics level (called from graphics.js).
 // Down or up between MEDIUM and HIGH only changes counts; LOW drops the meshes.
 function worldDetail(lv){
+ sparse(lv);
  for(const part of parts){
   const list=part.userData.detail;
   if(!lv){if(list)for(const o of list){part.remove(o);o.dispose()}part.userData.detail=null}
@@ -205,10 +204,9 @@ function worldDetail(lv){
 // Falling leaves round the camera above LOW: one mesh whose shader wraps each
 // leaf into a box that follows the camera (40 m wide, from 4 m below it to
 // 10 m above) as it drifts down with the clock. Leaves shrink away near the
-// lens and where the world has none, and only fall once the clock runs and
-// camera motion is on.
+// lens and where the world has none, and only fall once the clock runs.
 const leaves=new T.InstancedMesh(detailGeo.leaf,detailMats.leaf=moving(detailMat,'leaf',`
- vec3 q=instanceMatrix[3].xyz,box=vec3(40,14,40),lo=vec3(20,4,20),p=cameraPosition+mod(q+vec3(1.3,-1.1,.7)*clock*motion-cameraPosition+lo,box)-lo;
+ vec3 q=instanceMatrix[3].xyz,box=vec3(40,14,40),lo=vec3(20,4,20),p=cameraPosition+mod(q+vec3(1.3,-1.1,.7)*clock-cameraPosition+lo,box)-lo;
  transformed.xy=rot(t*3.1)*transformed.xy;transformed.yz=rot(t*2.3)*transformed.yz;
  transformed=transformed*leafy*smoothstep(3.,7.,distance(p,cameraPosition))+p-q+.6*vec3(sin(t*1.7),0,cos(t*1.3));`),120);
 detailSeed=7;
@@ -216,12 +214,14 @@ for(let i=0;i<120;i++){leaves.setMatrixAt(i,detailM.makeTranslation(dr()*40,dr()
 leaves.frustumCulled=false;leaves.userData.counts=[0,60,120];
 leaves.onBeforeRender=()=>{
  let n=0;for(let d=-30;d<=30;d+=10){const s=run.s+d;n+=!tunnel(s)&&world.leaves(s)}
- leafy.value=n/7*clamp(skyTime.value)*(motionLevel>0)
+ leafy.value=n/7*clamp(skyTime.value)
 };
 // Something big that is always there, unlike the sections, and doesn't dissolve or
 // sink with the distance: make() builds it with the usual box, shape and quad. One
-// mesh per material, in a group with this name.
+// mesh per material, in a group with this name. What make() adds to the group itself
+// and marks with userData.detail stays away on LOW.
 let lasting,standing=false;
+const landmarks=[],sparse=lv=>{for(const g of landmarks)for(const o of g.children)if(o.userData.detail)o.visible=lv>0};
 function landmark(name,make){
  lasting??=new Map([[solid,surfaceMaterial()],[lit,glowMaterial()]].map(([m,own])=>{
   const base=own.onBeforeCompile,key=own.customProgramCacheKey();
@@ -235,7 +235,7 @@ function landmark(name,make){
   for(const [key,list,n] of [['position',b.p,3],['color',b.c,3],['uv',b.uv,2]])g.setAttribute(key,new T.Float32BufferAttribute(list,n));
   const o=new T.Mesh(g,lasting.get(m)||m);o.castShadow=m!==lit;group.add(o)
  }
- scene.add(group);[group,buffers]=section
+ scene.add(group);landmarks.push(group);sparse(typeof graphics==='object'?graphics.level:graphicsLevel);[group,buffers]=section
 }
 // One 64 m section: the road (road.js) and what the world puts round it.
 function makeSection(start){
@@ -252,14 +252,13 @@ let lastSection=null;
 // where the route's data ends.
 const further=()=>graphics.level>1?256:0;
 function stream(distance){
- // Keep only nearby geometry (behind, as far back as a jump shot looks) and
- // release GPU buffers when a section leaves view.
+ // Keep only nearby geometry and release GPU buffers when a section leaves view.
  const cell=floor((distance+32)/64),more=further()/64,built=cell+more/1e3;
  if(lastSection===built)return;
  lastSection=built;
  for(let i=parts.length-1;i>=0;i--){
   const chunk=parts[i],start=chunk.userData.s;
-  if(start>=distance-276&&start<=distance+510+64*more)continue;
+  if(start>=distance-152&&start<=distance+510+64*more)continue;
   scene.remove(chunk);
   // Instanced detail shares its geometry: free only the instance buffers.
   chunk.traverse(o=>{if(o.isInstancedMesh)o.dispose();else if(o.isMesh)o.geometry.dispose();if(o.isSprite)o.material.dispose()});

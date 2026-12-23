@@ -155,7 +155,7 @@ function signMaterial(map,power=1.6){
 // Fronts of tall buildings in one draw: uv is metres along the wall and up it,
 // colour the wall. Windows reflect the sky by day and light up at night. A
 // negative uv.x marks a light in its own colour, below -2.5 a red one that
-// flashes with the clock at the camera-motion speed. Far away they sink below
+// flashes with the clock. Far away they sink below
 // the horizon instead of popping in at the far plane.
 const facade=new T.ShaderMaterial({vertexColors:true,side:T.DoubleSide,fog:false,
  vertexShader:`varying vec3 tint,ray;varying vec2 face;

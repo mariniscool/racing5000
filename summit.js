@@ -122,8 +122,8 @@ const summit=(()=>{
    const car=new T.Mesh(geo,lit);car.rotation.y=-angles[s];group.add(car);cars.push(car)
   }
   const left=p(-32,0,0),right=p(18,0,0),normal=V(-sin(angles[s]),0,cos(angles[s]));
-  group.userData.lift={cars,update(time,motion){
-   const u=.5+.46*sin(time*.27*motion+.4);
+  group.userData.lift={cars,update(time){
+   const u=.5+.46*sin(time*.27+.4);
    for(let i=0;i<2;i++){
     const t=i?u:1-u;
     cars[i].position.lerpVectors(right,left,t).addScaledVector(normal,i?2.7:-2.7);

@@ -44,10 +44,10 @@ const sparks=new T.Mesh(particleGeo,new T.ShaderMaterial({
 }));
 sparks.frustumCulled=false;sparks.renderOrder=3;scene.add(sparks);
 let particle=0,emitTimer=0;
-let popEnd=0,popNext=0,popLight=0,gasWas=false;
+let popEnd=0,popNext=0,popLight=0,gasWas=false,pushWas=false;
 function resetSparks(){
  particle=emitTimer=0;particleData.startTime.array.fill(-3);particleData.startTime.needsUpdate=true;
- popEnd=popLight=0;gasWas=false
+ popEnd=popLight=0;gasWas=pushWas=false
 }
 resetSparks();
 function shower(d,dt){
@@ -58,7 +58,7 @@ function shower(d,dt){
  if(emitTimer<.012)return;
  emitTimer=0;
  const a=heading(d.s)+yaw;
- const count=reduceMotion?1:turbo?4:d.ready?9:6;
+ const count=turbo?4:d.ready?9:6;
  for(let sign of [-1,1]){
   const rear=turbo?2.24:1.45,track=turbo?.68:1;
   const p=at(d.s-rear*cos(yaw)-sign*track*sin(yaw),
@@ -92,18 +92,72 @@ function grounded(glow,i){
  };
  return glow
 }
+// The boost's flames: a white-hot core in a blue plume with shock diamonds, long
+// at the first kick. Each is a strip along the pipe that turns to the eye.
+// LOW has no light brighter than white, so they burn lower there.
+const blaze={power:{value:0},burst:{value:0},seconds:skyTime,heat:{get value(){return graphics.level?1:.5}}};
+const flame=new T.ShaderMaterial({...added,side:T.DoubleSide,uniforms:blaze,
+ vertexShader:`uniform float power,burst,seconds;varying vec2 p;
+ void main(){
+  float flicker=1.+.07*sin(seconds*71.+modelMatrix[3].x)+.05*sin(seconds*113.);
+  vec4 a=modelViewMatrix*vec4(0.,0.,0.,1.),b=modelViewMatrix*vec4(0.,0.,power*flicker*(1.7+1.5*burst),1.),v=mix(a,b,position.y);
+  v.xyz+=normalize(cross(b.xyz-a.xyz,v.xyz)+vec3(1e-5))*position.x*(.17+.09*burst);
+  p=position.xy;gl_Position=projectionMatrix*v;
+ }`,
+ fragmentShader:`uniform float power,burst,seconds,heat;varying vec2 p;
+ void main(){
+  float t=p.y,r=mix(.5,1.,smoothstep(0.,.2,t))*sqrt(1.-t)*(1.+.08*sin(t*21.-seconds*90.)),d=abs(p.x)/max(r,.001);
+  float plume=exp(-2.6*d*d)*(1.-smoothstep(.7,1.,d))*(1.-t*t),core=exp(-13.*d*d)*(1.-smoothstep(.1,.85,t)),diamond=exp(-7.*d*d)*pow(.5+.5*cos(t*29.),6.)*(1.-t);
+  vec3 c=vec3(.03,.42,1.6)*plume+vec3(2.2,2.8,3.)*core+vec3(.7,1.7,2.)*diamond;
+  gl_FragColor=vec4(c*heat*(1.+.6*burst),min(1.,power*1.5));
+  #include <colorspace_fragment>
+ }`});
+const flameGeo=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute([-1,0,0,1,0,0,1,1,0,-1,1,0],3)).setIndex([0,1,2,0,2,3]);
 const jets=[-1,1].map((side,i)=>{
- const glow=grounded(flare(body,V(side*.695,.242,2.38),1.55,0x44dbff,.95),i);
- const jet=mesh(new T.ConeGeometry(.104,1,9),basic(0x82faff),body,side*.69,.23,2.2);
- jet.rotation.x=PI/2;
- return {jet,glow}
+ const glow=grounded(flare(body,V(side*.695,.242,2.38),1.5,0x2fa4ff,.7),i),hot=flare(body,V(side*.69,.24,2.36),.42,0xc4f2ff);
+ const jet=mesh(flameGeo,flame,body,side*.69,.23,2.26);jet.renderOrder=3;jet.frustumCulled=false;
+ return {jet,glow,hot}
 });
-// Exhaust pops: lifting off the throttle at speed fires a few cracks with
-// orange flashes at the pipes for about half a second. Sound and light only.
+// Their light on the road; the rest of the world gets it from graphics.js.
+const boostPool=mesh(new T.PlaneGeometry(5.4,8),new T.MeshBasicMaterial({map:spriteTex,color:0x1f9dff,...added}),car);
+// The wind of a boost: pale streaks along the road that rush past round the car,
+// never across the road ahead. They stand still in the world but for a wind of
+// their own, so they pass as fast as the car drives.
+const gustCount=110,gusts=new T.InstancedBufferGeometry();
+gusts.setIndex([0,1,2,0,2,3]);
+gusts.setAttribute('position',new T.Float32BufferAttribute([-1,0,0,1,0,0,1,1,0,-1,1,0],3));
+gusts.setAttribute('lot',new T.InstancedBufferAttribute(Float32Array.from({length:4*gustCount},(_,i)=>(i*[.61803399,.75487766,.56984029,.38196601][i%4]+.13*i)%1),4));
+gusts.instanceCount=gustCount;
+const gust=new T.Mesh(gusts,new T.ShaderMaterial({...added,side:T.DoubleSide,
+ uniforms:{amount:{value:0},gone:{value:0},eye:{value:V()},way:{value:V()},pixel:{value:1}},
+ vertexShader:`attribute vec4 lot;uniform float amount,gone,pixel;uniform vec3 eye,way;varying vec2 at;varying float a;
+ void main(){
+  vec3 right=normalize(cross(way,vec3(0.,1.,0.))),up=cross(right,way);
+  float turn=lot.x*6.2832,r=3.4+8.*lot.y*lot.y,x=cos(turn)*r*1.3,y=sin(turn)*r*.8;
+  y=y<-1.9?-3.8-y:y;
+  float z=mod(lot.z*78.-gone*(.9+.3*lot.w),78.)-9.,l=(3.5+7.*lot.w)*(.4+.6*amount);
+  vec4 p=viewMatrix*vec4(eye+right*x+up*y+way*z,1.),q=viewMatrix*vec4(eye+right*x+up*y+way*(z+l),1.);
+  // As wide as a pixel at least; gone before it reaches the lens.
+  float near=smoothstep(2.,7.,-p.z);if(near==0.){gl_Position=vec4(0.,0.,2.,1.);return;}
+  vec2 along=q.xy/-q.z-p.xy/-p.z;vec4 v=mix(p,q,position.y);
+  v.xy+=normalize(vec2(-along.y,along.x)+vec2(1e-5))*position.x*max(.014+.016*lot.w,-v.z*pixel*.8);
+  at=position.xy;a=amount*(.35+.65*lot.w)*near*(1.-smoothstep(38.,69.,z));
+  gl_Position=projectionMatrix*v;
+ }`,
+ fragmentShader:`varying vec2 at;varying float a;
+ void main(){
+  float s=(1.-at.x*at.x)*smoothstep(0.,.25,at.y)*(1.-at.y);
+  gl_FragColor=vec4(vec3(.75,1.15,1.35),a*s);
+  #include <colorspace_fragment>
+ }`}));
+gust.frustumCulled=false;gust.renderOrder=3;scene.add(gust);
+// Exhaust pops: lifting off the throttle at speed, or the end of a boost, fires a
+// few cracks with orange flashes at the pipes. Sound and light only.
 const pops=[-1,1].map((side,i)=>grounded(flare(body,V(side*.69,.23,2.38),1.1,0xff9442,0),i));
 function exhaust(d,dt,gas){
- if(gasWas&&!gas&&d.speed>22){popEnd=d.time+.55;popNext=d.time+.04}
- gasWas=gas;popLight=max(0,popLight-dt*16);
+ const push=max(d.boost,d.pad)>0;
+ if((gasWas&&!gas||pushWas&&!push)&&d.speed>22){popEnd=d.time+(gas?.3:.55);popNext=d.time+.04}
+ gasWas=gas;pushWas=push;popLight=max(0,popLight-dt*16);
  if(d.time>=popNext&&d.time<popEnd){popNext=d.time+.05+.14*Math.random();popLight=1;crack()}
 }
 function crack(){
@@ -113,20 +167,24 @@ function crack(){
  gain.gain.setValueAtTime(.3+.25*Math.random(),t);gain.gain.exponentialRampToValueAtTime(.001,t+.07);
  src.connect(low).connect(gain).connect(fxBus);src.start(t,1.5*Math.random());src.stop(t+.08)
 }
-function boostVisual(d){
- const power=mode==='drive'?clamp(max(d.boost,d.pad)/.35):0,pop=mode==='drive'?popLight:0;
+// Everything a boost shows, by how much of it is left; pull is its slower push.
+function boostVisual(d,pull,tilt,lift){
+ const driving=mode==='drive',power=driving?clamp(max(d.boost,d.pad)/.35):0,pop=driving?popLight:0,yaw=pose.yaw;
  for(const i of [0,1]){
-  const x=1.38*i-.69,z=2.38,yaw=pose.yaw;
+  const x=1.38*i-.69,z=2.38;
   roadY[i].value=at(d.s-z*cos(yaw)-x*sin(yaw),d.offset+x*cos(yaw)-z*sin(yaw),.027).y
  }
  for(const p of pops){p.visible=pop>0;p.material.opacity=pop}
- for(const {jet,glow} of jets){
-  glow.visible=jet.visible=power>0;
-  jet.scale.y=power*(.81+.12*sin(d.time*39));
-  jet.position.z=2.2+.5*jet.scale.y;
-  glow.material.opacity=power*.95
+ blaze.power.value=power;blaze.burst.value=driving?kick:0;
+ for(const {jet,glow,hot} of jets){
+  jet.visible=glow.visible=hot.visible=power>0;
+  glow.material.opacity=power*(.5+.4*kick);glow.scale.setScalar(1.5+.9*kick);hot.material.opacity=power
  }
- return power
+ boostPool.visible=power>0;boostPool.material.opacity=power*(.55+.45*kick)/(1+.5*lift);
+ boostPool.position.set(-3.4*sin(yaw),.075-lift,3.4*cos(yaw));boostPool.rotation.set(tilt,0,-yaw);
+ const u=gust.material.uniforms;
+ gust.visible=driving&&pull>.02;u.amount.value=pull;u.gone.value=1.7*d.s;u.pixel.value=1.2/renderer.domElement.height;
+ u.way.value.copy(at(d.s+30)).sub(at(d.s+4)).normalize();u.eye.value.copy(at(d.s,.5*d.offset,1.9+d.y));
 }
 // Independent effects bus lets mute and pause cut off pending sounds.
 let fxBus,skidBus,squeal,fxNoise;
@@ -168,7 +226,7 @@ function effectSound(boost){
   tone.connect(gain).connect(fxBus);tone.start(at);tone.stop(at+duration+.01)
  }
  if(!boost){chirp(660,740,t,.16,.042);chirp(988,1108,t+.066,.23,.034);return}
- chirp(76,412,t,.63,.1);
+ thump(.6);chirp(76,412,t,.63,.07);
  const rush=audio.createBufferSource(),bp=audio.createBiquadFilter(),gain=audio.createGain();
  rush.buffer=fxNoise;bp.type='bandpass';bp.Q.value=.85;
  bp.frequency.setValueAtTime(280,t);bp.frequency.exponentialRampToValueAtTime(2400,t+.21);

@@ -93,9 +93,10 @@ const plainWorld={
  tunnels:[],
  flanks:true,         // rock beside the portals, and mountains that follow a road that runs askew
  // Zebra crossings with a pedestrian who walks to `side` (-1: from the right
- // kerb to the left) and sets out when the car is `lead` metres away: on a 14 m
- // road about 170 from the right and 310 from the left, more on a wider one, or
- // they aren't in the car's lane in time. Practice uses one place of each group.
+ // kerb to the left) in one go, whatever the car does, and sets out when the car
+ // is `lead` metres away: on a 14 m road about 170 from the right and 310 from
+ // the left, more on a wider one, or they aren't in the car's lane by then. Leave
+ // room to steer round them. Practice uses one place of each group.
  crossings:[],        // {at:[s, ...], side, lead}
  // On straight road, 11 m wide or more (one width of 12.5 m or more along a ramp,
  // for a truck in the lane beside it), clear of crossings, tunnels, signs and oncoming cars, as [s, lane]:

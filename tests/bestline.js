@@ -95,21 +95,20 @@ soraTest('summit lift stays anchored across detail levels and restarts',({check}
   const station=()=>parts.find(p=>p.userData.lift)?.userData.lift;
   const lift=station();
   check(lift?.cars.length===2,'missing cabin pair');
-  const snapshot=(t,m)=>{lift.update(t,m);return lift.cars.map(c=>c.position.clone())};
-  const fixed=snapshot(0,0),later=snapshot(7,0),running=snapshot(7,1);
-  check(fixed.every((p,i)=>p.equals(later[i])),'moving with camera motion off');
+  const snapshot=t=>{lift.update(t);return lift.cars.map(c=>c.position.clone())};
+  const fixed=snapshot(0),running=snapshot(7);
   check(running.every((p,i)=>p.distanceTo(fixed[i])>4),'no motion');
   for(const level of [0,1,2]){
    graphics.choose(level);
    check(station()===lift,'quality duplicated the lift');
    for(let t=0;t<24;t+=.25){
-    lift.update(t,1);
+    lift.update(t);
     check(lift.cars[0].position.distanceTo(lift.cars[1].position)>=5.39,'cabins intersect');
     check(lift.cars.every(c=>c.position.y-centers[summit.lift].y>13.8),'clearance')
    }
   }
   stream(150);check(!station(),'old lift retained');
-  stream(summit.lift);const next=station();next.update(7,1);
+  stream(summit.lift);const next=station();next.update(7);
   check(next!==lift&&next.cars.every((c,i)=>c.position.equals(running[i])),'lift not repeatable')
  }finally{graphics.choose(q);stream(practiceStart)}
 });

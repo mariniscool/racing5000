@@ -36,7 +36,7 @@ LEVELS = ['LOW', 'MEDIUM', 'HIGH']
 # Metres along the route. A route that isn't listed gets ten even places.
 PLACES = {
     '?lang': [0, 420, 900, 1580, 1900, 2560, 3420, 3680, 3860, 4180, 4420, 4800, 5360, 5900, 6500, 7060, 7600, 7820, 8300, 8740],
-    '?world=sunrise': [0, 300, 900, 1120, 2300, 2706, 3120, 3740, 4300, 4930, 5040, 5300, 5700, 6250, 6900, 7560, 7900, 8506, 8760, 8960],
+    '?world=sunrise': [0, 300, 900, 1120, 2300, 2706, 3120, 3740, 4300, 4930, 5040, 5250, 5640, 5880, 6250, 6530, 6900, 7060, 7560, 7900, 8506, 8760, 8960],
 }
 # The car and its effects in action, on this route only.
 MOMENTS = '?lang'
@@ -49,7 +49,7 @@ PRELUDE = """<base href="%s/"><script>{
 innerWidth=1280;innerHeight=720;devicePixelRatio=1;
 let seed=1;Math.random=()=>(seed=seed*16807%%2147483647)/2147483647;
 requestAnimationFrame=requestIdleCallback=()=>0;
-localStorage.setItem('sora-quality',%d);localStorage.setItem('sora-motion',1);
+localStorage.setItem('sora-quality',%d);localStorage.setItem('sora-motion',1); // a setting of older versions
 }</script>"""
 
 SHOOT = r"""<script>{
@@ -66,7 +66,11 @@ const start=()=>{reset();change('ready');toggle()};
 const drive=()=>{
  const k=turn(run.s);
  keys.KeyW=true;keys.KeyS=false;keys.KeyD=k>.1;keys.KeyA=k<-.1;
- if(traffic.crossS()!==null&&!traffic.calm()){keys.KeyS=true;keys.KeyW=false}
+ // Past a walker on the left. They once stepped in front of a fast car: then brake.
+ const cross=traffic.crossS();
+ if(cross===null)return step(.01);
+ if(traffic.calm)keys.KeyW=!(keys.KeyS=!traffic.calm());
+ else if(cross>run.s&&cross-run.s<130){keys.KeyA=run.offset>-3;keys.KeyD=false}
  step(.01)
 };
 muted=true;
@@ -86,7 +90,7 @@ if(moments){
  const wanted=[
   ['drift',()=>run.drifting&&run.charge>.6],
   ['nitro',()=>run.boost>0&&nitroPull>.6],
-  ['jump',()=>run.air&&cinema.amount>.9],
+  ['jump',()=>run.air&&run.airTime>.6],
   ['traffic',()=>traffic.flow().some(c=>!c.bus&&c.s-run.s>6&&c.s-run.s<16)],
   ['walker',()=>traffic.crossS()!==null&&traffic.crossS()-run.s<18],
   ['bus ride',()=>traffic.bus()?.ride>1]
