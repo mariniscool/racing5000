@@ -1,7 +1,7 @@
 'use strict';
 (()=>{
- const options=$('settings'),sectors=$('practiceMenu');
- const modalOpen=()=>boardOpen()||options.open||sectors.open;
+ const options=$('settings'),sectors=$('practiceMenu'),races=$('raceMenu');
+ const modalOpen=()=>boardOpen()||options.open||sectors.open||races.open;
  const drivingKeys=['ArrowLeft','ArrowRight','ArrowDown','ArrowUp','KeyA','KeyD','KeyS','KeyW','Space'];
  const startButton=$('start'),pauseButton=$('pause');
  const share=$('shareTime');
@@ -24,7 +24,8 @@
  }
  $('practiceBtn').onclick=()=>openPanel(sectors);
  $('options').onclick=()=>openPanel(options);
- for(const dialog of [sectors,options]){
+ $('raceBtn').onclick=()=>openPanel(races);
+ for(const dialog of [sectors,races,options]){
   dialog.querySelector('.close').onclick=()=>dialog.close();
   dialog.addEventListener('click',e=>{
    if(e.target!==dialog)return;

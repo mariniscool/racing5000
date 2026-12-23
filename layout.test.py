@@ -42,9 +42,9 @@ check = r"""
   add('brand',$('brand'),textRects);add('route',$('route'),textRects);
   for(const b of document.querySelectorAll('nav button'))add('#'+b.id,b);
   add('km',$('km').parentElement,e=>[...textRects($('km')),...textRects($('length'))]);
-  add('track',$('track'));add('switch',$('switch'));add('practiceBtn',$('practiceBtn'));
+  add('track',$('track'));add('switch',$('switch'));add('practiceBtn',$('practiceBtn'));add('raceBtn',$('raceBtn'));
   add('sectorLabel',$('sectorLabel'),textRects);
-  add('clock',$('clock'),textRects);
+  add('clock',$('clock'),textRects);add('count',$('count'),textRects);
   add('dial',$('dial'));
   add('start',$('start'));add('restart',$('restart'));add('share',$('shareTime'));add('help',$('help'),textRects);
   add('fastRetry',$('fastRetry'));add('notice',$('notice'),textRects);
@@ -80,7 +80,14 @@ check = r"""
   }
  };
  drive();drive();draw();settle();items('finish');
- console.log('SORA_LAYOUT '+JSON.stringify({size:W+'x'+H,mode,problems}))
+ const finished=mode;
+ race.choose(3);reset();change('ready');draw();settle();items('race ready');
+ toggle();step(.01);draw();items('race countdown');
+ for(let i=0;i<400;i++)step(.01);
+ // Between two others, so that both gaps show.
+ run.s=rivals.field[2].d.s+4;draw();items('race');
+ run.s=practiceEnd-1;run.speed=50;step(.05);draw();settle();items('race finish');
+ console.log('SORA_LAYOUT '+JSON.stringify({size:W+'x'+H,mode:finished,problems}))
 })()
 </script>
 """

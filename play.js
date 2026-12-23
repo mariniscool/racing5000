@@ -17,12 +17,12 @@ function spark(p,x,y,z){
   particleData.startTime.setX(n,run.time);particleData.tintMode.setX(n,0)
  }
 }
-function burst(finish){
+function burst(finish,d=run){
  const count=finish?48:8;
  for(let i=0;i<count;i++){
-  const side=finish?(i%2?1:-1):Math.sign(run.offset);
-  const a=heading(run.s),v=-side*(3+i%11);
-  spark(at(run.s,side*(finish?4.8:6.7+out(run.s,side)),finish?2:.38),cos(a)*v,3+i%13,sin(a)*v)
+  const side=finish?(i%2?1:-1):Math.sign(d.offset);
+  const a=heading(d.s),v=-side*(3+i%11);
+  spark(at(d.s,side*(finish?4.8:6.7+out(d.s,side)),finish?2:.38),cos(a)*v,3+i%13,sin(a)*v)
  }
  for(const attr of Object.values(particleData))attr.needsUpdate=true
 }
@@ -34,11 +34,11 @@ function celebrate(record){
 function change(m){
  const finishing=m==='finish'&&mode!=='finish';
  // Read now: another tab may have been faster since this page loaded.
- const best=finishing&&!practice?soraBoard.best():0;
- const record=best>0&&Math.round(run.time*100)<Math.round(best*100);
+ const best=finishing&&!practice&&!race.level?soraBoard.best():0;
+ const record=finishing&&race.level?race.finish()===1:best>0&&Math.round(run.time*100)<Math.round(best*100);
  if(finishing)celebrate(record);
  $('notice').style.color=record?'#ffda78':'';
- if(finishing){saveResult(run);bestLine.finish(run)}
+ if(finishing&&!race.level){saveResult(run);bestLine.finish(run)}
  if(m==='pause'){
   run.drifting=run.ready=run.handDown=false;run.charge=run.hold=run.slide=0;
   run.feedbackTime=0;accumulator=0
@@ -54,20 +54,20 @@ function change(m){
  if(m==='crash'){
   const cause=crashReason==='walker'?'Pedestrian':'Oncoming car';
   $('notice').innerHTML='CRASH<small>'+cause+'<br>'+Math.round(run.s-practiceStart)+' m driven</small>'
- }else $('notice').innerHTML=m==='pause'?'PAUSED':m==='finish'?soraBoard.summary(run):'';
+ }else $('notice').innerHTML=m==='pause'?'PAUSED':m==='finish'?(race.level?race:soraBoard).summary(run):'';
  $('start').textContent=(m==='crash'||m==='finish')?'RETRY　❯❯':m==='pause'?'RESUME　❯❯':'START RIDE　❯❯';
  $('pause').textContent=m==='drive'?'Ⅱ':'▶';
  $('pause').ariaLabel=m==='drive'?'Pause':'Drive';
  if(m!=='drive'){clearInput();hud('drift','opacity',0)}
- soraBoard.state(m);volume();
+ soraBoard.state(m);race.state(m);volume();
 }
 function reset(){
- crashFX.stop();crashing=false;nitroPull=0;traffic.reset(practiceStart);resetSparks();run=createDrive();run.s=practiceStart;soraBoard.reset();bestLine.reset();
+ crashFX.stop();crashing=false;nitroPull=0;traffic.reset(practiceStart);resetSparks();run=createDrive();run.s=practiceStart;soraBoard.reset();bestLine.reset();race.restart();
  gear=shiftEnd=kick=0;headroom=retryDelay=0;graphics.restore();
  accumulator=beat=nextBeat=0;outro=finishSpeed=0;clearInput();
  landedAt=-9;
 
- clearTyres();Object.assign(pose,{yaw:0,yawRate:0,roll:0,rollRate:0,pitch:0,pitchRate:0,slip:0,wheel:0,air:0,airRate:0,droop:0,heave:0,heaveRate:0,lift:0,liftRate:0});
+ clearTyres();Object.assign(pose,stance());
 }
 function toggle(){
  if(mode==='finish'||mode==='crash')reset();
@@ -145,7 +145,7 @@ function score(){
   [[43,50,59,62],[50,57,61,66],[45,52,59,61],[50,57,62,66]],
   [[40,47,55,59],[45,52,57,61],[38,45,54,57],[43,50,57,62]]
  ];
- const districtIndex=sectorStarts.filter(start=>run.s>=start).length-1;
+ const districtIndex=max(0,sectorStarts.filter(start=>run.s>=start).length-1);
  const chords=sections[districtIndex%sections.length];
  const patterns=[[2,-1,-1,1,-1,3,-1,2],[1,-1,2,-1,3,-1,0,-1],
    [3,-1,-1,2,-1,-1,1,-1],[0,-1,2,3,-1,1,-1,-1]];
@@ -184,6 +184,7 @@ function volume(){
  finishBus.gain.setTargetAtTime(mode==='finish'&&!muted?1:0,t,.01);
  wind.frequency.setTargetAtTime(480+d.speed*12+abs(d.slip)*1850,t,.1);
  hiss.gain.setTargetAtTime(active?nitroPull*.084+d.speed*.00073+abs(d.slip)*.24+d.impact*.14:0,t,.09);
+ race.sound(t,active);
  roar.gain.setTargetAtTime(.34*nitroPull,t,.05);roarBand.frequency.setTargetAtTime(420+1300*nitroPull,t,.12);
  echo.gain.setTargetAtTime(active&&tunnel(d.s)?.38*gloom(d.s):0,t,.14);
  sea.gain.setTargetAtTime(.24*shore(d.s),t,.7);gulls(t);
@@ -222,20 +223,20 @@ function gulls(t){
 // then the flight path (nose up off the lip, down coming down), the wheels
 // hang, and a landing sinks the body on its springs. lift follows the height
 // above the road smoothly, for the camera.
-const pose={yaw:0,yawRate:0,roll:0,rollRate:0,pitch:0,pitchRate:0,slip:0,wheel:0,air:0,airRate:0,droop:0,heave:0,heaveRate:0,lift:0,liftRate:0};
-function settle(dt,d,k){
+const stance=()=>({yaw:0,yawRate:0,roll:0,rollRate:0,pitch:0,pitchRate:0,slip:0,wheel:0,air:0,airRate:0,droop:0,heave:0,heaveRate:0,lift:0,liftRate:0}),pose=stance();
+function settle(dt,d,k,p=pose){
  const pull=(x,v,to,w,z)=>v+(w*w*(to-x)-2*z*w*v)*dt;
- const lead=d.slip+.17*(d.slip-pose.slip)/dt;pose.slip=d.slip;
- pose.yawRate=pull(pose.yaw,pose.yawRate,lead,16,.48);pose.yaw=clamp(pose.yaw+pose.yawRate*dt,-.8,.8);
+ const lead=d.slip+.17*(d.slip-p.slip)/dt;p.slip=d.slip;
+ p.yawRate=pull(p.yaw,p.yawRate,lead,16,.48);p.yaw=clamp(p.yaw+p.yawRate*dt,-.8,.8);
  // Lateral load v²k/31 (k turns over 31 m); a positive roll lowers the left side.
  const load=d.air?0:d.speed*d.speed*k/31;
- pose.rollRate=pull(pose.roll,pose.rollRate,clamp(load*.0031+d.slide*Math.sign(d.slip)*.02,-.075,.075),9,.32);pose.roll+=pose.rollRate*dt;
- pose.pitchRate=pull(pose.pitch,pose.pitchRate,d.accel*.0012,11,.38);pose.pitch+=pose.pitchRate*dt;
- pose.wheel=mix(d.steer*.3,clamp(-pose.yaw*.9,-.55,.55),clamp(d.slide*1.25));
- pose.airRate=pull(pose.air,pose.airRate,Math.atan2(d.vy,max(d.speed,1))*(d.air?1.3:1),d.air?6:30,d.air?.8:.7);pose.air+=pose.airRate*dt;
- pose.droop+=((d.air?.08:0)-pose.droop)*min(1,dt*(d.air?6:30));
- pose.heaveRate=pull(pose.heave,pose.heaveRate,0,14,.3);pose.heave+=pose.heaveRate*dt;
- pose.liftRate=pull(pose.lift,pose.liftRate,d.y,5,1);pose.lift+=pose.liftRate*dt
+ p.rollRate=pull(p.roll,p.rollRate,clamp(load*.0031+d.slide*Math.sign(d.slip)*.02,-.075,.075),9,.32);p.roll+=p.rollRate*dt;
+ p.pitchRate=pull(p.pitch,p.pitchRate,d.accel*.0012,11,.38);p.pitch+=p.pitchRate*dt;
+ p.wheel=mix(d.steer*.3,clamp(-p.yaw*.9,-.55,.55),clamp(d.slide*1.25));
+ p.airRate=pull(p.air,p.airRate,Math.atan2(d.vy,max(d.speed,1))*(d.air?1.3:1),d.air?6:30,d.air?.8:.7);p.air+=p.airRate*dt;
+ p.droop+=((d.air?.08:0)-p.droop)*min(1,dt*(d.air?6:30));
+ p.heaveRate=pull(p.heave,p.heaveRate,0,14,.3);p.heave+=p.heaveRate*dt;
+ p.liftRate=pull(p.lift,p.liftRate,d.y,5,1);p.lift+=p.liftRate*dt
 }
 // Tyre marks: a rubber ribbon from each rear tyre while it slides, a segment
 // per half metre, as wide as the tyre sweeps sideways. Each vertex holds its
@@ -410,7 +411,8 @@ function bonk(length=.2){
 // The surface under the car: the road, a ramp or the bus's roof.
 const ground=(s,o)=>max(stunt(s,o),traffic.roof(s,o));
 function step(dt){
- if(run.time===0&&!pressed('KeyW')&&!pressed('ArrowUp'))return;
+ if(race.level){if(!race.started(dt))return}
+ else if(run.time===0&&!pressed('KeyW')&&!pressed('ArrowUp'))return;
  // On the bus's roof the car just goes along. Space held through the ride
  // needs a fresh press to drift, as after a pause.
  const riding=traffic.bus()?.ride>=0&&traffic.bus().ride<RIDE;
@@ -424,9 +426,10 @@ function step(dt){
  if(run.air&&!air)takeoff();else if(air&&!run.air)touchdown();
  // The clock starts when the car leaves its start, also for later sectors.
  if(parked&&run.s===practiceStart&&!run.speed)run.time=0;
+ if(race.level)race.keepTime(run,dt);
  for(let w of wheels)w.rotation.x=(w.rotation.x-run.speed*dt/.36)%(2*PI);
  settle(dt,run,turn(run.s));
- const collision=traffic.tick(run,dt);
+ const collision=race.level?race.tick(run,dt):traffic.tick(run,dt);
  if(collision){
   crashReason=collision;crashFX.begin(collision,run.speed);crashing=true;
   run.boost=run.pad=run.speed=run.y=run.vy=0;run.air=false;
@@ -446,12 +449,12 @@ function step(dt){
  else if(run.impact===1){burst(false);bonk(.12)}
  else if(run.feedbackTime>feedback)bonk();
  tyres(dt,run);shower(run,dt);
- soraBoard.progress(run);bestLine.sample(run,s0,o0,y0,dt,boosts);
+ if(!race.level){soraBoard.progress(run);bestLine.sample(run,s0,o0,y0,dt,boosts)}
  if(run.s>=practiceEnd){finishSpeed=run.speed;change('finish')}
 }
 // A bump into a car: a thump and sparks where the two met, and a jolt.
 function bump(){
- const b=traffic.bumped(),a=heading(b.s);
+ const b=(race.level?race:traffic).bumped(),a=heading(b.s);
  thump(.45);pose.rollRate+=.8*b.side;pose.heaveRate-=.6;
  for(let i=0;i<12;i++){
   const v=-b.side*(2+i%5),up=2+i%4,ahead=run.speed*(.5+.05*(i%6));
@@ -589,7 +592,7 @@ function draw(){
  const {speed,offset,time,follow,surge}=run;
  const endEase=.5-.5*cos(PI*outro);
  const s=run.s+finishSpeed*.73*(1-(1-outro)**3);
- stream(s);traffic.draw(run);bestLine.frame(run,mode==='drive');skyTime.value=time+2.19*outro+crashFX.age;
+ stream(s);traffic.draw(run);race.draw();bestLine.frame(run,mode==='drive'&&!race.level);skyTime.value=time+2.19*outro+crashFX.age;
  // The car lies on the road: along its climb, and across it as it leans.
  const a=heading(s),pitch=Math.atan((at(s+2,offset).y-at(s-2,offset).y)/4),roll=lean(s);
  car.position.copy(at(s,offset,.027+run.y));car.rotation.set(pitch,-a,-roll,'YXZ');
@@ -645,8 +648,9 @@ function draw(){
  for(const part of parts)if(part.visible&&part.userData.lift)part.userData.lift.update(skyTime.value);
  hud('pedalHint','hidden',run.time>0);
  hud('timer','text',clock(time));
- hud('km','text',((run.s-practiceStart)/1000).toFixed(2));hud('bar','width',(run.s-practiceStart)/metres*100+'%');
- hud('route','text',mode==='ready'?world.name:world.district(s));
+ const driven=max(0,run.s-practiceStart);
+ hud('km','text',(driven/1000).toFixed(2));hud('bar','width',driven/metres*100+'%');
+ hud('route','text',mode==='ready'?world.name:world.district(max(0,s)));
  const warn=abs(offset)>4.85+out(s,offset),boosting=max(run.boost,run.pad)>0,miss=run.feedbackTime>0,ride=traffic.bus()?.ride,riding=ride>=0&&ride<RIDE;
  // A flight's air time shows for 1.6 s after landing, unless a drift needs the coach.
  const aired=!run.air&&run.airTime>.3&&run.time-landedAt<1.6&&!run.drifting;
@@ -711,6 +715,7 @@ function tick(now){
   // A ride that ends in the air comes down, and a boost lets go.
   if(run.air){run.vy-=GRAVITY*dt;run.y=outro<1?max(0,run.y+run.vy*dt):0;run.air=run.y>0}
   nitroPull*=exp(-dt*3.2);
+  if(race.level)race.rollOut(dt,run.s+finishSpeed*.73*(1-(1-outro)**3),run.speed);
   for(let name of ['slip','steer','accel','offset','follow','surge'])run[name]*=exp(-dt*3.2);
   for(let t=dt;t>1e-6;t-=.01)settle(min(.01,t),run,0);
   for(let w of wheels)w.rotation.x-=run.speed*dt/.36;
@@ -739,5 +744,6 @@ graphics.onLevel=()=>{
  const scale=renderer.getPixelRatio()/maxRatio;
  maxRatio=screenRatio();renderer.setPixelRatio(min(maxRatio,maxRatio*scale))
 };
+race.choose(Number(routeParams.get('race'))in rivals.levels?Number(routeParams.get('race')):0);
 reset();change('ready');draw();$('loader').remove();
 requestAnimationFrame(()=>{draw();requestAnimationFrame(tick)});

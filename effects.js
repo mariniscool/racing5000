@@ -99,8 +99,12 @@ const blaze={power:{value:0},burst:{value:0},seconds:skyTime,heat:{get value(){r
 const flame=new T.ShaderMaterial({...added,side:T.DoubleSide,uniforms:blaze,
  vertexShader:`uniform float power,burst,seconds;varying vec2 p;
  void main(){
+  mat4 pipe=modelViewMatrix;
+  #ifdef USE_INSTANCING
+  pipe=pipe*instanceMatrix;
+  #endif
   float flicker=1.+.07*sin(seconds*71.+modelMatrix[3].x)+.05*sin(seconds*113.);
-  vec4 a=modelViewMatrix*vec4(0.,0.,0.,1.),b=modelViewMatrix*vec4(0.,0.,power*flicker*(1.7+1.5*burst),1.),v=mix(a,b,position.y);
+  vec4 a=pipe*vec4(0.,0.,0.,1.),b=pipe*vec4(0.,0.,power*flicker*(1.7+1.5*burst),1.),v=mix(a,b,position.y);
   v.xyz+=normalize(cross(b.xyz-a.xyz,v.xyz)+vec3(1e-5))*position.x*(.17+.09*burst);
   p=position.xy;gl_Position=projectionMatrix*v;
  }`,
