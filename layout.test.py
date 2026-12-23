@@ -45,11 +45,10 @@ check = r"""
   add('track',$('track'));add('switch',$('switch'));add('practiceBtn',$('practiceBtn'));
   add('sectorLabel',$('sectorLabel'),textRects);
   add('clock',$('clock'),textRects);
-  // The speed ring (r=91 of 100) sits inside the square dial box.
-  add('dial',$('dial'),e=>{const r=e.getBoundingClientRect(),i=r.width*.045;return [new DOMRect(r.x+i,r.y+i,r.width-2*i,r.height-2*i)]});
+  add('dial',$('dial'));
   add('start',$('start'));add('restart',$('restart'));add('share',$('shareTime'));add('help',$('help'),textRects);
   add('fastRetry',$('fastRetry'));add('notice',$('notice'),textRects);
-  add('hazard',$('hazard'));add('pedalHint',$('pedalHint'),textRects);add('firstLesson',$('firstLesson'));
+  add('pedalHint',$('pedalHint'),textRects);add('firstLesson',$('firstLesson'));
   add('drift',$('drift'));add('coach',$('coach'),textRects);
   for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){
    const [a,ra]=list[i],[b,rb]=list[j];
@@ -67,9 +66,7 @@ check = r"""
  toggle();draw();items('start');
  run.time=1;run.feedback='STEER INTO THE BEND';run.feedbackTime=1;draw();
  $('drift').style.transition='none';
- $('hazard').hidden=false;$('hazard').textContent='← Crossing left · brake below 90　120 m';
  items('drift');
- $('hazard').hidden=true;
  run.feedbackTime=0;run.airTime=1.4;landedAt=run.time;draw();items('air');
  toggle();settle();items('pause');
  crashing=true;change('crash');items('crash');crashing=false;
@@ -77,7 +74,8 @@ check = r"""
   reset();toggle();let h=0;
   for(let i=0;i<26000&&mode==='drive';i++){
    const k=turn(run.s);keys.KeyD=k>.1;keys.KeyA=k<-.1;keys.KeyW=true;
-   if(traffic.crossS()!==null&&!traffic.calm()){keys.KeyS=true;keys.KeyW=false}else keys.KeyS=false;
+   // Past a walker on the left.
+   const gap=traffic.crossS()-run.s;if(traffic.crossS()!==null&&gap>0&&gap<130){keys.KeyA=run.offset>-3;keys.KeyD=false}
    h=Math.abs(k)>.1?h+.01:0;keys.Space=h>0&&h<.75;step(.01)
   }
  };

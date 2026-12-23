@@ -465,7 +465,7 @@ addWorld('sunrise',{name:'Sunrise Pass',length:9000,board:'sunrise2',
  sights:[['arch',0,1000],['railway',1100,1500],['waterfall',2706,3215],['bridge',3060,3215],['village',5020,5300],
   ['ship',5700,5740],['sea arch',5700,5740],['sail',5800,7492],['sail',6740,7492],['great wheel',7400,8064],['fort',8000,8330],['lighthouse',8506,8762],['balloons',8780,9000]],
  surf:s=>.4*ease(s,4850,5000)+.6*ease(s,5480,5560),
- medals:[19464,17052,16545,16281],
+ medals:[19158,16742,16275,16011],
  next:['?lang','Sunset Pass　⇄'],
  lamp:(s,d)=>s>6900&&s<8300||s>5180&&s<5460&&d>0,
  landmarks,build,side,land,
@@ -477,20 +477,20 @@ addWorld('sunrise',{name:'Sunrise Pass',length:9000,board:'sunrise2',
  // and in the tunnel under the cape the day breaks, straight ahead of the finish.
  // Below 0 the peaks are gone.
  light:[[0,0,{...day(-2.2),sky:[0xf0dcbc,0x8cbfe2,0x2a6cbe,0x9a8a68]}],[1850,400,{...skies.sandstorm,sun:[-2.2,.8,0xffd9a0,1.5],light:[-2.2,.8,0xffc888,2]}],
-  [2520,110,{...skies.mist,sun:[-.5,.3,0xfff0cc,7],light:[-.6,.5,0xffe6b4,3.4],...flat}],[4200,500,day(-1.9)],
+  [2520,110,{...skies.mist,sun:[-.5,.3,0xfff0cc,7],light:[-.6,.5,0xffe6b4,3.4],ambient:[0xc2dcdc,0x8a9a74,2.1],...flat}],[4200,500,day(-1.9)],
   [5850,600,{...skies.sunset,sun:[-.75,.1,0xffc070,10],light:[-1,.4,0xff9a58,3.7],haze:[.0007,160],...flat}],
-  [6600,450,{...skies.night,sun:[-.75,-.16,0xff9a58,0],haze:[.0007,160],...flat}],[8330,140,{...skies.sunrise,haze:[.0005,160],...flat}]],
+  [6600,450,{...skies.night,sun:[-.75,-.16,0xff9a58,0],light:[-.75,.8,...skies.night.light.slice(2)],haze:[.0007,160],...flat}],[8330,140,{...skies.sunrise,haze:[.0005,160],...flat}]],
  areas:[
   // Mist Valley.
-  [2520,160,{slope:0x55733c,portal:[0x6e7468,0x7a8072,0xb8b8a8,0xa4a694,0xffd8a0],sea:[0x0e4a4a,0x4f9a86],
-   land:{soil:[0x4a6a38,0x5f7d44],rock:[0x7d7364,0x93887a],peak:[0x8a8a80,0xa6a49a],shore:0x9a9474}}],
+  [2520,160,{slope:0x567f38,portal:[0x6e7468,0x7a8072,0xb8b8a8,0xa4a694,0xffd8a0],sea:[0x0e4a4a,0x4f9a86],
+   land:{soil:[0x4d7734,0x5f8a3a],rock:[0x7c8274,0x8f9484],peak:[0x8a8a80,0xa6a49a],shore:0x9a9474}}],
   // The coast: pale limestone and olive green.
   [4350,450,{slope:0x8a9a50,portal:[0xc4ab8a,0xccb494,0xe4d8c0,0xd6c8ac,0xffc28a],
-   land:{soil:[0x7c8a48,0x97a05a],rock:[0xc4ab8a,0xd8c4a4],peak:[0xcdbb9e,0xe0d2b8],shore:0xe6d5ad},
+   land:{soil:[0x74934a,0x93a75a],rock:[0xc4ab8a,0xd8c4a4],peak:[0xcdbb9e,0xe0d2b8],shore:0xe6d5ad},
    trees:[0x4a7038,0x5c8242,0x3a5c34,0x6f8f4c,0x4f7a3e]}]
  ],
- colors:{slope:0x7d8b4c,portal:[0xb07a54,0xb98660,0xd8c4a4,0xc9b492,0xffc28a],wall:[0xb9a88c,0xad9c80,0xd8cab0],sea:[0x04506e,0x35c2b8],
-  land:{soil:[0x9c7a48,0xae8c58],rock:[0xa8644a,0xc28a68],peak:[0xb08a6c,0xc7a684],shore:0xdcc79c},
+ colors:{slope:0xb8683f,portal:[0xb07a54,0xb98660,0xd8c4a4,0xc9b492,0xffc28a],wall:[0xb9a88c,0xad9c80,0xd8cab0],sea:[0x04506e,0x35c2b8],
+  land:{soil:[0xc0603a,0xd58a5a],rock:[0x96523c,0xbd8260],peak:[0xd58a5a,0xe0a274],shore:0xdcc79c},
   trees:[0x35582f,0x43693a,0x2c4a2b,0x587a40,0x3a6238]}
 })
 })();

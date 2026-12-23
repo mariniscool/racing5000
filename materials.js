@@ -158,8 +158,7 @@ diffuseColor.rgb*=mix(.8,${power.toFixed(2)},airDark.z);`)};
 // Fronts of tall buildings in one draw: uv is metres along the wall and up it,
 // colour the wall. Windows reflect the sky by day and light up at night. A
 // negative uv.x marks a light in its own colour, below -2.5 a red one that
-// flashes with the clock at the camera-motion speed. They show from afar, like
-// a landmark.
+// flashes with the clock. They show from afar, like a landmark.
 const facade=new T.ShaderMaterial({vertexColors:true,side:T.DoubleSide,fog:false,
  vertexShader:`varying vec3 tint,ray;varying vec2 face;
 void main(){vec4 p=modelMatrix*vec4(position,1.);

@@ -95,3 +95,16 @@ soraTest('single key retry and ranked share',({check})=>keepStorage([boardKey(),
  crashFX.advance(.31);keyDown('ArrowUp');
  check(mode==='drive'&&keys.ArrowUp&&!crashing,'crash retry');keyUp('ArrowUp')
 }));
+soraTest('speedometer',({check})=>{
+ const at=(kmh,boost=0)=>{run.speed=kmh/3.6;run.boost=boost;draw();return parseFloat($('revs').getAttribute('stroke-dasharray'))};
+ const figures=()=>[...$('dial').querySelectorAll('.figure')].map(f=>f.getAttribute('d')),dial=$('dial').classList;
+ toggle();
+ at(8);const [,,eight]=figures();check(eight&&!figures()[0]&&!figures()[1],'8 km/h needs one figure');
+ at(188);check(figures()[2]===eight&&figures()[1]===eight&&figures()[0]&&$('speed').textContent==='188 km/h','188 km/h');
+ // The stripes follow the revs: they fall back as the next gear comes in, and
+ // only a boost sends them past the edge of the screen.
+ check(at(46)>at(47)&&at(120)<at(125)&&at(260)<620,'stripes do not follow the gears');
+ check(!dial.contains('boost')&&at(200,1)>650&&dial.contains('boost'),'no boost on the speedometer');
+ change('pause');draw();check(!dial.contains('boost'),'boost runs on in the pause menu');
+ check(getComputedStyle($('dial')).getPropertyValue('--stripe0').startsWith('rgb'),'stripes have no colour')
+});

@@ -62,8 +62,8 @@ soraTest('neon light comes from a tube',({check})=>{
  }
 });
 
-soraTest('the lights allocate nothing per frame and stand still without motion',({check})=>{
- const was=graphics.chosen,m0=motionLevel,r0=reduceMotion,gl=renderer.getContext();
+soraTest('the lights allocate nothing per frame',({check})=>{
+ const was=graphics.chosen,gl=renderer.getContext();
  try{
   gl.getError();
   for(const q of [1,2,0]){
@@ -75,11 +75,8 @@ soraTest('the lights allocate nothing per frame and stand still without motion',
    check(renderer.info.memory.geometries===mem.geometries&&renderer.info.memory.textures===mem.textures&&renderer.info.programs.length===programs,'geometries, textures or programs grew at level '+q);
    check([pavement,lit,solid].every((m,i)=>renderer.properties.get(m).currentProgram===used[i]),'recompiled per frame at level '+q);
    check(gl.getError()===gl.NO_ERROR,'WebGL error at level '+q);
-   const values=lampsNow().map(l=>l.power.toFixed(3)).join();motionLevel=0;reduceMotion=true;nightFrames(1);
-   check(lampsNow().map(l=>l.power.toFixed(3)).join()===values,'the lamps follow the motion setting');
-   motionLevel=m0;reduceMotion=r0;
   }
- }finally{motionLevel=m0;reduceMotion=r0;graphics.choose(was);reset()}
+ }finally{graphics.choose(was);reset()}
 });
 
 const bright=a=>.2*a[0]+.7*a[1]+.1*a[2];
@@ -87,7 +84,7 @@ soraTest('every sky lights a world its own way',({check})=>{
  const flat=Object.entries(skies).map(([name,o])=>[name,flatSky(o)]),way=o=>toward(...o.beam.way);
  for(const [name,o] of flat){
   check(way(o).y>=sin(.35),name+': the light is so low that everything stands in shadow');
-  check(Object.values({...o,...o.beam}).flat().every(v=>typeof v!=='number'||Number.isFinite(v)),name+': a value is missing');
+  check(Object.values({...o,beam:[],...o.beam}).flat().every(v=>typeof v==='boolean'||Number.isFinite(v)),name+': a value is missing');
   for(const [other,p] of flat)if(other<name)check(way(o).distanceTo(way(p))+V(...o.mid).distanceTo(V(...p.mid))>.3,name+' looks like '+other)
  }
  const asked=pickLight(new URLSearchParams('light=morning'),[]),none=pickLight(new URLSearchParams('light=constructor'),world.light);

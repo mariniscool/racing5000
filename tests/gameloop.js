@@ -15,6 +15,7 @@ function gameloopFakeAudio(fn){
   createOscillator:()=>{const o={type:'sine',frequency:param(),connect:x=>x,start(){},stop(){}};tones.push(o);return o},
   createGain:()=>({gain:param(),connect:x=>x}),
   createBiquadFilter:()=>({frequency:param(),Q:param(),connect:x=>x}),
+  createBufferSource:()=>({playbackRate:param(),connect:x=>x,start(){},stop(){}}),
   createStereoPanner:()=>({pan:param(),connect:x=>x})};
  muted=false;
  try{fn()}finally{[audio,muted]=saved}
@@ -85,13 +86,6 @@ soraTest('misses look and sound different from prompts',({check})=>{
  check(run.feedbackTime>0&&!tones.length,'bonk while muted');
 });
 
-soraTest('hazard cue differs from the drift chime',({check})=>{
- const tones=gameloopFakeAudio(()=>warnDriver());
- check(tones.length===2&&tones.every(o=>o.type==='square'&&o.frequency.value<500),
-  'hazard cue: '+tones.map(o=>o.type+' '+o.frequency.value));
- check(!gameloopFakeAudio(()=>{muted=true;warnDriver()}).length,'hazard cue while muted');
-});
-
 soraTest('surf follows the shore, gulls call only where gulls fly',({check})=>{
  if(sunset)check(shore(100)===1&&shore(tunnelRanges[0][0]+50)===0&&shore(valley+20)===0&&shore(cityIn+40)===.4&&shore(finalCity+40)===0,'shore levels');
  let s=null;
@@ -112,47 +106,55 @@ soraTest('surf follows the shore, gulls call only where gulls fly',({check})=>{
  }finally{nextCall=0;worldDetail(graphics.level);reset();draw();graphics.settled()}
 });
 
-soraTest('hazard banner hidden outside driving',({check})=>{
- if(practice||!crossings.length)return;
- toggle();
- run.s=crossings[0]-140;run.speed=45;run.time=1;
- for(let i=0;i<100;i++)traffic.tick(run,.01);
- // The first frame of a level is excused from pausing.
- draw();graphics.settled();
- const shown=()=>getComputedStyle($('hazard')).display!=='none';
- check(shown(),'banner not shown while driving');
- last=1000;gameloopFrames([2500]);
- check(mode==='pause'&&!shown(),'banner shown after screen hidden');
- toggle();last=3000;gameloopFrames([3010]);check(shown(),'banner back after resume');
- change('pause');check(!shown(),'banner shown during pause');
-});
-
 soraTest('input and HUD writes',({check})=>{
  toggle();
  draw();
  const watch=new MutationObserver(()=>{});
  watch.observe(document.body,{subtree:true,childList:true,attributes:true,characterData:true});
  draw();
- // #hazard is written by traffic.draw (traffic.js), not by play.js.
- const writes=watch.takeRecords().filter(r=>!(r.target instanceof HTMLCanvasElement)&&r.target.id!=='hazard');watch.disconnect();
+ const writes=watch.takeRecords().filter(r=>!(r.target instanceof HTMLCanvasElement));watch.disconnect();
  check(!writes.length,'unchanged frame wrote '+writes.map(r=>(r.target.id||r.target.parentNode?.id)+':'+(r.attributeName||r.type)));
 });
 
-soraTest('crash camera scales with motion setting',({check})=>{
- const saved=[motionLevel,reduceMotion];
- const move=level=>{
-  motionLevel=level;reduceMotion=level===0;
-  reset();change('ready');run.s=300;run.speed=40;run.offset=-2;draw();
-  const p=camera.position.clone(),fov=camera.fov;
-  crashFX.begin('car',40);crashing=true;mode='crash';crashFX.advance(.3);draw();
-  const d=camera.position.distanceTo(p)+abs(camera.fov-fov);
-  crashFX.stop();crashing=false;mode='ready';return d
- };
- try{
-  const full=move(1),low=move(.05),none=move(0);
-  check(full>.1&&none<1e-6,'full '+full+' none '+none);
-  check(low<full*.15,'5% moved '+(low/full*100).toFixed(0)+'% of full');
- }finally{[motionLevel,reduceMotion]=saved;reset();change('ready')}
+// The camera only follows: whatever happens to the car, it stays level, and from
+// one frame to the next it moves as evenly as the car does.
+soraTest('the camera is calm, with no setting for it',({check})=>{
+ check(!$('motion')&&localStorage.getItem('sora-motion')===null,'the camera motion setting is still there');
+ const up=V(),level=()=>{up.set(1,0,0).applyQuaternion(camera.quaternion);return abs(up.y)<1e-9};
+ // Behind the car, in metres along the road, across it and above it.
+ const place=()=>[camera.position.distanceTo(car.position),camera.position.y-at(run.s-8,0).y,camera.fov];
+ toggle();run.s=practiceStart+60;run.speed=50;run.surge=.9;keys.KeyW=true;for(let i=0;i<50;i++)step(.01);
+ for(const [name,happens] of [['a rail hit',()=>{run.impact=1}],['a landing',()=>{run.landing=1}],['a bump',()=>{pose.rollRate+=.8;pose.heaveRate-=.6}],['a boost',()=>{run.boost=run.boostLength=1.6;run.boosts++;kick=1}]]){
+  draw();let was=place();happens();
+  for(let i=0;i<60;i++){
+   step(.01);draw();const now=place();
+   check(level(),'tilted after '+name);
+   check(now.every((v,j)=>abs(v-was[j])<[.12,.06,.6][j]),name+' moved the camera from '+was.map(v=>v.toFixed(2))+' to '+now.map(v=>v.toFixed(2)));
+   was=now
+  }
+ }
+ // A crash leaves it where it was.
+ const p=camera.position.clone(),q=camera.quaternion.clone(),fov=camera.fov;
+ crashFX.begin('car',40);crashing=true;mode='crash';
+ for(let i=0;i<20;i++){crashFX.advance(.1);draw();check(camera.position.distanceTo(p)<.02&&camera.quaternion.angleTo(q)<.01&&camera.fov===fov,'the crash moved the camera')}
+ crashFX.stop();crashing=false
+});
+soraTest('a boost shows and sounds without any setting',({check,sim})=>{
+ // Clear of pads, whose own boost would follow on this one, and of ramps.
+ let s=practiceStart+60;while([...pads,...ramps].some(([p])=>p>s-20&&p<s+260))s+=20;
+ toggle();run.s=s;run.speed=54;run.surge=1;keys.KeyW=true;sim(.3);draw();
+ const calm=camera.fov;
+ check(!gust.visible&&!boostPool.visible&&jets.every(j=>!j.jet.visible),'a boost before the boost');
+ const lamps=[...air.lampAt.value.slice(0,4)];
+ const tones=gameloopFakeAudio(()=>{run.pad=0;effectSound(true)});
+ check(tones.length===2&&tones[0].frequency.value===110,'no low hit in '+tones.map(o=>o.frequency.value));
+ run.boost=run.boostLength=1.6;run.boosts++;kick=1;sim(.5);draw();
+ check(gust.visible&&gust.material.uniforms.amount.value>.8&&boostPool.visible&&jets.every(j=>j.jet.visible&&j.hot.visible),'no wind, light or flames');
+ check(camera.fov>calm+4&&camera.fov<calm+7,'the view widened '+(camera.fov-calm).toFixed(1)+' degrees');
+ const [,,,power]=air.lampAt.value,[r,g,b]=air.lampHue.value;
+ check(power>8&&b>g&&g>r&&power!==lamps[3],'the flames light nothing: '+power);
+ sim(1.6);check(popLight>0||popEnd>run.time-.4,'no pops as the boost ends');
+ sim(1);draw();check(!gust.visible&&!boostPool.visible&&abs(camera.fov-calm)<.6,'the boost goes on, view '+camera.fov.toFixed(1)+' from '+calm.toFixed(1));
 });
 
 soraTest('Sunset Pass: night in both cities, day between them, the aurora on Snow Peak',({check})=>{
@@ -196,19 +198,12 @@ soraTest('exhaust pops when lifting at speed',({check})=>{
  draw();check(popLight>0&&pops.every(p=>p.visible),'no pops after lifting at '+run.speed.toFixed(1)+' m/s');
  reset();draw();check(!popLight&&!pops.some(p=>p.visible),'pops left after reset');
 });
-soraTest('kick, rail hit and finish effects',({check})=>{
- const motion=[motionLevel,reduceMotion];
- try{
-  toggle();motionLevel=1;reduceMotion=false;
-  kick=0;draw();const f=camera.fov;
-  kick=1;draw();check(camera.fov===f+5&&Number($('speed').style.scale)===1.18,'boost kick');
-  reduceMotion=true;draw();check(camera.fov===f,'reduced kick');
-  resetSparks();burst(false);check(particle===0,'reduced sparks');
-  reduceMotion=false;run.offset=5.6;keys.KeyW=true;step(.01);
-  check(particle===8&&run.impact===1,'rail burst');
-  check(gameloopFakeAudio(()=>bonk(.12)).length===1,'rail thud');
-  const tones=gameloopFakeAudio(()=>celebrate(true));
-  check(tones.length===5&&particle===56,'record arpeggio and sparks');
-  check(gameloopFakeAudio(()=>celebrate(false)).length===3,'finish arpeggio');
- }finally{[motionLevel,reduceMotion]=motion}
+soraTest('rail hit and finish effects',({check})=>{
+ toggle();
+ resetSparks();run.offset=5.6;keys.KeyW=true;step(.01);
+ check(particle===8&&run.impact===1,'rail burst');
+ check(gameloopFakeAudio(()=>bonk(.12)).length===1,'rail thud');
+ const tones=gameloopFakeAudio(()=>celebrate(true));
+ check(tones.length===5&&particle===56,'record arpeggio and sparks');
+ check(gameloopFakeAudio(()=>celebrate(false)).length===3,'finish arpeggio');
 });
