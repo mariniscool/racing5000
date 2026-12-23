@@ -16,7 +16,7 @@ In the settings you can choose the graphics quality and read how drifting works.
 
 ## Cars
 
-Choose Car for one of five: the coupé, a hatchback that turns in at once and has its nitro first, a roadster with long slides and strong nitro, a rally car with the most grip that hardly minds gravel, and a hypercar that tops out at 216 km/h but runs wide in bends. Every car has its own leaderboard and medals on every ride. The game remembers your choice, and `?car=hatch`, `cabrio`, `rally` or `hyper` in the address opens it with that car.
+Choose Car for one of five: the coupé, a hatchback that turns in at once and has its nitro first, a roadster with long slides and strong nitro, a rally car with the most grip that hardly minds gravel, and a hypercar that tops out at 275 km/h but runs wide in bends. Every car has its own leaderboard and medals on every ride. The game remembers your choice, and `?car=hatch`, `cabrio`, `rally` or `hyper` in the address opens it with that car.
 
 ## Race
 
@@ -40,7 +40,7 @@ Sunset Pass (8.8 km) follows the bay into Harbor City and under its ferris wheel
 
 ## Ramps, boost pads and the bus
 
-Boost pads on the road give a short boost. Ramps launch the car. On a full ride a bus drives ahead of one big ramp: take the ramp at 151 km/h or more and the bus pulls in under you. You ride its roof for three seconds, then drive off its nose with a boost.
+Boost pads on the road give a short boost. Ramps launch the car. On a full ride a bus drives ahead of one big ramp: take the ramp at 169 km/h or more and the bus pulls in under you. You ride its roof for a few seconds, then drive off its nose with a boost.
 
 ## Drifting and boost
 

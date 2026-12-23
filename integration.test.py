@@ -125,7 +125,7 @@ function testSession(){
   const t=run.time;
   // The bot drives the same ride every time. Another time means the driving
   // changed: see RANKED_VERSION in AGENTS.md.
-  const botTime={sunset:159.04,test:10.32,roads:53.59,sunrise:159.70}[world.id];
+  const botTime={sunset:120.26,test:8.76,roads:42.50,sunrise:123.56}[world.id];
   check(abs(t-botTime)<.005,'bot time '+t.toFixed(2)+' instead of '+botTime);
   check(soraBoard.best()===Math.round(t*100)/100&&$('notice').querySelectorAll('.sectors span').length===sectorStarts.length,'result and splits');
   toggle();drive();

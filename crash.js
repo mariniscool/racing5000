@@ -86,7 +86,7 @@ const crashFX=(()=>{
   }
  }
  function begin(kind,speed){
-  stop();type=kind;level=clamp(speed/55,.52,1);
+  stop();type=kind;level=clamp(speed/handling.coupe.top,.52,1);
   root.visible=true;soundHit()
  }
  function animate(d){

@@ -181,7 +181,7 @@ soraTest('rolling start for later practice sectors only',({check})=>{
  else check(v<1,'standing start '+v);
 });
 soraTest('engine gears and longer tyre trails',({check})=>{
- for(const threshold of [13,24,35,46]){
+ for(const threshold of [14,24,35,46,57]){
   const a=enginePitch(threshold-.1),b=enginePitch(threshold);
   check(b.gear===a.gear+1&&b.rpm<a.rpm&&enginePitch(threshold+1).rpm>b.rpm&&a.rpm<7100,'shift '+threshold)
  }

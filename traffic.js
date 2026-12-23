@@ -186,13 +186,13 @@ const traffic=(()=>{
   const choose=(a,b)=>random&&Math.random()<.5?b:a,end=random?practiceEnd:total;
   // Ranked uses the first pass and every crossing. Practice picks at random among the
   // options met before the sector ends (an oncoming car is met within
-  // 180 m of its pass), so no warning leads to an event never reached.
+  // 190 m of its pass), so no warning leads to an event never reached.
   const pick=(options,ok,all=false)=>{
    if(!random)return (all?options:options.slice(0,1)).filter(ok);
    const c=options.filter(ok);return c.length?[c[floor(Math.random()*c.length)]]:[]
   };
   passes=world.traffic.oncoming
-    .flatMap(o=>pick(o.map(n=>n+(random?Math.random()*70-35:0)),n=>n>=start&&n+180<=end));
+    .flatMap(o=>pick(o.map(n=>n+(random?Math.random()*70-35:0)),n=>n>=start&&n+190<=end));
   walks=world.crossings
     .flatMap(({at,side,lead})=>pick(at,s=>s-start>=145&&s<end,true)
     .map(s=>({s,side:choose(side,-side),lead:random?155+Math.random()*160:lead})));

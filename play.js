@@ -132,7 +132,7 @@ function note(key,length,amp,t,bus){
 // 5300 rpm at the coupé's 252 km/h cruise, and as much at the top speed of any other car.
 function enginePitch(speed){
  speed*=handling.coupe.top/handling[model.id].top;
- const tops=[14,25,37,49,62,97],gear=tops.findIndex((v,i)=>speed<v||i===5);
+ const tops=[14,24,35,46,57,97],gear=tops.findIndex((v,i)=>speed<v||i===5);
  return {gear,rpm:900+6100*speed/tops[gear]}
 }
 function score(){
@@ -557,7 +557,7 @@ const rushPass=(()=>{
   }
   project(at(s+34,0,.4),uniforms.focus.value);
   project(car.position.clone().add(V(0,.72,0)),uniforms.hero.value);
-  uniforms.samples.value=renderer.getPixelRatio()<maxRatio*.84?5:10;
+  uniforms.samples.value=amount<.45||renderer.getPixelRatio()<maxRatio*.84?5:10;
   uniforms.aspect.value=camera.aspect;
   uniforms.amount.value=amount;
   renderer.render(layer,lens)

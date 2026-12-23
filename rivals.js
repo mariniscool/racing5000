@@ -42,7 +42,7 @@ const rivals=(()=>{
   field=drivers.map((who,i)=>{
    const place=slot(order[i]),d=Object.assign(createDrive(car),place,{follow:place.offset});
    return {i,name:who.name,color:who.color,home:who.home,d,to:place.offset,tick:2*i,time:0,braking:false,touch:0,
-    go:who.late+level.late*rand(),cruise:(level.cruise+who.pace)*handling[car].top/55,
+    go:who.late+level.late*rand(),cruise:(level.cruise+who.pace)*handling[car].top/handling.coupe.top,
     // What they will do in each bend, at each pad and at each ramp.
     bends:bends.map(()=>({drift:rand()<level.drift,fault:rand()<level.fault?['early','late','wide','brake'][floor(4*rand())]:''})),
     pads:pads.map(()=>rand()<level.pads),jumps:stunts.map(()=>rand()<level.jumps)}

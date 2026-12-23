@@ -172,8 +172,9 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false,ground,road=plainRoad
   // must never be faster than staying on it. Only braking exceeds coasting.
   // The last stretch to the top speed takes a while, so a straight keeps
   // pulling, and what a boost gave on top of it ebbs away slowly.
+  const over=unit((d.speed-car.top)/4);
   const keen=unit(2*d.speed/car.top-1),pulls=car.pull*(1-.72*keen*(1-power))+power*7;
-  const engine=Math.max(d.speed>car.top?-5-car.soft*soft:-car.pull-power*7,Math.min(pulls,(target-d.speed)*1.75));
+  const engine=Math.max(over*(car.pull+power*7-5-car.soft*soft)-car.pull-power*7,Math.min(pulls,(target-d.speed)*1.75));
   // In the air nothing changes the speed.
   const a=air?0:brake?limit(-d.speed*3.5,23):
     (gas||power>0?Math.max(coast,engine):coast)-pull;

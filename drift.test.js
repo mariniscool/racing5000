@@ -155,6 +155,14 @@ function testDrift() {
       for(let i=0;i<Math.round(6*hz);i++)driveStep(d,dt,0,false,false,.2,1e9,true);
       check(peak>top+8&&d.speed<peak&&d.speed>=top-1e-9&&d.speed<top+.5,'after nitro the car settles back to top speed');
     }
+    // A straight keeps pulling after the first seconds, and what a boost gave stays a while.
+    {
+      const d=createDrive(),after=s=>{for(let i=0;i<Math.round(s*hz);i++)driveStep(d,dt,0,false,false,0,1e9,true);return d.speed};
+      const four=after(4),seven=after(3);
+      check(four>top-14&&four<top-8&&seven>top-.6,'pulls on to the top: '+four.toFixed(1)+' then '+seven.toFixed(1));
+      d.pad=1.4;const boosted=after(1.4),later=after(1.5);
+      check(boosted>top+12&&later>top+6&&after(4)<top+.5,'a boost ebbs away: '+boosted.toFixed(1)+' then '+later.toFixed(1));
+    }
     const short=advance(fresh(),.34);
     advance(short,dt,0,false);
     check(short.feedbackTime>0 && short.feedback==='RELEASED TOO EARLY','early release cue');
@@ -327,10 +335,10 @@ function testDrift() {
         driveStep(d,.01,steer,t%17>16.5,held>0&&held<1.1,k,1e9,t%11<9.5,s=>s%600>585?(s%600-585)/12:0);
         if(i%1000===0)went.push(d.s,d.speed,d.time,d.offset,d.lateral);
       }
-      const before=[473.002697,62.635691,10,3.003332,2.089107,1008.593781,66.827669,20.5,-1.488579,-1.724176,
-        1574.02773,65.282839,31,2.598542,1.172725,2138.797343,51.776321,41,1.384653,-4.180541,
-        2719.227196,54.224488,51,-.92386,3.153177,3298.932226,55.600629,61,3.359185,-1.580516];
-      check(d.boosts===13&&d.airTime>1&&went.every((v,i)=>Math.abs(v-before[i])<2e-6),'the coupé drives as before: '+went.map(v=>v.toFixed(6)));
+      const before=[584.994531,78.922931,10,3.003383,2.089092,1274.53234,68.068171,20.5,-1.433243,-1.69575,
+        1946.822134,81.505082,30.5,1.889284,1.263909,2649.690225,64.098084,40.5,1.383992,-4.168778,
+        3394.485804,74.760742,50.5,-0.623108,3.002488,4091.844631,75.582898,60.5,3.709498,-2.04573];
+      check(d.boosts===10&&d.airTime>.5&&went.every((v,i)=>Math.abs(v-before[i])<2e-6),'the coupé drives as before: '+went.map(v=>v.toFixed(6)));
     }
     // And that is what a plain road is, given or not.
     {

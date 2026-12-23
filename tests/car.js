@@ -53,7 +53,9 @@ soraTest('nothing of the body stands in the way of a wheel, also when it steers'
 }));
 
 soraTest('wheels turn and steer, the brake stands still and the tail lights answer the pedal',({check})=>inCars(()=>{
- toggle();keys.KeyW=true;keys.KeyD=true;for(let i=0;i<40;i++)step(.01);draw();car.updateMatrixWorld(true);
+ // From zero and for less than a full turn, which would look like standing still.
+ for(const w of wheels)w.rotation.x=0;
+ toggle();keys.KeyW=true;keys.KeyD=true;for(let i=0;i<20;i++)step(.01);draw();car.updateMatrixWorld(true);
  const wheel=wheels[2],brake=[];wheel.traverse(o=>{if(o.isMesh&&o.geometry===carMeshes(wheel).at(-1).geometry)brake.push(o)});
  const up=new T.Vector3(0,1,0),turned=o=>up.clone().transformDirection(o.matrixWorld);
  check(wheel.rotation.x!==0&&abs(wheel.rotation.y-wheels[3].rotation.y)>.01,'front wheel turns and steers');
