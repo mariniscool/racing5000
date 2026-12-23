@@ -20,8 +20,10 @@ for(const [car,h] of Object.entries(handling))if(car!=='coupe')for(const k of ['
 // How fast a bend can be taken without a drift (m/s): k as below, tilt the road's fall
 // to the right. The sharper the bend the slower, and a road that leans into it takes
 // more. Faster than this the car runs wide, much faster it hits the wall, a crash that
-// keeps it off the road for WRECK s. A drift, and the nitro it earns, holds any bend.
-const GRIP=24,WRECK=1.3;
+// keeps it off the road for WRECK s. A drift holds any bend, and
+// one that earns nitro also the rest of it and whatever comes while the nitro lasts and
+// THROUGH s after, time enough for the next drift.
+const GRIP=24,WRECK=1.3,THROUGH=.6;
 function bendPace(k,car='coupe',tilt=0){
   const {steer,push}=handling[car],lean=Math.min(.2,Math.max(-.2,tilt*Math.sign(k)));
   return GRIP*(steer/push*35/14.8)**.2*Math.sqrt((1+2*lean)/Math.max(1e-6,Math.abs(k)));
@@ -39,12 +41,12 @@ function exitBoost(peak,k){
 // landing the last touchdown's impact (0..1), fading out. wreck: how long the car still
 // stands crashed against a wall (s), wrecks: how often it did, safe: how long nobody
 // runs into it after that (s). skid: how much too fast for the bend it goes (0 and up).
-// glued: tyres that hold any bend, for the drivers of a race.
+// through: how long a drift that earned nitro still holds the road (s). glued: tyres that hold any bend, for the drivers of a race.
 function createDrive(car='coupe') {
   return {car,s:0,speed:0,time:0,offset:2.15,lateral:0,slip:0,steer:0,
     hold:0,slide:0,impact:0,bumps:0,charge:0,boost:0,boosts:0,ready:false,spoiled:false,drifting:false,follow:1.57,surge:0,accel:0,
     feedback:"",feedbackTime:0,handDown:false,miss:"",carved:false,peak:0,boostLength:1.65,grade:"",perfect:0,chain:0,longest:0,
-    pad:0,y:0,vy:0,air:false,airTime:0,landing:0,wreck:0,wrecks:0,safe:0,skid:0,glued:false};
+    pad:0,y:0,vy:0,air:false,airTime:0,landing:0,wreck:0,wrecks:0,safe:0,skid:0,through:0,glued:false};
 }
 // The road at a place, in metres: half its width, the soft shoulder past the
 // asphalt on each side, tilt (its fall to the right per metre) and slope (its
@@ -110,8 +112,10 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false,ground,road=plainRoad
   const counter=d.lateral*d.steer<0;
   const damping=3.1-d.slide*car.slide+(counter?1.6:0);
   // Too fast for the bend the tyres let go: the car slides out, whatever the wheel
-  // and the edge of the road do. Not in a drift, nor on the nitro of one.
-  const held=Math.max(d.slide,unit(d.boost/.4));
+  // and the edge of the road do. Not in a drift, nor in what is left of a bend
+  // after one that earned nitro, or on that nitro.
+  if(d.boost<=0&&(Math.abs(k)<.06||k*d.peak<0))d.through=Math.max(0,d.through-dt);
+  const held=Math.max(d.slide,unit(d.through/.3));
   const load=air||d.glued?0:d.speed/bendPace(k,d.car,road.tilt)*(1-.85*held),skid=d.skid=Math.max(0,load-1);
   // The assist keeps the car in the same share of the road at any width.
   const assist=air?0:((input===0?1.42:.78)+edge*3.4*(1-unit(skid/.1)))*(7/half);
@@ -138,7 +142,7 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false,ground,road=plainRoad
     d.offset=Math.sign(d.offset)*railLimit;
     if(d.lateral*d.offset>0)d.lateral*=air?0:-.36;
     if(skid>.05&&d.offset*k<0){
-      d.speed=d.lateral=d.steer=d.boost=d.pad=d.hold=d.slide=d.charge=d.chain=0;d.drifting=d.ready=false;d.spoiled=true;
+      d.speed=d.lateral=d.steer=d.boost=d.pad=d.hold=d.slide=d.charge=d.chain=0;d.through=0;d.drifting=d.ready=false;d.spoiled=true;
       d.impact=1;d.contact=true;d.wreck=WRECK;d.safe=WRECK+1.5;d.wrecks++;d.miss='';d.time+=dt;
       miss('DRIFT THROUGH BENDS');
       return;
@@ -182,7 +186,7 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false,ground,road=plainRoad
     if(d.grade==='PERFECT')d.perfect++;
     d.chain=d.grade==='GOOD'?0:d.chain+1;
     d.longest=Math.max(d.longest,d.chain);
-    d.boost=d.boostLength;
+    d.boost=d.boostLength;d.through=THROUGH;
     d.boosts++;
   }
   if(hit||released&&!d.ready)d.chain=0;

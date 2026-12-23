@@ -71,7 +71,7 @@ function soraDodge(){
 let soraDrift=0;
 function soraKeys({nitro=false,dodge=soraDodge()}={}){
  const k=turn(run.s),side=Math.sign(k),pace=s=>bendPace(turn(min(s,total)),run.car,roadAt(min(s,total)).tilt);
- const sharp=!run.boost&&run.speed>.95*min(pace(run.s),pace(run.s+.2*run.speed));
+ const sharp=run.through<.5&&run.speed>.95*min(pace(run.s),pace(run.s+.2*run.speed));
  if(abs(k)<.08)soraDrift=0;
  if(soraDrift===1&&(run.ready&&abs(k)<.62*abs(run.peak)||run.hold>1.25||run.spoiled))soraDrift=2;
  else if(nitro&&!soraDrift&&!run.boost&&abs(k)>.12&&run.speed>22)soraDrift=1;
@@ -134,7 +134,7 @@ function testSession(){
   const t=run.time;
   // The bot drives the same ride every time. Another time means the driving
   // changed: see RANKED_VERSION in AGENTS.md.
-  const botTime={sunset:124.36,test:9.08,roads:41.8,sunrise:120.19}[world.id];
+  const botTime={sunset:120.37,test:9.08,roads:41.8,sunrise:121.49}[world.id];
   check(abs(t-botTime)<.005,'bot time '+t.toFixed(2)+' instead of '+botTime);
   check(soraBoard.best()===Math.round(t*100)/100&&$('notice').querySelectorAll('.sectors span').length===sectorStarts.length,'result and splits');
   toggle();drive();
