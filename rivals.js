@@ -20,9 +20,9 @@ const rivals=(()=>{
  // from which part of the bend on. fault: the share of bends that goes wrong. pads and
  // jumps: the share of those they go for. line: how far to the inside they dare.
  const levels=[null,
-  {name:'EASY',about:'Steering alone can win',cruise:60,wait:3,drift:.05,from:.2,fault:.24,pads:.08,jumps:.2,line:.45,late:.45},
-  {name:'MEDIUM',about:'Drift now and then',cruise:66,wait:1.5,drift:.42,from:.3,fault:.14,pads:.5,jumps:.5,line:.75,late:.2},
-  {name:'HARD',about:'Every boost counts',cruise:70,wait:3,drift:.62,from:.34,fault:.08,pads:.8,jumps:.5,line:.9,late:0}];
+  {name:'EASY',about:'Brake for bends to win',cruise:60,care:.87,wait:3,drift:.05,from:.2,fault:.24,pads:.08,jumps:.2,line:.45,late:.45},
+  {name:'MEDIUM',about:'Drift now and then',cruise:65,care:.92,wait:1.5,drift:.42,from:.3,fault:.14,pads:.5,jumps:.5,line:.75,late:.2},
+  {name:'HARD',about:'Every boost counts',cruise:69,care:.93,wait:3,drift:.62,from:.34,fault:.08,pads:.8,jumps:.5,line:.9,late:0}];
  // The grid: two rows of three behind the start line, the player last. The road is
  // built from 32 m before the start, and the camera hangs 8 m behind the player.
  const slot=i=>({s:3.4-5.4*i,offset:i%2?2.3:-2.3});
@@ -105,7 +105,7 @@ const rivals=(()=>{
   let cruise=over?clamp((total+380-s)*.4,0,26):r.cruise-(ahead===null?0:level.wait*clamp((s-ahead)/250,-1,1));
   // On the gas what a boost gave ebbs away slowest.
   const free=cruise,ebbing=!over&&v>top;
-  let brake=over?v>cruise+2:r.fault==='brake'&&from>-.05&&from<.22&&v>34;
+  let brake=over?v>cruise+2:r.fault==='brake'&&from>-.05&&from<.22&&v>34||tooFast(d,level.care);
   for(const c of cars){
    const gap=c.s-s;
    if(c===d||gap<=0||gap>90||abs(c.offset-d.offset)>2.15+.8*abs(c.slip)||abs(c.y-d.y)>1.5)continue;
@@ -134,6 +134,7 @@ const rivals=(()=>{
  // A light tap. Nose to tail the car behind loses its nitro and a little speed to
  // the one in front; side by side both move over. Returns how hard they met.
  function meet(a,b,dt){
+  if(a.wreck||b.wreck)return -1;
   const depth=touching(a,b);if(!depth)return -1;
   const x=b.offset-a.offset;
   if(abs(x)<1.3){

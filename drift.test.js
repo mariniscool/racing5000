@@ -122,44 +122,64 @@ function testDrift() {
       }
       check(gas.speed>=coast.speed-1e-8,'gas never loses to coasting above target');
     }
-    // On the throttle bends never slow the car while it steers into them,
-    // even from a wide start. Only brake, lifting, drift, nitro and
-    // running wide do.
-    for(const [curve,steer,offset] of [[.3,1,0],[-.3,-1,0],[.24,1,-4.4],[-.5,-1,3],[.3,1,-3],[-.3,-1,4.4]]){
-      const d={...createDrive(),speed:30,offset};
-      let lowest=Infinity,slowed=false;
+    // At the pace of a bend the car holds it on the throttle while it steers in, even
+    // from a wide start, and speeds up no further than the tyres can take.
+    for(const [curve,steer,offset] of [[.3,1,0],[-.3,-1,0],[.24,1,-3],[-.5,-1,3],[.3,1,-3],[-.3,-1,4.4]]){
+      const pace=bendPace(curve),d={...createDrive(),speed:.94*pace,offset};
+      let slowed=false;
       for(let i=0;i<Math.round(6*hz);i++){
         const before=d.speed;
         driveStep(d,dt,steer,false,false,curve,1e9,true);
         if(d.speed<before-1e-9&&!d.impact)slowed=true;
-        lowest=Math.min(lowest,d.speed);
       }
-      check(!slowed&&d.speed>top-.8&&d.speed<=top+1e-9,'gas holds top speed through bend '+curve+' '+steer);
+      check(!slowed&&!d.wrecks&&d.speed>.94*pace-1e-9&&d.speed<pace,'gas holds the pace of bend '+curve+' '+steer+': '+(d.speed/pace).toFixed(3));
     }
-    // Running wide (no steering, steering against the bend, a bend too
-    // sharp to hold) costs a mild 12 m/s at most, never faster than lifting.
+    // Running wide (no steering, steering against the bend) costs a mild 12 m/s at
+    // most, never faster than lifting, and at that pace it is no crash.
     for(const [curve,steer,offset] of [[.3,-1,0],[.24,0,-4.4],[-.5,1,3],[1,0,0],[-.3,0,0]]){
-      const d={...createDrive(),speed:30,offset};
+      const pace=bendPace(curve),d={...createDrive(),speed:.8*pace,offset},held={...d};
       let harsh=false;
       for(let i=0;i<Math.round(6*hz);i++){
         const before=d.speed;
         driveStep(d,dt,steer,false,false,curve,1e9,true);
+        driveStep(held,dt,Math.sign(curve),false,false,curve,1e9,true);
         if(!d.impact&&before-d.speed>(2.4+.00165*before*before)*dt+1e-9)harsh=true;
       }
-      check(!harsh&&d.speed<top-1&&d.speed>top-12-.1,'running wide costs mild speed '+curve+' '+steer);
+      check(!harsh&&!d.wrecks&&d.speed<=held.speed&&d.speed>.8*pace-12,'running wide costs mild speed '+curve+' '+steer+': '+d.speed.toFixed(1)+' of '+pace.toFixed(1));
+    }
+    // Too fast for a bend is a crash against the outer wall, whatever the wheel does.
+    // The clock runs on, and the car is back in its lane at that place, at a standstill.
+    for(const [curve,steer] of [[.3,1],[-.3,-1],[.48,1],[-.25,-1],[.25,0]]){
+      const d={...createDrive(),speed:1.45*bendPace(curve),drifting:true,boost:1};
+      let steps=0;while(!d.wreck&&steps<3*hz){driveStep(d,dt,steer,false,false,curve,1e9,true);steps++}
+      check(d.wrecks===1&&d.offset*curve<0&&!d.speed&&!d.boost&&d.feedback==='TOO FAST','too fast for bend '+curve+' '+steer);
+      check(Math.abs(d.time-steps*dt)<1e-9,'a crash takes no penalty time besides');
+      const s=d.s;let still=0;while(d.wreck&&still<3*hz){driveStep(d,dt,steer,false,true,curve,1e9,true);still++}
+      check(Math.abs(still*dt-WRECK)<=dt+1e-9&&d.s===s&&!d.speed&&Math.abs(d.offset-2.15)<1e-9,'back on the road after '+(still*dt).toFixed(2)+' s');
+      for(let i=0;i<2*hz;i++)driveStep(d,dt,steer,false,false,curve*.2,1e9,true);
+      check(d.speed>25&&d.wrecks===1,'drives on after a crash: '+d.speed.toFixed(1));
+    }
+    // Who brakes in time gets through, and who drifts holds the bend a little faster.
+    {
+      const bend=s=>s>150&&s<290?.3*Math.sin(Math.PI*(s-150)/140):0;
+      const ride=brakes=>{const d={...createDrive(),speed:top};while(d.s<400&&d.time<20){const k=bend(d.s),hot=brakes&&d.s>90&&d.s<220&&d.speed>.95*bendPace(.3);driveStep(d,dt,k>.1?1:0,hot,false,k,1e9,!hot)}return d};
+      check(!ride(true).wrecks&&ride(false).wrecks===1&&ride(true).time<ride(false).time-1,'braking for a bend pays: '+ride(true).time.toFixed(2)+' and '+ride(false).time.toFixed(2)+' s');
+      check(bendPace(.3,'coupe',0,1)>bendPace(.3)&&bendPace(.3,'coupe',.15)>bendPace(.3)&&bendPace(.3,'coupe',-.15)<bendPace(.3)&&bendPace(-.3,'coupe',-.15)>bendPace(.3),'a drift and a road that leans in take more');
     }
     {
       const d={...createDrive(),speed:top,boost:1.65,boostLength:1.65};
-      for(let i=0;i<Math.round(1.65*hz);i++)driveStep(d,dt,0,false,false,.2,1e9,true);
+      for(let i=0;i<Math.round(1.65*hz);i++)driveStep(d,dt,0,false,false,.05,1e9,true);
       const peak=d.speed;
-      for(let i=0;i<Math.round(6*hz);i++)driveStep(d,dt,0,false,false,.2,1e9,true);
+      for(let i=0;i<Math.round(6*hz);i++)driveStep(d,dt,0,false,false,.05,1e9,true);
       check(peak>top+8&&d.speed<peak&&d.speed>=top-1e-9&&d.speed<top+.5,'after nitro the car settles back to top speed');
     }
-    // A straight keeps pulling after the first seconds, and what a boost gave stays a while.
+    // Quick to 100 km/h, then every 50 km/h more takes longer, the last by far: a straight
+    // keeps pulling. What a boost gave stays a while.
     {
       const d=createDrive(),after=s=>{for(let i=0;i<Math.round(s*hz);i++)driveStep(d,dt,0,false,false,0,1e9,true);return d.speed};
-      const four=after(4),seven=after(3);
-      check(four>top-14&&four<top-8&&seven>top-.6,'pulls on to the top: '+four.toFixed(1)+' then '+seven.toFixed(1));
+      const took=[100,150,200,250].map(v=>{const from=d.time;while(d.speed<v/3.6&&d.time<30)after(dt);return d.time-from});
+      check(took[0]<1.75&&took[1]>1&&took[1]<1.3&&took[2]>1.8&&took[2]<2.4&&took[3]>4.5&&took[3]<6.5,'100, 150, 200 and 250 km/h after '+took.map(t=>t.toFixed(2)));
+      check(after(6)>top-.1,'reaches its top speed');
       d.pad=1.4;const boosted=after(1.4),later=after(1.5);
       check(boosted>top+12&&later>top+6&&after(4)<top+.5,'a boost ebbs away: '+boosted.toFixed(1)+' then '+later.toFixed(1));
     }
@@ -242,11 +262,11 @@ function testDrift() {
     // A drift held over the lip ends quietly; none starts or charges in the air.
     {
       let flying=0,quiet=true,charging=false;
-      const j=jump(top,hz,d=>{
+      const j=jump(58,hz,d=>{
         if(d.air){flying++;quiet=quiet&&!d.drifting&&!d.charge&&!d.ready&&!d.miss&&!d.feedbackTime}
         else charging=d.drifting&&d.charge>0;
         // Hold the drift into a bend up to and over the lip, release mid-air.
-        return [.4,false,!d.air||flying<.4*hz,.18]
+        return [.4,false,!d.air||flying<.4*hz,.15]
       });
       check(charging&&quiet&&flying>hz&&!j.d.boosts&&!j.d.boost,'no drift, charge, cue or boost in the air');
     }
@@ -324,21 +344,21 @@ function testDrift() {
       return {d,slowest,fair,hits:Math.round((d.time-begun-Math.round(seconds*rate)/rate)*2)};
     }
     const at=extra=>({...createDrive(),speed:top,...extra});
-    // The coupé drives as it did when it got its top speed of 252 km/h. These places,
+    // The coupé drives as it did when it first had to brake for bends. These places,
     // speeds and times come from that version: a minute of bends with drifts and their
-    // boosts, coasting, braking, the rail and ramps, at the game's own 100 Hz.
+    // boosts, coasting, braking, the rail, a crash and ramps, at the game's own 100 Hz.
     if(hz===100){
       const d=createDrive(),went=[];let held=0;
       for(let i=1;i<=6000;i++){
-        const t=i/100,k=.3*Math.sin(t*.9),steer=t%13>11?1:Math.abs(k)>.1?Math.sign(k):0;
+        const t=i/100,k=.24*Math.sin(t*.9),steer=t%13>11?1:Math.abs(k)>.1?Math.sign(k):0;
         held=Math.abs(k)>.1?held+.01:0;
         driveStep(d,.01,steer,t%17>16.5,held>0&&held<1.1,k,1e9,t%11<9.5,s=>s%600>585?(s%600-585)/12:0);
         if(i%1000===0)went.push(d.s,d.speed,d.time,d.offset,d.lateral);
       }
-      const before=[584.994531,78.922931,10,3.003383,2.089092,1274.53234,68.068171,20.5,-1.433243,-1.69575,
-        1946.822134,81.505082,30.5,1.889284,1.263909,2649.690225,64.098084,40.5,1.383992,-4.168778,
-        3394.485804,74.760742,50.5,-0.623108,3.002488,4091.844631,75.582898,60.5,3.709498,-2.04573];
-      check(d.boosts===10&&d.airTime>.9&&went.every((v,i)=>Math.abs(v-before[i])<2e-6),'the coupé drives as before: '+went.map(v=>v.toFixed(6)));
+      const before=[467.339303,58.974984,10,-2.321075,2.511405,1007.403634,55.683683,20.5,-0.295392,-0.654082,
+        1387.621114,39.141276,30.5,4.038558,1.319512,1885.091988,57.707747,40.5,3.137221,-3.271562,
+        2473.40787,62.582967,50.5,2.250046,-0.095381,3059.990592,62.649379,60.5,-1.155826,-0.393929];
+      check(d.boosts===12&&d.wrecks===1&&d.airTime>.8&&went.every((v,i)=>Math.abs(v-before[i])<2e-6),'the coupé drives as before: '+went.map(v=>v.toFixed(6)));
     }
     // And that is what a plain road is, given or not.
     {
@@ -349,8 +369,9 @@ function testDrift() {
     // On gas alone, from 9 to 18 m wide: from a standstill, through bends both
     // ways, and out of the rail, the car never gets stuck nor off its road.
     for(let width=9;width<=18;width+=1.5){
-      const r=lies({half:width/2}),bends=s=>.25*Math.sin(s/60);
-      const start=go(createDrive(),6,r),ride=go(start.d,20,r,bends);
+      const r=lies({half:width/2}),bends=s=>.1*Math.sin(s/60);
+      const start=go(createDrive(),6,r),ride=go({...start.d},20,r,bends),sharp=go({...start.d},60,r,s=>2.5*bends(s));
+      check(sharp.fair&&sharp.d.wrecks>2&&sharp.d.s>1200,'gets on after every crash on '+width+' m: '+sharp.d.s.toFixed(0)+' m, '+sharp.d.wrecks+' crashes');
       check(start.d.speed>50&&ride.slowest>42&&!ride.hits&&ride.fair,'gas only on '+width+' m: '+ride.slowest.toFixed(1)+' m/s, '+ride.hits+' hits');
       const lane=go(at({offset:0}),15,r).d.offset;
       check(Math.abs(lane-2.15*width/14)<.05,'keeps its lane on '+width+' m: '+lane.toFixed(2));
@@ -370,13 +391,14 @@ function testDrift() {
     // not, at the same speed. The bank never pulls the car in, nor on a straight.
     for(const side of [-1,1]){
       const bank=lies({tilt:side*.2}),level=lies();
-      const flat=go(at(),4,level,side*.8,side),held=go(at(),4,bank,side*.8,side);
-      check(!held.hits&&held.slowest>top-.5&&flat.slowest<top-9,'banked hairpin holds: '+held.slowest.toFixed(1)+' m/s, level '+flat.slowest.toFixed(1));
-      const idle=go(at(),4,level,side*.7),loose=go(at(),4,bank,side*.7);
-      check(idle.hits>0&&!loose.hits,'banked hairpin without steering: '+loose.hits+' hits, level '+idle.hits);
-      const wrong=go(at(),12,lies({tilt:-side*.2}),side*.18),mild=go(at(),12,level,side*.18),kind=go(at(),12,bank,side*.18);
+      const fast=bendPace(.8,'coupe',.2)*.95,slow=()=>at({speed:45});
+      const flat=go(at({speed:fast}),4,level,side*.8,side),held=go(at({speed:fast}),4,bank,side*.8,side);
+      check(!held.hits&&!held.d.wrecks&&held.slowest>fast-.5&&flat.d.wrecks>0,'banked hairpin holds: '+held.slowest.toFixed(1)+' m/s, level '+flat.d.wrecks+' crashes');
+      const loose=go(at({speed:.95*bendPace(.5,'coupe',.2)}),4,bank,side*.5);
+      check(!loose.hits&&!loose.d.wrecks,'banked hairpin without steering: '+loose.hits+' hits');
+      const wrong=go(slow(),12,lies({tilt:-side*.2}),side*.14),mild=go(slow(),12,level,side*.14),kind=go(slow(),12,bank,side*.14);
       check(side*(mild.d.offset-wrong.d.offset)>.5&&side*(kind.d.offset-mild.d.offset)>.5,'leaning in helps, leaning out does not');
-      check(Math.abs(kind.d.offset-(2.15-.95*.75))<.05,'a bank never pulls the car in: '+kind.d.offset.toFixed(2));
+      check(Math.abs(kind.d.offset-(2.15-.95*.14/.24))<.05,'a bank never pulls the car in: '+kind.d.offset.toFixed(2));
       check(JSON.stringify(go(at(),2,bank).d)===JSON.stringify(go(at(),2,level).d),'no pull on a straight');
     }
     // Hills: slower up, faster down, off the line on both, and a parked or
@@ -406,7 +428,7 @@ function testDrift() {
     // The same ride at any frame rate, over every shape in turn.
     {
       const wave=(s,a,b)=>a<s&&s<b?Math.sin(Math.PI*(s-a)/(b-a))**2:0;
-      const curve=s=>.5*wave(s,100,350)-.62*wave(s,400,650)+.2*wave(s,800,1000);
+      const curve=s=>.16*wave(s,100,350)-.16*wave(s,400,650)+.1*wave(s,800,1000);
       const road=s=>lies({half:7-2.5*wave(s,50,450)+2*wave(s,450,900),tilt:.2*wave(s,100,350)-.2*wave(s,400,650),
         slope:.18*wave(s,300,700)-.18*wave(s,700,1100),left:2*wave(s,700,1100)});
       const ride=rate=>go(at(),22,road,curve,0,rate),j=ride(hz),ref=ride(240);
@@ -441,8 +463,8 @@ function testDrift() {
       launch[car]=ride(car,2,()=>({})).d.speed;
       check(launch[car]>=26,car+' pulls away: '+launch[car].toFixed(1)+' m/s after 2 s');
       for(const side of [-1,1])for(const k of [.12,.2,.3]){
-        const bend=ride(car,4,d=>({steer:Math.sign(k*side)*(d.offset*side<2),k:k*side}),100,{speed:h.top});
-        check(!bend.hits&&bend.d.speed>h.top-12,car+' takes a bend of '+k*side+' by steering: '+bend.hits+' hits, '+bend.d.speed.toFixed(1)+' m/s')
+        const pace=Math.min(h.top,bendPace(k,car)),bend=ride(car,4,d=>({steer:Math.sign(k*side)*(d.offset*side<2),k:k*side}),100,{speed:.95*pace});
+        check(!bend.hits&&!bend.d.wrecks&&bend.d.speed>.9*pace,car+' takes a bend of '+k*side+' by steering: '+bend.hits+' hits, '+bend.d.speed.toFixed(1)+' m/s')
       }
       const loose=ride(car,12,()=>({}),100,{speed:h.top,offset:-3});
       check(!loose.hits&&Math.abs(loose.d.offset-2.15)<.2,car+' finds its lane by itself');

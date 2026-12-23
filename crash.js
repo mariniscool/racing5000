@@ -59,11 +59,11 @@ const crashFX=(()=>{
   for(const [o,m] of surfaces)o.material=on?charred:graphics.carMaterial(m);
   for(const o of lights)o.visible=!on
  }
- let type='',elapsed=0,level=0,bus=null;
+ let type='',elapsed=0,level=0,bus=null,spot=null;
  function stop(){
   if(bus){bus.disconnect();bus=null}
   light.intensity=0;
-  scorch(false);body.position.y=0;root.visible=false;car.visible=true;type='';elapsed=0
+  scorch(false);body.position.y=0;root.visible=false;car.visible=true;type='';spot=null;elapsed=0
  }
  function soundHit(){
   if(!audio||muted)return;
@@ -78,7 +78,7 @@ const crashFX=(()=>{
    env.gain.exponentialRampToValueAtTime(.0001,t+len);
    tone.connect(env).connect(bus);src.start(t);src.stop(t+len+.02)
   }
-  if(type==='car'){
+  if(type!=='walker'){
    sweep(6000,180,0,1.55,1.1,true);sweep(145,32,0,1.13,.32);
    sweep(2300,160,.12,1.42,.65,true)
   }else{
@@ -86,13 +86,15 @@ const crashFX=(()=>{
    sweep(375,175,1.28,.21,.062)
   }
  }
- function begin(kind,speed){
-  stop();type=kind;level=clamp(speed/handling.coupe.top,.52,1);
+ // Against a car or a walker the ride is over. After a wall (spot: where) it goes on,
+ // and the smoke stays behind.
+ function begin(kind,speed,at=null){
+  stop();type=kind;spot=at&&{s:at.s,offset:at.offset};level=clamp(speed/handling.coupe.top,.52,1);
   root.visible=true;soundHit()
  }
  function animate(d){
-  const t=elapsed,blast=type==='car';
-  const impact=at(d.s+1,d.offset,.11);
+  const t=elapsed,blast=type!=='walker',{s,offset}=spot??d;
+  const impact=at(s+1,offset,.11);
   const walker=traffic.walker;
   if(!blast){
    const u=clamp(t/1.26);
@@ -111,16 +113,16 @@ const crashFX=(()=>{
    root.position.copy(p)
   }else{
    root.position.copy(impact);
-   scorch(t>.11);
-   const roll=ease(t/.68);
-   car.rotation.y+=roll*.33;
-   car.position.y+=.49*sin(PI*clamp(t/.64));
+   if(!spot)scorch(t>.11);
+   const roll=!spot?ease(t/.68):d.wreck?ease(t/.4)*clamp(d.wreck/.6):0;
+   car.rotation.y+=roll*(spot?.7*Math.sign(offset):.33);
+   car.position.y+=(spot?.25:.49)*sin(PI*clamp(t/.64));
    body.rotation.z+=roll*.14;
    body.position.y=-.095*roll;
-   otherBody.rotation.y-=roll*.46;
-   otherBody.position.add(V(0,0,-1).applyAxisAngle(V(0,1,0),-heading(d.s)).multiplyScalar(roll*2.7))
+   if(!spot)otherBody.rotation.y-=roll*.46;
+   if(!spot)otherBody.position.add(V(0,0,-1).applyAxisAngle(V(0,1,0),-heading(d.s)).multiplyScalar(roll*2.7))
   }
-  root.rotation.y=-heading(d.s);
+  root.rotation.y=-heading(s);
   light.position.copy(root.position);light.position.y+=2;
   const flash=blast?clamp(1-t/.87):0;
   // A bright flash is no good for everyone: reduced motion in the system dims it.
@@ -154,7 +156,8 @@ const crashFX=(()=>{
  }
  function advance(dt){
   elapsed=min(2.62,elapsed+dt);
+  if(spot&&elapsed===2.62)stop();
   return elapsed<2.62
  }
- return {root,begin,stop,animate,advance,get age(){return elapsed},mute(){if(bus)bus.gain.value=0}}
+ return {root,begin,stop,animate,advance,get age(){return elapsed},get wall(){return !!spot},mute(){if(bus)bus.gain.value=0}}
 })();

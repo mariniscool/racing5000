@@ -41,7 +41,7 @@ const [,cityIn,valley,finalCity]=sunset?sectorStarts:[];
 // A fingerprint of the roadside from tests/world.js. Separate loads of the
 // same world must agree; compared below.
 let soraDetail=0;
-// Bots never brake: they steer round a walker left (-1) or right (1), or else on
+// Bots brake for bends alone: they steer round a walker left (-1) or right (1), or else on
 // the side that was nearer `ahead` seconds before they meet, and stick to it. The
 // steering keys to hold, or null.
 let soraWay=0;
@@ -64,6 +64,19 @@ function soraDodge(){
  const wide=spread(run.s),target=((c.move?c.to:c.place)<3.2?4.7:1.65)*wide;
  return {KeyD:run.offset<target-.35,KeyA:run.offset>target+.35}
 }
+// A bot's keys for one step: gas, brake before a bend that is too fast, a key toward
+// the bend unless the car is well inside it, and round what is ahead. drift: also Space
+// from the moment it need not brake any more, until the bend opens or it takes long.
+let soraDrift=0;
+function soraKeys({drift=false,care=.97,brakes=true,dodge=soraDodge()}={}){
+ const k=turn(run.s),side=Math.sign(k),hot=brakes&&tooFast(run,care);
+ if(abs(k)<.08)soraDrift=0;
+ if(soraDrift===1&&(run.ready&&abs(k)<.62*abs(run.peak)||run.hold>1.25||run.spoiled))soraDrift=2;
+ if(drift&&!soraDrift&&!hot&&!run.boost&&abs(k)>.12&&run.speed>22)soraDrift=1;
+ const slides=drift&&soraDrift===1,into=abs(k)>.1&&run.offset*side<half(run.s)-(slides?4:3);
+ Object.assign(keys,{KeyW:!hot&&!(slides&&tooFast(run,care+.04,3)),KeyS:hot&&!slides,Space:slides,
+  KeyD:dodge?dodge.KeyD:into&&k>0,KeyA:dodge?dodge.KeyA:into&&k<0})
+}
 </script>
 """
 area_tests=''
@@ -78,14 +91,7 @@ function testSession(){
  function check(ok,label){if(!ok)throw Error(label);count++}
  const sim=duration=>{for(let i=0;i<Math.round(duration*100)&&mode==='drive';i++)step(.01)};
  const drive=()=>{
-  let h=0;
-  for(let i=0;i<26000&&mode==='drive';i++){
-   const k=turn(run.s),dodge=soraDodge();
-   keys.KeyD=dodge?dodge.KeyD:k>.1;keys.KeyA=dodge?dodge.KeyA:k<-.1;keys.KeyW=true;
-   h=Math.abs(k)>.1?h+.01:0;
-   keys.Space=h>0&&h<.75;
-   step(.01)
-  }
+  for(let i=0;i<26000&&mode==='drive';i++){soraKeys({drift:true});step(.01)}
  };
  muted=true;
  check(run.s===practiceStart&&mode==='ready','bad initial state');

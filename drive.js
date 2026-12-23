@@ -4,7 +4,7 @@ const RANKED_VERSION=11;
 // Arcade gravity in the air (m/s²) and the steepest climb off a lip (m/s).
 const GRAVITY=15,LAUNCH=10.5;
 // How each car drives. top: its speed without nitro, which adds nitro (m/s). pull:
-// how hard it gets there (m/s²), less from half its top speed on. steer: how fast it answers the keys, against push,
+// how hard it gets there (m/s²), less from a third of its top speed on. steer: how fast it answers the keys, against push,
 // how hard a bend carries it out. slide: how far it keeps sliding in a drift, scrub:
 // the speed that costs. charge: how soon a drift is good for nitro. soft: what a
 // gravel shoulder takes off its speed. top, pull and nitro of the others are a share of
@@ -17,6 +17,15 @@ const handling={
   hyper:{top:1.091,pull:1.467,nitro:1.11,steer:13.8,push:36,slide:1.2,scrub:3.5,charge:2,soft:17}
 };
 for(const [car,h] of Object.entries(handling))if(car!=='coupe')for(const k of ['top','pull','nitro'])h[k]*=handling.coupe[k];
+// How fast the tyres hold a bend (m/s): k as below, tilt the road's fall to the
+// right. The sharper the bend the slower, a road that leans into it takes more, and so
+// does a car that drifts (slide 1). Faster than this it runs wide, much faster it hits
+// the wall, a crash that keeps it off the road for WRECK s.
+const GRIP=24,WRECK=1.3;
+function bendPace(k,car='coupe',tilt=0,slide=0){
+  const {steer,push}=handling[car],lean=Math.min(.2,Math.max(-.2,tilt*Math.sign(k)));
+  return GRIP*(steer/push*35/14.8)**.2*Math.sqrt((1+2*lean)/Math.max(1e-6,Math.abs(k)))*(1+.1*slide);
+}
 function exitGrade(seconds){
   return seconds>=2?'PERFECT':seconds>=1.6?'GREAT':'GOOD';
 }
@@ -27,12 +36,14 @@ function exitBoost(peak,k){
 // Distances in metres, steering in [-1, 1], angles in radians. pad is the
 // boost a pad gives (s left), apart from drift nitro (boost). y is the height
 // above the road, vy its rate; airTime the current or last flight (s);
-// landing the last touchdown's impact (0..1), fading out.
+// landing the last touchdown's impact (0..1), fading out. wreck: how long the car still
+// stands crashed against a wall (s), wrecks: how often it did. skid: how much too fast for the bend
+// it goes (0 and up).
 function createDrive(car='coupe') {
   return {car,s:0,speed:0,time:0,offset:2.15,lateral:0,slip:0,steer:0,
     hold:0,slide:0,impact:0,bumps:0,charge:0,boost:0,boosts:0,ready:false,spoiled:false,drifting:false,follow:1.57,surge:0,accel:0,
     feedback:"",feedbackTime:0,handDown:false,miss:"",carved:false,peak:0,boostLength:1.65,grade:"",perfect:0,chain:0,longest:0,
-    pad:0,y:0,vy:0,air:false,airTime:0,landing:0};
+    pad:0,y:0,vy:0,air:false,airTime:0,landing:0,wreck:0,wrecks:0,skid:0};
 }
 // The road at a place, in metres: half its width, the soft shoulder past the
 // asphalt on each side, tilt (its fall to the right per metre) and slope (its
@@ -54,6 +65,15 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false,ground,road=plainRoad
   // Off the ground: no drift, no tyre forces, and the steering only trims.
   const air=d.air,s0=d.s,o0=d.offset;
   d.feedbackTime=Math.max(0,d.feedbackTime-dt);
+  // Crashed: the clock runs on, and the car gets back in its lane at that place.
+  if(d.wreck>0){
+    const lane=2.15*half/7;
+    d.time+=dt;d.wreck=Math.max(0,d.wreck-dt);d.impact=Math.max(0,d.impact-dt*2.7);
+    d.surge=follow(d.surge,0,3.8);d.accel=follow(d.accel,0,5);
+    if(d.wreck<.6){d.offset=follow(d.offset,lane,8);d.slip=follow(d.slip,0,8);d.follow=follow(d.follow,lane*.73,8)}
+    if(d.wreck<1e-9){d.wreck=d.impact=d.slip=d.skid=0;d.offset=lane;d.contact=false}
+    return;
+  }
   const miss=reason=>{
     d.feedback=reason;
     d.feedbackTime=1.1;
@@ -89,12 +109,15 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false,ground,road=plainRoad
   // its sideways momentum longer. Countersteering helps settle it.
   const counter=d.lateral*d.steer<0;
   const damping=3.1-d.slide*car.slide+(counter?1.6:0);
+  // Too fast for the bend the tyres let go: the car slides out, whatever the wheel
+  // and the edge of the road do. Drifting it holds a little more.
+  const load=air?0:d.speed/bendPace(k,d.car,road.tilt,d.slide),skid=d.skid=Math.max(0,load-1);
   // The assist keeps the car in the same share of the road at any width.
-  const assist=air?0:((input===0?1.42:.78)+edge*3.4)*(7/half);
+  const assist=air?0:((input===0?1.42:.78)+edge*3.4*(1-unit(skid/.1)))*(7/half);
   // A bend pushes the car out. A road that leans into it takes some of that
   // push away, or all of it, but never pulls the car in; leaning out adds.
   const outward=k*car.push*(.38+.62*pace),carried=limit(road.tilt*52,Math.abs(outward));
-  const drive=air?d.steer*4.4:d.steer*car.steer-(outward-carried);
+  const drive=air?d.steer*4.4:d.steer*car.steer-(outward-carried)-Math.sign(k)*Math.min(60,130*skid);
   // Bias the released steering gently to the right, with less correction
   // on curves. Active steering can still use the full width of the road.
   const bias=input===0?(2.15-.95*bend)*(half/7):0;
@@ -113,6 +136,12 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false,ground,road=plainRoad
   if(Math.abs(d.offset)>railLimit){
     d.offset=Math.sign(d.offset)*railLimit;
     if(d.lateral*d.offset>0)d.lateral*=air?0:-.36;
+    if(skid>.05&&d.offset*k<0){
+      d.speed=d.lateral=d.steer=d.boost=d.pad=d.hold=d.slide=d.charge=d.chain=0;d.drifting=d.ready=false;d.spoiled=true;
+      d.impact=1;d.contact=true;d.wreck=WRECK;d.wrecks++;d.miss='';d.time+=dt;
+      miss('TOO FAST');
+      return;
+    }
     if(!d.contact&&!air){d.speed*=.91;d.impact=1;d.contact=true;d.time+=.5;hit=true}
   }
   // Charge only for sustained steering into a real corner. The release
@@ -170,10 +199,12 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false,ground,road=plainRoad
   const coast=-(2.4+.00165*d.speed*d.speed+1.6*d.slide+car.soft/3.5*soft);
   // Above the target (after nitro or while drifting), lifting the throttle
   // must never be faster than staying on it. Only braking exceeds coasting.
-  // The last stretch to the top speed takes a while, so a straight keeps
-  // pulling, and what a boost gave on top of it ebbs away slowly.
+  // Quick to 100 km/h, then ever slower: the last stretch to the top takes longest, so
+  // a straight keeps pulling. What a boost gave on top of it ebbs away slowly. Tyres
+  // near the limit of a bend have nothing left to speed up with.
   const over=unit((d.speed-car.top)/4);
-  const keen=unit(2*d.speed/car.top-1),pulls=car.pull*(1-.72*keen*(1-power))+power*7;
+  const eased=.09+.91*(1-unit((d.speed/car.top-.36)/.64))**1.4,spare=1-unit((load-.85)/.13);
+  const pulls=(car.pull*(eased+(1-eased)*power)+power*7)*spare;
   const engine=Math.max(over*(car.pull+power*7-5-car.soft*soft)-car.pull-power*7,Math.min(pulls,(target-d.speed)*1.75));
   // In the air nothing changes the speed.
   const a=air?0:brake?limit(-d.speed*3.5,23):
