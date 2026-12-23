@@ -19,7 +19,7 @@ const crashFX=(()=>{
  });
  const ash=new T.Color(0x917394),flame=new T.Color(0xff3206);
  const ember=new T.BoxGeometry(.046,.046,1);
- const puffs=[],bits=[],stars=[];
+ const puffs=[],bits=[];
  const tau=2*PI;
  const ease=x=>1-(1-clamp(x))**3;
  for(let i=0;i<32;i++){
@@ -31,12 +31,13 @@ const crashFX=(()=>{
   puffs.push({o,smoke,x:sin(a),z:cos(a),delay:smoke?.24+(i%6)*.067:(i%4)*.041,
    size:.85+(i%7)*.14,lift:.82+((i*3)%11)*.19})
  }
- const hot=[0xff6725,0xffb03f,0xffef99].map(basic);
+ // One draw per colour: 68 embers of their own cost as many draw calls as the road.
+ const hot=[0xff6725,0xffb03f,0xffef99].map(basic),embers=hot.map(m=>{const o=new T.InstancedMesh(ember,m,23);o.frustumCulled=false;root.add(o);return o});
  for(let i=0;i<68;i++){
-  const o=mesh(ember,hot[i%3],root),a=i*2.39996;
-  const v=3+(i*19%29)*.32;
-  bits.push({o,x:v*cos(a),z:v*sin(a),y:2+(i*13%19)*.44})
+  const a=i*2.39996,v=3+(i*19%29)*.32;
+  bits.push({x:v*cos(a),z:v*sin(a),y:2+(i*13%19)*.44})
  }
+ const bit=new T.Object3D();
  const shape=new T.Shape();
  for(let i=0;i<10;i++){
    let a=i*PI/5,r=i%2?.105:.26;
@@ -44,7 +45,7 @@ const crashFX=(()=>{
  }
  shape.closePath();
  const starGeo=new T.ShapeGeometry(shape);
- for(let i=0;i<6;i++)stars.push(mesh(starGeo,hot[1+i%2],root));
+ const stars=[1,2].map(i=>{const o=new T.InstancedMesh(starGeo,hot[i],3);o.frustumCulled=false;root.add(o);return o});
  const charred=new T.MeshPhongMaterial({color:0x302336,specular:0x705669,side:T.DoubleSide,flatShading:true});
  // On LOW flames and embers keep their painted colours.
  root.traverse(o=>{if(o.material)o.material.toneMapped=false});
@@ -137,22 +138,18 @@ const crashFX=(()=>{
    o.material.color.set(smoke?0x241e30:0xfff7a9).lerp(smoke?ash:flame,clamp(a*(1.15+.62*lift)-.16*size));
    if(!smoke)o.material.color.multiplyScalar(1+(graphics.look.fire-1)*bright*(1-min(1,1.5*a)))
   }
-  for(const {o,x,y,z} of bits){
-   const h=.68+y*t-8.6*t*t;
-   o.visible=blast&&h>0&&t<1.38;
-   if(!o.visible)continue;
-   o.position.set(x*t,h,z*t);
-   o.lookAt(o.getWorldPosition(V()).add(V(x,y-17*t,z).applyQuaternion(root.quaternion)));
-   o.scale.z=.66*clamp(1.38-t)
-  }
-  for(let i=0;i<stars.length;i++){
-   const o=stars[i],a=t*5+i*tau/6;
-   o.visible=t<1.95;
-   if(blast){
-    const r=3.4*ease(t/.51);
-    o.position.set(r*cos(a),2.8+.65*sin(2*a),r*sin(a))
-   }else o.position.set(1.04*cos(a),2.18+.23*sin(a),.73*sin(a));
-   o.rotation.z=t*4+i;o.scale.setScalar(clamp((1.95-t)*3))
+  for(const o of embers){o.count=0;o.visible=blast&&t<1.38;o.instanceMatrix.needsUpdate=true}
+  if(blast&&t<1.38)bits.forEach(({x,y,z},i)=>{
+   const h=.68+y*t-8.6*t*t,o=embers[i%3];if(h<=0)return;
+   bit.position.set(x*t,h,z*t);bit.lookAt(V(x,y-17*t,z).add(bit.position));bit.scale.set(1,1,.66*clamp(1.38-t));bit.updateMatrix();
+   o.setMatrixAt(o.count++,bit.matrix)
+  });
+  for(const o of stars){o.visible=t<1.95;o.instanceMatrix.needsUpdate=true}
+  for(let i=0;i<6;i++){
+   const a=t*5+i*tau/6,r=3.4*ease(t/.51);
+   if(blast)bit.position.set(r*cos(a),2.8+.65*sin(2*a),r*sin(a));
+   else bit.position.set(1.04*cos(a),2.18+.23*sin(a),.73*sin(a));
+   bit.rotation.set(0,0,t*4+i);bit.scale.setScalar(clamp((1.95-t)*3));bit.updateMatrix();stars[i%2].setMatrixAt(i>>1,bit.matrix)
   }
  }
  function advance(dt){

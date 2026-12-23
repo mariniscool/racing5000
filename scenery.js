@@ -271,7 +271,6 @@ function landmark(name,make,seen=[-1e9,1e9]){
 }
 // One 64 m section: the road (road.js) and what the world puts round it.
 function makeSection(start){
-if(!standing){standing=true;world.landmarks()}
 seed=(start+71)*21317;
 group=new T.Group();group.userData.s=start;buffers=new Map();
 for(let s=start;s<start+64;s+=2){indoor=gloom(s);world.build(s);roadStep(s)}
@@ -288,6 +287,7 @@ function stream(distance){
  const cell=floor((distance+32)/64),more=further()/64,built=cell+more/1e3;
  if(lastSection===built)return;
  lastSection=built;
+ if(!standing){standing=true;world.landmarks()}
  for(const g of landmarks)g.visible=within([g.userData.seen],cell*64);
  for(let i=parts.length-1;i>=0;i--){
   const chunk=parts[i],start=chunk.userData.s;
