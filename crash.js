@@ -122,7 +122,9 @@ const crashFX=(()=>{
   root.rotation.y=-heading(d.s);
   light.position.copy(root.position);light.position.y+=2;
   const flash=blast?clamp(1-t/.87):0;
-  light.intensity=flash*145;glow.visible=flash>0;glow.material.opacity=flash*.63;
+  // A bright flash is no good for everyone: reduced motion in the system dims it.
+  const bright=reduceMotion?0:1;
+  light.intensity=flash*(26+119*bright);glow.visible=flash>0;glow.material.opacity=flash*(.16+.47*bright);
   for(let {o,smoke,x,z,delay,size,lift} of puffs){
    let a=(t-delay)/(smoke?3.32:.81);
    o.visible=blast&&a>0&&a<1;
@@ -133,7 +135,7 @@ const crashFX=(()=>{
    o.material.rotation=x*3+z*a;
    o.material.opacity=clamp((1-a)*1.58)*(smoke?.44:.42);
    o.material.color.set(smoke?0x241e30:0xfff7a9).lerp(smoke?ash:flame,clamp(a*(1.15+.62*lift)-.16*size));
-   if(!smoke)o.material.color.multiplyScalar(1+(graphics.look.fire-1)*(1-min(1,1.5*a)))
+   if(!smoke)o.material.color.multiplyScalar(1+(graphics.look.fire-1)*bright*(1-min(1,1.5*a)))
   }
   for(const {o,x,y,z} of bits){
    const h=.68+y*t-8.6*t*t;

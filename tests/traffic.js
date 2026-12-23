@@ -72,6 +72,21 @@ soraTest('walker never walks into a stopped car',({check})=>{
  }
  traffic.reset(practiceStart);
 });
+soraTest('a car that stopped beside a walker can drive off',({check})=>{
+ // Audit H1: on gas alone the car swings a little toward them.
+ if(practice)return;
+ const hits=[];let beside=0;
+ for(const {at:places,lead} of world.crossings)for(const c of places)for(let g=-2;g<=2.4;g+=.4)for(const from of [-2,0,1.6,3.2,4.8]){
+  reset();change('ready');toggle();traffic.reset(c-lead-60);
+  Object.assign(run,{s:c-lead+1,offset:from,speed:0,follow:from});traffic.tick(run,.01);run.s=c-g;
+  let x;do{x=traffic.crossX();if(traffic.tick(run,.01))break}while(traffic.crossX()!==x);
+  beside+=abs(x-run.offset)<2;
+  keys.KeyW=true;for(let i=0;i<400&&mode==='drive'&&run.s<c+20;i++)step(.01);
+  if(mode==='crash')hits.push(c+' m, stopped '+g.toFixed(1)+' m before, at '+from)
+ }
+ check(!crossings.length||beside>20,'only '+beside+' stops beside a walker');
+ check(!hits.length,hits.length+' hits on driving off: '+hits.slice(0,4).join('; '))
+});
 soraTest('no head-on crash for any steer/drift style',({check})=>{
  if(practice)return;
  for(const thr of [.02,.04,.06,.08,.1,.12,.15])for(const hold of [0,.3,.5,.75,1,1.2]){

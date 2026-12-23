@@ -182,10 +182,9 @@ function boostVisual(d,pull,tilt,lift){
  }
  boostPool.visible=power>0;boostPool.material.opacity=power*(.55+.45*kick)/(1+.5*lift);
  boostPool.position.set(-3.4*sin(yaw),.075-lift,3.4*cos(yaw));boostPool.rotation.set(tilt,0,-yaw);
- const u=gust.material.uniforms,h=heading(d.s+12);
+ const u=gust.material.uniforms;
  gust.visible=driving&&pull>.02;u.amount.value=pull;u.gone.value=1.7*d.s;u.pixel.value=1.2/renderer.domElement.height;
  u.way.value.copy(at(d.s+30)).sub(at(d.s+4)).normalize();u.eye.value.copy(at(d.s,.5*d.offset,1.9+d.y));
- return power
 }
 // Independent effects bus lets mute and pause cut off pending sounds.
 let fxBus,skidBus,squeal,fxNoise;
