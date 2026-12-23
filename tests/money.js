@@ -1,6 +1,6 @@
 // Money and the garage (money.js, showroom.js): what a ride earns, what it buys, and that a car with parts leaves the times of a stock one alone.
 const PURSE='sora-garage',inGarage=(s,fn)=>keepStorage([PURSE,'sora-car'],()=>{
- try{localStorage.setItem(PURSE,typeof s==='string'?s:JSON.stringify(s));takeCar('coupe');reset();change('ready');fn()}
+ try{localStorage.setItem(PURSE,typeof s==='string'?s:JSON.stringify({scale:10,...s}));takeCar('coupe');reset();change('ready');fn()}
  finally{if($('garage').open)shutGarage();localStorage.removeItem(PURSE);takeCar('coupe');reset();change('ready');clearInput()}
 });
 // The close event of a dialog comes later by itself; a test can't wait for it.
@@ -18,16 +18,21 @@ soraTest('the garage survives whatever is stored, and a full or forbidden storag
   });
  inGarage({money:0},()=>{
   const real=Storage.prototype.setItem;
-  try{Storage.prototype.setItem=()=>{throw Error('full')};wallet.earn(9000);check(wallet.money===9000&&!wallet.saved&&wallet.buyCar('hatch')&&wallet.owns('hatch')&&wallet.money===1000,'lost in this session: '+wallet.money)}
+  try{Storage.prototype.setItem=()=>{throw Error('full')};wallet.earn(30000);check(wallet.money===30000&&!wallet.saved&&wallet.buyCar('hatch')&&wallet.owns('hatch')&&wallet.money===2000,'lost in this session: '+wallet.money)}
   finally{Storage.prototype.setItem=real}
-  wallet.earn(1);check(wallet.saved&&JSON.parse(localStorage.getItem(PURSE)).money===1001,'not stored once there is room again')
+  wallet.earn(1);check(wallet.saved&&JSON.parse(localStorage.getItem(PURSE)).money===2001,'not stored once there is room again')
+ });
+ // From when every amount was ten times as small: grows along, once.
+ inGarage('{"money":2600,"cars":["hatch"]}',()=>{
+  check(wallet.money===26000&&wallet.owns('hatch'),'the first garage: '+wallet.money);
+  wallet.earn(1);wallet.earn(1);check(wallet.money===26002,'grew twice: '+wallet.money)
  })
 });
-soraTest('money only buys what it can pay, once',({check})=>inGarage({money:8000},()=>{
- check(!wallet.buyCar('rally')&&!wallet.buyCar('coupe')&&!wallet.buyCar('nonsense')&&wallet.money===8000,'sold too much');
+soraTest('money only buys what it can pay, once',({check})=>inGarage({money:28000},()=>{
+ check(!wallet.buyCar('rally')&&!wallet.buyCar('coupe')&&!wallet.buyCar('nonsense')&&wallet.money===28000,'sold too much');
  check(wallet.buyCar('hatch')&&wallet.money===0&&!wallet.buyCar('hatch')&&!wallet.buy('paint','coral','hatch')&&!wallet.upgrade('hatch','engine'),'the hatchback');
- wallet.earn(12000+600);
- check(!wallet.wear('paint','coral','hatch')&&wallet.buy('paint','coral','hatch')&&!wallet.buy('paint','coral','coupe')&&wallet.wear('paint','coral','coupe')&&wallet.money===12000,'paint counts for every car');
+ wallet.earn(31000+2000);
+ check(!wallet.wear('paint','coral','hatch')&&wallet.buy('paint','coral','hatch')&&!wallet.buy('paint','coral','coupe')&&wallet.wear('paint','coral','coupe')&&wallet.money===31000,'paint counts for every car');
  for(let n=0;n<3;n++)check(wallet.price('hatch','tyres')===shop.levels[n]&&wallet.upgrade('hatch','tyres')&&wallet.level('hatch','tyres')===n+1,'level '+(n+1));
  check(!wallet.price('hatch','tyres')&&!wallet.upgrade('hatch','tyres')&&!wallet.upgrade('hatch','nonsense')&&wallet.money===0,'a fourth level');
  check(wallet.parts('hatch').tyres===3&&wallet.parts('coupe')===null,'the parts are in another car');
@@ -39,12 +44,12 @@ soraTest('money only buys what it can pay, once',({check})=>inGarage({money:8000
 soraTest('a drift pays for its length and its end, at once, and practice pays nothing',({check})=>inGarage({money:0},()=>{
  const drift=(metres,end)=>{purse.step({drifting:true,slip:.5},false,0,0);purse.step({drifting:true,slip:.5},true,0,metres);purse.step({boosts:0,chain:0,impact:0,carved:true,...end},true,0,1);return purse.last};
  purse.start(true);
- check(drift(100,{boosts:1,grade:'PERFECT',chain:1})===110&&wallet.money===110,'a perfect one: '+purse.last);
- check(drift(100,{boosts:1,grade:'GREAT',chain:9})===170&&drift(100,{boosts:1,grade:'GOOD'})===70,'a chain counts three times at most');
- check(drift(40)===20&&!drift(100,{impact:1})&&!drift(100,{carved:false}),'without nitro, into the rail and on a straight');
- check(purse.drifts===370&&wallet.money===370,'the sum '+purse.drifts);
- purse.finish([['SILVER',900],['NOTHING',0]]);check(wallet.money===1270&&purse.total===1270&&purse.lines.length===2,'the finish: '+purse.lines);
- purse.finish([['AGAIN',900]]);check(!drift(100)||wallet.money===1270,'paid twice');
+ check(drift(100,{boosts:1,grade:'PERFECT',chain:1})===1100&&wallet.money===1100,'a perfect one: '+purse.last);
+ check(drift(100,{boosts:1,grade:'GREAT',chain:9})===1700&&drift(100,{boosts:1,grade:'GOOD'})===700,'a chain counts three times at most');
+ check(drift(40)===200&&!drift(100,{impact:1})&&!drift(100,{carved:false}),'without nitro, into the rail and on a straight');
+ check(purse.drifts===3700&&wallet.money===3700,'the sum '+purse.drifts);
+ purse.finish([['SILVER',900],['NOTHING',0]]);check(wallet.money===4600&&purse.total===4600&&purse.lines.length===2,'the finish: '+purse.lines);
+ purse.finish([['AGAIN',900]]);check(!drift(100)||wallet.money===4600,'paid twice');
  // The game itself: a real ride of 20 s and its finish.
  reset();const before=wallet.money;toggle();
  for(let i=0;i<2000&&mode==='drive';i++){soraKeys({nitro:true});step(.01)}
@@ -64,7 +69,7 @@ soraTest('what was earned or bought stays, whatever comes after',({check})=>{
    reset();check(wallet.money===pay.daily&&!purse.total,'after a restart');
    // A drift over the line counts for its length.
    purse.step({drifting:true,slip:.5},false,0,0);purse.step({drifting:true,slip:.5},true,0,100);purse.finish([],{drifting:true,carved:true,impact:0});
-   check(purse.total===50&&wallet.money===pay.daily+50,'a drift over the line: '+purse.total)
+   check(purse.total===500&&wallet.money===pay.daily+500,'a drift over the line: '+purse.total)
   }))
  }
  // This tab couldn't store for a while; another one bought a car meanwhile.
@@ -79,7 +84,7 @@ soraTest('what was earned or bought stays, whatever comes after',({check})=>{
   localStorage.removeItem(PURSE);check(wallet.money===151&&wallet.owns('rally'),'lost with the storage: '+wallet.money);wallet.earn(1);check(wallet.money===152&&wallet.saved,'stored again: '+wallet.money)
  })
 });
-soraTest('the garage opens after a crash, in a test drive and from the keyboard',({check})=>inGarage({money:2000,cars:['hatch']},()=>{
+soraTest('the garage opens after a crash, in a test drive and from the keyboard',({check})=>inGarage({money:5000,cars:['hatch']},()=>{
  const painted=()=>{let n=0;car.traverse(o=>{if(o.material===teal)n++});return n},whole=painted();
  toggle();crashFX.begin('car',40);crashFX.advance(.3);crashFX.animate(run);crashReason='car';change('crash');
  check(!painted(),'no scorch');$('garageBtn').click();check(painted()===whole,'a burnt car on the turntable');
@@ -88,7 +93,7 @@ soraTest('the garage opens after a crash, in a test drive and from the keyboard'
  const before=showroom.pictures.get('coupe');showroom.turnTo('paint');onShelf('sun').click();$('garageGo').click();showroom.frame(performance.now()+200);
  check(showroom.pictures.get('coupe')&&showroom.pictures.get('coupe')!==before,'the old colour on the shelf');
  // The focus stays on a part that got too dear.
- wallet.earn(200);showroom.turnTo('parts');onShelf('engine').focus();onShelf('engine').click();
+ wallet.earn(1200);showroom.turnTo('parts');onShelf('engine').focus();onShelf('engine').click();
  check(document.activeElement===onShelf('engine')&&onShelf('engine').getAttribute('aria-disabled')==='true','the focus went to '+document.activeElement.tagName);
  const {money}=wallet;onShelf('engine').click();check(wallet.money===money&&wallet.level('coupe','engine')===1,'bought what is too dear');
  shutGarage();check(mode==='ready'&&run.tune!==handling.coupe,'after the crash: '+mode);
@@ -111,7 +116,7 @@ soraTest('a finish pays by medal, record and place, and says what is next',({che
   const [bronze]=world.medals,more=ride(bronze/100-.05);
   check(more===pay.ride[1]+pay.best,'bronze and a record: '+more);
   const text=$('notice').querySelector('.payout').textContent;
-  check(text.includes('+'+dollars(more))&&text.includes('BRONZE $600')&&text.includes('NEW RECORD $400')&&text.includes('HATCHBACK'),text);
+  check(text.includes('+'+dollars(more))&&text.includes('BRONZE $8,000')&&text.includes('NEW RECORD $4,000')&&text.includes('HATCHBACK'),text);
   check($('garageBtn').textContent.includes(dollars(wallet.money)),'the button shows '+$('garageBtn').textContent);
   wallet.earn(9000);ride(999);check($('notice').textContent.includes('YOU CAN BUY THE HATCHBACK')&&$('garageBtn').classList.contains('can'),'enough for a car');
   $('garageBtn').click();onShelf('rally').click();shutGarage();check(mode==='finish'&&$('notice').querySelectorAll('.payout').length===1&&model.id==='coupe','looking at a car wipes the result: '+mode);
@@ -120,27 +125,27 @@ soraTest('a finish pays by medal, record and place, and says what is next',({che
    race.choose(2);reset();change('ready');toggle();for(let i=0;i<300;i++)step(.01);
    const from=wallet.money;for(const r of rivals.field){r.d.s=total-5;r.d.speed=60}for(let i=0;i<50;i++)step(.01);
    run.s=total-.1;run.speed=40;step(.01);
-   check(mode==='finish'&&wallet.money-from===pay.race[2][5]&&$('notice').textContent.includes('6TH PLACE $250'),'the last in a race: '+(wallet.money-from))
+   check(mode==='finish'&&wallet.money-from===pay.race[2][5]&&$('notice').textContent.includes('6TH PLACE $5,000'),'the last in a race: '+(wallet.money-from))
   }finally{race.choose(0)}
  }))
 });
-soraTest('the garage: look, try on, buy, and leave with a car of your own',({check})=>inGarage({money:9000},()=>{
+soraTest('the garage: look, try on, buy, and leave with a car of your own',({check})=>inGarage({money:30000},()=>{
  const hex=()=>teal.color.getHex(),own=coupe.fit.paint;
  $('garageBtn').click();check(showroom.open&&$('garageShelf').children.length===5,'closed');
  onShelf('rally').click();
- check(model.id==='rally'&&$('garageGo').disabled&&$('garageGo').textContent==='$13,000 TO GO'&&!$('garageTry').hidden&&$('garageTry').href.includes('car=rally'),'a car too dear: '+$('garageGo').textContent);
+ check(model.id==='rally'&&$('garageGo').disabled&&$('garageGo').textContent==='$55,000 TO GO'&&!$('garageTry').hidden&&$('garageTry').href.includes('car=rally'),'a car too dear: '+$('garageGo').textContent);
  shutGarage();
  check(model.id==='coupe'&&run.car==='coupe'&&localStorage.getItem('sora-car')!=='rally','drove off in a car that is not paid');
  check(car.parent===scene&&sky.parent===scene&&sun.parent===scene&&!showroom.open&&!document.body.hasAttribute('data-garage'),'the ride lost something to the garage');
  $('garageBtn').click();showroom.turnTo('paint');onShelf('coral').click();
- check(hex()===0xf0563c&&$('garageGo').textContent.includes('$600')&&wallet.money===9000,'trying on');
+ check(hex()===0xf0563c&&$('garageGo').textContent.includes('$2,000')&&wallet.money===30000,'trying on');
  showroom.turnTo('rims');check(hex()===own,'the paint on trial stays on another shelf');
  showroom.turnTo('paint');onShelf('coral').click();shutGarage();check(hex()===own,'left with paint that is not paid');
  $('garageBtn').click();showroom.turnTo('paint');onShelf('coral').click();$('garageGo').click();
- check(wallet.money===8400&&hex()===0xf0563c&&showroom.open,'buying paint');
+ check(wallet.money===28000&&hex()===0xf0563c&&showroom.open,'buying paint');
  showroom.turnTo('neon');onShelf('ice').click();$('garageGo').click();
- check(wallet.money===5900&&underglow.parent.visible,'buying neon');
- wallet.earn(2100);showroom.turnTo('cars');onShelf('hatch').click();$('garageGo').click();
+ check(wallet.money===24000&&underglow.parent.visible,'buying neon');
+ wallet.earn(4000);showroom.turnTo('cars');onShelf('hatch').click();$('garageGo').click();
  check(wallet.money===0&&wallet.owns('hatch')&&hex()===hatch.fit.paint&&!underglow.parent.visible,'buying a car');
  $('garageGo').click();shutGarage();
  check(model.id==='hatch'&&run.car==='hatch'&&localStorage.getItem('sora-car')==='hatch'&&mode==='ready','the new car stays behind');
