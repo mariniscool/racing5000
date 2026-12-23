@@ -123,7 +123,7 @@ const graphics=(()=>{
  // plane moved onto it (Lengyel's oblique clip). The sea leaves the sky out and
  // adds that itself where nothing was drawn (alpha 0).
  const mirror=(()=>{
-  const target=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType});
+  const target=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,samples:4,minFilter:T.LinearMipmapLinearFilter,generateMipmaps:true});
   const eye=new T.PerspectiveCamera(),look=V(),up=V(),foot=V(),ray=V(),plane=new T.Plane(),clip=new T.Vector4(),q=new T.Vector4(),clear=new T.Color();
   const u=water.material.uniforms;u.mirror.value=target.texture;
   const flip=(v,n,k)=>v.addScaledVector(n,-2*(v.dot(n)-k));
@@ -144,7 +144,9 @@ const graphics=(()=>{
    eye.lookAt(look);eye.updateMatrixWorld();
    const m=eye.projectionMatrix.copy(camera.projectionMatrix),e=m.elements;
    u.mirrorMatrix.value.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(m).multiply(eye.matrixWorldInverse);
-   plane.set(up,-k).applyMatrix4(eye.matrixWorldInverse);
+   // The road itself lies in its plane, where it would cover the mirror one frame and
+   // not the next: it stays out, and so does what is painted on it.
+   pavement.visible=!road;plane.set(up,road?-k-.3:-k).applyMatrix4(eye.matrixWorldInverse);
    clip.set(plane.normal.x,plane.normal.y,plane.normal.z,plane.constant);
    q.set((Math.sign(clip.x)+e[8])/e[0],(Math.sign(clip.y)+e[9])/e[5],-1,(1+e[10])/e[14]);
    clip.multiplyScalar(2/clip.dot(q));e[2]=clip.x;e[6]=clip.y;e[10]=clip.z+1;e[14]=clip.w;
@@ -159,7 +161,7 @@ const graphics=(()=>{
    u.mirrored.value=-u.mirrored.value;
    renderer.setRenderTarget(target);renderer.render(scene,eye);renderer.setRenderTarget(null);
    u.mirrored.value=-u.mirrored.value;u.mirror.value=target.texture;
-   for(const o of hidden)o.visible=true;renderer.setClearColor(clear,alpha);
+   pavement.visible=true;for(const o of hidden)o.visible=true;renderer.setClearColor(clear,alpha);
    air.shadeInfo.value.x=count;placeLights(camera.position);
    stats.mirrorFrames++
   }

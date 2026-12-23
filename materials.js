@@ -239,7 +239,9 @@ if(wet>0.){
  reflectedLight.directSpecular+=streaks*wet*(.12+gloss)*(.5+.9*skin.b)*.6;
  if(mirrored==2.){
   vec4 q=mirrorMatrix*vec4(place,1.);vec2 at=q.xy/q.w+rough*.012;float blur=.004+.02*(1.-pool);
-  vec3 m=vec3(0.);for(int i=-2;i<=2;i++)m+=texture2D(mirror,at+vec2(0.,float(i)*blur)).rgb*(i==0?.3:.175);
+  // Drawn out toward the camera by nine soft looks that overlap, or they show as copies.
+  float soft=log2(max(blur*.6*float(textureSize(mirror,0).y),1.));
+  vec3 m=vec3(0.);for(int i=-4;i<=4;i++)m+=textureLod(mirror,at+vec2(0.,float(i)*.5*blur),soft).rgb*(.2-.04*abs(float(i)));
   radiance=mix(radiance,m,.92);
   reflectedLight.directSpecular+=m*wet*(.05+.3*pool);
  }
