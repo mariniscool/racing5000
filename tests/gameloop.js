@@ -10,7 +10,7 @@ function gameloopFrames(times){
 const gameloopSteady=(from,count,ms)=>Array.from({length:count},(_,i)=>from+(i+1)*ms);
 // A minimal stand-in for the Web Audio graph that records oscillators.
 function gameloopFakeAudio(fn){
- const saved=[audio,muted],tones=[],param=()=>({value:0,setValueAtTime(v){this.value=v},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){},setTargetAtTime(){}});
+ const saved=[audio,muted],tones=[],param=()=>({value:0,setValueAtTime(v){this.value=v},linearRampToValueAtTime(v){this.peak=v},exponentialRampToValueAtTime(){},setTargetAtTime(){}});
  audio={currentTime:0,
   createOscillator:()=>{const o={type:'sine',frequency:param(),connect:x=>x,start(){},stop(){}};tones.push(o);return o},
   createGain:()=>({gain:param(),connect:x=>x}),
@@ -165,11 +165,11 @@ soraTest('a boost shows and sounds without any setting',({check})=>{
  sim(1);draw();check(wind.value<.3&&!boostPool.visible&&abs(camera.fov-calm)<.6,'the boost goes on, view '+camera.fov.toFixed(1)+' from '+calm.toFixed(1));
 });
 
-soraTest('the tyres howl through a drift and the nitro shot ends with the boost',({check})=>{
- const saved=[squealBus,scrubBus,tyreBus,spool,squeals,rocketBus,rocket,nitro,shot,slid,bite];
+soraTest('the tyres howl through a drift and the boost sounds as long as it pulls',({check})=>{
+ const saved=[squealBus,scrubBus,tyreBus,spool,squeals,rocketBus,rocket,puff,shot,slid,bite,turbo,haul];
  const param=()=>({value:0,setTargetAtTime(v){this.value=v}}),node=()=>({gain:param(),pan:param(),playbackRate:param(),frequency:param()});
  try{
-  squealBus=node();scrubBus=node();tyreBus=node();rocketBus=node();rocket=node();spool={whistle:node(),gain:node()};
+  squealBus=node();scrubBus=node();tyreBus=node();rocketBus=node();rocket=node();spool={whistle:node(),gain:node()};turbo={whistle:node(),gain:node()};haul=node();
   squeals=[1,.8].map(rate=>({rate,loop:node()}));slid=false;bite=0;
   const drift=(slip,more)=>({drifting:true,slip,skid:0,speed:50,charge:.5,boost:0,pad:0,...more});
   tyreSound(drift(.6),5);const first=squealBus.gain.value,low=spool.whistle.frequency.value;
@@ -179,14 +179,14 @@ soraTest('the tyres howl through a drift and the nitro shot ends with the boost'
   tyreSound(drift(0,{drifting:false,charge:0}),7);
   check(!squealBus.gain.value&&!scrubBus.gain.value&&!spool.gain.gain.value,'tyres howl on a straight road');
   tyreSound(drift(0,{drifting:false,skid:.1}),8);check(squealBus.gain.value>0,'silent as the grip runs out');
-  nitro={};
+  puff={};
   gameloopFakeAudio(()=>{
    mode='drive';effectSound(true);
-   const drive=shot;boostSound(drift(0,{boost:1}),1,8);check(shot===drive&&rocketBus.gain.value>.5,'the shot stopped during the boost');
-   effectSound(true,true);const pad=shot;check(pad!==drive&&pad.gain.value<drive.gain.value,'a pad is no lighter than a drift boost');
-   boostSound(drift(0),0,9);check(!shot&&!rocketBus.gain.value,'the shot outlives the boost')
+   const drive=shot;boostSound(drift(0,{boost:1}),1,8);check(shot===drive&&haul.gain.value>0&&turbo.gain.gain.value>0,'the boost fell silent as it pulled');
+   effectSound(true,true);const pad=shot;check(pad!==drive&&pad.gain.peak<drive.gain.peak,'a pad is no lighter than a drift boost');
+   boostSound(drift(0),0,9);check(!shot&&!haul.gain.value&&!turbo.gain.gain.value&&!rocketBus.gain.value,'the sound outlives the boost')
   })
- }finally{mode='ready';[squealBus,scrubBus,tyreBus,spool,squeals,rocketBus,rocket,nitro,shot,slid,bite]=saved}
+ }finally{mode='ready';[squealBus,scrubBus,tyreBus,spool,squeals,rocketBus,rocket,puff,shot,slid,bite,turbo,haul]=saved}
 });
 
 soraTest('too fast into a bend is a crash that puts the car back on the road',({check})=>{
