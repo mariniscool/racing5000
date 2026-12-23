@@ -48,10 +48,11 @@ soraTest('render targets and env map are reused',({check})=>{
    check(graphics.stats.targets===targets&&sun.shadow.map===map,'targets reallocated at level '+q);
    check(graphics.stats.envBuilds===envBuilds,'env map rebuilt every frame at level '+q);
   }
-  // Along the whole route the sky only changes in a few dusk steps.
+  // However often the light changes along the route, the pictures of its skies
+  // were made at the start.
   const {targets,envBuilds}=graphics.stats;
   for(let s=practiceStart;s<practiceEnd;s+=(practiceEnd-practiceStart)/24){run.s=s;draw()}
-  check(graphics.stats.envBuilds-envBuilds<=9,(graphics.stats.envBuilds-envBuilds)+' env builds along the route');
+  check(graphics.stats.envBuilds===envBuilds&&envBuilds===moments.length,(graphics.stats.envBuilds-envBuilds)+' env builds along the route');
   check(graphics.stats.targets===targets,'targets reallocated along the route');
  }finally{graphics.choose(was);reset()}
 });
@@ -125,18 +126,14 @@ soraTest('slow frames drop one level before the pixel ratio',({check})=>{
  }finally{renderer.setPixelRatio(r0);maxRatio=m0;graphics.choose(was);reset()}
 });
 
-soraTest('sky reflection rebuild is not a hitch or a slow frame',({check})=>{
- if(practice||!world.dusk)return;
+soraTest('a new graphics level is not a hitch or a slow frame',({check})=>{
+ if(practice)return;
  const was=graphics.chosen;
  try{
   graphics.choose(2);toggle();keys.KeyW=true;last=1000;
   gameloopFrames(gameloopSteady(1000,5,1000/60));
-  const builds=graphics.stats.envBuilds;
-  // Jump to dusk so the next frame rebuilds the env map, then a 400 ms gap.
-  run.s=dusk+.16*nightfall;gameloopFrames([last+16]);
-  check(graphics.stats.envBuilds===builds+1,'no env rebuild at dusk');
-  gameloopFrames([last+400]);
-  check(mode==='drive','env rebuild paused the ride');
+  graphics.choose(1);gameloopFrames([last+400]);
+  check(mode==='drive','the first frame of a level paused the ride');
   gameloopFrames([last+400]);
   check(mode==='pause','a real 400 ms gap no longer pauses');
  }finally{graphics.choose(was);reset()}
@@ -165,10 +162,6 @@ soraTest('sun shadows stand still while the car drives',({check})=>{
    now.forEach(([x,y],k)=>check(off(x-first[k][0])<.05&&off(y-first[k][1])<.05,'range '+k+' slides at '+run.s.toFixed(1)+': '+off(x-first[k][0]).toFixed(3)+', '+off(y-first[k][1]).toFixed(3)));
   }
   check(practice||seen===24,'no shadows by day');
-  if(world.dusk){
-   const to=n=>{setSky(n);return air.sunTint.value.length()};
-   check(to(.499)<.05&&to(.501)<.05&&to(0)>1&&to(1)>.2,'the light turns before it has gone out');
-  }
   const dark=tunnelRanges.find(t=>!t[4]);if(!dark)return;
   run.s=(dark[0]+dark[1])/2;graphicsFrames(1);
   const {shadowFrames}=graphics.stats;graphicsFrames(2);
@@ -181,12 +174,11 @@ soraTest('grade and vignette on MEDIUM and HIGH, no film grain',({check})=>{
  try{
   graphics.choose(1);run.s=practiceStart;graphicsFrames(2);
   check(u.vignette.value===tune.vignette&&u.vignette.value>0,'MEDIUM: vignette '+u.vignette.value);
-  check([...u.lift.value].every((v,i)=>abs(v-mix(daySky.lift[i],nightSky.lift[i],night.value))<1e-6),'grade follows night');
   graphics.choose(2);graphicsFrames(2);
   check(!('grain' in u)&&!('grain' in tune),'no film grain on HIGH');
   if(sunset&&!practice){
    run.s=practiceEnd-5;graphicsFrames(1);
-   check(night.value===1&&[...u.gain.value].every((v,i)=>abs(v-nightSky.gain[i])<1e-6),'night grade at the end of the route');
+   check([...u.gain.value].every((v,i)=>abs(v-skies.night.gain[i])<1e-6),'night grade at the end of the route');
   }
  }finally{graphics.choose(was);reset()}
 });

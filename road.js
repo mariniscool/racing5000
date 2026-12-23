@@ -14,6 +14,16 @@ const tunnel=s=>within(tunnelRanges,s);
 // much of sun and sky it shuts out.
 const bore=s=>tunnelRanges.find(([a,b])=>s>=a&&s<b),openSide=s=>bore(s)?.[4]||0,gloom=s=>tunnel(s)?openSide(s)?.45:1:0;
 const town=s=>within(world.streets,s),snowy=s=>within(world.snow,s);
+// The world's colours at s. Where one area passes into the next they are mixed, in
+// steps too small to see, each made once.
+const mixedColors=new Map();
+function colorsAt(s){
+ const {areas,colors}=world,i=areas.findLastIndex(([from])=>s>from);if(i<0)return colors;
+ const [from,over,to]=areas[i],step=Math.round(32*T.MathUtils.smoothstep(s,from,from+over));if(step===32)return to;
+ const blend=(a,b)=>a===b?a:typeof a==='number'?new T.Color(a).lerp(new T.Color(b),step/32).getHex():Array.isArray(a)?a.map((v,i)=>blend(v,b[i%b.length])):Object.fromEntries(Object.keys(a).map(k=>[k,blend(a[k],b[k])]));
+ let c=mixedColors.get(i*32+step);if(!c)mixedColors.set(i*32+step,c=blend(i?areas[i-1][2]:colors,to));
+ return c
+}
 function heading(s){
 let a=0;
 for(const [start,len,turn] of bends)
@@ -124,7 +134,7 @@ for(const [start,len] of bends){
  const mid=2*Math.round((start+.42*len)/2);
  for(let j of [-16,0,16])if(!crossings.some(x=>abs(x-mid-j)<37))arrows.add(mid+j)
 }
-const tint=s=>new T.Color(gloom(s)>.5?world.colors.tunnel[0]:world.colors.road).multiplyScalar((gloom(s)>.5?1.45:.73)+.35*cos(s*PI/16)**6+.12*sin(s*.083));
+const tint=s=>new T.Color(gloom(s)>.5?colorsAt(s).tunnel[0]:colorsAt(s).road).multiplyScalar((gloom(s)>.5?1.45:.73)+.35*cos(s*PI/16)**6+.12*sin(s*.083));
 // Glowing chevrons on pads and ramp decks: uv.y numbers the chevrons, and a
 // light runs along them toward the front with the clock.
 const chevronMat=new T.ShaderMaterial({vertexColors:true,side:T.DoubleSide,
@@ -194,7 +204,7 @@ const finish=signTex('FINISH','#191834','#adffe4');
 const span=(s,l,y,w,h,d,col,mat)=>box(s,l,y,w/cos(lean(s)),h,d,col,mat,0,-lean(s));
 // A pillar between two openings of a tunnel, with a haunch to each side in `ways`.
 function pillar(s,d,ways){
- const {tunnel:walls}=world.colors,p=(n,l,y)=>at(s+n,d*(l+out(s,d)),y);
+ const {tunnel:walls}=colorsAt(s),p=(n,l,y)=>at(s+n,d*(l+out(s,d)),y);
  box(s,d*(8.05+out(s,d)),2.6,.7,5.3,1.8,walls[1]);
  for(const f of ways){
   for(const l of [7.76,8.4])quad(surface.plaster,p(.9*f,l,3.9),p(.9*f,l,5.2),p(3.1*f,l,5.2),p(3.1*f,l,5.2),walls[1]);
@@ -218,7 +228,7 @@ const nearZebra=s=>crossings.some(x=>abs(s-x)<=12);
 // it at the near and the far end, and a pair for each side moves the edge.
 function roadStep(s){
 const e=s+2,t=tunnel(s),clear=!nearZebra(s),onZebra=crossings.some(x=>abs(s+1-x)<2);
-const {line,zebra:stripes,verge,gravel,rail,wall,lamp,bend,tunnel:walls,tunnelLight:glow,portal}=world.colors;
+const {line,zebra:stripes,verge,gravel,rail,wall,lamp,bend,tunnel:walls,tunnelLight:glow,portal,land}=colorsAt(s);
 // In a tunnel: how far in, how far to go, the side with a view and whether it is open to it here.
 const tube=bore(s),into=t&&s-tube[0],left=t&&tube[1]-s,view=openSide(s),gallery=view&&into>=16&&left>16;
 const w=half(s)-7,w2=half(e)-7,lane=spread(s),narrow=half(s)<5.5;
@@ -260,7 +270,7 @@ if(t){
  }
  if(d===view){
   const was=indoor;indoor=0;world.side(s,d);
-  if(opened)edge(d,8.35,8.35,-.2,walls[1],1);else edge(d,8.35,8.35,.1,world.colors.land.rock[0],5.3,surface.rock);
+  if(opened)edge(d,8.35,8.35,-.2,walls[1],1);else edge(d,8.35,8.35,.1,land.rock[0],5.3,surface.rock);
   indoor=was;
   // None beside the last one, when the length leaves too little between them.
   if(left===16||opened&&into%16===0&&left>22)pillar(s,d,left===16?[-1]:into===16?[1]:[-1,1])

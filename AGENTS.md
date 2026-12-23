@@ -89,7 +89,8 @@ Reading, editing, building and running the tests need no go-ahead, so carry the 
 
 Light and materials work by themselves, on every level:
 
-- `light` takes one or two of `skies` in `worlds.js` (morning, noon, sunset, night) and changes what differs. `?light=morning` shows any world in one of them.
+- `light` is a list of moments `[from, over, sky]`: from `from` on the light changes over `over` metres into that sky, one of `skies` in `worlds.js` with what differs. Sun, shadows, lamps, sea and reflections follow, also from night back to day. A change takes at least 400 m on open road; a shorter one stands in a closed tunnel, and a big one where a bend hides the way out. `?light=mist` shows any world under one sky.
+- `areas` is the same for `colors`: `[from, over, what differs]`. The road, its edges, the land, the trees and the sea take them by themselves; in your own `side` and `build` ask `colorsAt(s)`, never `world.colors`.
 - Build with `box`, `shape`, `quad` and `strip`. A shape picks its surface; name one to choose: `box(s,l,y,w,h,d,colour,surface.wood)`. Colours are what the thing looks like in white light: the sky and sun tint it, so don't bake in light, shade or sunset. `lit` is for what gives light itself.
 - Own materials: three's lit ones get sun shadow, lamps and haze as they are. In a `ShaderMaterial`, `#include <air>` gives `lightOn(ray,normal)` and `haze(colour,ray)`, with `ray` from the camera to the surface. Write linear light and end with `#include <tonemapping_fragment>` and `#include <colorspace_fragment>`.
 - What shines on the road is a list, so say where it stands: `lamp` and `neon` in the world object.
