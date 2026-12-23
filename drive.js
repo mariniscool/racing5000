@@ -37,13 +37,14 @@ function exitBoost(peak,k){
 // boost a pad gives (s left), apart from drift nitro (boost). y is the height
 // above the road, vy its rate; airTime the current or last flight (s);
 // landing the last touchdown's impact (0..1), fading out. wreck: how long the car still
-// stands crashed against a wall (s), wrecks: how often it did. skid: how much too fast for the bend
-// it goes (0 and up).
+// stands crashed against a wall (s), wrecks: how often it did, safe: how long nobody
+// runs into it after that (s). skid: how much too fast for the bend it goes (0 and up).
+// glued: tyres that hold any bend, for the drivers of a race.
 function createDrive(car='coupe') {
   return {car,s:0,speed:0,time:0,offset:2.15,lateral:0,slip:0,steer:0,
     hold:0,slide:0,impact:0,bumps:0,charge:0,boost:0,boosts:0,ready:false,spoiled:false,drifting:false,follow:1.57,surge:0,accel:0,
     feedback:"",feedbackTime:0,handDown:false,miss:"",carved:false,peak:0,boostLength:1.65,grade:"",perfect:0,chain:0,longest:0,
-    pad:0,y:0,vy:0,air:false,airTime:0,landing:0,wreck:0,wrecks:0,skid:0};
+    pad:0,y:0,vy:0,air:false,airTime:0,landing:0,wreck:0,wrecks:0,safe:0,skid:0,glued:false};
 }
 // The road at a place, in metres: half its width, the soft shoulder past the
 // asphalt on each side, tilt (its fall to the right per metre) and slope (its
@@ -64,7 +65,7 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false,ground,road=plainRoad
   const car=handling[d.car],{half}=road,shoulder=d.offset<0?road.left:road.right,out=half-7+shoulder;
   // Off the ground: no drift, no tyre forces, and the steering only trims.
   const air=d.air,s0=d.s,o0=d.offset;
-  d.feedbackTime=Math.max(0,d.feedbackTime-dt);
+  d.feedbackTime=Math.max(0,d.feedbackTime-dt);d.safe=Math.max(0,d.safe-dt);
   // Crashed: the clock runs on, and the car gets back in its lane at that place.
   if(d.wreck>0){
     const lane=2.15*half/7;
@@ -111,7 +112,7 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false,ground,road=plainRoad
   const damping=3.1-d.slide*car.slide+(counter?1.6:0);
   // Too fast for the bend the tyres let go: the car slides out, whatever the wheel
   // and the edge of the road do. Drifting it holds a little more.
-  const load=air?0:d.speed/bendPace(k,d.car,road.tilt,d.slide),skid=d.skid=Math.max(0,load-1);
+  const load=air||d.glued?0:d.speed/bendPace(k,d.car,road.tilt,d.slide),skid=d.skid=Math.max(0,load-1);
   // The assist keeps the car in the same share of the road at any width.
   const assist=air?0:((input===0?1.42:.78)+edge*3.4*(1-unit(skid/.1)))*(7/half);
   // A bend pushes the car out. A road that leans into it takes some of that
@@ -138,7 +139,7 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false,ground,road=plainRoad
     if(d.lateral*d.offset>0)d.lateral*=air?0:-.36;
     if(skid>.05&&d.offset*k<0){
       d.speed=d.lateral=d.steer=d.boost=d.pad=d.hold=d.slide=d.charge=d.chain=0;d.drifting=d.ready=false;d.spoiled=true;
-      d.impact=1;d.contact=true;d.wreck=WRECK;d.wrecks++;d.miss='';d.time+=dt;
+      d.impact=1;d.contact=true;d.wreck=WRECK;d.safe=WRECK+1.5;d.wrecks++;d.miss='';d.time+=dt;
       miss('TOO FAST');
       return;
     }

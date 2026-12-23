@@ -787,8 +787,9 @@ addWorld('sunset',{
  tunnels:[[290,410,48,.7],[cityOut,valley,64,.45]],
  crossings:[{at:[2620],side:-1,lead:214},{at:[6190],side:-1,lead:255}],
  pads:[[220,1.65],[850,1.65],[1570,1.65],[1840,4.7],[2490,1.65],[3730,4.7],[4770,1.65],[5430,4.7],[5990,4.7],[6480,1.65],[7740,1.65],[8520,4.7]],
- ramps:[[1040,1.65],[3900,4.7],[8630,1.65]],
+ ramps:[[1000,1.65],[3860,4.7],[8630,1.65]],
  busJump:6690,
+ bendCare:.925,
  // One car in the bay, one in the tunnel, one on the cliffs, one in the village.
  traffic:{seed:11,bus:1,oncoming:[[770],[2990],[4740],[7690]]},
  signs,

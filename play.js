@@ -434,9 +434,9 @@ function step(dt){
  if(race.level)race.keepTime(run,dt,s0);
  for(let w of wheels)w.rotation.x=(w.rotation.x-run.speed*dt/model.shape.fit.radius)%(2*PI);
  settle(dt,run,turn(run.s));
- // Nobody runs into a car that has just crashed.
- const there=run.wreck?{...run,offset:99}:run;
- const collision=race.level?race.tick(there,dt):traffic.tick(there,dt);
+ // Nobody runs into a car that has just crashed, until it is up to speed and clear.
+ if(run.safe&&run.safe<.1&&(race.level?rivals.near(run):traffic.near(run)))run.safe=.1;
+ const collision=race.level?race.tick(run,dt):traffic.tick(run.safe?{...run,offset:99}:run,dt);
  if(crashFX.wall)crashFX.advance(dt);
  if(collision){
   crashReason=collision;crashFX.begin(collision,run.speed);crashing=true;

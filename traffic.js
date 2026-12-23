@@ -268,7 +268,10 @@ const traffic=(()=>{
   }
  }
  reset();
- return {tick,draw,reset,flow:()=>cars,plan:()=>plan,bumped:()=>contact,roof,bus:()=>cars.find(c=>c.bus),
+ // Is the car in or right beside someone?
+ const near=d=>cars.some(c=>{const [L,W]=vehicleSizes[c.mesh.userData.type];return overlap(d,c.offset-d.offset,c.s-d.s,W/2+.5,L/2+1)})||
+  carAt!==null&&overlap(d,oncomingX()-d.offset,carAt-d.s,1.5,3)||road!==null&&overlap(d,side*across-d.offset,road-d.s,1,1);
+ return {tick,draw,reset,near,flow:()=>cars,plan:()=>plan,bumped:()=>contact,roof,bus:()=>cars.find(c=>c.bus),
   // Aim the bus at a landing on its roof at land (s), time (s) from now, if
   // it can get there; false if not.
   aim(land,time){

@@ -129,6 +129,8 @@ const plainWorld={
  // lip in the inner lane, 450 m or more after a crossing, with no ramp in the
  // outer lane for the bus to come by (traffic.js).
  pads:[],ramps:[],busJump:null,
+ // How fast the five of a race take its bends, so that a race is as hard on every road.
+ bendCare:1,
  // seed: the plan of slower cars, above 0. bus: its paint. oncoming: where the
  // car is when one sets out 215 m ahead, in order; they meet some 180 m on,
  // on straight road. Groups of places, [[400,1200],[2100]]: practice picks one
