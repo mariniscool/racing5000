@@ -144,5 +144,5 @@ soraTest('in every car the others drive the same one, and EASY can be won by ste
    const {calls,triangles}=frameCost();
    check(calls<=350&&triangles<=8e5,id+': '+calls+' draw calls and '+triangles+' triangles at '+s)
   }
- }),['hatch','cabrio','rally','hyper'])}finally{graphics.choose(was)}
+ }),garage.slice(1).map(c=>c.id))}finally{graphics.choose(was)}
 });

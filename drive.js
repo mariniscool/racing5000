@@ -7,14 +7,16 @@ const GRAVITY=12.5,LAUNCH=9.5;
 // how hard it gets there (m/s²). steer: how fast it answers the keys, against push,
 // how hard a bend carries it out. slide: how far it keeps sliding in a drift, scrub:
 // the speed that costs. charge: how soon a drift is good for nitro. soft: what a
-// gravel shoulder takes off its speed. Another number here is another ranked time.
+// gravel shoulder takes off its speed. top, pull and nitro of the others are a share of
+// the coupé's, so they keep up when it changes. Another number is another ranked time.
 const handling={
   coupe:{top:55,pull:15,nitro:18,steer:14.8,push:35,slide:1.52,scrub:2,charge:2.45,soft:14},
-  hatch:{top:53,pull:17,nitro:18,steer:16,push:34,slide:1.3,scrub:1.4,charge:3.1,soft:12},
-  cabrio:{top:54,pull:13.5,nitro:20,steer:14.4,push:35,slide:1.95,scrub:.8,charge:2.3,soft:14},
-  rally:{top:54,pull:18,nitro:17,steer:14.8,push:31,slide:1.5,scrub:.8,charge:2.8,soft:3},
-  hyper:{top:60,pull:22,nitro:20,steer:13.8,push:36,slide:1.2,scrub:3.5,charge:2,soft:17}
+  hatch:{top:.964,pull:1.133,nitro:1,steer:16,push:34,slide:1.3,scrub:1.4,charge:3.1,soft:12},
+  cabrio:{top:.982,pull:.9,nitro:1.11,steer:14.4,push:35,slide:1.95,scrub:.8,charge:2.3,soft:14},
+  rally:{top:.982,pull:1.2,nitro:.945,steer:14.8,push:31,slide:1.5,scrub:.8,charge:2.8,soft:3},
+  hyper:{top:1.091,pull:1.467,nitro:1.11,steer:13.8,push:36,slide:1.2,scrub:3.5,charge:2,soft:17}
 };
+for(const [car,h] of Object.entries(handling))if(car!=='coupe')for(const k of ['top','pull','nitro'])h[k]*=handling.coupe[k];
 function exitGrade(seconds){
   return seconds>=2?'PERFECT':seconds>=1.6?'GREAT':'GOOD';
 }

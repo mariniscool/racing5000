@@ -36,7 +36,8 @@ const refits=[];
 function onCar(refit){refits.push(refit);refit()}
 function takeCar(id){
  model=garage.find(c=>c.id===id)||model;
- try{localStorage.setItem('sora-car',model.id)}catch{}
+ // A link that asks for another car would bring that one back at the next visit.
+ try{localStorage.setItem('sora-car',model.id);if(routeParams.has('car')){routeParams.delete('car');history.replaceState(null,'','?'+routeParams)}}catch{}
  for(const refit of refits)refit()
 }
 {

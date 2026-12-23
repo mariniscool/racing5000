@@ -26,11 +26,11 @@
  $('options').onclick=()=>openPanel(options);
  $('raceBtn').onclick=()=>openPanel(races);
  // The cars, each with how it compares to the best of all five.
- const traits=[['SPEED',h=>h.top],['GRIP',h=>h.steer/h.push],['SLIDE',h=>h.slide],['NITRO',h=>h.charge*h.nitro]]
+ const traits=[['SPEED',h=>h.top],['GRIP',h=>h.steer/h.push],['SLIDE',h=>h.slide],['NITRO',h=>h.nitro]]
   .map(([name,of])=>[name,h=>of(h)/max(...Object.values(handling).map(of))]);
  for(const c of garage){
   const b=document.createElement('button'),about=document.createElement('small'),bars=document.createElement('span');
-  b.dataset.car=c.id;b.append(c.name,about,bars);about.textContent=c.about;bars.className='bars';
+  b.dataset.car=c.id;b.append(c.name,about,bars);about.textContent=c.about;bars.className='bars';bars.ariaHidden='true';
   for(const [name,of] of traits){
    const row=document.createElement('span'),bar=document.createElement('i');
    row.textContent=name;bar.style.width=Math.round(44*of(handling[c.id])**2)+'px';row.append(bar);bars.append(row)

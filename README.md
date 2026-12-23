@@ -1,6 +1,6 @@
 # SORA — Sunset Pass
 
-Open index.html in a browser with WebGL. Or open Sora.html to play the game as a single file. The game works offline. At the top, switch between the rides. Your best time is saved per ride in your browser when local storage is available.
+Open index.html in a browser with WebGL. Or open Sora.html to play the game as a single file. The game works offline. At the top, switch between the rides. Your best time is saved per ride and car in your browser when local storage is available.
 
 ## Driving
 
@@ -48,7 +48,7 @@ Drive at least 69 km/h, steer into a bend and hold Space until it turns green. O
 
 ## Leaderboard
 
-Open the trophy at the top right to choose a name and see the ten fastest times per ride. After the finish you can change the name for that ride. The result stays on screen until you start again. The ideal ride adds up your fastest time in every sector; the daily goal is 98% of your best in one of them. The leaderboard stays in this browser. If local storage isn't available, the times are only kept for this session.
+Open the trophy at the top right to choose a name and see the ten fastest times per ride and car. After the finish you can change the name for that ride. The result stays on screen until you start again. The ideal ride adds up your fastest time in every sector; the daily goal is 98% of your best in one of them. The leaderboard stays in this browser. If local storage isn't available, the times are only kept for this session.
 
 ## Tests
 

@@ -109,6 +109,12 @@ soraTest('another car takes the road at once and is remembered',({check})=>{
   check(teal.color.getHex()===hatch.fit.paint&&wheels.every(w=>abs(abs(w.position.x)-hatch.fit.track)<.01),'the old car is still there');
   // A crash scorches it and lets it go like the coupé.
   crashFX.begin('car',40);crashFX.advance(.3);crashFX.animate(run);crashFX.stop();draw();check(car.visible&&teal.color.getHex()===hatch.fit.paint,'after a crash');
+  // A link opened it with another car; the one chosen since then stays.
+  const link=location.search;
+  try{
+   routeParams.set('car','rally');history.replaceState(null,'','?'+routeParams);button('hatch').click();
+   check(!new URLSearchParams(location.search).has('car')&&new URLSearchParams(location.search).size===new URLSearchParams(link).size,'the link still asks for the rally car: '+location.search)
+  }finally{routeParams.delete('car');history.replaceState(null,'',link||location.pathname)}
   takeCar('nonsense');check(model.id==='hatch','took a car that is not there')
  }finally{inCars(()=>{},['coupe'])}
  check(run.car==='coupe'&&wheels.every(w=>abs(abs(w.position.x)-.9)<.01),'the coupé is not back')

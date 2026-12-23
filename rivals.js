@@ -42,7 +42,7 @@ const rivals=(()=>{
   field=drivers.map((who,i)=>{
    const place=slot(order[i]),d=Object.assign(createDrive(car),place,{follow:place.offset});
    return {i,name:who.name,color:who.color,home:who.home,d,to:place.offset,tick:2*i,time:0,braking:false,touch:0,
-    go:who.late+level.late*rand(),cruise:(level.cruise+who.pace)*handling[car].top/55,
+    go:who.late+level.late*rand(),cruise:(level.cruise+who.pace)*handling[car].top/handling.coupe.top,
     // What they will do in each bend, at each pad and at each ramp.
     bends:bends.map(()=>({drift:rand()<level.drift,fault:rand()<level.fault?['early','late','wide','brake'][floor(4*rand())]:''})),
     pads:pads.map(()=>rand()<level.pads),jumps:stunts.map(()=>rand()<level.jumps)}
@@ -221,7 +221,7 @@ if(${is('stop')})vColor.rgb*=mix(vec3(1.,.0056,.0723),vec3(1.7,.15,.17),braking)
  bodyGeo.setAttribute('braking',braking);
  const bodies=many(bodyGeo,skin,N,light.body.casts),rims=many(wheelGeo,skin,4*N,light.wheel.casts);
  const flat=(w,d)=>new T.PlaneGeometry(w,d).rotateX(-PI/2);
- const shades=many(flat(3.7,6.8),underShade,N);
+ const shades=many(flat(3.7*fit.shade[0],6.8*fit.shade[1]/2.3),underShade,N);
  // The head lamps on the road ahead of each car, by night.
  const pool=new T.MeshBasicMaterial({map:spriteTex,color:0xffcb83,...added}),pools=many(flat(5,15),pool,N);
  // The flames of a boost, as long as it is strong.
