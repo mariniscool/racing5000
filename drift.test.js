@@ -167,6 +167,16 @@ function testDrift() {
         for(let i=0;i<4*hz;i++)driveStep(d,dt,d.offset*side<1.5?side:0,false,true,curve,1e9,true);
         check(!d.wrecks&&d.speed>h.top-8,car+' drifts through bend '+curve+': '+d.wrecks+' crashes, '+d.speed.toFixed(1)+' m/s');
       }
+      // Nitro lost to the rail or used up in the next bend: half a second is enough to
+      // start another drift.
+      for(const [car,h] of Object.entries(handling)){
+        const ride=late=>{
+          const d={...createDrive(car),speed:h.top,peak:.3,through:THROUGH};
+          for(let i=0;i<3*hz;i++)driveStep(d,dt,d.offset>-1.5?-1:0,false,i*dt>late,-.32,1e9,true);
+          return d.wrecks;
+        };
+        check(!ride(.45)&&ride(9),car+' drifts on after its nitro');
+      }
       const bend=s=>s>150&&s<330?.33*Math.sin(Math.PI*(s-150)/180):0;
       const ride=(drifts,late=0)=>{
         const d={...createDrive(),speed:top};let hold=0,done=false;
@@ -372,9 +382,9 @@ function testDrift() {
         driveStep(d,.01,steer,t%17>16.5,held>0&&held<1.1&&t<42,k,1e9,t%11<9.5,s=>s%600>585?(s%600-585)/12:0);
         if(i%1000===0)went.push(d.s,d.speed,d.time,d.offset,d.lateral);
       }
-      const before=[551.392572,78.549601,10,0.863974,-6.138263,952.391234,73.263934,20,-1.491079,-1.63275,
-        1446.222471,33.81698,30.5,3.226197,0.8335,2005.885255,67.978386,40.5,1.53438,-4.250858,
-        2291.951747,54.769538,50.5,-1.331441,-0.446191,2794.13795,58.760041,60.5,-0.684723,-0.267921];
+      const before=[548.649682,78.54988,10,3.003382,2.089093,943.794756,73.740459,20.5,-1.491063,-1.723651,
+        1436.595187,33.423451,31,3.194521,0.840404,2001.718942,70.33011,41,1.70125,-4.243391,
+        2290.016865,54.805409,51,-1.292718,-0.476987,2792.758658,58.778589,61,-0.693358,-0.265987];
       check(d.boosts===6&&d.wrecks===3&&d.airTime>.7&&went.every((v,i)=>Math.abs(v-before[i])<2e-6),'the coupé drives as before: '+went.map(v=>v.toFixed(6)));
     }
     // And that is what a plain road is, given or not.

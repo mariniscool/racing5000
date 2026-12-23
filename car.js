@@ -6,10 +6,10 @@
 // turns the medal times of a world into its own.
 const garage=[
  {id:'coupe',shape:coupe,name:'COUPÉ',about:'Good at everything',medals:[1,1]},
- {id:'hatch',shape:hatch,name:'HATCHBACK',about:'Turns in at once, quick nitro',medals:[1.024,1.02]},
- {id:'cabrio',shape:cabrio,name:'ROADSTER',about:'Long slides, strong nitro',medals:[1.006,1.015]},
- {id:'rally',shape:rally,name:'RALLY CAR',about:'Most grip, also on gravel',medals:[1.002,1.016]},
- {id:'hyper',shape:hyper,name:'HYPERCAR',about:'Fastest of all, runs wide',medals:[.912,.914]}];
+ {id:'hatch',shape:hatch,name:'HATCHBACK',about:'Turns in at once, quick nitro',medals:[1.035,1.032]},
+ {id:'cabrio',shape:cabrio,name:'ROADSTER',about:'Long slides, strong nitro',medals:[1.006,1.02]},
+ {id:'rally',shape:rally,name:'RALLY CAR',about:'Most grip, also on gravel',medals:[1.012,1.027]},
+ {id:'hyper',shape:hyper,name:'HYPERCAR',about:'Fastest of all, runs wide',medals:[.912,.9]}];
 // The car on the road: the one the link asks for, which is then chosen, or else the
 // last one chosen. It has to be the player's own (money.js), except in practice: that is
 // where any car can be tried.
