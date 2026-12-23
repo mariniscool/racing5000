@@ -43,7 +43,7 @@ soraTest('gas alone, but for going round walkers, reaches the finish of a full w
  for(let i=0;i<30000&&mode==='drive';i++){Object.assign(keys,{KeyW:true,KeyA:false,KeyD:false},soraPassWalker());step(.01);hits+=run.contact&&!contact;contact=run.contact}
  saveResult=save;
  check(mode==='finish','ended at '+run.s.toFixed(0)+' '+crashReason);
- check(hits<=2,hits+' rail hits');
+ check(run.wrecks>2&&hits-run.wrecks<=4,run.wrecks+' crashes and '+(hits-run.wrecks)+' rail hits');
  reset();change('ready');clearInput()
 });
 soraTest('a full world stays within the budget of a frame',({check})=>{

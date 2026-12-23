@@ -103,7 +103,7 @@ soraTest('speedometer',({check})=>{
  at(188);check(figures()[2]===eight&&figures()[1]===eight&&figures()[0]&&$('speed').textContent==='188 km/h','188 km/h');
  // The stripes follow the revs: they fall back as the next gear comes in, and
  // only a boost sends them past the edge of the screen.
- check(at(46)>at(47)&&at(120)<at(125)&&at(260)<620,'stripes do not follow the gears');
+ check(at(50)>at(51)&&at(120)<at(125)&&at(260)<620,'stripes do not follow the gears');
  check(!dial.contains('boost')&&at(200,1)>650&&dial.contains('boost'),'no boost on the speedometer');
  change('pause');draw();check(!dial.contains('boost'),'boost runs on in the pause menu');
  check(getComputedStyle($('dial')).getPropertyValue('--stripe0').startsWith('rgb'),'stripes have no colour')

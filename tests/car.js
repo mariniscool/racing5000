@@ -53,7 +53,9 @@ soraTest('nothing of the body stands in the way of a wheel, also when it steers'
 }));
 
 soraTest('wheels turn and steer, the brake stands still and the tail lights answer the pedal',({check})=>inCars(()=>{
- toggle();keys.KeyW=true;keys.KeyD=true;for(let i=0;i<40;i++)step(.01);draw();car.updateMatrixWorld(true);
+ // From zero and for less than a full turn, which would look like standing still.
+ for(const w of wheels)w.rotation.x=0;
+ toggle();keys.KeyW=true;keys.KeyD=true;for(let i=0;i<20;i++)step(.01);draw();car.updateMatrixWorld(true);
  const wheel=wheels[2],brake=[];wheel.traverse(o=>{if(o.isMesh&&o.geometry===carMeshes(wheel).at(-1).geometry)brake.push(o)});
  const up=new T.Vector3(0,1,0),turned=o=>up.clone().transformDirection(o.matrixWorld);
  check(wheel.rotation.x!==0&&abs(wheel.rotation.y-wheels[3].rotation.y)>.01,'front wheel turns and steers');
@@ -136,21 +138,18 @@ soraTest('every car has its own times',({check})=>{
   $('raceBoard').close()
  })
 });
-// Steering alone earns silver and the simple drift bot SORA, in every car.
+// Drifting through the bends earns silver, with the nitro as well SORA, in every car,
+// and nobody who drifts ever crashes at full gas.
 soraTest('every car finishes on every road, and its medals are as far away as the coupé\'s',({check})=>{
  if(practice)return;
  inCars(id=>{
-  for(const held of [0,.75]){
+  for(const nitro of [false,true]){
    reset();change('ready');clearInput();toggle();
-   let h=0;
-   for(let i=0;i<30000&&mode==='drive'&&run.s<total-60;i++){
-    const k=turn(run.s),dodge=soraDodge();
-    keys.KeyW=true;keys.KeyD=dodge?dodge.KeyD:k>.1;keys.KeyA=dodge?dodge.KeyA:k<-.1;
-    h=abs(k)>.1?h+.01:0;keys.Space=h>0&&h<held;step(.01)
-   }
+   for(let i=0;i<30000&&mode==='drive'&&run.s<total-60;i++){soraKeys({nitro});step(.01)}
+   check(!run.wrecks,id+' crashed '+run.wrecks+' times, drifting through every bend');
    check(mode==='drive',id+' ended in '+mode+' at '+run.s);
    const time=run.time+60/run.speed,medal=soraBoard.medal(time);
-   if(world.medals)check(held?medal==='SORA':/^(SILVER|GOLD)/.test(medal),id+(held?' drifting ':' steering ')+time.toFixed(2)+' earns '+medal)
+   if(world.medals)check(nitro?medal==='SORA':/^(SILVER|GOLD)/.test(medal),id+(nitro?' with nitro ':' without ')+time.toFixed(2)+' earns '+medal)
   }
  })
 });

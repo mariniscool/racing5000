@@ -202,12 +202,12 @@ const stretches=(list,fade=22)=>list.map(([a,b])=>`smoothstep(${(a-fade).toFixed
 // follow it.
 const pavement=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide});
 const roadUniforms={mirror:water.material.uniforms.mirror,mirrored:water.material.uniforms.mirrored,mirrorMatrix:water.material.uniforms.mirrorMatrix,
- brakes:{value:V()}};
+ brakes:{value:V()},rush:{value:0}};
 pavement.onBeforeCompile=shader=>{
  Object.assign(shader.uniforms,roadUniforms);
  shader.vertexShader='attribute float halfWidth;varying vec3 vRoad;\n'+shader.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nvRoad=vec3(uv*14.-vec2(7.,0.),halfWidth);');
  shader.fragmentShader=shader.fragmentShader
- .replace('#include <common>','#define SURFACE\nvarying vec3 vRoad;uniform sampler2D mirror;uniform float mirrored;uniform mat4 mirrorMatrix;\n#include <common>')
+ .replace('#include <common>','#define SURFACE\nvarying vec3 vRoad;uniform sampler2D mirror;uniform float mirrored,rush;uniform mat4 mirrorMatrix;\n#include <common>')
  .replace('#include <lights_pars_begin>','#include <lights_pars_begin>\n#include <surface>')
  .replace('#include <color_fragment>',`#include <color_fragment>
 vec3 airRay0=(vec4(-vViewPosition,0.)*viewMatrix).xyz,place=airRay0+cameraPosition;
@@ -225,14 +225,21 @@ vec2 edge=min(in_-vec2(.18,.5),vec2(lane-.2,longer)-in_);float inside=min(edge.x
 float patched=step(.86,pick)*smoothstep(-aa,aa,inside),tar=step(.86,pick)*(1.-smoothstep(.035,.035+aa,abs(inside)));
 // Cracks along the edges of a coarse rock texture, sealed here and there.
 float crack=(1.-smoothstep(.22,.36,texture(surfaces,vec3(vRoad.xy/vec2(11.,17.),1.)).b))*(1.-patched)*(1.-smoothstep(20.,70.,length(airRay0)));
-diffuseColor.rgb*=2.*skin.b*(.72+.56*cloudy)*(.9+.24*worn)*(1.+.12*track)*(1.-.17*patched)*(1.-.38*tar)*(1.-.45*crack)*(1.-.28*smoothstep(5.6,7.,inner));
+// At speed the grain runs together into streaks along the road, long enough to follow
+// with the eye, and now and then a sealed joint across it rushes by.
+float near=1.-smoothstep(14.,75.,length(airRay0)),race=rush*near;
+float streak=texture(surfaces,vec3(vRoad.x/1.9,vRoad.y/46.,1.)).b-texture(surfaces,vec3(vRoad.x/6.1+.4,vRoad.y/71.,5.)).b;
+float row=floor(along/7.),joint=abs(fract(along/7.)*7.-3.5+.35*sin(lateral*.8+row*2.4));
+float seam=step(.52,fract(sin(row*91.7)*4375.5))*(1.-smoothstep(.05,.05+aa,joint));
+skin.b=mix(skin.b,.5,.6*race);
+diffuseColor.rgb*=(1.+1.5*race*streak)*(1.-(.16+.16*rush)*seam*near)*2.*skin.b*(.72+.56*cloudy)*(.9+.24*worn)*(1.+.12*track)*(1.-.17*patched)*(1.-.38*tar)*(1.-.45*crack)*(1.-.28*smoothstep(5.6,7.,inner));
 float indoor=${tunnelStretch()};openSky=1.-.93*indoor;
 // Rain soaks the road and stands in its hollows.
 float wet=clamp(${stretches(world.rain)},0.,1.)*(1.-indoor),pool=wet*smoothstep(.5,.62,cloudy+.12*(worn-.5)+.05*track);
 diffuseColor.rgb*=1.-.45*wet;`)
  .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(mix(skin.a,.5,.35*track+.4*tar),.3-.24*pool,wet);')
  .replace('#include <normal_fragment_maps>',`vec3 up=normalize((vec4(normal,0.)*viewMatrix).xyz);if(up.y<0.)up=-up;
-vec2 rough=(skin.rg*2.-1.)*(1.-.85*wet)*(1.-pool)/(1.+.02*length(airRay0));
+vec2 rough=(skin.rg*2.-1.)*(1.-.7*race)*(1.-.85*wet)*(1.-pool)/(1.+.02*length(airRay0));
 normal=normalize((viewMatrix*vec4(up+vec3(rough.x,0.,rough.y)*.8,0.)).xyz);`)
  .replace('#include <lights_fragment_maps>',`#include <lights_fragment_maps>
 // Wet asphalt draws every lamp out into a streak toward the camera.

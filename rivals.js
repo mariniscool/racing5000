@@ -1,6 +1,7 @@
 'use strict';
-// The five drivers of a race (race.js). They have no other rules than the player:
-// each car is a createDrive() that driveStep moves over the same road, and a driver
+// The five drivers of a race (race.js). They have the player's rules but one: their
+// tyres hold any bend, so they never crash into a wall, also where they don't drift.
+// Each car is a createDrive() that driveStep moves over the same road, and a driver
 // only decides how to steer and when to press gas, brake and Space. Nothing here
 // touches the page or the scene, and all dice are thrown at the start, so the same
 // race with the same player ends the same way every time.
@@ -13,16 +14,16 @@ const rivals=(()=>{
   {name:'VEGA',color:0x7a4de8,home:3.4,late:.2,pace:0},
   {name:'DASH',color:0xf6b21c,home:-3.2,late:.3,pace:-.4},
   {name:'MILO',color:0x2f7df0,home:.4,late:.4,pace:-.8}];
- // cruise: the speed they let the gas go at (m/s, in the coupé that tops out at 55; in
+ // cruise: the speed they let the gas go at (m/s, in the coupé that tops out at 70; in
  // another car the same share of its own).
  // wait: how much of the player's lead or lag they answer, in m/s at 250 m: behind
  // they cruise faster, ahead slower. drift: the share of bends they take for nitro,
  // from which part of the bend on. fault: the share of bends that goes wrong. pads and
  // jumps: the share of those they go for. line: how far to the inside they dare.
  const levels=[null,
-  {name:'EASY',about:'Steering alone can win',cruise:48.8,wait:3,drift:.1,from:.2,fault:.24,pads:.15,jumps:.35,line:.45,late:.45},
-  {name:'MEDIUM',about:'Drift now and then',cruise:53.6,wait:1.5,drift:.42,from:.3,fault:.14,pads:.5,jumps:.5,line:.75,late:.2},
-  {name:'HARD',about:'Every boost counts',cruise:55,wait:3,drift:.62,from:.34,fault:.08,pads:.8,jumps:.5,line:.9,late:0}];
+  {name:'EASY',about:'Drift through the bends',cruise:60,wait:3,drift:.05,from:.2,fault:.24,pads:.08,jumps:.2,line:.45,late:.45},
+  {name:'MEDIUM',about:'Use the nitro too',cruise:66,wait:1.5,drift:.42,from:.3,fault:.14,pads:.5,jumps:.5,line:.75,late:.2},
+  {name:'HARD',about:'Every boost counts',cruise:70,wait:3,drift:.62,from:.34,fault:.08,pads:.8,jumps:.5,line:.9,late:0}];
  // The grid: two rows of three behind the start line, the player last. The road is
  // built from 32 m before the start, and the camera hangs 8 m behind the player.
  const slot=i=>({s:3.4-5.4*i,offset:i%2?2.3:-2.3});
@@ -40,9 +41,9 @@ const rivals=(()=>{
   const order=[0,1,2,3,4];
   for(let i=4;i>0;i--){const j=floor(rand()*(i+1));[order[i],order[j]]=[order[j],order[i]]}
   field=drivers.map((who,i)=>{
-   const place=slot(order[i]),d=Object.assign(createDrive(car),place,{follow:place.offset});
+   const place=slot(order[i]),d=Object.assign(createDrive(car),place,{follow:place.offset,glued:true});
    return {i,name:who.name,color:who.color,home:who.home,d,to:place.offset,tick:2*i,time:0,braking:false,touch:0,
-    go:who.late+level.late*rand(),cruise:(level.cruise+who.pace)*handling[car].top/55,
+    go:who.late+level.late*rand(),cruise:(level.cruise+who.pace)*handling[car].top/handling.coupe.top,
     // What they will do in each bend, at each pad and at each ramp.
     bends:bends.map(()=>({drift:rand()<level.drift,fault:rand()<level.fault?['early','late','wide','brake'][floor(4*rand())]:''})),
     pads:pads.map(()=>rand()<level.pads),jumps:stunts.map(()=>rand()<level.jumps)}
@@ -84,7 +85,7 @@ const rivals=(()=>{
   r.to=to
  }
  function drive(r,dt,cars,ahead){
-  const d=r.d,s=d.s,v=d.speed,{steer,push:thrown}=handling[d.car],road=roadAt(s),k=turn(s),over=s>=total;
+  const d=r.d,s=d.s,v=d.speed,{top,steer,push:thrown}=handling[d.car],road=roadAt(s),k=turn(s),over=s>=total;
   const i=bends.findIndex(([from,len])=>s>=from-20&&s<from+len),plan=r.bends[i],from=i<0?0:(s-bends[i][0])/bends[i][1];
   r.fault=plan&&!over?plan.fault:'';
   if(r.tick++%10===0)choose(r,cars);
@@ -103,6 +104,8 @@ const rivals=(()=>{
   if(hand&&input*side<.5)input=side*(d.offset*side>3.6?.36:.55);
   // The speed they want, and never into the car in front.
   let cruise=over?clamp((total+380-s)*.4,0,26):r.cruise-(ahead===null?0:level.wait*clamp((s-ahead)/250,-1,1));
+  // On the gas what a boost gave ebbs away slowest.
+  const free=cruise,ebbing=!over&&v>top;
   let brake=over?v>cruise+2:r.fault==='brake'&&from>-.05&&from<.22&&v>34;
   for(const c of cars){
    const gap=c.s-s;
@@ -114,7 +117,7 @@ const rivals=(()=>{
   }
   r.braking=brake;
   const before=onPad(s,d.offset);
-  driveStep(d,dt,input,brake,hand&&!brake,k,total+400,v<cruise&&!brake,stunt,road);
+  driveStep(d,dt,input,brake,hand&&!brake,k,total+400,(v<cruise||ebbing&&cruise===free)&&!brake,stunt,road);
   if(!d.air&&d.y<.5&&!before&&onPad(d.s,d.offset))d.pad=padTime
  }
  // How far two cars are into each other sideways, 0 if they aren't.
@@ -132,6 +135,7 @@ const rivals=(()=>{
  // A light tap. Nose to tail the car behind loses its nitro and a little speed to
  // the one in front; side by side both move over. Returns how hard they met.
  function meet(a,b,dt){
+  if(a.safe||b.safe)return -1;
   const depth=touching(a,b);if(!depth)return -1;
   const x=b.offset-a.offset;
   if(abs(x)<1.3){
@@ -182,7 +186,8 @@ const rivals=(()=>{
   for(let i=0;i<30000&&field.some(r=>!r.time);i++)step(.01,clock+=.01,null);
   const times=field.map(r=>r.time);field=now;return times
  }
- return {drivers,levels,slot,reset,step,rest,touching,get field(){return field}}
+ const near=d=>field.some(r=>touching(r.d,d,.5));
+ return {drivers,levels,slot,reset,step,rest,touching,near,get field(){return field}}
 })();
 // How the five look: the player's car in their own colours, from car-rival.js. All
 // five bodies are one draw, all their wheels another, and so are their shadows, lights

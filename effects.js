@@ -124,7 +124,7 @@ const jets=[-1,1].map((side,i)=>{
 });
 // Their light on the road; the rest of the world gets it from graphics.js.
 const boostPool=mesh(new T.PlaneGeometry(5.4,8),new T.MeshBasicMaterial({map:spriteTex,color:0x1f9dff,...added}),car);
-// The wind of a boost: pale streaks along the road that rush past round the car,
+// The wind of speed, most of it in a boost: pale streaks along the road that rush past round the car,
 // never across the road ahead. They stand still in the world but for a wind of
 // their own, so they pass as fast as the car drives.
 const gustCount=110,gusts=new T.InstancedBufferGeometry();
@@ -193,7 +193,8 @@ function boostVisual(d,pull,tilt,lift){
  boostPool.visible=power>0;boostPool.material.opacity=power*(.55+.45*kick)/(1+.5*lift);
  boostPool.position.set(-3.4*sin(yaw),.075-lift,3.4*cos(yaw));boostPool.rotation.set(tilt,0,-yaw);
  const u=gust.material.uniforms;
- gust.visible=driving&&pull>.02;u.amount.value=pull;u.gone.value=1.7*d.s;u.pixel.value=1.2/renderer.domElement.height;
+ // At speed there is always some of it.
+ const wind=max(pull,.28*rushing(d));gust.visible=driving&&wind>.02;u.amount.value=wind;u.gone.value=1.7*d.s;u.pixel.value=1.2/renderer.domElement.height;
  u.way.value.copy(at(d.s+30)).sub(at(d.s+4)).normalize();u.eye.value.copy(at(d.s,.5*d.offset,1.9+d.y));
 }
 // Independent effects bus lets mute and pause cut off pending sounds.
@@ -213,6 +214,20 @@ function liftoff(){
  band.frequency.setValueAtTime(350,t);band.frequency.exponentialRampToValueAtTime(1700,t+.3);band.frequency.exponentialRampToValueAtTime(420,t+1.3);
  gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(.32,t+.1);gain.gain.exponentialRampToValueAtTime(.001,t+1.4);
  src.connect(band).connect(gain).connect(fxBus);src.start(t,.5*Math.random());src.stop(t+1.42)
+}
+// What stands beside the road rushes by at speed: a short breath of air from the side of
+// every lamp post, and from both sides every 16 m between tunnel walls.
+let passed=0;
+function passBy(d,active){
+ const inside=tunnel(d.s),beat=floor(d.s/(inside?16:32)),fresh=beat!==passed;passed=beat;
+ if(!active||!fresh||!fxNoise||d.air)return;
+ const loud=rushing(d),sides=[-1,1].filter(side=>inside||world.lamp(32*beat,side));if(loud<.15||!sides.length)return;
+ const t=audio.currentTime,src=audio.createBufferSource(),band=audio.createBiquadFilter(),gain=audio.createGain(),pan=audio.createStereoPanner();
+ src.buffer=fxNoise;band.type='bandpass';band.Q.value=.9;
+ band.frequency.setValueAtTime(1500,t);band.frequency.exponentialRampToValueAtTime(380,t+.16);
+ gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime((inside?.1:.075)*loud,t+.035);gain.gain.exponentialRampToValueAtTime(.0001,t+.18);
+ pan.pan.value=sides.length>1?0:.75*sides[0];
+ src.connect(band).connect(gain).connect(pan).connect(fxBus);src.start(t,1.5*Math.random());src.stop(t+.2)
 }
 function thump(k){
  if(!audio||muted||mode!=='drive')return;

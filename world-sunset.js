@@ -271,7 +271,7 @@ function landmarks(){
  landmark('Star Bridge',()=>{cables();for(const s of pylons)metro.pylon(azure.pen(azure.stand(s,0,0,-PI/2)),-34-at(s).y)},[2900,1e9]);landmark('Fjord',fjord,[2900,5600]);landmark('Meadows',meadows,[4060,5500]);
  landmark('Fjord wall',gorge,[2900,4060]);landmark('Waterfall',()=>pour([0]),[2900,4060]);
  landmark('Lighthouse',()=>lighthouse(lighthouseAt));
- for(const [a,b,from] of [[5418,5710,4060],[5710,6010,4030],[6010,6310,4060],[6310,6620,finalCity],[6620,6944,finalCity]])landmark('Neon '+a,neonCity(a,b),[from,b+60]);
+ for(const [a,b,from] of [[5418,5710,4030],[5710,6010,4030],[6010,6310,4030],[6310,6620,finalCity],[6620,6944,finalCity]])landmark('Neon '+a,neonCity(a,b),[from,b+60]);
  landmark('Light City',lightCity);landmark('Skytrain',skytrain,[3980,cityEnd+700]);landmark('Promenade',lightBay,[finalCity,cityEnd+900]);
  landmark('Observatory',()=>observatory(observatoryAt));
  for(const [a,b,from] of [[cityEnd+14,7400,6310],[7400,7850,6250],[7850,8300,6310],[8300,8900,6250]])landmark('Taiga '+a,taiga(a,b),[from,1e9]);landmark('Village',village,[6250,1e9]);landmark('Ski slope',skiSlope,[6700,1e9]);
@@ -773,7 +773,7 @@ const sunset={...skies.sunset,haze:[.0009,160]},night={...skies.night,haze:[.001
 addWorld('sunset',{
  name:'Sunset Pass',length:total,
  next:['?world=sunrise','Sunrise Pass　⇄'],
- medals:[18674,16628,16203,15944],
+ medals:[14800,13050,12360,12160],
  bends,
  // From 24 m above the bay down to the harbour, up through the tunnel to the
  // bridge, down the cliffs to Light City, and 150 m up Snow Peak.
@@ -785,8 +785,8 @@ addWorld('sunset',{
  district,
  // The first mountain is a headland, falling to the sea on the right.
  tunnels:[[290,410,48,.7],[cityOut,valley,64,.45]],
- crossings:[{at:[2620],side:-1,lead:168},{at:[6190],side:-1,lead:200}],
- pads:[[640,1.65],[1840,4.7],[2490,1.65],[3730,4.7],[4840,1.65],[5990,4.7],[6480,1.65],[7790,1.65],[8520,4.7]],
+ crossings:[{at:[2620],side:-1,lead:214},{at:[6190],side:-1,lead:255}],
+ pads:[[220,1.65],[640,1.65],[1570,1.65],[1840,4.7],[2490,1.65],[3730,4.7],[4840,1.65],[5430,4.7],[5990,4.7],[6480,1.65],[7790,1.65],[8520,4.7]],
  ramps:[[1090,1.65],[3900,4.7],[8630,1.65]],
  busJump:6690,
  // One car in the bay, one in the tunnel, one on the cliffs, one in the village.

@@ -5,7 +5,7 @@
 const WALK=1.65;
 // The bus at the bus jump: its pace (m/s), how long a car rides it (s) and
 // the height of its roof (m).
-const BUS=34,RIDE=3,ROOF=vehicleSizes.bus[2];
+const BUS=43,RIDE=2.4,ROOF=vehicleSizes.bus[2];
 const traffic=(()=>{
  const other=makeOncoming(),walker=makeWalker(),lane=-3.52;
  scene.add(other,walker);
@@ -39,11 +39,11 @@ const traffic=(()=>{
  let plan=[],cars=[],pace=0,contact=null;
  // The bus jump, on rides and sectors it fits in. The bus shows up 320 m ahead
  // in the outer lane where a car at its top speed meets it at the ramp, and keeps
- // to where a car at the player's speed (151 km/h or more) would find it at
+ // to where a car at the player's speed (169 km/h or more) would find it at
  // take-off. Off the ramp
  // that fast play.js aims it: at the speed that has it under the landing, it
  // pulls in under the car while the car is above its roof. A car that lands
- // on the roof rides the bus for 3 s as it speeds up toward 180 km/h, then is
+ // on the roof rides the bus for 2.4 s as it speeds up toward 230 km/h, then is
  // let go 12 m/s faster with a pad's boost and drives off its nose. After the
  // ride the bus falls back like the rest; after a jump too slow for its roof
  // it drives on.
@@ -58,16 +58,16 @@ const traffic=(()=>{
  }
  // At least 16 m, so a car off the ramp's right side is above the roof by
  // the time it reaches the bus.
- const busMark=d=>{const u=max(42,d.speed);return busJump+max(16,reach(u))-(busJump-d.s)*BUS/u};
+ const busMark=d=>{const u=max(47,d.speed);return busJump+max(16,reach(u))-(busJump-d.s)*BUS/u};
  function busSpeed(c,d,dt){
   const ease=v=>c.v+(v-c.v)*min(1,dt);
   // Off the ramp with the bus not aimed, a bus ahead drives on out of the way.
   if(c.ride<0&&!aim&&d.air&&d.s>busJump&&d.s<busJump+9)c.gone=true;
-  if(c.gone&&c.s>d.s)return ease(55);
+  if(c.gone&&c.s>d.s)return ease(70);
   if(c.ride>=RIDE||c.ride<0&&!aim&&d.s>busJump)return ease(min(BUS,pace/2));
-  if(c.ride>=0)return c.v+(50-c.v)*min(1,dt/2);
+  if(c.ride>=0)return c.v+(64-c.v)*min(1,dt/1.5);
   if(aim)return c.v;
-  return clamp(BUS+(busMark(d)-c.s)*.6,12,55)
+  return clamp(BUS+(busMark(d)-c.s)*.6,15,70)
  }
  // The bus pulls in on a critically damped spring. On its roof the car goes
  // with it, sliding up to 1 m ahead of its middle, as it eases into a lane.
@@ -186,16 +186,16 @@ const traffic=(()=>{
   const choose=(a,b)=>random&&Math.random()<.5?b:a,end=random?practiceEnd:total;
   // Ranked uses the first pass and every crossing. Practice picks at random among the
   // options met before the sector ends (an oncoming car is met within
-  // 180 m of its pass), so no warning leads to an event never reached.
+  // 190 m of its pass), so no warning leads to an event never reached.
   const pick=(options,ok,all=false)=>{
    if(!random)return (all?options:options.slice(0,1)).filter(ok);
    const c=options.filter(ok);return c.length?[c[floor(Math.random()*c.length)]]:[]
   };
   passes=world.traffic.oncoming
-    .flatMap(o=>pick(o.map(n=>n+(random?Math.random()*70-35:0)),n=>n>=start&&n+180<=end));
+    .flatMap(o=>pick(o.map(n=>n+(random?Math.random()*70-35:0)),n=>n>=start&&n+190<=end));
   walks=world.crossings
     .flatMap(({at,side,lead})=>pick(at,s=>s-start>=145&&s<end,true)
-    .map(s=>({s,side:choose(side,-side),lead:random?155+Math.random()*160:lead})));
+    .map(s=>({s,side:choose(side,-side),lead:random?200+Math.random()*200:lead})));
   lay(random,start,end);cars=[];pace=0;contact=null;
   busDue=busJump>=start&&busJump+250<=end;aim=false;
   for(const m of [...fleet.flat(),coach])m.visible=false;
@@ -268,12 +268,15 @@ const traffic=(()=>{
   }
  }
  reset();
- return {tick,draw,reset,flow:()=>cars,plan:()=>plan,bumped:()=>contact,roof,bus:()=>cars.find(c=>c.bus),
+ // Is the car in or right beside someone?
+ const near=d=>cars.some(c=>{const [L,W]=vehicleSizes[c.mesh.userData.type];return overlap(d,c.offset-d.offset,c.s-d.s,W/2+.5,L/2+1)})||
+  carAt!==null&&overlap(d,oncomingX()-d.offset,carAt-d.s,1.5,3)||road!==null&&overlap(d,side*across-d.offset,road-d.s,1,1);
+ return {tick,draw,reset,near,flow:()=>cars,plan:()=>plan,bumped:()=>contact,roof,bus:()=>cars.find(c=>c.bus),
   // Aim the bus at a landing on its roof at land (s), time (s) from now, if
   // it can get there; false if not.
   aim(land,time){
    const c=cars.find(c=>c.bus),need=c&&(land+1.2-c.s)/time;
-   if(!(c?.ride<0&&need>12&&need<60))return false;
+   if(!(c?.ride<0&&need>15&&need<76))return false;
    aim=true;c.v=need;c.move=1e-6;return true
   },walker,other,crossX:()=>side*across,crossS:()=>road,direction:()=>side}
 })();

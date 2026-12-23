@@ -4,9 +4,9 @@ let crashing=false,crashReason='',accumulator=0;
 let outro=0,finishSpeed=0;
 function pressed(k){return !!keys[k]}
 const metres=practiceEnd-practiceStart;
-// Later practice sectors start rolling at a fixed 162 km/h, closer to a
+// Later practice sectors start rolling at a fixed 205 km/h, closer to a
 // ranked split. Ranked rides and the first sector always start standing.
-const rollingStart=practice&&practiceStart>0?45:0;
+const rollingStart=practice&&practiceStart>0?57:0;
 const clock=t=>{let n=Math.round(t*100);return [floor(n/6000),floor(n/100)%60,n%100].map(n=>String(n).padStart(2,'0')).join(':').replace(/:(\d\d)$/,'.$1')};
 $('length').textContent='/ '+(metres/1000).toFixed(2)+' KM';
 [$('switch').href,$('switch').textContent]=world.next;
@@ -127,13 +127,13 @@ function note(key,length,amp,t,bus){
    gain.gain.exponentialRampToValueAtTime(.0001,t+length);
    tone.connect(gain).connect(bus);tone.start(t);tone.stop(t+length+.03)
   }
-// Five gears: each revs to 7000 rpm before the next one drops it, and the
-// top gear holds about 5400 rpm at the coupé's 198 km/h cruise, and as much at the
-// top speed of any other car.
+// Six gears: each revs to 7000 rpm before the next one drops it, so the engine still
+// climbs and shifts on the last stretch to the top speed. The top gear holds about
+// 5300 rpm at the coupé's 252 km/h cruise, and as much at the top speed of any other car.
 function enginePitch(speed){
- speed*=55/handling[model.id].top;
- const gear=speed>=46?4:speed>=35?3:speed>=24?2:speed>=13?1:0;
- return {gear,rpm:900+6100*speed/[13,24,35,46,75][gear]}
+ speed*=handling.coupe.top/handling[model.id].top;
+ const tops=[14,24,35,46,57,97],gear=tops.findIndex((v,i)=>speed<v||i===5);
+ return {gear,rpm:900+6100*speed/tops[gear]}
 }
 function score(){
  const a=audio;
@@ -166,7 +166,7 @@ function volume(){
  if(!audio)return;
  const t=audio.currentTime,active=mode==='drive'&&!muted,d=run;
  fxBus.gain.setTargetAtTime(active?1:0,t,.017);
- skidBus.gain.setTargetAtTime(d.drifting?clamp(abs(d.slip)*.3,0,.19):0,t,.044);
+ skidBus.gain.setTargetAtTime(max(d.drifting?clamp(abs(d.slip)*.3,0,.19):0,d.wreck?0:min(.19,1.6*d.skid)),t,.044);
  squeal?.playbackRate.setTargetAtTime(.9+abs(d.slip)*.3,t,.05);
  // Off the ground the wheels spin free and the engine flares under throttle.
  const pitch=enginePitch(d.speed),gas=pressed('KeyW')||pressed('ArrowUp'),rpm=pitch.rpm*(1+nitroPull*.1+(d.air&&gas?.12:0));
@@ -184,9 +184,9 @@ function volume(){
  busEngine.gain.setTargetAtTime(active?.5*near*near:0,t,.1);
  busLoop?.playbackRate.setTargetAtTime(.8+.2*(bus?bus.v:BUS)/BUS,t,.1);
  finishBus.gain.setTargetAtTime(mode==='finish'&&!muted?1:0,t,.01);
- wind.frequency.setTargetAtTime(480+d.speed*12+abs(d.slip)*1850,t,.1);
- hiss.gain.setTargetAtTime(active?nitroPull*.084+d.speed*.00073+abs(d.slip)*.24+d.impact*.14:0,t,.09);
- race.sound(t,active);
+ wind.frequency.setTargetAtTime(480+d.speed*12+900*rushing(d)+abs(d.slip)*1850,t,.1);
+ hiss.gain.setTargetAtTime(active?nitroPull*.084+d.speed*.00073+.055*rushing(d)+abs(d.slip)*.24+d.impact*.14:0,t,.09);
+ race.sound(t,active);passBy(d,active);
  roar.gain.setTargetAtTime(.34*nitroPull,t,.05);roarBand.frequency.setTargetAtTime(420+1300*nitroPull,t,.12);
  echo.gain.setTargetAtTime(active&&tunnel(d.s)?.38*gloom(d.s):0,t,.14);
  sea.gain.setTargetAtTime(.24*shore(d.s),t,.7);gulls(t);
@@ -374,7 +374,8 @@ flakes.frustumCulled=false;flakes.renderOrder=2;flakes.visible=false;scene.add(f
 function tyres(dt,d){
  if(d.air||d.y>ROOF-.5){markLive.fill(false);return}
  const yaw=pose.yaw,h=heading(d.s),slide=d.speed>12?clamp((abs(yaw)-.14)/.38)*(d.drifting?1:.25):0;
- const amount=max(slide,d.speed<10&&d.time<2.5&&(pressed('KeyW')||pressed('ArrowUp'))?.5:0);
+ // Tyres that let go in a bend taken too fast smoke before they lose it.
+ const amount=d.wreck?0:max(slide,min(1,8*d.skid),d.speed<10&&d.time<2.5&&(pressed('KeyW')||pressed('ArrowUp'))?.5:0);
  const f=Math.random,out=yaw>0?-1:1,fx=sin(h),fz=-cos(h),rx=cos(h),rz=sin(h),i0=floor(d.s),slope=(centers[i0+2].y-centers[i0-2].y)/4;
  const {track,axles}=model.shape.fit,wide=track+.04,rear=axles[1]+.01;
  for(let j=0;j<2;j++){
@@ -423,16 +424,20 @@ function step(dt){
  const input=riding?0:Number(pressed('KeyD')||pressed('ArrowRight'))-Number(pressed('KeyA')||pressed('ArrowLeft'));
  const brake=!riding&&(pressed('KeyS')||pressed('ArrowDown'));
  const wasReady=run.ready,boosts=run.boosts,bumps=run.bumps,pad=run.pad,feedback=run.feedbackTime,parked=run.time===0,gas=!riding&&(pressed('KeyW')||pressed('ArrowUp'));
- const air=run.air,s0=run.s,o0=run.offset,y0=run.y;
+ const air=run.air,s0=run.s,o0=run.offset,y0=run.y,wrecks=run.wrecks,v0=run.speed;
  if(parked&&rollingStart&&run.s===practiceStart&&gas&&!brake)run.speed=max(run.speed,rollingStart);
  driveStep(run,dt,input,brake,pressed('Space'),turn(run.s),practiceEnd,gas,ground,roadAt(run.s));exhaust(run,dt,gas);
+ if(run.wrecks>wrecks)crashFX.begin('wall',v0,run);
  if(run.air&&!air)takeoff();else if(air&&!run.air)touchdown();
  // The clock starts when the car leaves its start, also for later sectors.
  if(parked&&run.s===practiceStart&&!run.speed)run.time=0;
  if(race.level)race.keepTime(run,dt,s0);
  for(let w of wheels)w.rotation.x=(w.rotation.x-run.speed*dt/model.shape.fit.radius)%(2*PI);
  settle(dt,run,turn(run.s));
- const collision=race.level?race.tick(run,dt):traffic.tick(run,dt);
+ // Nobody runs into a car that has just crashed, until it is up to speed and clear.
+ if(run.safe&&run.safe<.1&&(race.level?rivals.near(run):traffic.near(run)))run.safe=.1;
+ const collision=race.level?race.tick(run,dt):traffic.tick(run.safe?{...run,offset:99}:run,dt);
+ if(crashFX.wall)crashFX.advance(dt);
  if(collision){
   crashReason=collision;crashFX.begin(collision,run.speed);crashing=true;
   run.boost=run.pad=run.speed=run.y=run.vy=0;run.air=false;
@@ -507,7 +512,7 @@ function touchdown(){
   u.look.setXYZ(i,1.8+1.2*f(),.5*k,slope)
  }
 }
-// Sample the rendered frame only during nitro. The HUD stays in the DOM.
+// Blur the edges of the rendered frame: a little at speed, more during nitro. The HUD stays in the DOM.
 // The centre of the road and the projected car have separate sharp zones.
 const rushPass=(()=>{
  const layer=new T.Scene(),lens=new T.OrthographicCamera(-1,1,1,-1,0,1);
@@ -557,13 +562,16 @@ const rushPass=(()=>{
   }
   project(at(s+34,0,.4),uniforms.focus.value);
   project(car.position.clone().add(V(0,.72,0)),uniforms.hero.value);
-  uniforms.samples.value=renderer.getPixelRatio()<maxRatio*.84?5:10;
+  uniforms.samples.value=amount<.45||renderer.getPixelRatio()<maxRatio*.84?5:10;
   uniforms.aspect.value=camera.aspect;
   uniforms.amount.value=amount;
   renderer.render(layer,lens)
  }
 })();
 let nitroPull=0,kick=0;
+// How fast it is to look at and to hear, without a boost: 0 up to 110 km/h, 1 at the
+// coupé's top speed. Drives the asphalt's streaks, the wind and the blur at the edges.
+const rushing=d=>smoothstep(30,handling.coupe.top,d.speed);
 
 // HUD values are only written to the DOM when they change.
 const hudShown={};
@@ -595,7 +603,7 @@ function draw(){
  const {speed,offset,time,follow,surge}=run;
  const endEase=.5-.5*cos(PI*outro);
  const s=run.s+finishSpeed*.73*(1-(1-outro)**3);
- stream(s);traffic.draw(run);race.draw();bestLine.frame(run,mode==='drive'&&!race.level);skyTime.value=time+2.19*outro+crashFX.age;
+ stream(s);traffic.draw(run);race.draw();bestLine.frame(run,mode==='drive'&&!race.level);skyTime.value=time+2.19*outro+(crashFX.wall?0:crashFX.age);
  // The car lies on the road: along its climb, and across it as it leans.
  const a=heading(s),pitch=Math.atan((at(s+2,offset).y-at(s-2,offset).y)/4),roll=lean(s);
  car.position.copy(at(s,offset,.027+run.y));car.rotation.set(pitch,-a,-roll,'YXZ');
@@ -619,17 +627,18 @@ function draw(){
  const braking=pressed('ArrowDown')||pressed('KeyS');
  for(let f of tail)f.material.opacity=braking?1:.76;
  red.color.set(braking?0xff555a:0xff114c);
- // A calm chase camera that looks down the route. With speed it eases back and
- // widens a little, and a boost widens it 6 degrees more. It stays level and
- // never shakes, swings or cuts away; how fast a boost is shows round it.
+ // A calm chase camera that looks down the route. With speed it widens and comes
+ // lower and closer, so the car stays as large while the road runs past faster; a
+ // boost widens it 6 degrees more. It stays level and never shakes, swings or cuts
+ // away; how fast a boost is shows round it.
  boostVisual(run,nitroPull,tilt,lift);
  const driving=mode==='drive';
  const fast=clamp(surge),wide=clamp(camera.aspect-.55);
- const back=7.7+1.1*fast+max(0,1-camera.aspect)*4-1.11*endEase;
- camera.position.copy(at(s-back,follow+wide*4.25*endEase,2.4+.42*fast-.89*endEase+.8*pose.lift));
+ const back=7.7-.7*fast+max(0,1-camera.aspect)*4-1.11*endEase;
+ camera.position.copy(at(s-back,follow+wide*4.25*endEase,2.4-.3*fast-.89*endEase+.8*pose.lift));
  camera.lookAt(at(s+9+4*fast,offset*.76,.04+.09*fast+.55*pose.lift).lerp(at(s,offset,1.22),endEase));
- camera.fov=55+6*fast+6*nitroPull+19*clamp((1.3-camera.aspect)*1.6);
- if(mode==='crash')crashFX.animate(run);
+ camera.fov=55+13*fast+6*nitroPull+19*clamp((1.3-camera.aspect)*1.6);
+ if(mode==='crash'||crashFX.wall)crashFX.animate(run);
  camera.updateProjectionMatrix();sky.position.copy(camera.position);terrain.frame(camera.position);
  let inside=0;
  for(const t of tunnelRanges)
@@ -676,7 +685,7 @@ function draw(){
  plume.material.uniforms.carAt.value.copy(car.position).y+=.8;
  upload(marks,['position','mark'],markSent,markIndex,markCount,6);markSent=markIndex;
  upload(smoke,['from','move','look'],puffSent,puffIndex,smokeCount,1);puffSent=puffIndex;
- heightPixels.value=renderer.domElement.height;volume();rushPass(driving?nitroPull:0,s)
+ heightPixels.value=renderer.domElement.height;volume();roadUniforms.rush.value=rushing(run);rushPass(driving?max(nitroPull,graphics.level?.42*rushing(run):0):0,s)
 }
 
 let frames=0,budget=0,refresh=1/30,maxRatio=renderer.getPixelRatio();

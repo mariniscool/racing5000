@@ -87,8 +87,9 @@ const plainWorld={
  // [start, length, turn]. Together they stay within 1.4 of straight ahead
  // (-z), as the land looks up the road by its z. A fourth number banks the
  // road into the bend, in radians at its middle, up to .2: a banked bend pushes
- // the car out less, so it can be sharper. By steering in, the car holds its
- // top speed where 49*turn/length stays below .55, or .85 with .2 of bank.
+ // the car out less, so it can be sharper. Steering alone holds a bend up to
+ // 24 m/s over the root of 49*turn/length, a bit more when banked (bendPace in
+ // drive.js): above .12 the coupé at its top speed has to drift, or it hits the wall.
  // Above .7 the inside is too tight for the default side(), 43 m wide.
  bends:[],
  // The road's y at s, from -45 to length + 660, climbing up to .2 a metre. Unless
@@ -118,7 +119,7 @@ const plainWorld={
  flanks:true,         // rock beside the portals, and mountains that follow a road that runs askew
  // Zebra crossings with a pedestrian who walks to `side` (-1: from the right
  // kerb to the left) in one go, whatever the car does, and sets out when the car
- // is `lead` metres away: on a 14 m road about 170 from the right and 310 from
+ // is `lead` metres away: on a 14 m road about 215 from the right and 395 from
  // the left, more on a wider one, or they aren't in the car's lane by then. Leave
  // room to steer round them. Practice uses one place of each group.
  crossings:[],        // {at:[s, ...], side, lead}
@@ -129,7 +130,7 @@ const plainWorld={
  // outer lane for the bus to come by (traffic.js).
  pads:[],ramps:[],busJump:null,
  // seed: the plan of slower cars, above 0. bus: its paint. oncoming: where the
- // car is when one sets out 215 m ahead, in order; they meet some 160 m on,
+ // car is when one sets out 215 m ahead, in order; they meet some 180 m on,
  // on straight road. Groups of places, [[400,1200],[2100]]: practice picks one
  // of each group and the ranked ride takes the first.
  traffic:{seed:7,bus:0,oncoming:[]},
