@@ -90,8 +90,8 @@ body:not([data-state=drive]) #pedalHint{display:none}
 [hidden]{display:none!important}
 :focus-visible{outline:3px solid #ffdc94;outline-offset:3px}
 #progress{width:max(29vw,260px);white-space:nowrap}
-#practiceBtn,#fastRetry{background:#1a102ac9;padding:8px 14px;border:1px solid #fff4;border-radius:20px;font:bold 12px Arial}
-#practiceBtn:hover,#fastRetry:hover{background:#463359}
+#practiceBtn,#raceBtn,#fastRetry{background:#1a102ac9;padding:8px 14px;border:1px solid #fff4;border-radius:20px;font:bold 12px Arial}
+#practiceBtn:hover,#raceBtn:hover,#fastRetry:hover{background:#463359}
 #fastRetry{position:absolute;bottom:6%;left:50%;transform:translateX(-50%);padding:11px 22px}
 #sectorLabel{color:#ffdc94;font-size:11px;letter-spacing:.1em}
 #notice small{letter-spacing:.11em}
@@ -118,7 +118,7 @@ body:not([data-state=drive]) #pedalHint{display:none}
 #help{font-size:clamp(11px,1.1vw,14px)}
 #pause[hidden]{display:none}
 #pedalHint{line-height:1.45}
-@media(max-width:940px){#switch,#practiceBtn{padding-inline:9px}nav{gap:5px}nav button{width:36px;height:36px}}
+@media(max-width:940px){#switch,#practiceBtn,#raceBtn{padding-inline:9px}nav{gap:5px}nav button{width:36px;height:36px}}
 @media(max-height:500px){
  #progress{width:246px;top:0}
  #notice,#notice small{line-height:1.1}
@@ -140,6 +140,17 @@ body:not([data-state=drive]) #pedalHint{display:none}
 #firstLesson .close{float:right;border-radius:50%;width:36px;height:36px;font-size:22px;margin:-4px -8px 0 8px}
 body:not([data-state=ready]) #firstLesson{display:none}
 @media(max-height:500px){#firstLesson{top:106px;width:min(93vw - 196px,560px);padding:8px 14px 0}#firstLesson ol{font-size:12px;line-height:1.3;margin:4px 0 0}#firstLesson li+li{margin-top:2px}#firstLesson a{padding:6px 0}}
+/* A race (race.js): the start's count, the player's place and the cars around it. */
+body:not([data-race="0"]) :is(#record,#shareTime){display:none!important}
+#count{position:absolute;top:20%;width:100%;text-align:center;pointer-events:none;font:italic 1000 clamp(64px,11vw,190px)/1 Arial;letter-spacing:-.04em;color:#fff6e8;text-shadow:0 4px 24px #1a102acc}
+#place{font:italic 1000 clamp(34px,4.6vw,76px)/1 Arial;letter-spacing:-.04em;color:#ffe2a8;margin-bottom:1.2vh}
+#raceHud{margin-bottom:1.6vh}#raceHud p{margin:0 0 5px;display:flex;align-items:center;gap:8px;font:700 13px/1.3 Arial;font-variant-numeric:tabular-nums}
+#raceHud i{width:5px;height:15px;transform:skew(-14deg)}#raceHud p span{min-width:3.6em}
+.sectors .you{background:#ffe2a8;color:#291744}.sectors .you i{color:#7a4a1c}
+#raceMenu button:not(.close){display:flex;justify-content:space-between;align-items:center;width:100%;min-height:50px;margin-top:9px;padding:0 16px;border-radius:9px;font:italic 1000 17px Arial}
+#raceMenu button small{font-style:normal;letter-spacing:.02em;text-transform:none;font-size:12px;color:#ffdc94}
+#raceMenu [aria-pressed=true]{color:#1e1634;background:#8bffe3}#raceMenu [aria-pressed=true] small{color:#1e1634}
+#raceMenu #timeTrial{justify-content:center;font:bold 13px Arial;background:none}
 #shareTime{margin-left:14px;min-height:44px;background:#1a102add;border:1px solid #fff5;border-radius:22px;padding:8px 14px;font:bold 12px Arial}
 body:not([data-state=finish]) #shareTime,#shareTime[hidden]{display:none}
 .window #quality{display:flex;margin-bottom:14px}#qualityText{color:#94ffe6;font-size:13px}
@@ -147,11 +158,11 @@ body:not([data-state=finish]) #shareTime,#shareTime[hidden]{display:none}
 <body>
 <div id="shade"></div>
 <header><div><div id="brand"><i></i>SORA</div><small id="route">Sunset Pass</small></div>
-<div id="progress"><b id="km">0.00</b> <span id="length"></span><div id="track"><div id="bar"></div></div><a id="switch"></a> <button id="practiceBtn" aria-haspopup="dialog">Practice</button><small id="sectorLabel" hidden></small></div>
+<div id="progress"><b id="km">0.00</b> <span id="length"></span><div id="track"><div id="bar"></div></div><a id="switch"></a> <button id="practiceBtn" aria-haspopup="dialog">Practice</button> <button id="raceBtn" aria-haspopup="dialog">Race</button><small id="sectorLabel" hidden></small></div>
 <nav><button id="options" aria-label="Driving aids and settings" title="Driving aids and settings" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><g fill="none"><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></g></svg></button><button id="podium" aria-label="Leaderboard" aria-haspopup="dialog" title="Leaderboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v1h4v3q0 6-6 7a7 7 0 0 1-4 2v3h5v2H6v-2h5v-3a7 7 0 0 1-4-2Q1 13 1 7V4h4zM5 6H3v1q0 3 2.8 4.4A13 13 0 0 1 5 6zm14 0a13 13 0 0 1-.8 5.4Q21 10 21 7V6z"/></svg></button><button id="music" aria-label="Music on or off" title="Music on/off (N)" aria-pressed="false">♫</button><button id="mute" title="Sound on/off (M)" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M2 9h5l6-5v16l-6-5H2z"/><g stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round"><path id="waves" d="M16 8Q20 12 16 16M19 5Q26 12 19 19"/><path id="cross" d="M16 9l6 6m0-6l-6 6"/></g></svg></button><button id="pause" aria-label="Pause" title="Pause (P)">Ⅱ</button></nav></header>
-<footer><div id="clock"><small id="lineDelta" hidden></small><div id="record" hidden></div><small>Ride time</small><div id="timer">00:00.00</div></div>
+<footer><div id="clock"><div id="raceHud" hidden><div id="place"></div><p id="ahead"><i id="aheadHue"></i><span id="aheadName"></span><b id="aheadGap"></b></p><p id="behind"><i id="behindHue"></i><span id="behindName"></span><b id="behindGap"></b></p></div><small id="lineDelta" hidden></small><div id="record" hidden></div><small>Ride time</small><div id="timer">00:00.00</div></div>
 <div id="dial"></div></footer>
-<div id="pedalHint"><b>Hold W or ↑ to drive</b></div><div id="notice"></div><div id="drift"><small id="coach"></small><div id="slip"></div></div>
+<div id="pedalHint"><b>Hold W or ↑ to drive</b></div><div id="notice"></div><div id="count" hidden></div><div id="drift"><small id="coach"></small><div id="slip"></div></div>
 <div id="menu"><button id="start">START RIDE　❯❯</button><button id="shareTime">SHARE TIME</button><button id="restart">↻ RESTART</button><div id="help"><kbd>W</kbd><kbd>↑</kbd> Gas　 <kbd>A</kbd><kbd>D</kbd> Steer　　 <kbd>Space</kbd> Drift · release on green　　 <kbd>↓</kbd> Brake</div></div>
 <dialog id="raceBoard" aria-labelledby="boardTitle">
 <button id="boardClose" aria-label="Close" autofocus>×</button>
@@ -170,6 +181,14 @@ body:not([data-state=finish]) #shareTime,#shareTime[hidden]{display:none}
 <p>Drive one part of the course with changing traffic. Your time only counts for this practice run.</p>
 <div id="sectorLinks"></div>
 <a id="backToRace">Back to the full ride →</a>
+</dialog>
+<dialog id="raceMenu" class="window" aria-labelledby="raceTitle">
+<button class="close" aria-label="Close" autofocus>×</button>
+<small>Six cars · not ranked</small>
+<h2 id="raceTitle">Race five drivers</h2>
+<p>The whole ride on a closed road, without other traffic. They drive the same car as you. First over the line wins.</p>
+<div id="raceLevels"></div>
+<button id="timeTrial" hidden>Back to the time trial</button>
 </dialog>
 <dialog id="settings" class="window" aria-labelledby="optionsTitle">
 <button class="close" aria-label="Close" autofocus>×</button>
@@ -208,4 +227,4 @@ try{const savedQuality=localStorage.getItem('sora-quality');
  if(['0','1','2'].includes(savedQuality))graphicsLevel=+savedQuality;
 }catch{}
 </script>
-<script src="game.js"></script><script src="sky.js"></script><script src="materials.js"></script><script src="scenery.js"></script><script src="road.js"></script><script src="car-coupe.js"></script><script src="car.js"></script><script src="summit.js"></script><script src="terrain.js"></script><script src="leaderboard.js"></script><script src="trail.js"></script><script src="sounds.js"></script><script src="effects.js"></script><script src="models.js"></script><script src="graphics.js"></script><script src="traffic.js"></script><script src="crash.js"></script><script src="weather.js"></script><script src="dial.js"></script><script src="play.js"></script><script src="controls.js"></script></body></html>
+<script src="game.js"></script><script src="sky.js"></script><script src="materials.js"></script><script src="scenery.js"></script><script src="road.js"></script><script src="car-coupe.js"></script><script src="car.js"></script><script src="summit.js"></script><script src="terrain.js"></script><script src="leaderboard.js"></script><script src="trail.js"></script><script src="sounds.js"></script><script src="effects.js"></script><script src="models.js"></script><script src="graphics.js"></script><script src="traffic.js"></script><script src="crash.js"></script><script src="car-rival.js"></script><script src="rivals.js"></script><script src="race.js"></script><script src="weather.js"></script><script src="dial.js"></script><script src="play.js"></script><script src="controls.js"></script></body></html>

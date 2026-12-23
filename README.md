@@ -14,6 +14,10 @@ Choose Practice and pick Sun Pass, Harbor City, Mountain Road, Light City or Sno
 
 In the settings you can choose the graphics quality and read how drifting works. LOW draws the same world in the same light, without sun shadows. MEDIUM adds shadows near the car, bloom, light shafts and reflections on the car; HIGH shows shadows far into the distance and mirrors the world in the sea and on wet roads.
 
+## Race
+
+Choose Race for a race against five drivers over the whole ride, on a road closed to other traffic. They drive the same car as you, overtake and make mistakes. On EASY, steering alone can win; on MEDIUM you need a drift now and then; on HARD every boost counts. Your place and the gaps to the cars ahead and behind are at the bottom left. Touching another car costs a little speed, nothing else. Restarting gives you the same race again; after a finish the next one is different. Races don't count for the leaderboard.
+
 ## Project
 
 drive.js calculates the driving behavior. world-sunset.js holds the route and its scenery (worlds.js explains the format), sky.js gives every world its light, its sky and its sea, materials.js makes the surfaces and scenery.js builds what stands along the road, road.js builds the road, car.js the car and terrain.js the land around the route. controls.js handles the keys. play.js runs the clock, camera, sound and game flow. With Python 3, `python3 build.py` rebuilds the offline HTML and the source zip. Three.js r160 is under the MIT license. See THREE-LICENSE.txt.
