@@ -222,14 +222,14 @@ leaves.onBeforeRender=()=>{
 // and marks with userData.detail stays away on LOW.
 let lasting,standing=false;
 const landmarks=[],sparse=lv=>{for(const g of landmarks)for(const o of g.children)if(o.userData.detail)o.visible=lv>0};
-function landmark(name,make){
+function landmark(name,make,seen=[-1e9,1e9]){
  lasting??=new Map([[solid,surfaceMaterial()],[lit,glowMaterial()]].map(([m,own])=>{
   const base=own.onBeforeCompile,key=own.customProgramCacheKey();
   own.onBeforeCompile=shader=>{base(shader);shader.fragmentShader=shader.fragmentShader.replace(dissolve,'')};
   own.customProgramCacheKey=()=>key+'-landmark';return [m,own]
  })).set(facade,Object.assign(facade.clone(),{vertexShader:facade.vertexShader.replace('850.','3e3')}));
  const section=[group,buffers];
- group=new T.Group();group.name=name;buffers=new Map();make();batchLights(group);
+ group=new T.Group();group.name=name;group.userData.seen=seen;buffers=new Map();make();batchLights(group);
  for(const [m,b] of buffers){
   const g=new T.BufferGeometry();
   for(const [key,list,n] of [['position',b.p,3],['color',b.c,3],['uv',b.uv,2]])g.setAttribute(key,new T.Float32BufferAttribute(list,n));
@@ -256,6 +256,7 @@ function stream(distance){
  const cell=floor((distance+32)/64),more=further()/64,built=cell+more/1e3;
  if(lastSection===built)return;
  lastSection=built;
+ for(const g of landmarks)g.visible=within([g.userData.seen],cell*64);
  for(let i=parts.length-1;i>=0;i--){
   const chunk=parts[i],start=chunk.userData.s;
   if(start>=distance-152&&start<=distance+510+64*more)continue;
