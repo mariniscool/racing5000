@@ -299,10 +299,10 @@ function effectSound(boost,pad=false){
   }
   return
  }
- thump(pad?.45:.8);
+ thump(pad?.45:.7);
  shot?.gain.setTargetAtTime(0,t,.03);shot=null;
  if(!nitro)return;
  const src=audio.createBufferSource();shot=audio.createGain();
- src.buffer=nitro;src.playbackRate.value=pad?1.2:1;shot.gain.value=pad?.6:.9;
+ src.buffer=nitro;src.playbackRate.value=pad?1.2:1;shot.gain.value=pad?.55:.78;
  src.connect(shot).connect(fxBus);src.start(t)
 }

@@ -183,7 +183,7 @@ soraTest('the tyres howl through a drift and the nitro shot ends with the boost'
   gameloopFakeAudio(()=>{
    mode='drive';effectSound(true);
    const drive=shot;boostSound(drift(0,{boost:1}),1,8);check(shot===drive&&rocketBus.gain.value>.5,'the shot stopped during the boost');
-   effectSound(true,true);const pad=shot;check(pad!==drive&&pad.gain.value<.9&&drive.gain.value===.9,'a pad is no lighter than a drift boost');
+   effectSound(true,true);const pad=shot;check(pad!==drive&&pad.gain.value<drive.gain.value,'a pad is no lighter than a drift boost');
    boostSound(drift(0),0,9);check(!shot&&!rocketBus.gain.value,'the shot outlives the boost')
   })
  }finally{mode='ready';[squealBus,scrubBus,tyreBus,spool,squeals,rocketBus,rocket,nitro,shot,slid,bite]=saved}

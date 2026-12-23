@@ -84,7 +84,7 @@ function sound(){
   const a=audio=new AudioContext();
   const gain=()=>{let g=a.createGain();g.gain.value=0;g.connect(a.destination);return g};
   engine=gain();hiss=gain();musicGain=gain();finishBus=gain();
-  // The engine is recorded: loops of a real engine held at known rpm, which
+  // The engine is recorded: loops of a real straight six held at known rpm, which
   // volume() cross-fades and re-pitches to the car's rpm. A low-pass filter
   // closes when the throttle lifts.
   filter=a.createBiquadFilter();filter.type='lowpass';filter.connect(engine);
@@ -175,7 +175,7 @@ function volume(){
   layer.source?.playbackRate.setTargetAtTime(rpm/layer.rpm,t,.03)
  });
  filter.frequency.setTargetAtTime(gas||nitroPull>.1?9000:1500,t,.07);
- engine.gain.setTargetAtTime(active?(t<shiftEnd?.35:1)*(gas?.45:.34):0,t,.016);
+ engine.gain.setTargetAtTime(active?(t<shiftEnd?.35:1)*(gas?.6:.45):0,t,.016);
  const bus=traffic.bus(),near=bus?clamp(1-abs(bus.s-d.s)/90):0;
  busEngine.gain.setTargetAtTime(active?.5*near*near:0,t,.1);
  busLoop?.playbackRate.setTargetAtTime(.8+.2*(bus?bus.v:BUS)/BUS,t,.1);

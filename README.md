@@ -32,7 +32,8 @@ drive.js calculates the driving behavior. world-sunset.js holds the route and it
 
 The engine, the tyres, the boost and the bus are real recordings. `python3 tools/sounds.py <folder>` cuts, loops and levels them into sounds.js.
 
-- Engine: "Car Engine Contact Recording-Mini Cooper S 2019_Gunning_it" by TheLittleCrow, freesound.org sound 669622, CC0.
+- Engine: "Import car revs on Chassis Dyno with Turbo.wav" by editboy23, a Toyota Supra, freesound.org sound 496171, CC0.
+- Engine at idle: "Car Engine Contact Recording-Mini Cooper S 2019_Gunning_it" by TheLittleCrow, freesound.org sound 669622, CC0.
 - Tyre squeal: "Chrysler LHS tire squeal 04 (04-25-2009).wav" by audible-edge, freesound.org sound 71739, CC0.
 - Burning rubber: "palenie_opon.wav" by monosfera, freesound.org sound 628044, CC0.
 - Nitro: "Nitro Activation" by strexet, freesound.org sound 404333, CC0.

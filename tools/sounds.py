@@ -22,23 +22,33 @@ MARGIN = .06
 RATE = 32000
 LOUDNESS = -20
 MINI = '669622_5672786-hq.mp3'  # TheLittleCrow, Mini Cooper S 2019 contact recording, CC0; channel 1 is the engine block
-# name: (file, channel or None for a mono mix, start s, loop s, fade s, firing-frequency band (Hz) of an engine clip, lowest frequency kept)
+SUPRA = '496171_1784475-hq.mp3'  # editboy23, import car revs on chassis dyno with turbo (a Toyota Supra, straight six), CC0
+# The dyno's fans hiss above the engine and its microphone is thin below it.
+REVS = 'highpass=f=35,lowpass=f=5000,lowpass=f=5000,bass=g=7:f=180'
+# name: (file, channel or None for a mono mix, start s, loop s, fade s, firing-frequency band (Hz) of an engine clip, ffmpeg filters)
 CLIPS = {
-    'engineIdle': (MINI, 1, .12, .8, .12, (24, 36), 20),
-    'engineMid': (MINI, 1, 25.7, 4.5, .2, (100, 140), 20),
-    'engineHigh': (MINI, 1, 12.2, .92, .14, (150, 200), 20),
-    'skid': ('71739_995351-hq.mp3', None, 3.9, 5, .4, None, 300),
-    'scrub': ('628044_3625175-hq.mp3', None, 8.8, 4, .15, None, 350),  # its low end is that car's own engine
-    'nitro': ('404333_7167147-hq.mp3', None, .06, 2.4, 0, None, 30),
-    'rocket': ('146770_71257-hq.mp3', None, .1, 4, .15, None, 30),
-    'bus': ('54909_71257-hq.mp3', None, 3, 4, .25, None, 20),
+    'engineIdle': (MINI, 1, .12, .8, .12, (24, 36), 'anull'),
+    'engineLow': (SUPRA, None, 1.05, 1, .15, (95, 125), REVS),
+    'engineMid': (SUPRA, None, 12.8, 4.5, .2, (150, 200), REVS),
+    'engineUpper': (SUPRA, None, 19.9, 1.6, .2, (185, 265), REVS),
+    'engineHigh': (SUPRA, None, 22.5, .9, .14, (255, 360), REVS),
+    'engineTop': (SUPRA, None, 24.3, 1, .14, (350, 440), REVS),
+    'skid': ('71739_995351-hq.mp3', None, 3.9, 5, .4, None, 'highpass=f=300,highpass=f=300'),
+    'scrub': ('628044_3625175-hq.mp3', None, 8.8, 4, .15, None, 'highpass=f=350,highpass=f=350'),  # its low end is that car's own engine
+    'nitro': ('404333_7167147-hq.mp3', None, .06, 2.4, 0, None, 'highpass=f=30,highpass=f=30'),
+    'rocket': ('146770_71257-hq.mp3', None, .1, 4, .15, None, 'highpass=f=30,highpass=f=30'),
+    'bus': ('54909_71257-hq.mp3', None, 3, 4, .25, None, 'anull'),
 }
 
 
-def decode(path, channel, start, length, low):
-    # The low cut comes before the levelling, so what it removes doesn't count for loudness.
-    cut = f'highpass=f={low},highpass=f={low}' if low > 20 else 'anull'
-    mix = ['-ac', '1', '-af', cut] if channel is None else ['-af', f'pan=mono|c0=c{channel},{cut}']
+def firings(path):
+    """Firings a turn of a four-stroke: half its cylinders."""
+    return 2 if path.name == MINI else 3
+
+
+def decode(path, channel, start, length, filters):
+    # The filters come before the levelling, so what they remove doesn't count for loudness.
+    mix = ['-ac', '1', '-af', filters] if channel is None else ['-af', f'pan=mono|c0=c{channel},{filters}']
     raw = subprocess.run(['ffmpeg', '-v', 'error', '-ss', str(max(0, start)), '-t', str(length), '-i', str(path), *mix,
                           '-ar', str(RATE), '-f', 'f32le', '-'], capture_output=True, check=True).stdout
     return np.frombuffer(raw, np.float32).astype(float)
@@ -69,6 +79,14 @@ def steady(x, band, span):
     return out, lambda t: float(np.interp(t, np.arange(len(x)) / RATE, clock)), held
 
 
+def cleaned(x, cycle):
+    """An engine recorded from across a room: each cycle (two turns) averaged with its
+    neighbours, which keeps the engine and thins out the room, then driven a little
+    for the bite that the distance took off."""
+    x = (np.roll(x, cycle) + 2 * x + np.roll(x, -cycle)) / 4
+    return np.tanh(1.6 * x / x.std()) + .25 * np.tanh(1.6 * x / x.std()) ** 2
+
+
 def best_loop(x, start, loop, fade):
     """The loop length within 30 ms of `loop` whose end best continues into its start."""
     head = x[start:start + max(fade, RATE // 100)]
@@ -78,16 +96,18 @@ def best_loop(x, start, loop, fade):
     return max(range(loop - RATE * 3 // 100, loop + RATE * 3 // 100), key=match)
 
 
-def clip(path, channel, start, loop, fade, band, low):
+def clip(path, channel, start, loop, fade, band, filters):
     """Return the clip's MP3 bytes and its fields for sounds.js."""
     pad = .4 if band else MARGIN
-    x = decode(path, channel, start - pad, loop + fade + 2 * pad, low)
+    x = decode(path, channel, start - pad, loop + fade + 2 * pad, filters)
     first = min(pad, start)
     to_out = lambda t: t
     fields = {}
     if band:
         x, to_out, held = steady(x, band, (first, first + loop + fade))
-        fields['rpm'] = round(30 * held)  # four-stroke four-cylinder: two firings a turn
+        fields['rpm'] = round(60 * held / firings(path))
+        if channel is None:
+            x = cleaned(x, round(2 * firings(path) / held * RATE))
     a = round(to_out(first) * RATE)
     n = round((to_out(first + loop) - to_out(first)) * RATE)
     f = round((to_out(first + loop + fade) - to_out(first + loop)) * RATE)
@@ -104,7 +124,7 @@ def clip(path, channel, start, loop, fade, band, low):
     return mp3, {'from': round(min(a, m) / RATE, 4), 'loop': round(n / RATE, 4), 'fade': round(f / RATE, 4), **fields}
 
 
-def check(name, mp3, fields, band):
+def check(name, mp3, fields, band, turn):
     """Decode the clip again, loop it as recording() does and check the seam
     and, for an engine, that the pitch holds."""
     x = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-f', 'mp3', '-i', '-', '-f', 'f32le', '-'], input=mp3,
@@ -117,7 +137,7 @@ def check(name, mp3, fields, band):
     assert not f or step[n - 1] < np.percentile(step, 99.9), f'{name}: click at the seam'
     if band:
         held = steady(loop, band, (0, len(loop) / RATE))[2]
-        assert abs(held * 30 / fields['rpm'] - 1) < .01, f'{name}: pitch moved'
+        assert abs(held * 60 / turn / fields['rpm'] - 1) < .01, f'{name}: pitch moved'
 
 
 def main():
@@ -129,7 +149,7 @@ def main():
              'const recordings={']
     for name, (file, *rest) in CLIPS.items():
         mp3, fields = clip(folder / file, *rest)
-        check(name, mp3, fields, rest[-2])
+        check(name, mp3, fields, rest[-2], firings(folder / file))
         meta = ','.join(f'{k}:{v}' for k, v in fields.items())
         lines.append(f" {name}:{{{meta},mp3:'{base64.b64encode(mp3).decode()}'}},")
     lines.append('};')
