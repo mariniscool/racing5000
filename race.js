@@ -25,8 +25,9 @@ const race=(()=>{
  function restart(){
   if(over){heat++;over=false}
   now=0;wait=COUNTDOWN;lamp=9;times=tapped=null;
-  if(cars)cars.root.visible=level>0;
+  cars?.root.removeFromParent();
   if(!level)return;
+  scene.add(cars.root);
   rivals.reset(level,heat);
   for(const r of rivals.field)r.pose=stance();
   cars.reset();

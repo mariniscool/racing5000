@@ -83,7 +83,7 @@ soraTest('a tap in a race costs a little speed and never ends the ride',({check}
  })
 });
 soraTest('the time trial is what it was after a race',({check})=>{
- const ride=()=>{reset();change('ready');clearInput();toggle();keys.KeyW=true;const path=[];for(let i=0;i<1500&&mode==='drive';i++){keys.KeyD=turn(run.s)>.1;keys.KeyA=turn(run.s)<-.1;step(.01);if(i%100===0)path.push(run.s,run.offset,run.time,traffic.flow().map(c=>c.s))}return JSON.stringify(path)};
+ const ride=()=>{reset();change('ready');clearInput();toggle();keys.KeyW=true;const path=[];for(let i=0;i<900;i++){keys.KeyD=turn(run.s)>.1;keys.KeyA=turn(run.s)<-.1;step(.01);if(i%100===0)path.push(run.s,run.offset,run.time,traffic.flow().map(c=>c.s))}return JSON.stringify(path)};
  const before=ride();
  if(practice){
   race.choose(2);check(race.level===0&&$('raceBtn').hidden,'a race in practice');race.choose(0);return

@@ -185,7 +185,7 @@ const rivals=(()=>{
 // five bodies are one draw, all their wheels another, and so are their shadows, lights
 // and flames, so a race costs a dozen draws.
 function rivalCars(){
- const N=5,root=new T.Group();scene.add(root);
+ const N=5,root=new T.Group();
  const read=(data,type)=>new type(Uint8Array.from(atob(data),c=>c.charCodeAt(0)).buffer);
  function shape({position,normal,color,part,index}){
   const g=new T.BufferGeometry(),linear=v=>v<11?v/3294.6:((v/255+.055)/1.055)**2.4;
