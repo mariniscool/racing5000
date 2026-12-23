@@ -562,15 +562,15 @@ addWorld('sunrise',{name:'Sunrise Pass',length:9000,board:'sunrise3',
  // have to make up for it, or the whole coast moves over other land.
  bends:[
   // Mist Valley: straight at the bridge, then left and right between the trees.
-  [-400,300,.218],[310,200,-.6857,.1],[530,180,.762,.1],
+  [-400,300,.2287],[330,140,-.7198,.12],[540,145,.7966,.12],
   // Behind the temple left and right up the mountain, through the red gates.
-  [840,190,-.6011,.1],[1040,180,.5305,.1],
+  [850,130,-.6134,.12],[1040,140,.5087,.1],
   // Along the rim of the canyon and down in long banked bends, to the arch at 2590.
-  [1750,200,-.5703,.14],[2010,170,.5151,.1],[2210,160,-.5071,.12],[2390,170,.3359,.1],
+  [1770,130,-.5304,.14],[2020,125,.5539,.1],[2230,115,-.5639,.14],[2400,130,.2996,.1],
   // It opens; straight on under the train.
-  [2680,190,.4656,.12],[2920,140,-.2474],[3280,190,-.3976,.08],
+  [2700,125,.4655,.12],[2930,110,-.2294],[3290,150,-.3233,.08],
   // One long bend through the sandstorm to the tunnel.
-  [3630,440,-.7679,.06],
+  [3630,440,-.8228,.06],
   // Toward the gap with the sea, up the ridge, over the top and down to the coast.
   [4430,200,.9,.12],[4650,200,-.75,.15],[5000,190,.85,.15],
   // The village street and the bends along the cliffs.
@@ -588,13 +588,13 @@ addWorld('sunrise',{name:'Sunrise Pass',length:9000,board:'sunrise3',
  crossings:[{at:[5330],side:-1,lead:216},{at:[7300],side:1,lead:395},{at:[7880],side:-1,lead:242}],
  pads:[[1290,1.65],[3530,1.65],[4030,1.65],[7060,4.7],[7480,1.65],[8100,4.7]],
  ramps:[[3125,1.65],[4910,4.7],[6930,1.65],[7560,4.7]],
- traffic:{seed:11,bus:2,oncoming:[[4030],[8040]]},
+ traffic:{seed:28,bus:2,oncoming:[[4030],[8040]]},
  signs:[[300,['RED CANYON',1580],['FINISH',9000]],[2912,['AZURE COAST',4290],['FINISH',9000]],[7020,['LIGHTHOUSE',8760],['FINISH',9000]]],
  streets:[[5200,5460],[7000,8300]],
  sights:[['waterfall',0,215],['bridge',0,215],['temple',520,800],['red gates',1040,1200],['arch',1590,2590],['railway',2690,3090],['village',5020,5300],
   ['ship',5700,5740],['sea arch',5700,5740],['sail',5800,7492],['sail',6740,7492],['great wheel',7400,8064],['fort',8000,8330],['lighthouse',8506,8762],['balloons',8780,9000]],
  surf:s=>.4*ease(s,4850,5000)+.6*ease(s,5480,5560),
- medals:[16010,14420,13830,13650],
+ medals:[16010,14420,14030,13850],
  next:['?lang','Sunset Pass　⇄'],
  lamp:(s,d)=>s>6900&&s<8300||s>5180&&s<5460&&d>0,
  landmarks,build,side,land,
