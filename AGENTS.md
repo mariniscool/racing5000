@@ -51,7 +51,8 @@ Reading, editing, building and running the tests need no go-ahead, so carry the 
 | `worlds.js` | What a world is: every field with its default, and which world a link opens |
 | `world-sunset.js` | Sunset Pass: route, scenery, land, light and colours |
 | `world-test.js` | A bare 500 m at `?world=test`, on no menu |
-| `world-sunrise.js` | Sunrise Pass: route, land, simple shapes for its highlights, light and colours |
+| `world-sunrise.js` | Sunrise Pass: route, land, light and colours, and where everything of Azure Coast stands. Red Canyon and Mist Valley are still simple shapes |
+| `props-azure.js` | The models of the coast of Sunrise Pass: village, viaduct, ship and sea arch, terraces, Azure City, the cape. Made in code with a pen; `plant()` draws one that stands in many places once |
 | `world-roads.js` | Every road shape in turn at `?world=roads`, on no menu: 9 to 18 m wide, banked hairpins, climbs, walls, gravel shoulders, a tunnel open to the sea |
 | `game.js` | Renderer, camera and small helpers |
 | `sky.js` | The light of every world: sky, sun, moon, clouds, haze and sea from the world's `light`, and the shared GLSL (`#include <air>`) for sun shadow, lamps and haze in every material |
@@ -117,7 +118,7 @@ python3 layout.test.py                            # HUD layout at desktop sizes
 - On Windows use `python`, run the commands in Git Bash and pass the browser yourself: `python integration.test.py "C:/Program Files/Google/Chrome/Application/chrome.exe"`, the same for the layout test, and `--browser` for `tools/shots.py`.
 - Headless browsers draw on the processor and once froze the owner's PC. The scripts run two at a time at the lowest priority. `SORA_JOBS=4` runs four, for a cloud container; Windows never runs more than two, nor two scripts at once. Prefer the cloud, run only what your change touches and one script at a time. Start browsers through `tools/browsers.py` only; after changing it, run `python3 tools/browsers.py`, which needs no browser.
 - If you change behavior in `drive.js`, add or update a scenario in `drift.test.js`. Don't loosen a check to make it pass.
-- The integration test runs `?lang`, two practice modes, `?world=test`, `?world=roads` and `?world=sunrise`, each headless in a temporary profile, in about eight minutes with `SORA_JOBS=4` on four cores. A bot drives the four rides in exactly 161.02 s, 10.32 s, 55.58 s and 162.36 s; another time means the driving or the traffic changed. It also loads every `tests/*.js` file; add regressions for anything outside `drive.js` there (see `tests/README.md`). If no browser is available, say so instead of skipping silently.
+- The integration test runs `?lang`, two practice modes, `?world=test`, `?world=roads` and `?world=sunrise`, each headless in a temporary profile, in about eight minutes with `SORA_JOBS=4` on four cores. A bot drives the four rides in exactly 161.02 s, 10.32 s, 55.58 s and 162.40 s; another time means the driving or the traffic changed. It also loads every `tests/*.js` file; add regressions for anything outside `drive.js` there (see `tests/README.md`). If no browser is available, say so instead of skipping silently.
 - The layout test loads the built game at desktop sizes (760×480 up to 1280×720) and fails on overlapping HUD text or buttons or anything off screen. SORA is desktop only: there are no touch controls. Run it after any change to `index.html` CSS or markup.
 
 ## Compare images
