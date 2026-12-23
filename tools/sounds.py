@@ -35,7 +35,7 @@ CLIPS = {
     'engineTop': (SUPRA, None, 24.3, 1, .14, (350, 440), REVS),
     'skid': ('71739_995351-hq.mp3', None, 3.9, 5, .4, None, 'highpass=f=300,highpass=f=300'),
     'scrub': ('628044_3625175-hq.mp3', None, 8.8, 4, .15, None, 'highpass=f=350,highpass=f=350'),  # its low end is that car's own engine
-    'nitro': ('404333_7167147-hq.mp3', None, .06, 2.4, 0, None, 'highpass=f=30,highpass=f=30'),
+    'puff': ('683096_6253486-hq.mp3', None, .5, 1.2, 0, None, 'highpass=f=40,highpass=f=40'),
     'rocket': ('146770_71257-hq.mp3', None, .1, 4, .15, None, 'highpass=f=30,highpass=f=30'),
     'bus': ('54909_71257-hq.mp3', None, 3, 4, .25, None, 'anull'),
 }
