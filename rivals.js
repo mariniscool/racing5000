@@ -13,7 +13,8 @@ const rivals=(()=>{
   {name:'VEGA',color:0x7a4de8,home:3.4,late:.2,pace:0},
   {name:'DASH',color:0xf6b21c,home:-3.2,late:.3,pace:-.4},
   {name:'MILO',color:0x2f7df0,home:.4,late:.4,pace:-.8}];
- // cruise: the speed they let the gas go at (m/s; the car itself tops out at 55).
+ // cruise: the speed they let the gas go at (m/s, in the coupé that tops out at 55; in
+ // another car the same share of its own).
  // wait: how much of the player's lead or lag they answer, in m/s at 250 m: behind
  // they cruise faster, ahead slower. drift: the share of bends they take for nitro,
  // from which part of the bend on. fault: the share of bends that goes wrong. pads and
@@ -29,7 +30,8 @@ const rivals=(()=>{
  const LENGTH=4.3,WIDTH=1.92;
  let field=[],level=levels[1];
 
- function reset(n,seed){
+ // They all drive the player's car.
+ function reset(n,seed,car){
   level=levels[n];
   let dice=seed*7919%2147483647;
   const rand=()=>(dice=dice*16807%2147483647)/2147483647;
@@ -38,9 +40,9 @@ const rivals=(()=>{
   const order=[0,1,2,3,4];
   for(let i=4;i>0;i--){const j=floor(rand()*(i+1));[order[i],order[j]]=[order[j],order[i]]}
   field=drivers.map((who,i)=>{
-   const place=slot(order[i]),d=Object.assign(createDrive(),place,{follow:place.offset});
+   const place=slot(order[i]),d=Object.assign(createDrive(car),place,{follow:place.offset});
    return {i,name:who.name,color:who.color,home:who.home,d,to:place.offset,tick:2*i,time:0,braking:false,touch:0,
-    go:who.late+level.late*rand(),cruise:level.cruise+who.pace,
+    go:who.late+level.late*rand(),cruise:(level.cruise+who.pace)*handling[car].top/55,
     // What they will do in each bend, at each pad and at each ramp.
     bends:bends.map(()=>({drift:rand()<level.drift,fault:rand()<level.fault?['early','late','wide','brake'][floor(4*rand())]:''})),
     pads:pads.map(()=>rand()<level.pads),jumps:stunts.map(()=>rand()<level.jumps)}
@@ -82,15 +84,15 @@ const rivals=(()=>{
   r.to=to
  }
  function drive(r,dt,cars,ahead){
-  const d=r.d,s=d.s,v=d.speed,road=roadAt(s),k=turn(s),over=s>=total;
+  const d=r.d,s=d.s,v=d.speed,{steer,push:thrown}=handling[d.car],road=roadAt(s),k=turn(s),over=s>=total;
   const i=bends.findIndex(([from,len])=>s>=from-20&&s<from+len),plan=r.bends[i],from=i<0?0:(s-bends[i][0])/bends[i][1];
   r.fault=plan&&!over?plan.fault:'';
   if(r.tick++%10===0)choose(r,cars);
   // Steer toward the place chosen, holding the car against the push of the bend.
-  const side=Math.sign(k),pace=clamp(v/30),push=k*35*(.38+.62*pace),carried=clamp(road.tilt*52,-abs(push),abs(push));
+  const side=Math.sign(k),pace=clamp(v/30),push=k*thrown*(.38+.62*pace),carried=clamp(road.tilt*52,-abs(push),abs(push));
   const edge=clamp((abs(d.offset)-3.85-road.half+7)/1.58),hold=push-carried+d.offset*(.78+3.4*edge)*7/road.half;
   const sideways=clamp(1.7*(r.to-d.offset),-6,6);
-  let input=clamp((hold+3.1*sideways+4*(sideways-d.lateral))/14.8,-1,1);
+  let input=clamp((hold+3.1*sideways+4*(sideways-d.lateral))/steer,-1,1);
   // Drift for nitro: Space from a set part of the bend, until it is charged and the
   // bend opens. Early and late are the player's own two mistakes.
   const ready=d.ready&&(abs(k)<.62*abs(d.peak)||d.hold>1.22);
@@ -182,11 +184,11 @@ const rivals=(()=>{
  }
  return {drivers,levels,slot,reset,step,rest,touching,get field(){return field}}
 })();
-// How the five look: the player's coupé in their own colours, from car-rival.js. All
+// How the five look: the player's car in their own colours, from car-rival.js. All
 // five bodies are one draw, all their wheels another, and so are their shadows, lights
 // and flames, so a race costs a dozen draws.
 function rivalCars(){
- const N=5,root=new T.Group();
+ const N=5,root=new T.Group(),{fit,tail:[lampX,lampY,lampZ]}=model.shape,{track,radius,axles,pipes:[pipeX,pipeY,pipeZ]}=fit,light=rivalCar[model.id];
  const read=(data,type)=>new type(Uint8Array.from(atob(data),c=>c.charCodeAt(0)).buffer);
  function shape({position,normal,color,part,index}){
   const g=new T.BufferGeometry(),linear=v=>v<11?v/3294.6:((v/255+.055)/1.055)**2.4;
@@ -215,11 +217,11 @@ if(${is('stop')})vColor.rgb*=mix(vec3(1.,.0056,.0723),vec3(1.7,.15,.17),braking)
   if(shadow){o.onBeforeShadow=()=>geo.setDrawRange(0,shadow);o.onAfterShadow=()=>geo.setDrawRange(0,Infinity)}
   return o
  };
- const bodyGeo=shape(rivalCar.body),wheelGeo=shape(rivalCar.wheel),braking=new T.InstancedBufferAttribute(new Float32Array(N),1);
+ const bodyGeo=shape(light.body),wheelGeo=shape(light.wheel),braking=new T.InstancedBufferAttribute(new Float32Array(N),1);
  bodyGeo.setAttribute('braking',braking);
- const bodies=many(bodyGeo,skin,N,rivalCar.body.casts),rims=many(wheelGeo,skin,4*N,rivalCar.wheel.casts);
+ const bodies=many(bodyGeo,skin,N,light.body.casts),rims=many(wheelGeo,skin,4*N,light.wheel.casts);
  const flat=(w,d)=>new T.PlaneGeometry(w,d).rotateX(-PI/2);
- const shades=many(flat(3.7,6.8),underShade,N);
+ const shades=many(flat(3.7*fit.shade[0],6.8*fit.shade[1]/2.3),underShade,N);
  // The head lamps on the road ahead of each car, by night.
  const pool=new T.MeshBasicMaterial({map:spriteTex,color:0xffcb83,...added}),pools=many(flat(5,15),pool,N);
  // The flames of a boost, as long as it is strong.
@@ -253,12 +255,12 @@ if(${is('stop')})vColor.rgb*=mix(vec3(1.,.0056,.0723),vec3(1.7,.15,.17),braking)
  // Smoke from tyres that slide and sparks off the rail, near enough to see.
  function tick(dt){
   rivals.field.forEach(({d,pose},i)=>{
-   spins[i]=(spins[i]+min(d.speed/.36,26)*dt)%(2*PI);
+   spins[i]=(spins[i]+min(d.speed/radius,26)*dt)%(2*PI);
    if(abs(d.s-run.s)>150)return;
    if(d.impact===1)burst(false,d);
    const slide=d.speed>12&&!d.air&&d.drifting?clamp((abs(pose.yaw)-.14)/.38):0;
    for(puffs[i]+=dt*slide*(graphics.level?20:9);puffs[i]>=1;puffs[i]--){
-    const f=Math.random,side=f()<.5?-1:1,q=at(d.s-1.4,d.offset+side*.9-1.4*sin(pose.yaw),.15+d.y),a=heading(d.s),out=(pose.yaw>0?-1:1)*(1.5+3.5*f()),v=d.speed*(.7+.15*f()),n=puffIndex++%smokeCount,u=smoke.attributes;
+    const f=Math.random,side=f()<.5?-1:1,q=at(d.s-axles[1],d.offset+side*track-axles[1]*sin(pose.yaw),.15+d.y),a=heading(d.s),out=(pose.yaw>0?-1:1)*(1.5+3.5*f()),v=d.speed*(.7+.15*f()),n=puffIndex++%smokeCount,u=smoke.attributes;
     u.from.setXYZW(n,q.x,q.y,q.z,run.time);u.move.setXYZW(n,sin(a)*v+cos(a)*out,.4+.9*f(),sin(a)*out-cos(a)*v,f());u.look.setXYZ(n,1.6+f(),.55*slide,slope(d.s))
    }
   })
@@ -281,10 +283,10 @@ if(${is('stop')})vColor.rgb*=mix(vec3(1.,.0056,.0723),vec3(1.7,.15,.17),braking)
    spot.rotation.set(Math.atan((at(d.s+2,d.offset).y-at(d.s-2,d.offset).y)/4),-heading(d.s),-lean(d.s));
    frame.position.set(0,pose.heave,0);frame.rotation.set(pose.pitch+pose.air,-yaw,pose.roll);
    spot.updateMatrixWorld(true);bodies.setMatrixAt(i,frame.matrixWorld);
-   [-1,1].forEach((side,j)=>[-1.4,1.37].forEach((z,n)=>{
+   [-1,1].forEach((side,j)=>axles.forEach((z,n)=>{
     // The wheel is made for the right side; on the left it stands turned round.
-    const x=side*.9;
-    wheel.position.set(x*cos(yaw)-z*sin(yaw),.36-pose.droop-z*sin(pose.air),z*cos(yaw)+x*sin(yaw));
+    const x=side*track;
+    wheel.position.set(x*cos(yaw)-z*sin(yaw),radius-pose.droop-z*sin(pose.air),z*cos(yaw)+x*sin(yaw));
     wheel.rotation.set(-side*spins[i],-yaw-(n?0:pose.wheel)+(side<0?PI:0),0);wheel.updateMatrixWorld();
     rims.setMatrixAt(4*i+2*j+n,wheel.matrixWorld)
    }));
@@ -294,11 +296,11 @@ if(${is('stop')})vColor.rgb*=mix(vec3(1.,.0056,.0723),vec3(1.7,.15,.17),braking)
    tail.translateZ(-8);tail.position.y=.066;tail.scale.setScalar(1);tail.updateMatrixWorld();pools.setMatrixAt(i,tail.matrixWorld);
    for(const j of [0,1]){
     const side=2*j-1;
-    q[0].setXYZ(4*i+j,...p.set(side*.68,.765,2.12).applyMatrix4(frame.matrixWorld));
+    q[0].setXYZ(4*i+j,...p.set(side*lampX,lampY,lampZ+.03).applyMatrix4(frame.matrixWorld));
     tint.set(0xff1146).multiplyScalar(stop?1:.34+.4*dark);q[1].setXYZ(4*i+j,tint.r,tint.g,tint.b);q[2].setX(4*i+j,stop?1.35:.95);
-    q[0].setXYZ(4*i+2+j,...p.set(side*.69,.24,2.4).applyMatrix4(frame.matrixWorld));
+    q[0].setXYZ(4*i+2+j,...p.set(side*pipeX,pipeY+.01,pipeZ+.22).applyMatrix4(frame.matrixWorld));
     q[1].setXYZ(4*i+2+j,.03*power,.37*power,1*power);q[2].setX(4*i+2+j,power?1.6:0);
-    wheel.position.copy(p.set(side*.69,.23,2.26).applyMatrix4(frame.matrix));wheel.rotation.copy(frame.rotation);wheel.scale.set(1,1,max(1e-4,power));wheel.updateMatrixWorld();
+    wheel.position.copy(p.set(side*pipeX,pipeY,pipeZ+.08).applyMatrix4(frame.matrix));wheel.rotation.copy(frame.rotation);wheel.scale.set(1,1,max(1e-4,power));wheel.updateMatrixWorld();
     flames.setMatrixAt(2*i+j,power?wheel.matrixWorld:none);wheel.scale.setScalar(1)
    }
   });

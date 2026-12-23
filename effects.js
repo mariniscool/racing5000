@@ -52,7 +52,7 @@ function resetSparks(){
 resetSparks();
 function shower(d,dt){
  const turbo=max(d.boost,d.pad)>0;
- const yaw=pose.yaw;
+ const yaw=pose.yaw,{pipes,axles,track:wide}=model.shape.fit;
  if(d.air||!turbo&&(!d.drifting||abs(yaw)<.2||d.speed<15))return;
  emitTimer+=dt;
  if(emitTimer<.012)return;
@@ -60,9 +60,9 @@ function shower(d,dt){
  const a=heading(d.s)+yaw;
  const count=turbo?4:d.ready?9:6;
  for(let sign of [-1,1]){
-  const rear=turbo?2.24:1.45,track=turbo?.68:1;
+  const rear=turbo?pipes[2]+.06:axles[1]+.08,track=turbo?pipes[0]-.01:wide+.1;
   const p=at(d.s-rear*cos(yaw)-sign*track*sin(yaw),
-    d.offset+sign*track*cos(yaw)-rear*sin(yaw),(turbo?.27:.14)+d.y);
+    d.offset+sign*track*cos(yaw)-rear*sin(yaw),(turbo?pipes[1]+.04:.14)+d.y);
   for(let n=0;n<count;n++){
    const j=particle++%sparkCount;
    const lateral=sign*(turbo?rnd()*1.7:.6+rnd()*7);
@@ -118,9 +118,9 @@ const flame=new T.ShaderMaterial({...added,side:T.DoubleSide,uniforms:blaze,
  }`});
 const flameGeo=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute([-1,0,0,1,0,0,1,1,0,-1,1,0],3)).setIndex([0,1,2,0,2,3]);
 const jets=[-1,1].map((side,i)=>{
- const glow=grounded(flare(body,V(side*.695,.242,2.38),1.5,0x2fa4ff,.7),i),hot=flare(body,V(side*.69,.24,2.36),.42,0xc4f2ff);
- const jet=mesh(flameGeo,flame,body,side*.69,.23,2.26);jet.renderOrder=3;jet.frustumCulled=false;
- return {jet,glow,hot}
+ const glow=grounded(flare(body,V(),1.5,0x2fa4ff,.7),i),hot=flare(body,V(),.42,0xc4f2ff);
+ const jet=mesh(flameGeo,flame,body);jet.renderOrder=3;jet.frustumCulled=false;
+ return {jet,glow,hot,side}
 });
 // Their light on the road; the rest of the world gets it from graphics.js.
 const boostPool=mesh(new T.PlaneGeometry(5.4,8),new T.MeshBasicMaterial({map:spriteTex,color:0x1f9dff,...added}),car);
@@ -157,7 +157,13 @@ const gust=new T.Mesh(gusts,new T.ShaderMaterial({...added,side:T.DoubleSide,
 gust.frustumCulled=false;gust.renderOrder=3;scene.add(gust);
 // Exhaust pops: lifting off the throttle at speed, or the end of a boost, fires a
 // few cracks with orange flashes at the pipes. Sound and light only.
-const pops=[-1,1].map((side,i)=>grounded(flare(body,V(side*.69,.23,2.38),1.1,0xff9442,0),i));
+const pops=[-1,1].map((side,i)=>grounded(flare(body,V(),1.1,0xff9442,0),i));
+// All of it leaves the pipes of the car.
+onCar(()=>{
+ const [x,y,z]=model.shape.fit.pipes;
+ for(const {jet,glow,hot,side} of jets){jet.position.set(side*x,y,z+.08);glow.position.set(side*(x+.005),y+.012,z+.2);hot.position.set(side*x,y+.01,z+.18)}
+ pops.forEach((p,i)=>p.position.set((2*i-1)*x,y,z+.2))
+});
 function exhaust(d,dt,gas){
  const push=max(d.boost,d.pad)>0;
  if((gasWas&&!gas||pushWas&&!push)&&d.speed>22){popEnd=d.time+(gas?.3:.55);popNext=d.time+.04}
@@ -173,9 +179,9 @@ function crack(){
 }
 // Everything a boost shows, by how much of it is left; pull is its slower push.
 function boostVisual(d,pull,tilt,lift){
- const driving=mode==='drive',power=driving?clamp(max(d.boost,d.pad)/.35):0,pop=driving?popLight:0,yaw=pose.yaw;
+ const driving=mode==='drive',power=driving?clamp(max(d.boost,d.pad)/.35):0,pop=driving?popLight:0,yaw=pose.yaw,[wide,,end]=model.shape.fit.pipes;
  for(const i of [0,1]){
-  const x=1.38*i-.69,z=2.38;
+  const x=(2*i-1)*wide,z=end+.2;
   roadY[i].value=at(d.s-z*cos(yaw)-x*sin(yaw),d.offset+x*cos(yaw)-z*sin(yaw),.027).y
  }
  for(const p of pops){p.visible=pop>0;p.material.opacity=pop}

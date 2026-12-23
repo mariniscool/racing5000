@@ -48,11 +48,12 @@ const showerFX=(()=>{
  for(const [name,n] of [['from',4],['move',4],['look',3]])
   cloud.setAttribute(name,new T.InstancedBufferAttribute(new Float32Array(count*n),n).setUsage(T.DynamicDrawUsage));
  cloud.instanceCount=count;
- const u={clock:skyTime,pace:{value:V()},rear:{value:body.matrixWorld},glow:{value:0}},[tailX,tailY,tailZ]=coupe.tail;
+ const u={clock:skyTime,pace:{value:V()},rear:{value:body.matrixWorld},glow:{value:0},lamp:{value:V()}};
+ onCar(()=>u.lamp.value.set(...model.shape.tail));
  const spray=new T.Mesh(cloud,new T.ShaderMaterial({uniforms:u,transparent:true,depthWrite:false,
   vertexShader:`#include <air>
    attribute vec4 from,move;attribute vec3 look;
-   uniform float clock;uniform vec3 pace;uniform mat4 rear;uniform float glow;
+   uniform float clock;uniform vec3 pace;uniform mat4 rear;uniform float glow;uniform vec3 lamp;
    varying vec2 corner;varying vec3 tint,ray;varying float alpha,lift;flat varying vec2 kind;
    // Drops fall as they fly; mist soon hangs in the air.
    vec3 place(float t){
@@ -90,7 +91,7 @@ const showerFX=(()=>{
      light+=lampHue[i]*lampAt[i].w*far*far/(1.+.05*q)*min(.12+q/50.,1.)*(.3+.6*c*c+2.6*pow(c,10.));
     }
     vec3 own=(p-rear[3].xyz)*mat3(rear);own.x=abs(own.x);
-    vec3 stop=own-vec3(${tailX},${tailY},${tailZ});
+    vec3 stop=own-lamp;
     light+=glow*vec3(1.,.035,.09)/(1.+5.*dot(stop,stop));
     tint=light*.6;
     gl_Position=projectionMatrix*a;
@@ -133,9 +134,9 @@ const showerFX=(()=>{
   const now=skyTime.value,way=s-last.s,landed=last.air&&!d.air?d.landing*wet:0,yaw=pose.yaw,h=heading(s),f=Math.random;
   if(now<last.clock){cloud.attributes.from.array.fill(-1e4);cloud.attributes.from.clearUpdateRanges();cloud.attributes.from.needsUpdate=true;next=sent=0}
   const on=spray.visible&&last.seen&&way>0&&way<12&&!d.air&&d.y<.2,pace=clamp((d.speed-6)/44)*wet;
-  const slope=(at(s+2).y-at(s-2).y)/4,slide=abs(yaw)>.14?(yaw>0?-1:1)*clamp((abs(yaw)-.14)/.38):0,spot=V();
+  const slope=(at(s+2).y-at(s-2).y)/4,slide=abs(yaw)>.14?(yaw>0?-1:1)*clamp((abs(yaw)-.14)/.38):0,spot=V(),{axles,track}=model.shape.fit;
   for(let w=0;w<4;w++){
-   const side=w%2?1:-1,back=w<2,z=back?1.5:-1.3,l=d.offset+side*.9*cos(yaw)-z*sin(yaw),along=s-side*.9*sin(yaw)-z*cos(yaw);
+   const side=w%2?1:-1,back=w<2,z=back?axles[1]+.13:axles[0]+.1,l=d.offset+side*track*cos(yaw)-z*sin(yaw),along=s-side*track*sin(yaw)-z*cos(yaw);
    const p=at(along,l,.05),before=last.wheels[w];
    if(on){
     const deep=pool(along,l),much=pace*(back?.75+.5*deep:.15+1.1*deep);

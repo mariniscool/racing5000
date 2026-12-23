@@ -1,5 +1,5 @@
 soraTest('personal best trace',({check})=>{
- const box=$('lineSetting'),saved=box.checked,key=soraBoard.key(world.board)+'-line';
+ const box=$('lineSetting'),saved=box.checked,key=soraBoard.key(soraBoard.board())+'-line';
  if(practice){
   check(box.disabled&&!bestLine.road.visible,'practice shows the line');return
  }
@@ -8,7 +8,7 @@ soraTest('personal best trace',({check})=>{
   const before=localStorage.getItem(key);
   check(before&&JSON.parse(before).samples.length===3*(total/4+1),'missing completed trace');
   const savedLine=JSON.parse(before);
-  check(savedLine.exits.length===soraBoard.load(world.board)[0].boosts,'missing exit markers');
+  check(savedLine.exits.length===soraBoard.load(soraBoard.board())[0].boosts,'missing exit markers');
   check(savedLine.samples.some((x,i)=>i%3===0&&!Number.isInteger(x)),'uninterpolated trace');
   run.s=100;run.time=10;bestLine.frame(run,true);
   check(bestLine.road.visible&&!$('lineDelta').hidden&&bestLine.road.geometry.drawRange.count===120,'trace not drawn');
