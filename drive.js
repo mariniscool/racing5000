@@ -1,6 +1,6 @@
 // Ranked times are not comparable across versions; bump on any change that
 // alters ranked finish times.
-const RANKED_VERSION=11;
+const RANKED_VERSION=12;
 // Arcade gravity in the air (m/s²) and the steepest climb off a lip (m/s).
 const GRAVITY=15,LAUNCH=10.5;
 // How each car drives. top: its speed without nitro, which adds nitro (m/s). pull:
