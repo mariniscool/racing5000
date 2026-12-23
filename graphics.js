@@ -13,7 +13,6 @@ const graphics=(()=>{
  const stats={targets:0,envBuilds:0,postFrames:0,mirrorFrames:0,shadowFrames:0};
  // Where the camera is, from lighting().
  const seen={s:0,inside:0};
- // Static looks ignore the motion slider; heat haze follows it.
  const tune={threshold:1.05,near:.5,far:.45,vignette:.2,shafts:.5,flare:.8,haze:.0006};
  renderer.toneMapping=T.CustomToneMapping;
 
@@ -304,8 +303,8 @@ const graphics=(()=>{
     const r=rays.uniforms;r.frame.value=frame.texture;r.sun.value.set(.5+.5*spot.x,.5+.5*spot.y);r.aspect.value=w/h;r.samples.value=high?32:20;r.decay.value=.29**(1/r.samples.value);
     draw(rays,shaft)
    }
-   // Heat haze moves, so it scales with the motion slider (HIGH only).
-   const heat=high&&!reduceMotion?tune.haze*motionLevel*fade:0;
+   // Heat haze, on HIGH only.
+   const heat=high?tune.haze*fade:0;
    // Anchored on the road 260 m ahead (no allocation); skipped if that point is behind the camera.
    const road=centers[floor(seen.s)+260];
    if(heat>0&&probe.copy(road).applyMatrix4(camera.matrixWorldInverse).z<0){probe.copy(road).project(camera);u.haze.value.set(.5+.5*probe.x,.5+.5*probe.y,heat,skyTime.value)}
@@ -344,9 +343,14 @@ const graphics=(()=>{
  // Lights as the shaders want them, from the eye that looks at them.
  function placeLights(eye){
   const lamps=skyNow.dark[2],a=air.lampAt.value,c=air.lampHue.value;let n=0;
+  // The flames of a boost light the road, rails and walls beside the car. One
+  // place is kept for them, so no lamp goes out as they start.
+  const nitro=blaze.power.value*(9+7*blaze.burst.value);
+  const most=LAMPS-!nitro;
+  if(nitro>0){const {x,y,z}=car.position,h=heading(seen.s);n=1;a[0]=x-3*sin(h)-eye.x;a[1]=y+.7-eye.y;a[2]=z+3*cos(h)-eye.z;a[3]=nitro;c[0]=.12;c[1]=.55;c[2]=1}
   for(const {s,p,r,g,b,power,reach,indoor} of places){
    const d=s-seen.s,far=clamp((reach-d)/30)*clamp((d+24)/8)*(indoor?1:lamps)*power;
-   if(far<.05||n===LAMPS)continue;
+   if(far<.05||n===most)continue;
    const i=n*4,j=3*n++;a[i]=p.x-eye.x;a[i+1]=p.y-eye.y;a[i+2]=p.z-eye.z;a[i+3]=far;c[j]=r;c[j+1]=g;c[j+2]=b
   }
   if(n<LAMPS)a[n*4+3]=0;

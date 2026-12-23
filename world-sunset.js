@@ -298,7 +298,7 @@ shop=[
 ];
 // Freeway traffic as light ribbons: uv.y is metres along the road, uv.x runs up
 // the ribbon. Green-free tints (tail lights) drive with the player, the others
-// against; cars move with the clock at the camera-motion speed.
+// against; cars move with the clock.
 trails=new T.ShaderMaterial({vertexColors:true,...added,side:T.DoubleSide,
  fog:false,
  vertexShader:`varying vec3 tint,ray;varying vec2 lane;
@@ -653,7 +653,7 @@ const sunset={...skies.sunset,haze:[.0009,160]},night={...skies.night,haze:[.001
 addWorld('sunset',{
  name:'Sunset Pass',length:total,
  next:['?world=sunrise','Sunrise Pass　⇄'],
- medals:[18944,16818,16405,16143],
+ medals:[18674,16628,16203,15944],
  bends,
  // From 24 m above the bay down to the harbour, up through the tunnel to the
  // bridge, down the cliffs to Light City, and 150 m up Snow Peak.

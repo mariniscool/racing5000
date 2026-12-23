@@ -136,15 +136,14 @@ for(const [start,len] of bends){
 }
 const tint=s=>new T.Color(gloom(s)>.5?colorsAt(s).tunnel[0]:colorsAt(s).road).multiplyScalar((gloom(s)>.5?1.45:.73)+.35*cos(s*PI/16)**6+.12*sin(s*.083));
 // Glowing chevrons on pads and ramp decks: uv.y numbers the chevrons, and a
-// light runs along them toward the front with the clock (still with camera
-// motion off).
+// light runs along them toward the front with the clock.
 const chevronMat=new T.ShaderMaterial({vertexColors:true,side:T.DoubleSide,
- uniforms:{seconds:skyTime,motion:animate.motion,fogColor:{value:scene.fog.color},fogDensity:{get value(){return scene.fog.density}}},
+ uniforms:{seconds:skyTime,fogColor:{value:scene.fog.color},fogDensity:{get value(){return scene.fog.density}}},
  vertexShader:`varying vec3 tint;varying float k,depth;
 void main(){vec4 v=modelViewMatrix*vec4(position,1.);tint=color;k=uv.y;depth=-v.z;gl_Position=projectionMatrix*v;}`,
- fragmentShader:`uniform float seconds,motion,fogDensity;uniform vec3 fogColor;varying vec3 tint;varying float k,depth;
+ fragmentShader:`uniform float seconds,fogDensity;uniform vec3 fogColor;varying vec3 tint;varying float k,depth;
 void main(){
- float run=motion>0.?smoothstep(.55,1.,fract(k*.25-seconds*1.8)):0.,d=fogDensity*depth;
+ float run=smoothstep(.55,1.,fract(k*.25-seconds*1.8)),d=fogDensity*depth;
  gl_FragColor=vec4(mix(tint*(.8+.7*run),fogColor,1.-exp(-d*d)),1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>

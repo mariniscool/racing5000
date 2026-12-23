@@ -35,14 +35,14 @@ function momentAt(s){
 // The sky where the car is now.
 const skyNow={};
 for(const k in moments[0].sky)if(k!=='beam')skyNow[k]=new Float32Array(moments[0].sky[k]);
-const LAMPS=16;
+const LAMPS=17;
 const air={
  airLow:{value:skyNow.low},airMid:{value:skyNow.mid},airTop:{value:skyNow.top},airGlow:{value:skyNow.glow},airShape:{value:skyNow.shape},airDark:{value:skyNow.dark},
  airSun:{value:V()},                                     // toward the disc
  sunWay:{value:V()},sunTint:{value:V()},                 // toward the light, and its strength
  skyLight:{value:skyNow.skyLight},groundLight:{value:skyNow.groundLight},
- // 1 while the camera is in a tunnel, how far the road shows, and a clock for
- // clouds, stars and waves that the motion setting slows down.
+ // 1 while the camera is in a tunnel, how far the road shows, and the clock for
+ // clouds, stars and waves.
  airState:{value:new T.Vector4(0,400,0)},
  // Lamps near the camera, nearest first: place from the camera and strength.
  lampAt:{value:new Float32Array(4*LAMPS)},lampHue:{value:new Float32Array(3*LAMPS)},
@@ -165,7 +165,7 @@ function mixSky(a,b,t,inside=0){
  air.sunTint.value.fromArray(p.tint).lerp(nextTint.fromArray(q.tint),x).multiplyScalar(power);
  toward(skyNow.sunAt[0],skyNow.sunAt[1],air.airSun.value);
  night.value=skyNow.dark[2];aurora.value=skyNow.aurora[0];
- air.airState.value.x=inside;air.airState.value.z=skyTime.value*motionLevel;
+ air.airState.value.x=inside;air.airState.value.z=skyTime.value;
  sun.position.copy(air.sunWay.value).multiplyScalar(10);sun.color.setRGB(...air.sunTint.value);
  ambient.color.fromArray(skyNow.skyLight);ambient.groundColor.fromArray(skyNow.groundLight);
  scene.fog.color.fromArray(skyNow.low);scene.fog.density=skyNow.shape[1]
