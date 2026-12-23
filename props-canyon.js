@@ -203,5 +203,5 @@ function headframe(p){
 }
 // A ball of dry twigs that rolls with the wind.
 function tumbleweed(p,k){for(let i=0;i<9;i++){const a=i*.7+k,b=i*1.3,f=(t,w)=>[.85*cos(t)*cos(a)-w*sin(a),.85*sin(t)*cos(w),.85*cos(t)*sin(a)*cos(b)+.85*sin(t)*sin(b)*.4+w*cos(a)];for(let j=0;j<5;j++)p.face(f(j*1.26,-.04),f(j*1.26,.04),f(j*1.26+1.26,.04),f(j*1.26+1.26,-.04),[0xa8854e,0x8f6f42,0xbf9c62][i%3],surface.plain)}}
-return {ribs,skull,saloon,tank,headframe,tumbleweed,cliffs,arch,trestle,wagon,puff,cactus,agave,bush,boulder,hoodoo,pole,windpump,pumpTop,vanes,eagle,cart}
+return {ribs,skull,saloon,tank,headframe,tumbleweed,cliffs,hue,arch,trestle,wagon,puff,cactus,agave,bush,boulder,hoodoo,pole,windpump,pumpTop,vanes,eagle,cart}
 })();
