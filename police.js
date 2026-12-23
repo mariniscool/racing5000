@@ -387,6 +387,12 @@ if(${is('blue')}){vColor.rgb=vec3(.02,.1,1.);look.w=.12+12.*siren.y;}`);
   if(nPool>=6*N)return;
   tail.position.set(x,.055,z);tail.rotation.set(0,0,0);tail.scale.set(w,1,d);tail.updateMatrixWorld();pools.setMatrixAt(nPool,tail.matrixWorld);pools.setColorAt(nPool++,tint.setRGB(r,g,b));tail.scale.setScalar(1)
  };
+ // A light lying on the road: small itself, as the asphalt would cut a large glow in two,
+ // with its shine round it.
+ const ember=(s,l,r,g,b,wide)=>{
+  shine(at(s,l,.24),r,g,b,.46);if(abs(s-run.s)>90)return;
+  spot.position.copy(at(s,l,.02));spot.rotation.set(0,-heading(s),-lean(s));spot.updateMatrixWorld();pool(0,0,wide,wide,.7*r,.7*g,.7*b)
+ };
  // How bright the red and the blue side are now. Slow enough for every eye, and steady
  // for who asked the system for less motion.
  const flash=phase=>{if(reduceMotion)return [.45,.45];const t=(police.clock*1.45+phase)%1,on=x=>smoothstep(0,.07,x)*(1-smoothstep(.36,.46,x))*.88;return [on(t),on((t+.5)%1)]};
@@ -467,14 +473,14 @@ if(${is('blue')}){vColor.rgb=vec3(.02,.1,1.);look.w=.12+12.*siren.y;}`);
     fences.setMatrixAt(f++,spot.matrixWorld);
     if(!t)for(const d of [-1,1]){const g=.55+.45*cos(police.clock*5+x.offset+d);shine(at(x.s-.1,x.offset+d*.8*x.wide/2,1.13),.95*g,.4*g,.06*g,.75)}
    }
-   for(const x of b.flares)if(inSight(x.s,10)){const g=.8+.2*sin(police.clock*23+x.s*3+x.offset);shine(at(x.s,x.offset,.16),1.15*g,.2*g,.12*g,1.25)}
+   for(const x of b.flares)if(inSight(x.s,10)){const g=.8+.2*sin(police.clock*23+x.s*3+x.offset);ember(x.s,x.offset,1.15*g,.2*g,.12*g,1.9)}
   }
   for(const x of police.spikes){
    if(k>=4||!inSight(x.s,40))continue;
    // Thrown from the helicopter, the strip falls onto the road and unrolls.
    const t=clamp(x.age/.85),land=t*t,s=mix(x.from.s,x.s,min(1,t*1.15));
    spot.position.copy(at(s,mix(x.from.l,x.offset,min(1,t*1.15)),mix(x.from.h,0,land)));spot.rotation.set(0,-heading(s),-lean(s)*land);spot.scale.set(.12+.88*clamp((x.age-.75)/.35),1,1);spot.updateMatrixWorld();spot.scale.setScalar(1);strips.setMatrixAt(k++,spot.matrixWorld);
-   if(t===1)for(let i=-2;i<3;i++){const g=(floor(police.clock*6)+i+20)%5?.35:1;shine(at(x.s-.12,x.offset+i*1.08,.16),1.2*g,.1*g,.16*g,1)}
+   if(t===1)for(let i=-2;i<3;i++){const g=(floor(police.clock*6)+i+20)%5?.35:1;ember(x.s-.12,x.offset+i*1.08,1.2*g,.1*g,.16*g,1.5)}
   }
   // Half as large again as a real one, to be seen well beyond the car.
   const big=1.5,h=police.heli,air0=h.on&&h.s<run.s+far+90;
