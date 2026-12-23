@@ -197,7 +197,7 @@ function plain(){
  canyon.ribs(pen(stand(2236,0,0,-PI/2)),15.5,17);canyon.skull(pen(there(2222,25,-PI/2+.5,1.25,.6)));
  // Tumbleweeds hop beside the road, along with the wind.
  plant(canyon.tumbleweed,Array.from({length:26},(_,i)=>{const d=i%2?1:-1,s=1720+28*i;return there(s,d*(19+out(s,d)+22*dice(i,1)),0,.8+.5*dice(i,2),-.9)}),{key:'weed',reach:32,
-  code:'transformed.yz=rot(-3.*t)*transformed.yz;transformed.y+=.8*abs(sin(t*2.3));transformed.x+=22.*sin(t*.11);'})
+  code:'transformed.xy=rot(-3.*t)*transformed.xy;transformed.y+=.8*abs(sin(t*2.3));transformed.x+=22.*sin(t*.11);'})
 }
 // Mist Valley. Its waterfall comes down from the cliff in three steps between
 // pillars of basalt: [how far from the road, height above the sea].
@@ -516,7 +516,7 @@ function landmarks(){
  for(const [a,b] of [[2706,3000],[3000,3400],[3400,3820],[3820,4290]])landmark('jungle '+a,jungle(a,b),[a<3400?1600:2590,5060]);
  // Small things come in while they are smaller than a pixel.
  for(let a=2706;a<4290;a+=264)landmark('undergrowth '+a,undergrowth(a,a+264),[a-640,a+540]);
- green('mist walls',mistWalls(2706,3160,[-1]));green('mist walls 2',mistWalls(3270,3950,[-1]));green('fallen giant',()=>fallenGiant(3400));landmark('temple',()=>temple(3806),[2590,5060]);landmark('lake',lake,[2706,4000]);
+ green('mist walls',mistWalls(2706,3186,[-1]));green('mist walls 2',mistWalls(3246,3950,[-1]));green('fallen giant',()=>fallenGiant(3400));landmark('temple',()=>temple(3806),[2590,5060]);landmark('lake',lake,[2706,4000]);
  landmark('ridge',ridge(4290,4600),[3500,4700]);landmark('ridge top',ridge(4600,4890),[3700,5060]);green('turbines',turbines);
  blue('village',village);blue('harbour',harbour);blue('sea arch',seaRocks);blue('ship',()=>azure.clipper(azure.pen(afar(5740,-.93,400,1.35,PI/2+.75))));blue('terraces',terraces);blue('pines',pines);
  for(const [a,b] of bridges.slice(1))blue('arches',()=>azure.arches(a,b,s=>groundAt(s,0)));

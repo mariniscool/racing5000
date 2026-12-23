@@ -20,7 +20,7 @@ function cliffs(a,b,{reach,land,rocks=[],sides=[-1,1],walls=red,ledge,cell=9,thi
  const [i0,i1,j0,j1]=[x0-reach,x1+reach,z0-reach,z1+reach].map(v=>floor(v/cell)),seen=new Map();
  const spot=(i,j)=>{
   const k=i*1e4+j;let v=seen.get(k);if(v)return v;
-  const x=i*cell+3*dice(i,j)-1.5,z=j*cell+3*dice(j,i+7)-1.5,p=terrain.nearest(x,z);v={...p,x,z,far:p.d>reach+20||p.d<9.5};seen.set(k,v);
+  const x=i*cell+3*dice(i,j)-1.5,z=j*cell+3*dice(j,i+7)-1.5,p=terrain.nearest(x,z);v={...p,x,z,far:p.d>reach+20};seen.set(k,v);
   if(v.far)return v;
   v.y=land(x,z);v.loose=0;
   for(const [rx,rz,r,h] of rocks){
@@ -46,8 +46,9 @@ function cliffs(a,b,{reach,land,rocks=[],sides=[-1,1],walls=red,ledge,cell=9,thi
  for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){
   const q=[[i,j],[i+1,j],[i+1,j+1],[i,j+1]].map(([i,j])=>spot(i,j));if(q.some(v=>v.far)||q[0].s<a||q[0].s>=b||!sides.includes(q[0].side))continue;
   const at=[[i,j],[i+1,j],[i+1,j+1],[i,j+1]],h=at.map(([i,j])=>high(i,j)),low=min(...h),top=max(...h),floorY=min(...q.map(v=>v.y));
-  for(let k=layer(max(low,-16));k<levels.length-1&&levels[k]<=top;k++){
-   const y=levels[k],y2=levels[k+1];if(y2<floorY-1||low>=y2&&k<layer(low))continue;
+  const all=k=>at.every(([i,j])=>reaches(i,j,levels[k]));let from=layer(max(low,-16));while(from&&!all(from))from--;
+  for(let k=from;k<levels.length-1&&levels[k]<=top;k++){
+   const y=levels[k],y2=levels[k+1];if(y2<floorY-1)continue;
    // The part of this cell that is at least y high, and the line where it begins.
    const part=[],line=[],up=at.map(([i,j])=>reaches(i,j,y));
    for(let n=0;n<4;n++){
@@ -56,8 +57,9 @@ function cliffs(a,b,{reach,land,rocks=[],sides=[-1,1],walls=red,ledge,cell=9,thi
    }
    if(part.length<3)continue;
    const glow=.93+.14*dice(i+k,j);
-   if(low<y2){tint.set(ledge?pick(ledge,i*3+k,j):hue(y+.1,walls)).multiplyScalar(ledge?glow:1.08*glow);const made=ledge?surface.grass:surface.sand;for(let n=1;n<part.length-1;n++)for(const [x,z] of [part[0],part[n],part[n+1]])emit(made,V(x,y2,z),tint)}
+   if(!all(k+1)){tint.set(ledge?pick(ledge,i*3+k,j):hue(y+.1,walls)).multiplyScalar(ledge?glow:1.08*glow);const made=ledge?surface.grass:surface.sand;for(let n=1;n<part.length-1;n++)for(const [x,z] of [part[0],part[n],part[n+1]])emit(made,V(x,y2,z),tint)}
    tint.set(hue(y+.1,walls)).multiplyScalar(glow);
+   if(!up[0])line.push(line.shift());          // each wall runs from where the part ends to where it begins again
    for(let n=0;n+1<line.length;n+=2){const [[x,z],[u,w]]=[line[n],line[n+1]];quad(surface.rock,V(x,y-.4,z),V(u,y-.4,w),V(u,y2,w),V(x,y2,z),tint.getHex())}
   }
  }
