@@ -568,8 +568,6 @@ function hud(id,prop,value){
  if(prop==='text')e.textContent=value;else if(prop==='hidden')e.hidden=value;
  else e.style[prop]=value
 }
-// Dusk follows route progress.
-const [dusk,nightfall]=world.dusk||[1e5,1],polar=world.aurora;
 // The ranked car follows its centre. Render the four contact patches
 // separately, without feeding suspension or camera data back into driveStep.
 function chassisAngle(d,under,slope){
@@ -591,7 +589,7 @@ function draw(){
  const {speed,offset,time,follow,surge}=run;
  const endEase=.5-.5*cos(PI*outro);
  const s=run.s+finishSpeed*.73*(1-(1-outro)**3);
- stream(s);traffic.draw(run);bestLine.frame(run,mode==='drive');skyTime.value=time+2.19*outro+crashFX.age;night.value=clamp((s-dusk)/nightfall);aurora.value=polar?clamp((s-polar[0])/polar[1]):0;
+ stream(s);traffic.draw(run);bestLine.frame(run,mode==='drive');skyTime.value=time+2.19*outro+crashFX.age;
  // The car lies on the road: along its climb, and across it as it leans.
  const a=heading(s),pitch=Math.atan((at(s+2,offset).y-at(s-2,offset).y)/4),roll=lean(s);
  car.position.copy(at(s,offset,.027+run.y));car.rotation.set(pitch,-a,-roll,'YXZ');

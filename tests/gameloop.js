@@ -157,13 +157,14 @@ soraTest('a boost shows and sounds without any setting',({check,sim})=>{
  sim(1);draw();check(!gust.visible&&!boostPool.visible&&abs(camera.fov-calm)<.6,'the boost goes on, view '+camera.fov.toFixed(1)+' from '+calm.toFixed(1));
 });
 
-soraTest('night arrives with Light City, the aurora on Snow Peak',({check})=>{
+soraTest('Sunset Pass: night in both cities, day between them, the aurora on Snow Peak',({check})=>{
  if(!sunset)return;
- run.s=practiceEnd-60;draw();
- if(practiceEnd===total)check(night.value>.8&&aurora.value===1,'night at the finish '+night.value+' aurora '+aurora.value);
- run.s=3000;draw();check(night.value===0&&aurora.value===0,'dusk before the cliffs');
- run.s=finalCity+100;draw();check(night.value===1&&aurora.value===0,'no night in Light City')
- run.s=practiceStart;draw();
+ const at=s=>{run.s=s;draw();return night.value+' '+aurora.value};
+ check(at(cityIn+10)==='1 0'&&at(3000)==='1 0','no night in Harbor City');
+ check(at(valley)==='0 0'&&at(3900)==='0 0','no day over Star Bridge');
+ check(at(finalCity+100)==='1 0','no night in Light City');
+ check(at(total-60)==='1 1','no aurora at the finish');
+ reset();draw()
 });
 
 soraTest('practice clock starts on departure',({check,sim})=>{

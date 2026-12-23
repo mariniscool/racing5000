@@ -36,7 +36,7 @@ soraTest('light comes only from lamps that stand there, and never switches on in
  try{
   graphics.choose(1);
   let before=new Map();
-  for(let s=max(practiceStart,practiceEnd-700);s<practiceEnd-10;s+=2){
+  for(let s=practiceStart;s<practiceEnd-10;s+=2){
    graphics.lighting(s,0);
    for(const o of graphics.places)if(!o.indoor&&o.power>9){
     const side=[-1,1].find(d=>at(o.s,d*(5.8+out(o.s,d)),7.4).distanceTo(o.p)<.5);
@@ -80,26 +80,25 @@ soraTest('the lights allocate nothing per frame',({check})=>{
 });
 
 const bright=a=>.2*a[0]+.7*a[1]+.1*a[2];
-soraTest('morning, noon, sunset and night each light a world their own way',({check})=>{
- const flat=Object.entries(skies).map(([name,o])=>[name,flatSky(o)]);
+soraTest('every sky lights a world its own way',({check})=>{
+ const flat=Object.entries(skies).map(([name,o])=>[name,flatSky(o)]),way=o=>toward(...o.beam.way);
  for(const [name,o] of flat){
-  check(o.from.y>=sin(.35),name+': the light is so low that everything stands in shadow');
-  check(Object.values(o).flat().every(v=>typeof v==='object'||Number.isFinite(v)),name+': a value is missing');
-  for(const [other,p] of flat)if(other<name)check(o.from.distanceTo(p.from)>.1&&V(...o.mid).distanceTo(V(...p.mid))>.15,name+' looks like '+other)
+  check(way(o).y>=sin(.35),name+': the light is so low that everything stands in shadow');
+  check(Object.values({...o,beam:[],...o.beam}).flat().every(v=>typeof v==='boolean'||Number.isFinite(v)),name+': a value is missing');
+  for(const [other,p] of flat)if(other<name)check(way(o).distanceTo(way(p))+V(...o.mid).distanceTo(V(...p.mid))>.3,name+' looks like '+other)
  }
  const asked=pickLight(new URLSearchParams('light=morning'),[]),none=pickLight(new URLSearchParams('light=constructor'),world.light);
- check(asked.length===1&&asked[0]===skies.morning&&none===world.light,'?light= picks another sky');
+ check(asked.length===1&&asked[0][2]===skies.morning&&none===world.light,'?light= picks another sky');
  const sky=Object.fromEntries(flat);
- check(bright(sky.night.tint)<.4*bright(sky.noon.tint)&&bright(sky.night.top)<.1*bright(sky.noon.top),'night is not dark');
- for(const w of Object.values(worlds))check(w.light.length&&w.light.length<3&&w.light.every(o=>Object.keys(skies.noon).every(k=>o[k]!==undefined)),w.id+': an incomplete sky')
+ check(bright(sky.night.beam.tint)<.4*bright(sky.noon.beam.tint)&&bright(sky.night.top)<.1*bright(sky.noon.top),'night is not dark');
 });
 
-soraTest('one world looks different in the morning, at noon, at sunset and at night',({check})=>{
+soraTest('one world looks different under every sky',({check})=>{
  if(world.id!=='test')return;
- const was=graphics.chosen,own={...daySky},gl=renderer.getContext(),seen={};
+ const was=graphics.chosen,own=moments[0].sky,gl=renderer.getContext(),seen={};
  try{
   for(const name in skies){
-   Object.assign(daySky,flatSky(skies[name]));graphics.choose(1);run.s=100;draw();
+   moments[0].sky=flatSky(skies[name]);graphics.choose(1);run.s=100;draw();
    // The mean colour of a patch of sky and one of road, in the picture itself.
    const w=gl.drawingBufferWidth>>3,h=gl.drawingBufferHeight>>3,mean=(x,y)=>{
     const a=new Uint8Array(4*w*h),sum=[0,0,0];gl.readPixels(x*w,y*h,w,h,gl.RGBA,gl.UNSIGNED_BYTE,a);
@@ -112,5 +111,5 @@ soraTest('one world looks different in the morning, at noon, at sunset and at ni
    }
    if(name==='night')check(bright(now)<.5*bright(seen.noon),'night as bright as noon')
   }
- }finally{Object.assign(daySky,own);graphics.choose(was);reset()}
+ }finally{moments[0].sky=own;graphics.choose(was);reset()}
 });
