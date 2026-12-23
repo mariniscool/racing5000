@@ -48,6 +48,8 @@ function drawPrint(c){
   [...name].forEach((l,j)=>{c.fillText(l,x+64,y+256+(j-(name.length-1)/2)*step,88);if(i%3)c.fillText(l,x+64,y+256+(j-(name.length-1)/2)*step,88)});c.restore()
  })
 }
+// A square bar from a to b, w thick.
+function rod(p,a,b,w,col,made=surface.plain){const d=[0,1,2].map(i=>b[i]-a[i]),l=Math.hypot(...d);p.put('box',...[0,1,2].map(i=>(a[i]+b[i])/2),w,w,l,col,made,Math.atan2(d[0],d[2]),-Math.asin(d[1]/l))}
 let print;
 const prints=()=>{if(!print){print=signMaterial(texture(2048,2048,drawPrint),1.5);print.name='prints'}return print};
 // A picture of that sheet, [left, top, width, height] in parts of it, on the plane z.
@@ -155,7 +157,7 @@ function tallShip(p){
 }
 // A crane of the container port, its arm out toward -z.
 function crane(p,k){
- const col=[0xd8543a,0x2f7f9a][k%2],bar=(a,b,w)=>{const [x,y,z]=[0,1,2].map(i=>(a[i]+b[i])/2),d=[0,1,2].map(i=>b[i]-a[i]),l=Math.hypot(...d);p.put('box',x,y,z,w,w,l,col,surface.plain,Math.atan2(d[0],d[2]),-Math.asin(d[1]/l))};
+ const col=[0xd8543a,0x2f7f9a][k%2],bar=(a,b,w)=>rod(p,a,b,w,col);
  for(const x of [-9,9])for(const z of [-8,10]){bar([x,0,z],[x,38,z],1.4);bar([x,14,z],[-x,14,z],1.1)}
  for(const x of [-9,9]){bar([x,14,-8],[x,14,10],1.1);bar([x,15,-8],[x,37,10],.7);bar([x,37,-8],[x,37,10],1.4)}
  for(const x of [-3,3]){bar([x,40,-58],[x,40,30],1.3);for(let z=-56;z<28;z+=7)bar([x,40,z],[-x,40,z+3.5],.4)}
@@ -190,7 +192,7 @@ function wheel(p){
 // Its legs over the road: the front looks at the player, y=0 is the street, and the
 // feet stand `low` deep on the side of the water (minus x).
 function wheelLegs(p,low=-9){
- const bar=(a,b,w,col,made=surface.plain)=>{const d=[0,1,2].map(i=>b[i]-a[i]),l=Math.hypot(...d);p.put('box',...[0,1,2].map(i=>(a[i]+b[i])/2),w,w,l,col,made,Math.atan2(d[0],d[2]),-Math.asin(d[1]/l))};
+ const bar=(...a)=>rod(p,...a);
  for(const s of [-1,1]){
   const foot=s<0?low:-1,at=(t,z)=>[s*36*t,wheelHub+(foot-wheelHub)*t,z*(4.6+6*t)];
   for(const z of [-1,1]){
@@ -206,7 +208,7 @@ function wheelLegs(p,low=-9){
 // line for the shader.
 const loop=a=>[42*cos(a)+4*cos(3*a),13+7.5*sin(2*a+.6)+3.4*cos(3*a),13.5*sin(a)-3*sin(2*a)];
 function coaster(p){
- const n=120,at=i=>loop(2*PI*i/n),bar=(a,b,w,col,made)=>{const d=[0,1,2].map(i=>b[i]-a[i]),l=Math.hypot(...d);p.put('box',...[0,1,2].map(i=>(a[i]+b[i])/2),w,w,l+.1,col,made,Math.atan2(d[0],d[2]),-Math.asin(d[1]/l))};
+ const n=120,at=i=>loop(2*PI*i/n),bar=(...a)=>rod(p,...a);
  for(let i=0;i<n;i++){
   const a=at(i),b=at(i+1),l=Math.hypot(b[0]-a[0],b[2]-a[2]),u=[(b[2]-a[2])/l,(a[0]-b[0])/l],off=(q,k,y=0)=>[q[0]+u[0]*k,q[1]+y,q[2]+u[1]*k];
   for(const k of [-.7,.7])bar(off(a,k),off(b,k),.2,0xff5a8a,surface.plain);bar(off(a,0,-.5),off(b,0,-.5),.26,i%6<3?0xff4f88:0x62e6ff,lit);bar(off(a,-.7),off(a,.7),.14,0xf4e8e0,surface.plain);
@@ -265,5 +267,222 @@ function pylon(p,foot){
  for(let i=0;i<28;i++){const a=i*PI/14;p.box(4.3*cos(a),42.1+4.3*sin(a),0,1.02,.4,.9,pale,surface.plain,0,0,a+PI/2)}
  for(const s of [-1,1])p.box(s*7,42.1,0,5.4,.5,.6,dark)
 }
-return {pylon,tallShip,wheel,wheelHub,wheelLegs,coaster,train,trainCode,dropTower,dropRing,dropCode,carousel,booth,bulbs,names,uprights,picture,front,nameAt,uprightAt,board,upright,gabled,warehouse,clockTower,stall,lightTree,moored,liner,crane,boxes,iron,cream}
+// Giant screens: uv.x is the show (whole part) and how far across (the rest), uv.y
+// how high for its width in quarters (whole part) and how far up; colour is the hue.
+let screens;
+const screenMaterial=()=>screens??=new T.ShaderMaterial({name:'screens',vertexColors:true,side:T.DoubleSide,fog:false,
+ vertexShader:`varying vec3 tint,ray;varying vec2 face;
+void main(){vec4 p=modelMatrix*vec4(position,1.);tint=color;face=uv;ray=p.xyz-cameraPosition;gl_Position=projectionMatrix*viewMatrix*p;}`,
+ fragmentShader:`#define LASTING
+#include <air>
+varying vec3 tint,ray;varying vec2 face;
+float noise1(float x){return fract(sin(x*127.1)*43758.5);}
+vec3 hue(float h){return .5+.5*cos(6.283*(h+vec3(0.,.33,.67)));}
+void main(){
+ float show=floor(face.x),tall=floor(face.y)*.25,t=airState.z;vec2 q=vec2(fract(face.x),fract(face.y));vec3 c;
+ vec2 m=vec2(q.x-.5,(q.y-.5)*tall);
+ if(show<.5){
+  // The sun of the pass over a grid that runs toward you.
+  float h=q.y-.42;c=mix(vec3(1.,.36,.42),vec3(.16,.05,.4),clamp(h*2.2,0.,1.));
+  vec2 o=vec2(m.x,(q.y-.6)*tall);float r=length(o),cut=smoothstep(.02,-.02,sin(o.y*70.-t*.8)*.5+.32+o.y*4.);
+  c=mix(c,mix(vec3(1.,.3,.5),vec3(1.,.86,.4),smoothstep(-.2,.22,o.y)),smoothstep(.27,.262,r)*(1.-cut));
+  if(h<0.){float z=.12/(.02-h);vec2 g=vec2(m.x*z*9.,z*4.+t*1.1),f=abs(fract(g)-.5),w=fwidth(g)*1.2+.03;c=vec3(.1,.02,.24)+mix(vec3(.2,.9,1.),tint,q.y*2.)*(smoothstep(.5-w.x,.5,f.x)+smoothstep(.5-w.y,.5,f.y))*smoothstep(0.,.06,-h);}
+ }else if(show<1.5){
+  // Bars that dance.
+  float n=14.,i=floor(q.x*n),f=fract(q.x*n),b=.18+.62*(.5+.5*sin(t*(1.1+noise1(i)*1.7)+i*1.7))*(.55+.45*noise1(i+9.)),s=fract(q.y*22.);
+  c=mix(tint,hue(q.y*.6+.55),q.y)*step(q.y,b)*step(.14,f)*step(.22,s)+vec3(.05,.02,.12)+tint*.12*q.y;
+ }else if(show<2.5){
+  // Ribbons of silk.
+  c=vec3(.03,.02,.1);for(int i=0;i<5;i++){float k=float(i),y=.5+.3*sin(q.x*(2.2+k*.5)+t*(.35+k*.09)+k*1.3)*cos(q.x*1.7-t*.21+k);c+=hue(.55+k*.09+q.x*.18)*.016/(abs(q.y-y)+.02);}
+ }else if(show<3.5){
+  // Rings that open like drops on water.
+  c=mix(vec3(.02,.1,.24),tint*.35,q.y);for(int i=0;i<5;i++){float k=float(i),a=fract(t*.14+k*.2),n=floor(t*.14+k*.2)+k*7.;vec2 o=m-vec2(noise1(n)-.5,(noise1(n+3.)-.5)*tall)*.8;c+=mix(tint,vec3(.8,.95,1.),.4)*smoothstep(.02,0.,abs(length(o)-a*.55))*(1.-a);}
+ }else if(show<4.5){
+  // Chevrons that point the way.
+  float s=fract(q.y*tall*4.-abs(q.x-.5)*2.-t*.55);c=mix(vec3(.08,.02,.16),tint,smoothstep(0.,.06,s)*smoothstep(.56,.5,s));
+ }else{
+  // Blossom falling through the night.
+  c=mix(vec3(.28,.06,.3),vec3(.06,.04,.24),q.y);for(int i=0;i<14;i++){float k=float(i),y=1.-fract(t*(.05+.04*noise1(k))+noise1(k+5.)),x=noise1(k+20.)+.09*sin(t*.7+k*2.);vec2 o=(q-vec2(x,y))*vec2(1.,tall);float a=t*.6+k;o=mat2(cos(a),sin(a),-sin(a),cos(a))*o;c+=vec3(1.,.55,.78)*smoothstep(1.,.6,length(o/vec2(.05,.028)));}
+ }
+ // Its lamps show from nearby only.
+ vec2 lamps=vec2(1.,tall)*96.*q,w=fwidth(lamps);float near=smoothstep(.55,.2,max(w.x,w.y));vec2 d=fract(lamps)-.5;c*=mix(1.,.72+.6*smoothstep(.5,.25,length(d)),near);
+ c*=mix(.5,1.35,airDark.z);
+ gl_FragColor=vec4(haze(c,ray),1.);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+}`});
+// A screen from x0 to x1 and y0 to y1 on the plane z, in a frame with a lit edge. With
+// `bend` it curves forward by that much in the middle.
+function screen(p,show,x0,x1,y0,y1,z,tint=0xff4fa0,bend=0){
+ const m=screenMaterial(),c=new T.Color(tint),tall=min(15,max(1,Math.round((y1-y0)/(x1-x0)*4))),n=bend?12:1,out=u=>z-bend*sin(PI*u)-.14,w=x1-x0;
+ for(let i=0;i<n;i++){
+  const [a,b]=[i/n,(i+1)/n],q=[[a,0],[b,0],[b,1],[a,1]];
+  for(const k of [0,1,2,2,3,0]){const [u,v]=q[k];emit(m,p.q(x0+w*u,mix(y0,y1,v),out(u)),c,show+.999-.998*u,tall+.001+.998*v)}
+  for(const [y,h] of [[y0,-1],[y1,1]])p.face([x0+w*a,y,out(a)-.1],[x0+w*b,y,out(b)-.1],[x0+w*b,y+.35*h,out(b)-.1],[x0+w*a,y+.35*h,out(a)-.1],tint,lit)
+ }
+ for(const x of [x0-.2,x1+.2])p.box(x,(y0+y1)/2,z-.2,.4,y1-y0+.7,.5,iron);if(!bend)p.box((x0+x1)/2,(y0+y1)/2,z+.2,w+.3,y1-y0+.6,.5,iron)
+}
+// The houses of Light City: a shop or two at the street and one of six fronts over
+// it. w wide, k tells which.
+const nights=[0x34305c,0x42285a,0x28385c,0x4a2c4c,0x2c3048],glows=[0x46e0ff,0xff4fa0,0xffb84a,0x8f7bff,0x5dffb0];
+function neonHouse(p,k,w){
+ const kind=(k*3+floor(k/7))%7,wall=pick(nights,k,1),glow=pick(glows,k,2),glow2=pick(glows,k,3),g=5,floors=4+floor(5*dice(k,4)),d=16,line=oblong(-w/2,0,w/2,d);
+ let H=g+3.6*floors;
+ p.walls(line,-3,g,0x1c1630,99,99);
+ const n=w>15?2:1;for(let i=0;i<n;i++){const u=w/n,x=(i-(n-1)/2)*u;picture(p,front(6+floor(6*dice(k,5+i))),x-u/2+.35,x+u/2-.35,.3,3.9,-.08);board(p,8+floor(8*dice(k,8+i)),x,4,-.7,min(6.4,u-1));p.box(x,3.95,-.8,u-.3,.16,1.5,iron);p.box(x,3.85,-1.52,u-.3,.12,.12,i?glow2:glow,lit)}
+ for(let i=0;i<=n;i++)p.box(-w/2+.15+i*(w-.3)/n,2.4,-.2,.5,4.8,.5,0x2a2044);
+ if(kind===0){
+  // Brick floors with a band of light under each, and a screen on the roof.
+  p.walls(line,g,H,wall,w/Math.round(w/2.2),3.6);for(let f=1;f<=floors;f++)p.box(0,g+3.6*f-.1,-.14,w,.22,.3,f%2?0x4a3c6a:glow,f%2?surface.plain:lit);
+  screen(p,floor(6*dice(k,12)),-w*.42,w*.42,H+1.4,H+1.4+w*.5,1.5,glow2);for(const x of [-w*.35,0,w*.35])p.box(x,H+w*.28,2.6,.3,w*.56,.3,iron)
+ }else if(kind===1){
+  // One large screen over the shop, and flats behind it.
+  H=g+12+4*floor(3*dice(k,13));p.walls(line,g,H+3,wall,2.4,3.6);screen(p,floor(6*dice(k,12)),-w/2+.9,w/2-.9,g+1.1,H,-.4,glow);p.box(0,H+2.7,-.2,w+.2,.3,.3,glow2,lit)
+ }else if(kind===2){
+  // A round tower on the corner with rings of light that change colour upward.
+  H=30+4*floor(4*dice(k,13));const r=w*.42,o=azure.oval(0,r+.3,r,r,24);p.box(0,g+.3,d/2,w,.6,d,0x2a2044);p.walls(o,g+.6,H,wall,2.2,3.6);
+  for(let y=g+4,i=0;y<H;y+=3.6,i++)p.ledge(o,y,.22,.28,[glow,glow2][floor(i/3)%2],lit);p.lid(o,H,iron);for(let i=0;i<3;i++)p.put('drum',0,H+.8+1.3*i,r+.3,r*(.8-.22*i),1,r*(.8-.22*i),i%2?glow2:glow,lit);p.put('stem',0,H+8,r+.3,.2,9,.2,iron);p.put('ball',0,H+12.6,r+.3,.5,.5,.5,0xff3050,lit)
+ }else if(kind===3){
+  // Fins of light from the street to above the roof, stepped toward the middle.
+  H=26+3.6*floor(5*dice(k,13));p.walls(line,g,H*.7,wall,2.2,3.6);p.walls(oblong(-w*.3,.6,w*.3,d),H*.7,H,wall,2.2,3.6);p.lid(line,H*.7,iron);p.lid(oblong(-w*.3,.6,w*.3,d),H,iron);
+  for(let i=-4;i<=4;i++){const x=i*w/9,top=H*(.74+.3*(1-abs(i)/4)),far=abs(x)<w*.3;p.box(x,(g+top)/2,-.35,.34,top-g,.8,0x3a2c58);p.box(x,(g+top)/2,-.8,.16,top-g-.4,.12,i%2?glow2:glow,lit);if(far)p.box(x,(H*.7+top)/2,.5,.34,top-H*.7,1.4,0x3a2c58)}
+ }else if(kind===4){
+  // Capsules, each with a round window.
+  const cols=Math.round(w/3.4),u=w/cols;H=g+3.4*floors;p.walls(oblong(-w/2+.6,1.2,w/2-.6,d),g,H,0x1c1630,99,99);p.lid(line,H,iron);
+  for(let f=0;f<floors;f++)for(let i=0;i<cols;i++){const x=(i-(cols-1)/2)*u,y=g+1.7+3.4*f,o=.5*dice(k+i,f),on=dice(k+f*9,i)<.72;p.box(x,y,1.2-o,u-.35,3.05,3,pick([0x8a84a8,0x6e6890,0x9a94b4],k+i,f+3));p.put('drum',x,y,-.34-o,1.02,.12,1.02,iron,surface.plain,0,PI/2);p.put('drum',x,y,-.42-o,.84,.1,.84,on?pick([0xffcf8a,0xffb060,0x9ae8ff,0xff8ac8],k+i,f):0x241c3c,on?lit:surface.plain,0,PI/2)}
+  p.box(0,H+.4,.2,w,.3,.3,glow,lit)
+ }else if(kind===5){
+  // A theatre: a fan of neon arches over its marquee.
+  H=g+17;p.walls(line,g,H,0x221a3e,99,99);for(let i=0;i<7;i++){const r=w*.46-1.05*i,c=[0xff4f70,0xff8a4a,0xffd25a,0x5dffb0,0x46e0ff,0x8f7bff,0xff4fa0][(i+k)%7];if(r<1)break;for(let j=0;j<16;j++){const [a,b]=[j,j+1].map(v=>v*PI/16),f=a=>[r*cos(a),g+3.6+r*sin(a),-.3];rod(p,f(a),f(b),.3,c,lit)}}
+  p.box(0,g+1.8,-1.7,w*.9,2.6,3.4,0x2a2044);p.box(0,g+3.2,-1.7,w*.92,.2,3.5,glow,lit);p.box(0,g+.45,-1.7,w*.92,.2,3.5,glow2,lit);for(let i=0;i<14;i++)for(const y of [g+.8,g+2.8])p.put('bud',(i-6.5)*w*.066,y,-3.45,.13,.13,.13,0xffe8b0,lit);board(p,8+k%8,0,g+.95,-3.5,6.4);p.box(0,H+.2,0,w+.3,.5,.5,glow,lit)
+ }else{
+  // Glass from floor to roof, with the life of a mall behind it.
+  H=g+4.2*4;p.walls(line,g,H,0x1c1630,99,99);for(let f=0;f<4;f++)for(let i=0;i<2;i++)picture(p,front(6+floor(6*dice(k+f,i+20))),-w/2+.4+i*w/2,-w/2+.1+(i+1)*w/2-.5,g+.5+4.2*f,g+3.9+4.2*f,-.1,0xd8d0f0);
+  for(let i=0;i<=6;i++)p.box(-w/2+i*w/6,(g+H)/2,-.24,.16,H-g,.24,0x5a5080);for(let f=0;f<=4;f++)p.box(0,g+4.2*f+.1,-.3,w,.34,.5,f%4?0x5a5080:glow,f%4?surface.plain:lit);
+  p.box(0,H+2.4,1,w*.7,.3,.3,iron);board(p,8+k%8,0,H+.7,1.2,w*.72)
+ }
+ if(dice(k,30)<.75&&kind!==1&&kind!==5)upright(p,floor(16*dice(k,31)),(dice(k,32)<.5?-1:1)*(w/2-1.2),g+1.6,-.4,7.2+2*floor(2*dice(k,33)))
+}
+// Dark walls behind the zebra of Light City, their lights above a walker's head.
+function vault(p,k,w=26){
+ const line=oblong(-w/2,0,w/2,14),glow=glows[k&1];p.walls(line,-3,6,0x1a1430,99,99);p.walls(line,6,20,0x2c2450,2.6,3.6);p.box(0,6.2,-.3,w,.24,.4,glow,lit);p.lid(line,20,iron);p.box(0,19.8,-.2,w,.3,.3,glow,lit);
+ for(let i=0;i<4;i++){const x=(i-1.5)*w/4;p.box(x,3,-.2,w/4-1.4,5.4,.3,0x241c40);p.box(x+w/8,3,-.35,.5,6,.6,0x2f2650)}screen(p,2+k%2*3,-w*.34,w*.34,8,17.4,-.4,glow)
+}
+// Someone under an umbrella; some umbrellas have a lit rim.
+function rainy(p,k){
+ azure.person(p,k);const c=pick([0xff5a8a,0x46c8e8,0xf4f0ff,0xffc24a,0x8a6ae8],k,8),n=8,r=.95;p.put('stem',.12,1.65,-.1,.025,1.3,.025,0xd8d8e8);
+ for(let i=0;i<n;i++){const [a,b]=[i,i+1].map(j=>j*2*PI/n),f=(t,q,y)=>[.12+q*cos(t),y,-.1+q*sin(t)];p.face(f(a,r,2.12),f(b,r,2.12),f(b,.5,2.4),f(a,.5,2.4),c);p.face(f(a,.5,2.4),f(b,.5,2.4),[.12,2.5,-.1],[.12,2.5,-.1],c);if(k%3===0)p.face(f(a,r,2.06),f(b,r,2.06),f(b,r,2.13),f(a,r,2.13),0xe8fbff,lit)}
+}
+// A cherry tree in bloom, lit from below, in a planter with a rim of light.
+function blossom(p,k){
+ p.put('post',0,.3,0,1.15,.7,1.15,0x3a3058);p.put('tube',0,.62,0,1.2,.1,1.2,k%2?0x46e0ff:0xff6ab0,lit);
+ wild.limb(p,[[0,.4,0,.2],[.1,2,.1,.15],[-.2,3.4,0,.1]],0x3a2838,5);for(let i=0;i<4;i++){const a=i*1.57+k;wild.limb(p,[[0,1.9,0,.1],[1.3*cos(a),3.5,1.3*sin(a),.05]],0x3a2838,4)}
+ for(let i=0;i<8;i++){const a=i*2.4+k,o=i<6?1.35:.4;wild.lump(p,o*cos(a),i<6?3.6+.5*dice(k,i):4.7,o*sin(a),1.15,.85,k*3+i,[0xffb0d8,0xff94c8,0xffd0e8][i%3],surface.leaf,.34,1.15,0)}
+ for(let i=0;i<14;i++){const a=i*2.4,t=(i+.5)/14;p.put('dot',2.2*cos(a)*sin(PI*(.3+.6*t)),3+2.4*t,2.2*sin(a)*sin(PI*(.3+.6*t)),.09,.09,.09,0xffe6f4,lit)}
+}
+// A row of machines that sell drinks.
+function machines(p,k){for(let i=0;i<3;i++){const x=(i-1)*1.15,c=[0xff4f70,0x46b8e8,0xf4f0ff][(i+k)%3];p.box(x,1,.4,1.05,2,.8,c);p.box(x-.1,1.3,-.02,.75,1.05,.06,[0xbff4ff,0xffe8c0][(i+k)%2],lit);for(let j=0;j<9;j++)p.box(x-.36+.26*(j%3),1+.34*floor(j/3),-.07,.12,.22,.06,pick([0xff5a4a,0x3a9ae8,0x5ac070,0xffc040],k+i,j));p.box(x,.35,-.02,.7,.22,.06,0x1c1630)}}
+// The tower at the end of a view: a drum of glass round a tall curved screen, with
+// rings that hang free round its crown.
+function beacon(p,k){
+ const c=[[0x46e0ff,0xff4fa0],[0xff4fa0,0xffb84a]][k%2],H=66,o=azure.oval(0,17,15,15,28);
+ p.walls(o,-3,7,0x1c1630,99,99);p.walls(o,7,H,0x2c2858,2.4,3.6);p.lid(o,H,iron);for(let y=14;y<H;y+=7.2)p.ledge(o,y,.24,.3,y%14<7?c[0]:c[1],lit);
+ screen(p,k%2?0:5,-13,13,12,46,5.2,c[1],4.8);p.box(0,29,8,27,36,6,0x1c1630);
+ board(p,8,0,49,-.2,22);for(let i=0;i<9;i++)p.box((i-4)*3,3.4,2.2+abs(i-4)*.35,2.4,5.4,.3,0xffd8a0,lit);p.box(0,7.4,-.4,30,.5,6,0x2a2044);p.box(0,7.4,-3.5,30,.24,.24,c[0],lit);
+ for(let i=0;i<4;i++){const y=H+3+3.2*i,r=14-2.6*i;for(let j=0;j<28;j++){const [a,b]=[j,j+1].map(v=>v*PI/14);rod(p,[r*cos(a),y,17+r*sin(a)],[r*cos(b),y,17+r*sin(b)],.42,c[i%2],lit)}}
+ p.put('post',0,H+12,17,1.3,24,1.3,0x3a3058);p.put('stem',0,H+32,17,.3,18,.3,0x3a3058);p.put('ball',0,H+41,17,1,1.2,1,0xff3050,lit)
+}
+// The needle over the street, 96 m high, with two round decks.
+function needle(p){
+ const legs=3;for(let i=0;i<legs;i++){const a=i*2*PI/legs+PI/2,f=(r,y)=>[r*cos(a),y,8+r*sin(a)];let last=f(8,-3);for(const [r,y] of [[5,14],[3,30],[1.9,48],[1.4,72]]){const q=f(r,y);rod(p,last,q,1.5,0x5a5088);rod(p,[last[0]*1.05,last[1],last[2]-.9],[q[0]*1.05,q[1],q[2]-.9],.24,0x46e0ff,lit);last=q}}
+ p.put('post',0,34,8,1.2,76,1.2,0x3a3460);for(let y=10;y<70;y+=7)p.put('tube',0,y,8,2.6-y*.018,.3,2.6-y*.018,y%14<7?0xff4fa0:0x46e0ff,lit);
+ for(const [y,r] of [[50,7.6],[68,5]]){p.put('cone',0,y-1.6,8,r,-3,r,0x3a3460);p.put('drum',0,y+1,8,r,2.4,r,0xffcf8a,lit);for(let i=0;i<16;i++)p.put('stem',r*1.01*cos(i*PI/8),y+1,8+r*1.01*sin(i*PI/8),.12,2.4,.12,0x2a2448);p.put('drum',0,y+2.5,8,r+.7,.6,r+.7,0x4a4478);p.put('tube',0,y+2.5,8,r+.8,.26,r+.8,0xff4fa0,lit);p.put('cone',0,y+4,8,r*.8,2.6,r*.8,0x3a3460)}
+ p.put('stem',0,84,8,.4,24,.4,0xffe0f0,lit);p.put('ball',0,96,8,.8,1,.8,0xff3050,lit)
+}
+// The gate: hoops of light over the road, r wide, with dashes that run round them.
+const hoop=(r,c)=>p=>{for(let i=0;i<64;i++){const [a,b]=[i,i+1].map(j=>j*PI/32),f=(t,q,z)=>[q*cos(t),q*sin(t),z];for(const z of [-.5,.5]){p.face(f(a,r-.12,z),f(b,r-.12,z),f(b,r+.42,z),f(a,r+.42,z),c,lit)}p.face(f(a,r-.12,-.5),f(b,r-.12,-.5),f(b,r-.12,.5),f(a,r-.12,.5),c,lit);p.face(f(a,r+1.5,-.9),f(b,r+1.5,-.9),f(b,r+1.5,.9),f(a,r+1.5,.9),0x2a2448);for(const z of [-.9,.9])p.face(f(a,r+.5,z),f(b,r+.5,z),f(b,r+1.5,z),f(a,r+1.5,z),0x3a3460)}};
+const dashes=(r,c)=>p=>{for(let i=0;i<18;i++)for(let j=0;j<3;j++){const a=(i+j*.22)*PI/9;p.box((r+1)*cos(a),(r+1)*sin(a),-1.02,1.1,.44,.1,j?c:0xffffff,lit,0,0,a+PI/2)}};
+// Light in the shape of a whale, 30 m long, its head toward -z: it swims in the shader.
+let ghost;
+function whale(places){
+ const pos=[],n=26,m=14,ring=i=>{const t=i/n,z=-13+27*t,r=t<.42?3.6*sin(PI*.5*min(1,t/.3+.12))**.7:3.6*max(0,1-(t-.42)/.58)**1.25+.16;return j=>{const a=2*PI*j/m;return [r*1.06*cos(a),r*(sin(a)>0?.92:1.05)*sin(a)+.3*t*t*4,z]}},tri=(...q)=>q.forEach(v=>pos.push(...v));
+ for(let i=0;i<n;i++)for(let j=0;j<m;j++){const [a,b]=[ring(i),ring(i+1)];tri(a(j),a(j+1),b(j+1),b(j+1),b(j),a(j))}
+ for(const s of [-1,1]){tri([s*3.2,-1.4,-6],[s*3,-1.6,-3.4],[s*9,-4.6,1.4]);tri([s*3.2,-1.4,-6],[s*9,-4.6,1.4],[s*8,-3.8,-1.8]);tri([0,1.3,13],[s*5.4,1.9,17.6],[s*1.4,1.7,15.6]);tri([0,1.3,13],[s*4.4,1.8,14.6],[s*5.4,1.9,17.6])}tri([0,3.2,4],[0,3,7],[0,4.8,8]);
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+ ghost??=new T.ShaderMaterial({name:'whale',...added,side:T.DoubleSide,fog:false,
+  vertexShader:`uniform vec4 airState;varying vec3 ray,own;varying float life;
+void main(){float t=airState.z,way=fract(t/40.+.4);life=smoothstep(0.,.12,way)*smoothstep(1.,.86,way);own=position;vec3 q=position;
+ float bend=smoothstep(-6.,17.,q.z);q.y+=2.4*bend*sin(t*1.1-q.z*.16);if(abs(q.x)>3.1&&q.z<4.)q.y+=.35*(abs(q.x)-3.)*sin(t*.8);
+ q.y+=1.2*sin(t*.35);q.z-=way*150.;vec4 p=instanceMatrix*vec4(q,1.);ray=p.xyz-cameraPosition;gl_Position=projectionMatrix*viewMatrix*p;}`,
+  fragmentShader:`#define LASTING
+#include <air>
+varying vec3 ray,own;varying float life;
+void main(){vec3 n=normalize(cross(dFdx(ray),dFdy(ray)));float rim=pow(1.-abs(dot(n,normalize(ray))),1.6),line=.72+.28*sin(own.y*9.-airState.z*2.);
+ float ribs=smoothstep(.82,1.,sin(own.x*7.))*step(own.y,-.4)*step(own.z,1.),spots=smoothstep(.93,1.,sin(own.z*2.3)*sin(own.y*3.1+1.));
+ vec3 c=mix(vec3(.16,.75,1.),vec3(.85,.35,1.),clamp(own.z/26.+.5,0.,1.));
+ gl_FragColor=vec4(c*(.1+1.05*rim+.55*ribs+.8*spots)*line*life*airDark.z*(1.-hazeAmount(ray)),1.);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+}`});
+ const o=new T.InstancedMesh(g,ghost,places.length);places.forEach((v,i)=>o.setMatrixAt(i,v));o.computeBoundingSphere();o.boundingSphere.radius+=170;o.renderOrder=3;group.add(o)
+}
+// The hanging train of Light City: its hull along the whole line, of which the shader
+// shows only where a train is. `line` has [x, y, z, sideways x, z] every so many metres.
+let hull;
+function skytrain(line,step){
+ const pos=[],uv=[],shape=[[-.9,0],[.9,0],[1.35,-.6],[1.35,-2.3],[.95,-2.9],[-.95,-2.9],[-1.35,-2.3],[-1.35,-.6]];
+ for(let i=0;i<line.length-1;i++)for(let j=0;j<8;j++){
+  const f=(q,[x,y])=>[q[0]+q[3]*x,q[1]+y,q[2]+q[4]*x],[a,b]=[shape[j],shape[(j+1)%8]],v=[[line[i],a,i],[line[i],b,i],[line[i+1],b,i+1],[line[i+1],b,i+1],[line[i+1],a,i+1],[line[i],a,i]];
+  for(const [q,s,n] of v){pos.push(...f(q,s));uv.push(-s[1]/2.9,n*step)}
+ }
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+ hull??=new T.ShaderMaterial({name:'train',side:T.DoubleSide,fog:false,
+  vertexShader:`varying vec3 ray;varying vec2 lane;void main(){vec4 p=modelMatrix*vec4(position,1.);lane=uv;ray=p.xyz-cameraPosition;gl_Position=projectionMatrix*viewMatrix*p;}`,
+  // One of 54 m in every 430; the inside shows only where it is cut, so there it is
+  // painted as the tail and the nose.
+  fragmentShader:`#define LASTING
+#include <air>
+#include <surface>
+varying vec3 ray;varying vec2 lane;
+void main(){
+ float x=mod(lane.y-airState.z*31.,430.),h=lane.x;if(x>54.)discard;
+ float car=mod(x,18.),w=fwidth(lane.y)+.001;vec3 c;
+ if(!gl_FrontFacing)c=h<.52&&h>.14?vec3(1.,.8,.5)*.9:h>.62&&h<.8?vec3(1.6,.1,.16):vec3(.16,.15,.24);
+ else{
+  vec3 n=flatNormal(ray);c=vec3(.42,.42,.54)*lightOn(ray,n)*1.3+vec3(.03);float u=fract(car/2.25),edge=w/2.25;
+  float pane=smoothstep(.1-edge,.1+edge,u)*smoothstep(.9+edge,.9-edge,u)*step(.2,h)*step(h,.56);
+  c=mix(c,vec3(1.,.8,.52)*(.35+.75*airDark.z)*(.75+.25*sin(floor(lane.y/2.25)*4.7)),pane);
+  c+=vec3(.2,.85,1.)*(.4+1.4*airDark.z)*smoothstep(.05,.03,abs(h-.7));c*=1.-.8*smoothstep(.35,.15,min(car,18.-car));
+ }
+ gl_FragColor=vec4(haze(c,ray),1.);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+}`});
+ const m=new T.Mesh(g,hull);g.computeBoundingSphere();group.add(m)
+}
+// The fountains in the bay: columns of lit water that dance, each a frame 1 high whose
+// scale says how wide and how high. The colour runs along them.
+let water;
+function fountains(places){
+ const pos=[],uv=[];for(let i=0;i<3;i++){const c=cos(i*PI/3),s=sin(i*PI/3);for(const [x,y] of [[-1,0],[1,0],[1,1],[1,1],[-1,1],[-1,0]]){pos.push(x*c,y,x*s);uv.push(x,y)}}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+ water??=new T.ShaderMaterial({name:'fountains',...added,side:T.DoubleSide,fog:false,
+  vertexShader:`uniform vec4 airState;varying vec3 ray,hue;varying vec2 at;varying float own;
+void main(){float t=airState.z,k=dot(instanceMatrix[3].xz,vec2(.05,.037)),a=.5+.5*sin(t*.9+k*2.),b=.5+.5*sin(t*.37-k),h=.14+.86*mix(a*a,b,.35);
+ own=k*31.;at=uv;hue=.55+.45*cos(6.283*(k*.35+t*.03+vec3(.55,.3,.05)));vec3 q=position;q.y*=h;q.xz*=.5+.5*uv.y+.2*h;
+ vec4 p=instanceMatrix*vec4(q,1.);ray=p.xyz-cameraPosition;gl_Position=projectionMatrix*viewMatrix*p;}`,
+  fragmentShader:`#define LASTING
+#include <air>
+varying vec3 ray,hue;varying vec2 at;varying float own;
+float rnd(vec2 p){return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5);}
+void main(){float x=at.x,y=at.y,t=airState.z,wide=.16+.8*y*y;
+ float core=smoothstep(wide,0.,abs(x)),drop=0.;for(int i=0;i<2;i++){float n=7.+6.*float(i);vec2 q=vec2(x*n+own,y*9.-t*(3.+float(i))),c=floor(q);vec2 f=fract(q)-.5;drop+=step(.45,rnd(c))*smoothstep(.45,.05,length(f*vec2(1.,.55)));}
+ float a=core*(mix(1.15,.25,smoothstep(0.,.75,y))+.75*drop)*smoothstep(1.,.72,y);
+ gl_FragColor=vec4(mix(hue,vec3(1.),.35*core*(1.-y))*a*(.25+.9*airDark.z)*(1.-hazeAmount(ray)),1.);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+}`});
+ const o=new T.InstancedMesh(g,water,places.length);places.forEach((v,i)=>o.setMatrixAt(i,v));o.computeBoundingSphere();o.renderOrder=3;group.add(o)
+}
+return {skytrain,neonHouse,vault,rainy,blossom,machines,beacon,needle,hoop,dashes,whale,fountains,screen,rod,pylon,tallShip,wheel,wheelHub,wheelLegs,coaster,train,trainCode,dropTower,dropRing,dropCode,carousel,booth,bulbs,names,uprights,picture,front,nameAt,uprightAt,board,upright,gabled,warehouse,clockTower,stall,lightTree,moored,liner,crane,boxes,iron,cream}
 })();

@@ -55,88 +55,6 @@ shape(trunk,s,l,y+2.6*r-root/2,.22*r,5.6*r+root,.22*r,0x54392e,solid,0,rnd()*.23
 let colors=[[0x7c2c34,0xb8463c,0xe8794e],[0x6a2a3c,0x9c3a48,0xd0604e],[0xa85a34,0xdc8a48,0xffc070],[0x3e4a2c,0x5e6a34,0x8a8a44]][floor(rnd()*4)];
 for(let j=0;j<6;j++){
 let k=2.1*r*(.72+rnd()*.36);shape(leaf,s+r*cos(j*2.4),l+r*sin(j*2.4),y+(4.2+j*.45)*r,k,k*.93,k,colors[floor(j/2)],solid,rnd()*4,rnd()*2)}}
-function building(s,d){
-const old=s<finalCity,quiet=crossings.some(x=>abs(x-s)<26);
-const h=old?7+floor(2*rnd())*3:10+floor(4*rnd())*3;
-const wall=old?[0x874855,0xb36a60,0x36616b][floor(rnd()*3)]:[0x392c59,0x432249,0x422f54][floor(rnd()*3)];
-const accent=old?0xffcb77:(rnd()>.5?0x76ecff:0xf0469b);
-if(quiet){
- // A plain dark wall behind the zebra keeps the walker readable; what shines on it
- // starts above their head. In Harbor City it's a warehouse with tall windows.
- boxOut(s,d*16,2.9,8,7.3,16,old?0x4a3040:0x362b4a);
- boxOut(s,d*12,6.6,.37,.11,15,0x976378);
- if(old){
-  boxOut(s,d*16,8,8,3,16,wall);boxOut(s,d*16,9.7,8.6,.4,16,0x3a2734);
-  boxOut(s,d*11.9,2.9,.3,.25,16,0xb98a78);
-  for(const j of [-4,0,4]){
-   boxOut(s+j,d*11.95,4.7,.12,2.7,2.7,0xffbf74,lit);
-   for(const k of [-.45,.45])boxOut(s+j+k,d*11.86,4.7,.1,2.7,.12,0x4a3040);
-   boxOut(s+j,d*11.86,5,.1,.12,2.7,0x4a3040);boxOut(s+j,d*11.9,6.25,.3,.35,3.2,0xb98a78)
-  }
- }else{
-  boxOut(s,d*11.74,6.3,.14,.12,15,accent,lit);
-  for(let j of [-4,0,4]){
-   boxOut(s+j,d*11.91,4.4,.15,1.9,3.2,0x51436c);
-   boxOut(s+j,d*11.8,5.48,.21,.08,3.2,0xffcb98,lit)
-  }
- }
- for(let j of [-6,-2,2,6])boxOut(s+j,d*11.8,3,.6,6,.45,0x39314b);
- return
-}
-if(old){
- // Terracotta pitched roof, striped shade and warm lamps.
- const peak=atOut(s,d*15,h+3.4);
- for(let k of [-1,1]){
-  const a=atOut(s+7.7*k,d*15,h);
-  const e=V(5.2*cos(angles[s]),0,5.2*sin(angles[s]));
-  quad(surface.roof,a.clone().sub(e),a.clone().add(e),peak.clone().add(e),peak.clone().sub(e),k<0?0xc0604a:0xa04c3c)
- }
- for(let j=-6;j<=6;j++)boxOut(s+j,d*9.15,3.54,1.66,.25,1.02,j%2?0xe89470:0xffe6c6,solid,0,d*.28);
-}else{
- boxOut(s,d*9.75,h-.3,.2,.11,15,accent,lit);
- if(rnd()>.58){
-  for(let j of [-6,6])boxOut(s+j,d*9.5,h*.5+2,.26,h-4,.24,accent,lit)
- }else{
-  boxOut(s,d*15,h+1.36,8,2.6,11,wall);
-  boxOut(s,d*15,h+2.7,8,.12,11,accent,lit)
- }
-}
-boxOut(s,d*15,h+.18,10.6,.38,15.4,0x21182e);
-boxOut(s,d*13,h+.94,2,1.58,4,0x4a304c);
-for(let f of [-6,-4,-2,0,2,4,6]){
- boxOut(s+f,d*9.76,1.46,.11,2.77,.079,0x36213c);
- boxOut(s+f,d*9.77,2.13,.14,.083,1.88,0x281735);
- boxOut(s+f,d*9.78,.44,.17,.22,1.86,0x562b40);
-}
-for(let j of [-7,0,7])boxOut(s+j,d*9.58,1.91,.54,3.8,.46,0x41213a);
-boxOut(s,d*8.92,3.33,.16,.09,14.4,accent,lit);
-boxOut(s,d*9.29,3.55,.95,.45,14.8,0x723454);
-for(let j=-5;j<7;j+=4){
- if(crossings.some(x=>abs(x-s-j)<4))continue;
- boxOut(s+j,d*9.42,.51,.5,.5,2.7,0x332139);
- shape(leaf,s+j,kerb(s,d*9.42),.98,.46,.54,1.42,0x7d4352);
-}
-boxOut(s,d*15,h/2-1,10,h+2,15,wall);
-for(let y=4;y<h;y+=3){
-boxOut(s,d*10,y,1,.21,15.2,0x271c36);
-for(let j=-6;j<=6;j+=2)boxOut(s+j,d*9.95,y+1.4,.15,1.6,1.23,rnd()>.46?0xffab79:0x261835,lit)}
-for(let j=-6;j<7;j+=2)boxOut(s+j,d*9.93,1.45,.2,2.5,1.8,rnd()>.4?0xfa886b:0x68304e,lit);
-boxOut(s,d*9.4,3.8,1.6,.21,14.7,0xa4395b);
-quad(shop[old?floor(rnd()*4):4+floor(rnd()*6)],atOut(s+3*d,9*d,3.4),atOut(s-3*d,9*d,3.4),atOut(s-3*d,9*d,4.9),atOut(s+3*d,9*d,4.9),0xffffff);
-if(old||rnd()>.6)return;
-boxOut(s+5,d*9,5.7,1.4,4,.32,accent,lit);
-for(let j=0;j<4;j++)boxOut(s+4.8,d*9,4.5+j*.8,.92,.16,.08,0xffd890,lit)}
-function tower(s,d){
- const size=12+rnd()*7,h=19+38*rnd(),l=kerb(s,d*(28+rnd()*21)),wall=[0x3a2c5a,0x4a2f60,0x2f2a52][floor(rnd()*3)],foot=-9-at(s).y;
- const corners=[[s-size/2,l-size/2],[s-size/2,l+size/2],[s+size/2,l+size/2],[s+size/2,l-size/2]];
- for(let j=0;j<4;j++){
-   const [a,b]=[corners[j],corners[(j+1)%4]],c=new T.Color(wall);
-   for(const [p,u,y] of [[a,0,foot],[b,1,foot],[b,1,h],[b,1,h],[a,0,h],[a,0,foot]])emit(facade,at(...p,y),c,u*size,y-foot);
- }
- box(s,l,h,size,.33,size,0xeb6392,lit);
- box(s,l,h+1.6,.33,3.2,.33,0x342040);
- flare(group,at(s,l,h+3.3),2.6,0xff264f,.93)
-}
 // Harbor City's freeway on piers over the bay, from lateral offset m at s to n at
 // e, deck height y: just below the road, so its traffic shows over the low
 // barrier. It swings out across the water at both ends. Light ribbons (`trails`)
@@ -223,17 +141,62 @@ function funfair(){
 }
 function bigWheel(){const f=azure.stand(wheel,0,0,-PI/2);metro.wheelLegs(azure.pen(f),-9);azure.plant(metro.wheel,[f.clone().multiply(new T.Matrix4().setPosition(0,metro.wheelHub,0))],{key:'wheel',code:'transformed.xy=rot(.07*t)*transformed.xy;'})}
 const clock=()=>azure.stand(2740,0,0,-PI/2).multiply(new T.Matrix4().setPosition(-2,-1,118));
-function spire(s){
- const l=kerb(s,-21);
- box(s,l,21,7,54,7,0x211831);
- for(const d of [-1,1])box(s,l+d*3.53,26,.22,46,7,0x6baaff,lit);
- for(let i=0;i<5;i++){
-  const w=14-abs(2-i)*2;
-  box(s,l,48+i*1.6,w,1.7,w,0x3c214e);
-  box(s,l,48.7+i*1.6,w+.2,.25,w+.2,i%2?0x8edfff:0xff4c98,lit)
+// Light City: neon houses over shops, a train that hangs over the pavement, screens at
+// the end of each view and a whale of light over the bay.
+// The towers at the end of a view, as [where the straight ends, how far beyond, to the left].
+const beacons=[[5770,122,4],[6240,128,2]],beaconAt=([s,z,x])=>azure.stand(s,0,0,-PI/2).multiply(new T.Matrix4().setPosition(x,0,z));
+const petals=[[],[]];
+const neonCity=(a,b)=>()=>{
+ const {pen,dice}=azure,far=(s,l,m,r)=>at(s,l).distanceTo(V(0,0,17).applyMatrix4(m))>r,towers=beacons.map(beaconAt);
+ for(const d of [-1,1]){
+  const end=d>0?min(b,promenade-2):b;
+  for(let s=a,k=a+d*5;s<end-6;k++){
+   const w=min(12+9*dice(k,40),end-s),mid=s+w/2,l=kerb(mid,d*22);
+   // The deck of an overpass is 16 m wide.
+   if(overpasses.some(x=>abs(x-mid)<w/2+10)||nearWalk(mid)||w<8||d<0&&spires.some(x=>abs(x-mid)<w/2+9)||!towers.every(m=>far(mid,l,m,28))){s+=4;continue}
+   s+=w;metro.neonHouse(pen(place(mid,d*14,0),k%7),k,w*1.02)
+  }
+  for(let s=a+3,k=a*3+d;s<end-2;s+=4,k++){
+   if(nearWalk(s)||underpass(s,11)||arrows.has(2*Math.round(s/2)))continue;
+   if(k%7===0)petals[k%2].push(place(s,d*(d<0?12.2:11),.2,6*dice(k,8),.95+.25*dice(k,9)));
+   else if(k%7===3&&dice(k,2)<.6)metro.machines(pen(place(s,d*13.1)),k);
+   if(dice(k,4)<.62)metro.rainy(pen(place(s+2,d*(9.9+2.4*dice(k,5)),.2,(dice(k,6)<.5?-1:1)*PI/2+.6*dice(k,7))),k)
+  }
  }
- shape(pine,s,l,66,2.8,24,2.8,0x703651);
- box(s,l,73,.36,20,.36,0xff8cc7,lit);flare(group,at(s,l,83),11,0xf953bc,.98)
+ for(const x of crossings)if(x>=a&&x<b)for(const d of [-1,1])for(const j of [-13,13])metro.vault(pen(place(x+j,d*14,0)),j+d)
+};
+function lightCity(){
+ const {pen,stand,plant}=azure,turn=z=>stand(gate,0,9,-PI/2).multiply(new T.Matrix4().setPosition(0,0,z));
+ beacons.forEach((q,i)=>metro.beacon(pen(beaconAt(q),i*3),i));for(const s of spires)metro.needle(pen(place(s,-16,0)));
+ // The gate: three hoops round the road, dashes running along them.
+ [[17,0,0x46e0ff,0xff4fa0],[18.2,14,0xff4fa0,0xffd25a],[19.4,28,0x9a7bff,0x46e0ff]].forEach(([r,z,c,c2],i)=>{const m=turn(z);metro.hoop(r,c)(pen(m));plant(metro.dashes(r,c2),[m],{key:'hoop'+i%2,code:`transformed.xy=rot(${i%2?'-':''}.32*t)*transformed.xy;`})});
+ petals.forEach((list,k)=>plant(metro.blossom,list,{k}));
+ metro.whale([stand(6660,225,20,PI/2-1.05,1.7)])
+}
+// The line on the left, its beam 10 m over the pavement between two stations.
+const trainFrom=5444,trainTo=6904;
+function skytrain(){
+ const {pen}=azure,l=s=>kerb(s,-9.9),line=[];
+ for(let s=trainFrom;s<=trainTo;s+=4){const q=at(s,l(s),9.6);line.push([q.x,q.y,q.z,cos(angles[s]),sin(angles[s])])}
+ metro.skytrain(line,4);
+ for(let s=trainFrom;s<trainTo;s+=4){
+  const [a,b]=[line[(s-trainFrom)/4],line[(s-trainFrom)/4+1]],q=(p,x,y)=>V(p[0]+p[3]*x,p[1]+y,p[2]+p[4]*x);
+  for(const x of [-.45,.45])quad(surface.plain,q(a,x,.1),q(a,x,1),q(b,x,1),q(b,x,.1),0x5a5684);quad(surface.plain,q(a,-.45,.1),q(a,.45,.1),q(b,.45,.1),q(b,-.45,.1),0x3a3660);quad(lit,q(a,.48,.45),q(a,.48,.62),q(b,.48,.62),q(b,.48,.45),0x46e0ff);
+  if((s-trainFrom)%28===0&&!overpasses.some(x=>abs(x-s)<10)&&!nearZebra(s)){const p=pen(place(s,-12.3,0));p.box(0,5,.1,.7,10.6,.7,0x4a4670);p.box(0,10.9,-1.2,.6,.7,3.4,0x4a4670);p.box(-.38,5,.1,.06,8,.2,0xff4fa0,lit)}
+ }
+ // A station at both ends: the trains come out of one and go into the other.
+ for(const s of [trainFrom,trainTo]){const p=pen(place(s,-9.9,0));for(const x of [-9,9])for(const z of [-2.3,2.3])p.box(x,3,z,.6,6.2,.6,0x4a4670);p.box(0,8.4,0,21,5.8,5.4,0x2a2650);for(const z of [-2.8,2.8]){p.box(0,5.7,z,21.2,.2,.2,0xff4fa0,lit);p.box(0,11.2,z,21.2,.2,.2,0x46e0ff,lit)}for(let i=0;i<8;i++)p.box(-7.7+2.2*i,8.6,-2.75,1.5,2,.1,i%3?0xc88a50:0x7a62b8,lit);metro.board(p,8,0,11.8,-2.4,9)}
+}
+// The bay beside the promenade: fountains that dance, sloops, and lanterns on the water.
+function lightBay(){
+ const {stand,plant,dice}=azure,sea=(s,l,turned=0,k=1)=>stand(s,l,water(s),turned,k),jets=[],glows=[[],[]];
+ // Two rows, and a bow of high ones in the middle.
+ for(let i=0;i<64;i++){const row=i%2,s=6544+2.3*i;jets.push(sea(s,48+15*row+5*sin(i*.45)).multiply(new T.Matrix4().makeScale(2.6,row?30:18,2.6)))}
+ for(let i=0;i<9;i++)jets.push(sea(6580+9*i,78+9*sin(i*PI/8)).multiply(new T.Matrix4().makeScale(5,34+22*sin(i*PI/8),5)));
+ metro.fountains(jets);
+ for(const v of [0,1,2])plant(metro.moored,[0,1,2,3,4,5,6,7,8,9,10].filter(i=>i%3===v).map(i=>sea(6522+(i>6?64:0)+17*i,kerb(6600,9.6)+9+3*dice(i,2),PI*(i%2)+.1*dice(i))),{k:v,key:'swell',code:bob});
+ for(let i=0;i<70;i++)glows[i%2].push(sea(6500+430*dice(i,1),30+100*dice(i,2),6*dice(i,3),.9+.5*dice(i,4)));
+ glows.forEach((list,k)=>plant(p=>{p.box(0,.1,0,1.3,.16,1.3,0x5a4238,surface.wood);p.put('drum',0,.8,0,.42,1.1,.42,[0xffb45a,0xff7a9a][k],lit)},list,{key:'swell',code:bob}))
 }
 // The observatory just past the finish, left of the road: a plinth, a drum with a
 // band of warm windows under a snowy dome with its slit turned to the sky, a
@@ -275,7 +238,7 @@ function skyline(from,to,sides){
   const w=13+dr()*16,dd=w*(.7+.6*dr()),r=Math.hypot(w,dd)/2,p=at(s,d*(near+r+dr()**1.6*spread));
   if(towers.some(t=>t.p.distanceTo(p)<t.r+r+4))continue;
   // Overpasses keep a corridor free of towers.
-  if(!roadClear(p,s,r+min(near,60),900)||p.distanceTo(at(wheel))<r+75||p.distanceTo(V(0,0,0).applyMatrix4(clock()))<r+45||overpasses.some(x=>{const q=p.clone().sub(at(x)),a=angles[x];return abs(q.x*cos(a)+q.z*sin(a))<230&&abs(q.x*sin(a)-q.z*cos(a))<r+14}))continue;
+  if(!roadClear(p,s,r+min(near,60),900)||p.distanceTo(at(wheel))<r+75||p.distanceTo(V().applyMatrix4(clock()))<r+45||[...beacons,...spires.map(s=>[s])].some(q=>p.distanceTo(q[1]?V(0,0,17).applyMatrix4(beaconAt(q)):at(q[0],kerb(q[0],-24)))<r+(q[1]?24:12))||overpasses.some(x=>{const q=p.clone().sub(at(x)),a=angles[x];return abs(q.x*cos(a)+q.z*sin(a))<230&&abs(q.x*sin(a)-q.z*cos(a))<r+14}))continue;
   towers.push({p,r});
   // Taller toward the middle of the city, a few giants; setbacks narrow the top.
   const core=sin(PI*clamp((s-from)/(to-from))),h=p.y+26+dr()**2*(60+210*core)+(dr()<.07*core?120:0),tiers=1+floor(dr()*3);
@@ -291,16 +254,9 @@ function skyline(from,to,sides){
  for(const [name,v,n] of [['position',pos,3],['color',col,3],['uv',uv,2]])g.setAttribute(name,new T.Float32BufferAttribute(v,n));
  g.computeBoundingSphere();const m=new T.Mesh(g,facade);m.castShadow=true;scene.add(m)
 }
-// Shop signs and the freeways' traffic.
-let shop,trails;
+// The freeways' traffic.
+let trails;
 function setup(){
-shop=[
- signTex('PIER 07','#123143','#88f7e9'),signTex('TIDE','#164752','#ffdea0'),
- signTex('THE QUAY','#753345','#fff2c3'),signTex('MARINA','#194460','#a5ffe9'),
- signTex('SORA','#b23868','#fff5bd'),signTex('MOTEL','#242047','#8dffea'),
- signTex('PULSE','#45105b','#ff91eb'),signTex('KAZE 86','#1a1734','#ff8298'),
- signTex('GALAXY','#192361','#85efff'),signTex('NIGHT','#242047','#ff75a1')
-];
 // Freeway traffic as light ribbons: uv.y is metres along the road, uv.x runs up
 // the ribbon. Green-free tints (tail lights) drive with the player, the others
 // against; cars move with the clock.
@@ -322,13 +278,12 @@ void main(){
 // the overpasses.
 // Left of the road behind the street; right of it across the harbour, or behind
 // the street towers. Where the promenade opens, Snow Peak stands free.
-skyline(cityIn,cityOut-60,[[-1,30,200],[1,250,320,cityIn,quayEnd],[1,30,200,quayEnd]]);skyline(finalCity,cityEnd-40,[[-1,30,200],[1,60,200,finalCity,promenade-40]]);
+skyline(cityIn,cityOut-60,[[-1,30,200],[1,250,320,cityIn,quayEnd],[1,30,200,quayEnd]]);skyline(finalCity,cityEnd-40,[[-1,30,200],[1,36,200,finalCity,promenade-40]]);
 }
 // Everything along the road from s to s+2 but the road itself.
 function build(s){
 const e=s+2,city=town(s);
 if(onPeak(s))summit.build(s);
-if(city&&s>=finalCity&&!quay(s)&&s%24===0&&!underpass(s,24))tower(s,1);
 if(s>=cityIn&&s<quayEnd)freeway(s,e,bayway(s),bayway(e),-1.2);
 if(overpasses.includes(s))overpass(s);
 if((onMarket(s)&&s%12===0||s>quayEnd&&s<cityOut-30&&s%48===0)&&!nearZebra(s))lanterns(s);
@@ -343,7 +298,8 @@ function landmarks(){
  landmark('Star Bridge',()=>{cables();for(const s of pylons)metro.pylon(azure.pen(azure.stand(s,0,0,-PI/2)),-34-at(s).y)},[2900,1e9]);landmark('Fjord',fjord,[2900,5600]);landmark('Meadows',meadows,[3400,6000]);
  landmark('Waterfall',()=>waterfall(bridgeOut),[2900,5600]);
  landmark('Lighthouse',()=>lighthouse(lighthouseAt));
- landmark('Light City',()=>{neonGate(gate);spires.forEach(spire)});
+ for(const [a,b] of [[5418,5710],[5710,6010],[6010,6310],[6310,6620],[6620,6944]])landmark('Neon '+a,neonCity(a,b),[cityOut,cityEnd+700]);
+ landmark('Light City',lightCity);landmark('Skytrain',skytrain,[cityOut,cityEnd+700]);landmark('Promenade',lightBay,[cityOut,cityEnd+900]);
  landmark('Observatory',()=>observatory(observatoryAt));
  landmark('Laser',laser);landmark('Lanterns',lanternsAloft)
 }
@@ -385,16 +341,6 @@ function lanterns(s){
   if(i%4===2)flare(group,A,4.5,0xffa84a,.55)
  }
 }
-// The way into Light City: a frame of light over the road.
-function neonGate(s){
- for(const d of [-1,1]){
-  boxOut(s,d*11.5,10,4,44,4,0x231a38);
-  for(const [k,c] of [[-2.1,0x47d5fd],[2.1,0xfe4379]])boxOut(s+k,d*9.4,15,.24,33,.3,c,lit);
-  flare(group,atOut(s-2,d*9.4,31),12,d<0?0x47d5fd:0xfe4379,.8)
- }
- box(s,0,31,27+2*out(s,1),5,4,0x231a38);
- for(const [y,c] of [[28.6,0xfe4379],[31,0xffd890],[33.4,0x47d5fd]])box(s-2.1,0,y,23+2*out(s,1),.34,.24,c,lit)
-}
 // The neon tubes on the street's posts; they light what stands round them. None on a
 // railing by the water, nor on the right before the city tunnel: its lamps and the
 // street's are all that light the road there (LAMPS in graphics.js).
@@ -413,8 +359,7 @@ if(quay(s)&&d>0){
  }else band(9.5,9.5,.2,0x39304e,2.9)
  return
 }
-if(!neonCity)band(9.5,15,.2,0x6a5a62);
-if(neonCity&&s%16===0&&!underpass(s,16)&&abs(s-gate)>8)building(s,d);
+band(9.5,15,.2,neonCity?0x4a4460:0x6a5a62);
 if(neonCity&&clear&&s%32===8){
  boxOut(s,d*7.9,1.75,.11,3.5,.11,0x2a1325);
  boxOut(s,d*7.9,2.86,.8,1.79,.16,0x291937);

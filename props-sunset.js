@@ -159,7 +159,6 @@ function lighthouse(p){
  for(const [x,z,w,d,h] of [[15,1,11,7,4],[23,3,6,5,3]]){p.box(x,h/2,z,w,h+3,d,0xb8453a,surface.wood);const y=h+1.4;for(const s of [-1,1]){tri(p,[x+s*w/2,y,z-d/2],[x+s*w/2,y,z+d/2],[x+s*w/2,y+d*.42,z],0xb8453a,surface.wood);p.face([x-w/2-.6,y-.4,z+s*(d/2+.6)],[x+w/2+.6,y-.4,z+s*(d/2+.6)],[x+w/2+.6,y+d*.42+.2,z],[x-w/2-.6,y+d*.42+.2,z],0x4a4650,surface.roof)}for(let i=0;i<w/3-1;i++){p.box(x-w/2+2+3*i,h*.5+1,z-d/2-.05,1.4,1.5,.1,0xffc878,lit);p.box(x-w/2+2+3*i,h*.5+1,z-d/2-.1,1.8,.16,.16,pale)}}
  p.box(18,7.6,2,.9,2.6,.9,pale,surface.plaster)
 }
-const rounded=(x0,z0,x1,z1,r,n)=>[[x1-r,z0+r,-1],[x1-r,z1-r,0],[x0+r,z1-r,1],[x0+r,z0+r,2]].flatMap(([x,z,k])=>Array.from({length:n+1},(_,i)=>{const a=(k+i/n)*PI/2;return [x+r*cos(a),z+r*sin(a)]}));
 // A windmill of thatch on a brick foot, 17 m to the axle, which sticks out to
 // z=-hub; and its four sails.
 const axle=17,snout=5.2;
@@ -181,7 +180,7 @@ function sails(p){
 // A diner on a deck over the drop: chrome, red bands and big windows, with a sign on
 // a mast that a car sees from afar.
 function diner(p){
- const w=17,d=6.4,chrome=0xd8dce4,red=0xd8382f,line=rounded(-w/2,1.4,w/2,1.4+d,2.4,5),big=rounded(-w/2-1.4,.2,w/2+1.4,2.6+d,3,5);
+ const w=17,d=6.4,chrome=0xd8dce4,red=0xd8382f,line=azure.rounded(-w/2,1.4,w/2,1.4+d,2.4,5),big=azure.rounded(-w/2-1.4,.2,w/2+1.4,2.6+d,3,5);
  p.box(0,-.15,4,26,.4,13,0x9a7450,surface.wood);for(let x=-11;x<=11;x+=5.5)for(const z of [2,9.6])p.box(x,-7,z,.6,14,.6,0x5a4236,surface.wood);
  for(const [a,b] of [[[-13,10.4],[13,10.4]],[[-13,-2],[-13,10.4]],[[13,-2],[13,10.4]]])for(const y of [.6,1.1])p.box((a[0]+b[0])/2,y,(a[1]+b[1])/2,abs(b[0]-a[0])+.1,.08,abs(b[1]-a[1])+.1,chrome);
  const ring=(l,y0,y1,c,made=surface.plain)=>l.forEach((a,i)=>{const b=l[(i+1)%l.length];p.face([a[0],y0,a[1]],[b[0],y0,b[1]],[b[0],y1,b[1]],[a[0],y1,a[1]],c,made)});
