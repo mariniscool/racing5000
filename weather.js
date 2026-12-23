@@ -111,13 +111,15 @@ const showerFX=(()=>{
 #include <colorspace_fragment>
    }`}));
  spray.visible=false;spray.frustumCulled=false;spray.renderOrder=2;scene.add(spray);
- // How deep the water stands under a tyre: the pools the road's shader draws.
+ // How deep the water stands under a tyre: the pools the road's shader draws, deepest in
+ // the two tracks that tyres polish in every lane.
  function pool(s,l){
   const {data,width:n}=air.surfaces.value.image,texel=(u,v,layer)=>data[4*(n*(n*layer+floor((v%1+1)%1*n))+floor((u%1+1)%1*n))+2]/255;
-  return smoothstep(.5,.62,texel(l/31+.3,s/31+.3,5)+.12*(texel(s*.031,l*.083,1)-.5))
+  const w=half(s)/7,a=abs(l),k=half(s)<5.49?abs(abs(a-3.5*w)-.78):min(abs(abs(a-1.62*w)-.78),abs(abs(a-4.72*w)-.78));
+  return smoothstep(.5,.62,texel(l/31+.3,s/31+.3,5)+.12*(texel(s*.031,l*.083,1)-.5)+.05*exp(-9*k*k))
  }
- const last={clock:0,s:0,air:false,wheels:[V(),V(),V(),V()]},due=new Float32Array(8);
- let next=0,sent=0;
+ const last={clock:0,s:0,air:false,seen:false,wheels:[V(),V(),V(),V()]},due=new Float32Array(8);
+ let next=0,sent=0,warm=0;
  function throwUp(kind,p,birth,forward,lateral,up,strength,h,slope){
   const i=next++%count,a=cloud.attributes;
   a.from.setXYZW(i,p.x,p.y,p.z,birth);
@@ -126,9 +128,9 @@ const showerFX=(()=>{
  }
  // Per metre driven, so it looks the same at every frame rate.
  function wheels(s,d,wet){
-  const now=skyTime.value,way=s-last.s,landed=last.air&&!d.air?d.landing:0,yaw=pose.yaw,h=heading(s),f=Math.random;
+  const now=skyTime.value,way=s-last.s,landed=last.air&&!d.air?d.landing*wet:0,yaw=pose.yaw,h=heading(s),f=Math.random;
   if(now<last.clock){cloud.attributes.from.array.fill(-1e4);cloud.attributes.from.clearUpdateRanges();cloud.attributes.from.needsUpdate=true;next=sent=0}
-  const on=spray.visible&&way>0&&way<12&&!d.air&&d.y<.2,pace=clamp((d.speed-6)/44)*wet;
+  const on=spray.visible&&last.seen&&way>0&&way<12&&!d.air&&d.y<.2,pace=clamp((d.speed-6)/44)*wet;
   const slope=(at(s+2).y-at(s-2).y)/4,slide=abs(yaw)>.14?(yaw>0?-1:1)*clamp((abs(yaw)-.14)/.38):0,spot=V();
   for(let w=0;w<4;w++){
    const side=w%2?1:-1,back=w<2,z=back?1.5:-1.3,l=d.offset+side*.9*cos(yaw)-z*sin(yaw),along=s-side*.9*sin(yaw)-z*cos(yaw);
@@ -149,14 +151,16 @@ const showerFX=(()=>{
    }
    before.copy(p)
   }
-  last.clock=now;last.s=s;last.air=d.air;
+  // The first frame in the rain sends the whole buffer, so nothing starts in it.
+  last.clock=now;last.s=s;last.air=d.air;last.seen=spray.visible;
   u.pace.value.set(sin(h)*d.speed,slope*d.speed,-cos(h)*d.speed);
   u.glow.value.set(9*skyNow.dark[2]*(tail[0].material.opacity-.4),9*clamp(max(d.boost,d.pad)/.35));
   upload(cloud,['from','move','look'],sent,next,count,1);sent=next
  }
  function frame(s,d){
   let wet=0;for(const [a,b] of world.rain)wet+=smoothstep(a-20,a+90,s)*(1-smoothstep(b-90,b+20,s));
-  amount.value=wet;rain.visible=spray.visible=wet>0&&graphics.level>0;
+  // Drawn once without a drop at a new level, or the first rain waits for its shaders.
+  amount.value=wet;rain.visible=spray.visible=graphics.level>0&&(wet>0||warm!==graphics.level&&world.rain.length>0);warm=graphics.level;
   if(world.rain.length)wheels(s,d,wet*(1-air.airState.value.x))
  }
  return {rain,spray,frame,get thrown(){return next}}

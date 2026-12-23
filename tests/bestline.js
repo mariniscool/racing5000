@@ -47,6 +47,10 @@ soraTest('showers and spray follow the district and the surface',({check})=>{
    const slow=roll(finalCity+150,20),fast=roll(finalCity+150,80);
    check(rain.visible===(level>0)&&spray.visible===(level>0),'wrong rain level');
    check(level?slow>500&&abs(slow/fast-1)<.05:!slow,'spray depends on the frame rate: '+slow+' and '+fast);
+   // Polished tracks hold the pools: beside them the wheels throw up less.
+   if(level){const at=run.offset,drops=x=>{run.offset=x;let n=0;for(let s=200;s<1100;s+=100)n+=roll(finalCity+s,20);return n};
+    const inside=drops(1.62*half(finalCity+150)/7),beside=drops(1.62*half(finalCity+150)/7+.78);run.offset=at;
+    check(inside>beside*1.05,'spray misses the pools in the tracks: '+inside+' and '+beside)}
    run.air=true;check(!roll(finalCity+150,40),'spray in air');run.air=false
   }
   // A new ride starts the clock again: old drops must not come back with it.
