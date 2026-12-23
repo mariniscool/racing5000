@@ -139,5 +139,71 @@ function cabin(p,k,snow){
  [[.5,2.5,2.3],[2.8,4.6,1.45],[4.9,6.2,.7]].forEach(([y0,y1,x])=>{for(const s of [-1,1]){const e=x*(1-(y1-y0)*.15);p.face([s*.08,y0,-.06],[s*x,y0,-.06],[s*e,y1,-.06],[s*.08,y1,-.06],0xffc67a,lit)}});
  p.box(w*.2,h-.4,d*.6,.9,2.6,.9,0x8a8278,surface.rock);if(snow)p.box(w*.2,h+1,d*.6,1.1,.3,1.1,0xf4f7fc,surface.snow)
 }
-return {cabin,tri,lump,limb,maple,crown,birch,spruce,shrub,tuft,boulder,islet,dory,racer,stilts,camper,pale}
+// The lighthouse on its rocks, red and white in a spiral, y=0 at the top of the
+// island and its lamp at 46: a gallery, the keeper's red house, steps and a jetty.
+const lampAt=46;
+function lighthouse(p){
+ const red=0xc8352f,pale=0xfff0dc,n=16,r=y=>5.6-2.3*(y/41)**.8,m=36;
+ for(let k=0;k<15;k++){const a=k*2.4,o=8+2.2*sqrt(k);lump(p,o*cos(a)+4,-2.6-.35*k,o*sin(a),3.4+2.6*dice(k,1),2.6+1.6*dice(k,2),k,[0x7a5f50,0x8c6e5a,0x68524a][k%3],surface.rock,.4)}
+ p.put('drum',0,.6,0,7.4,2.6,7.4,0xb8a890,surface.rock);p.put('drum',0,2,0,7.8,.4,7.8,pale,surface.plaster);
+ for(let i=0;i<m;i++)for(let j=0;j<n;j++){
+  const [y0,y1]=[2+i*41/m,2+(i+1)*41/m],f=(j,y,d=0)=>{const a=2*PI*(j+d)/n;return [r(y-2)*cos(a),y,r(y-2)*sin(a)]},q=((j/n*2+i/m*3.5)%1+1)%1;
+  p.face(f(j,y0),f(j+1,y0),f(j+1,y1),f(j,y1),q<.5?red:pale,surface.plaster)
+ }
+ for(let i=0;i<4;i++){const y=8+9*i,a=-PI/2+(i%2?.6:-.35),d=r(y-2);p.box((d+.02)*cos(a),y,(d+.02)*sin(a),1.1,1.9,.5,0xffcf8a,lit,-a-PI/2);p.box((d+.1)*cos(a),y+1.2,(d+.1)*sin(a),1.5,.3,.8,0x8a2a28,surface.plaster,-a-PI/2)}
+ // The gallery, the lamp room and its cap.
+ p.put('cone',0,42.4,0,5.4,-2.4,5.4,pale,surface.plaster);p.put('drum',0,43.4,0,5.6,.5,5.6,red,surface.plaster);for(const h of [44.1,44.8])p.put('tube',0,h,0,5.4,.1,5.4,0x34303c);for(let i=0;i<16;i++)p.put('stem',5.4*cos(i*PI/8),44.2,5.4*sin(i*PI/8),.06,1.4,.06,0x34303c);
+ p.put('drum',0,44.2,0,3.1,1.6,3.1,red,surface.plaster);p.put('drum',0,lampAt+.4,0,2.1,3,2.1,0xffe9b0,lit);for(let i=0;i<8;i++)p.put('stem',3*cos(i*PI/4),lampAt+.5,3*sin(i*PI/4),.13,3.6,.13,0x34303c);
+ p.put('drum',0,lampAt+2.3,0,3.7,.4,3.7,pale,surface.plaster);p.put('dome',0,lampAt+2.5,0,3.4,3,3.4,red);p.put('ball',0,lampAt+5.9,0,.5,.5,.5,0xe8b84c);p.put('stem',0,lampAt+8,0,.08,4,.08,0x34303c);
+ // The keeper's house.
+ for(const [x,z,w,d,h] of [[15,1,11,7,4],[23,3,6,5,3]]){p.box(x,h/2,z,w,h+3,d,0xb8453a,surface.wood);const y=h+1.4;for(const s of [-1,1]){tri(p,[x+s*w/2,y,z-d/2],[x+s*w/2,y,z+d/2],[x+s*w/2,y+d*.42,z],0xb8453a,surface.wood);p.face([x-w/2-.6,y-.4,z+s*(d/2+.6)],[x+w/2+.6,y-.4,z+s*(d/2+.6)],[x+w/2+.6,y+d*.42+.2,z],[x-w/2-.6,y+d*.42+.2,z],0x4a4650,surface.roof)}for(let i=0;i<w/3-1;i++){p.box(x-w/2+2+3*i,h*.5+1,z-d/2-.05,1.4,1.5,.1,0xffc878,lit);p.box(x-w/2+2+3*i,h*.5+1,z-d/2-.1,1.8,.16,.16,pale)}}
+ p.box(18,7.6,2,.9,2.6,.9,pale,surface.plaster)
+}
+const rounded=(x0,z0,x1,z1,r,n)=>[[x1-r,z0+r,-1],[x1-r,z1-r,0],[x0+r,z1-r,1],[x0+r,z0+r,2]].flatMap(([x,z,k])=>Array.from({length:n+1},(_,i)=>{const a=(k+i/n)*PI/2;return [x+r*cos(a),z+r*sin(a)]}));
+// A windmill of thatch on a brick foot, 17 m to the axle, which sticks out to
+// z=-hub; and its four sails.
+const axle=17,snout=5.2;
+function mill(p){
+ const ring=(y0,r0,y1,r1,col,made)=>{for(let i=0;i<8;i++){const [a,b]=[i-.5,i+.5].map(j=>j*PI/4),f=(r,t,y)=>[r*sin(t),y,r*cos(t)];p.face(f(r0,a,y0),f(r0,b,y0),f(r1,b,y1),f(r1,a,y1),col,made)}};
+ ring(-3,5.6,5,5.2,0x9a4a38,surface.plaster);ring(5,5,15.4,3.2,0x8a7048,surface.leaf);ring(15.4,3.7,16,3.7,0xf4ecdc,surface.plain);
+ p.put('drum',0,5.1,0,7.4,.3,7.4,0x6a4a34,surface.wood);for(const h of [5.8,6.4])p.put('tube',0,h,0,7.2,.1,7.2,0xf4ecdc);for(let i=0;i<16;i++){const a=i*PI/8;p.put('stem',7.2*cos(a),5.8,7.2*sin(a),.08,1.3,.08,0xf4ecdc);if(i%2)limb(p,[[7*cos(a),5,7*sin(a),.12],[5.2*cos(a),2.6,5.2*sin(a),.12]],0x6a4a34,4)}
+ for(const s of [-1,1])p.face([s*3.6,16,-4],[s*3.2,16,4.2],[0,20.4,3],[0,20.8,-3.4],0x7a6240,surface.leaf);p.face([-3.6,16,-4],[3.6,16,-4],[0,20.8,-3.4],[0,20.8,-3.4],0x2f6a4a,surface.wood);p.box(0,17,-3.9,3,.3,.3,0xf4ecdc);p.put('drum',0,axle,-4.4,.5,2,.5,0x4a342a,surface.wood,0,PI/2);
+ p.box(0,1.6,-5.3,1.8,3.2,.3,0x2f6a4a,surface.wood);for(const [x,y,z] of [[-2.6,2.4,-5],[2.6,2.4,-5],[0,8,-4.7],[0,12,-4]])p.box(x,y,z,1,1.3,.3,0xffc878,lit);limb(p,[[0,16.4,4,.2],[0,5.6,9,.2]],0x6a4a34,4)
+}
+function sails(p){
+ for(let i=0;i<4;i++){
+  const a=i*PI/2,c=cos(a),n=sin(a),f=(r,w,z=0)=>[r*c-w*n,r*n+w*c,z+.06*w],bar=(r0,w0,r1,w1,t)=>{const d=Math.hypot(r1-r0,w1-w0),u=[(w0-w1)/d*t,(r1-r0)/d*t];p.face(f(r0-u[0],w0-u[1]),f(r1-u[0],w1-u[1]),f(r1+u[0],w1+u[1]),f(r0+u[0],w0+u[1]),0x6a4632,surface.wood)};
+  bar(0,0,14,0,.2);bar(2.4,2,14,2,.07);for(let r=2.4;r<14.1;r+=1.45)bar(r,-.4,r,2,.06);
+  p.face(f(2.4,.15,.05),f(13.9,.15,.05),f(13.9,1.95,.05),f(2.4,1.95,.05),[0xf6ecd8,0xd8503a][i%2],surface.plain)
+ }
+ p.put('drum',0,0,0,.6,.7,.6,0x4a342a,surface.wood,0,PI/2)
+}
+// A diner on a deck over the drop: chrome, red bands and big windows, with a sign on
+// a mast that a car sees from afar.
+function diner(p){
+ const w=17,d=6.4,chrome=0xd8dce4,red=0xd8382f,line=rounded(-w/2,1.4,w/2,1.4+d,2.4,5),big=rounded(-w/2-1.4,.2,w/2+1.4,2.6+d,3,5);
+ p.box(0,-.15,4,26,.4,13,0x9a7450,surface.wood);for(let x=-11;x<=11;x+=5.5)for(const z of [2,9.6])p.box(x,-7,z,.6,14,.6,0x5a4236,surface.wood);
+ for(const [a,b] of [[[-13,10.4],[13,10.4]],[[-13,-2],[-13,10.4]],[[13,-2],[13,10.4]]])for(const y of [.6,1.1])p.box((a[0]+b[0])/2,y,(a[1]+b[1])/2,abs(b[0]-a[0])+.1,.08,abs(b[1]-a[1])+.1,chrome);
+ const ring=(l,y0,y1,c,made=surface.plain)=>l.forEach((a,i)=>{const b=l[(i+1)%l.length];p.face([a[0],y0,a[1]],[b[0],y0,b[1]],[b[0],y1,b[1]],[a[0],y1,a[1]],c,made)});
+ ring(line,0,1,chrome);ring(line,1,1.25,red);ring(line,1.25,2.9,0xffcf8a,lit);ring(line,2.9,3.3,chrome);ring(big,3.3,3.65,0xff5a48,lit);ring(big,3.65,4.1,chrome);p.lid(big,3.3,0xfff0dc);p.lid(big,4.1,0x6a6470);
+ for(let i=-4;i<5;i++)p.box(i*1.9,2.1,1.34,.16,1.7,.14,chrome);p.box(0,1.45,1.3,1.5,2.7,.14,0x3a2a34);p.box(0,1.7,1.2,1.1,1.9,.08,0xffe0b0,lit);
+ metro.board(p,0,0,4.2,.6,9);p.box(0,5.4,1.3,9.6,2.6,.3,0x3a2430);
+ // The sign: a mast, a star and an arrow of bulbs.
+ p.box(-12,5,-.6,.5,10,.5,red);p.box(-12,9.2,-.6,.3,4.6,3.4,0x3a2430);for(const s of [-1,1]){for(let i=0;i<10;i++){const a=PI/2+i*PI/5,b=a+PI/5,f=(t,r)=>[-12+s*.2,9.4+r*sin(t),-.6+r*cos(t)];p.face([-12+s*.34,9.4,-.6],f(a,i%2?.7:1.7),f(b,i%2?1.7:.7),f(b,i%2?1.7:.7),0xffd060,lit)}}for(let i=0;i<9;i++)p.put('bud',-12,12.4-.16*i*i*.4,-.6+i*.42,.16,.16,.16,0xffe6a0,lit);
+ for(const x of [-9.6,9.6])azure.parasol(azure.pen(p.m.clone().multiply(new T.Matrix4().makeTranslation(x,.05,8.4))),0,true);
+ for(let i=0;i<7;i++)azure.person(azure.pen(p.m.clone().multiply(new T.Matrix4().makeRotationY(6*dice(i,3)).setPosition(-7+15*dice(i,1),.05,-.9+1.3*dice(i,2)))),i+4)
+}
+// A red barn with a silo and hay in front, its front toward -z.
+function barn(p){
+ const red=0xa8382c,pale=0xf4e6d0,g=[[-6,0],[-6,5],[-3.6,8.4],[0,9.8],[3.6,8.4],[6,5],[6,0]],d=15;
+ for(const z of [0,d])for(let i=1;i<6;i++)tri(p,[g[0][0],g[0][1]-(i<6)*1.5,z],[g[i][0],g[i][1],z],[g[i+1][0],g[i+1][1]-(i===5)*1.5,z],red,surface.wood);
+ for(const s of [-1,1])p.face([6*s,-1.5,0],[6*s,-1.5,d],[6*s,5,d],[6*s,5,0],red,surface.wood);
+ for(let i=1;i<5;i++){const [a,b]=[g[i],g[i+1]],k=1.06;p.face([a[0]*k,a[1]+.2,-.8],[b[0]*k,b[1]+.2,-.8],[b[0]*k,b[1]+.2,d+.8],[a[0]*k,a[1]+.2,d+.8],0x5a5058,surface.roof)}
+ p.box(0,2.1,-.08,4.4,4.2,.12,0xffb866,lit);for(const x of [-2.3,0,2.3])p.box(x,2.1,-.16,.3,4.4,.12,pale);for(const y of [0,4.3])p.box(0,y,-.16,4.8,.3,.12,pale);p.box(0,7,-.1,1.5,1.6,.12,0xffc878,lit);p.box(0,7,-.14,1.9,.2,.12,pale);
+ p.put('drum',10,6,6,2.6,15,2.6,0xb8b0a8,surface.plaster);p.put('dome',10,13.5,6,2.7,2.2,2.7,0x8a8a96);
+ for(let i=0;i<6;i++)p.put('drum',-10+2.8*i,.7,-7-1.5*(i%2),.9,1.3,.9,0xd8a848,surface.leaf,i*.7,PI/2)
+}
+// A clump of flowers of a field, 4 m along x; the colour comes with the place.
+function blooms(p,k){for(let i=0;i<17;i++){const x=-2+4*(i+.5)/17,z=.75*(dice(k,i)-.5),y=.72+.22*dice(k,i+20);p.put('dot',x,y,z,.17,.13,.17,0xffffff,surface.leaf,i)}}
+return {axle,snout,mill,sails,lampAt,lighthouse,diner,barn,blooms,cabin,tri,lump,limb,maple,crown,birch,spruce,shrub,tuft,boulder,islet,dory,racer,stilts,camper,pale}
 })();

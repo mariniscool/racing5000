@@ -170,13 +170,7 @@ function overpass(s){
 }
 // The lighthouse on its island, metres from the road and its lamp's height above it.
 const capeAt=165,lampAt=40;
-function lighthouse(s){
- const k=3.2,base=lampAt-14*k,h=y=>base+y*k;
- shape(stone,s,capeAt,base-3,19,14,21,0x7a5a4c);
- for(let j=0;j<6;j++)shape(trunk,s,capeAt,h(3+j*2),(2.2-j*.19)*k,2.15*k,(2.2-j*.19)*k,j%2?0xa73148:0xffe6c1);
- shape(trunk,s,capeAt,h(14),1.66*k,1.77*k,1.66*k,0xffeaa3,lit);
- shape(pine,s,capeAt,h(15.88),2*k,2.5*k,2*k,0xa83156);flare(group,at(s,capeAt,h(14)),36,0xffab68,1)
-}
+const lighthouse=s=>wild.lighthouse(azure.pen(azure.stand(s,capeAt,lampAt-wild.lampAt-.4,.5)));
 // Harbor City: gabled houses with shops and terraces, a quay full of masts, a market
 // under strings of lights and warehouses behind the zebra. The houses stand 14 m from
 // the middle of a 14 m road.
@@ -346,7 +340,7 @@ function landmarks(){
  const sun=(name,make)=>landmark(name,make,[-1e9,cityOut]);sun('Bay',bay);sun('Start',startLine);sun('Balloons',balloons);
  for(const [a,b] of [[1500,1820],[1820,2140],[2140,2460],[2460,2780],[2780,3096]])landmark('Harbour '+a,harbour(a,b),[a<2300?-1e9:1500,cityOut]);
  sun('Terraces',terraces); sun('Moorings',moorings);sun('Funfair',funfair);sun('Ferris wheel',bigWheel);sun('Clock tower',()=>metro.clockTower(azure.pen(clock())));
- landmark('Star Bridge',()=>{cables();for(const s of pylons)metro.pylon(azure.pen(azure.stand(s,0,0,-PI/2)),-34-at(s).y)},[2900,1e9]);landmark('Fjord',fjord,[2900,5600]);
+ landmark('Star Bridge',()=>{cables();for(const s of pylons)metro.pylon(azure.pen(azure.stand(s,0,0,-PI/2)),-34-at(s).y)},[2900,1e9]);landmark('Fjord',fjord,[2900,5600]);landmark('Meadows',meadows,[3400,6000]);
  landmark('Waterfall',()=>waterfall(bridgeOut),[2900,5600]);
  landmark('Lighthouse',()=>lighthouse(lighthouseAt));
  landmark('Light City',()=>{neonGate(gate);spires.forEach(spire)});
@@ -526,7 +520,7 @@ const autumn=[0xd8482c,0xe8743a,0xf0a03c,0xb83430,0xe25a34,0xa8a040,0xf2b84c],fr
 // What grows beside the open road from a to b.
 const woods=(a,b)=>()=>{
  const {dice,pick,stand}=azure,lists={maple:[[],[]],crown:[[]],birch:[[]],spruce:[[],[]],shrub:[[]],tuft:[[]],boulder:[[]]};
- const probe={},valley=inValley(a),put=(name,k,s,d,l,y,size,tint)=>{const all=lists[name];all[k%all.length].push([azure.stand(s,d*(l+out(s,d)),y,6*dice(k,91),size),tint])};
+ const probe={},valley=inValley(a),put=(name,k,s,d,l,y,size,tint)=>{if(d<0&&(inField(s,l)||[4962,5228,4690].some(x=>abs(x-s)<16&&l>22)))return;const all=lists[name];all[k%all.length].push([azure.stand(s,d*(l+out(s,d)),y,6*dice(k,91),size),tint])};
  const leaves=k=>valley?pick(fresh,k,5):pick(autumn,k,5),needles=k=>pick([0xffffff,0xd8e4d0,0xe8e0c8],k,6),granite=s=>colorsAt(s).land.rock[0];
  for(let s=a+3,k=(a+50)*7;s<b-3;s+=4.5){
   const meadow=inMeadows(s-20);
@@ -584,6 +578,27 @@ function startLine(){
  [[16,0],[42,1]].forEach(([s,k])=>wild.camper(pen(stand(s,14.6,.2,PI/2+.15*k)),k));
  for(let i=0;i<34;i++){const right=i%3>0,s=right?10+40*dice(i,1):4+66*dice(i,1),l=right?10.2+2.2*dice(i,2):-(10.2+1.3*dice(i,2));azure.person(pen(stand(s,l,right?.2:bank(s,-1,-l),.8*dice(i,3)-.4)),i)}
  for(const d of [-1,1])for(let s=2,k=0;s<76;s+=12,k++)if(abs(s-56)>5)azure.flag(pen(stand(s,d*9.1,.1,PI/2)),k)
+}
+// The meadows before Light City: flowers in rows, a mill, a farm and boats that come home.
+const fields=[[4716,4884],[5024,5196]],inField=(s,l)=>l<37&&fields.some(([a,b])=>s>a-3&&s<b+3),dahlias=[0xf0566a,0xffb43c,0xe8e0f0,0xb84a9a,0xff7a3c,0xd83050,0xffd45a];
+function meadows(){
+ const {stand,pen,plant,dice}=azure,sea=(s,l,turned=0,k=1)=>stand(s,l,water(s),turned,k),near=[];
+ for(const [a,b] of fields)for(let r=0;r<11;r++){
+  const l=13.4+2.1*r,tint=dahlias[(r*3+(a>5000)*2)%7],high=i=>.55+.2*dice(i,r);
+  for(let s=a;s<b;s+=6){
+   const e=s+6,f=(s,x,h)=>at(s,-(l+x+out(s,-1)),bank(s,-1,l+x)+h),h=high(s),g=high(e);
+   quad(surface.leaf,f(s,-.75,-.1),f(s,-.45,h),f(e,-.45,g),f(e,-.75,-.1),0x4a6a34);quad(surface.leaf,f(s,.75,-.1),f(s,.45,h),f(e,.45,g),f(e,.75,-.1),0x4a6a34);quad(surface.leaf,f(s,-.45,h),f(s,.45,h),f(e,.45,g),f(e,-.45,g),tint);
+   if(r<4)for(const x of [1.5,4.5])near.push([stand(s+x,-(l+out(s,-1)),bank(s+x,-1,l)-.12,0,1),tint])
+  }
+ }
+ grove(wild.blooms,1,near,{detail:true});
+ const mill=stand(4962,-44,bank(4962,-1,43)-.4,.45);wild.mill(pen(mill));plant(wild.sails,[mill.clone().multiply(new T.Matrix4().makeTranslation(0,wild.axle,-wild.snout))],{key:'mill',code:'transformed.xy=rot(.5*t)*transformed.xy;'});
+ wild.barn(pen(stand(5228,-33,bank(5228,-1,33)-.2,.5,1.1)));wild.barn(pen(stand(4690,-52,bank(4690,-1,43)-1.5,-.4)));
+ wild.diner(pen(stand(4896,9.8,.35)));[[4920,1],[4928,2]].forEach(([s,k])=>wild.camper(pen(stand(s,12.4,.05,PI/2+.1*k)),k));
+ for(let s=4914;s<4936;s+=4)box(s,12.6,-.2,5.8,.3,4.05,0x9a7450,surface.wood),box(s,12.6,-6,.5,12,.5,0x5a4236,surface.wood);
+ [[4330,250,1,1.7],[4660,190,4,1.6],[4800,260,5,2.1],[5090,170,2,1.3],[5250,230,3,1.8]].forEach(([s,l,k,size])=>{if(roadClear(at(s,l),s,40))wild.islet(pen(sea(s,l,k*2.1,size)),k)});
+ for(const v of [0,1,2])plant(wild.dory,[[4640,80],[4760,60],[4830,95],[5010,70],[5130,60],[5300,75]].filter((_,i)=>i%3===v).map(([s,l],i)=>sea(s,l,2*i+v)),{k:v,key:'swell',code:bob});
+ for(const v of [1,3])plant(wild.racer,Array.from({length:5},(_,i)=>sea(4420+190*i+60*v,130+110*dice(i,v),-.7+.4*dice(i,v+3),1.4)),{k:v+1,key:'race',reach:40,code:sailing})
 }
 // Balloons over the bay: a flock beside the jump, and some to look at before it.
 function balloons(){
@@ -650,9 +665,6 @@ function detail(start,{put,light,add}){
   if(away(s)&&away(s+40)&&s<cityIn){
    const k=.9+.2*dr();add('rotor',put('mill',1,s,-45,13.6,k,k,k,.3))
   }
- // A diner on a deck over the sea, on a straight between two trees
- // of the drop and clear of the bend arrows.
- for(const s of stops)if(s>=start&&s<start+64)put('diner',1,s,9.5,.2,1);
  // The power line on the ridge of Lighthouse Bay: a pylon every 128 m, sagging wires to the next.
  const pylon=s=>s%128===0&&s>bridgeOut+40&&s<lowIn;
  if(pylon(mid)){
