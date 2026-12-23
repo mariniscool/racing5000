@@ -49,7 +49,7 @@ const air={
  lampAt:{value:new Float32Array(4*LAMPS)},lampHue:{value:new Float32Array(3*LAMPS)},
  beamAt:{value:new T.Vector4()},beamWay:{value:V(0,0,-1)},// headlights: place from the camera, strength
  // Sun shadows (graphics.js): maps side by side, from near to far.
- shadeMap:{value:null},shadeMatrix:{value:new Float32Array(48)},shadeInfo:{value:new T.Vector4()},
+ shadeMap:{value:null},shadeMatrix:{value:new Float32Array(48)},shadeInfo:{value:new T.Vector4()},shadeFar:{value:V()},
  surfaces:{value:null}                                   // textures (materials.js)
 };
 const airCode=`
@@ -57,7 +57,7 @@ const airCode=`
 #define AIR
 uniform vec3 airLow,airMid,airTop,airGlow,airSun,sunWay,sunTint,skyLight,groundLight,lampHue[${LAMPS}],beamWay;
 uniform vec4 airShape,airDark,airState,lampAt[${LAMPS}],beamAt,shadeInfo;
-uniform mat4 shadeMatrix[3];uniform highp sampler2DShadow shadeMap;
+uniform mat4 shadeMatrix[3];uniform vec3 shadeFar;uniform highp sampler2DShadow shadeMap;
 // How much sun and sky reaches a surface: 0 deep inside a tunnel.
 float openSky=1.;
 // The sky without clouds, sun or mountains, for a direction. Haze takes this
@@ -67,16 +67,23 @@ vec3 airColor(vec3 d){
  return mix(mix(airLow,airMid,smoothstep(0.,.21,h)),airTop,smoothstep(.12,.62,h))+airGlow*exp(-airShape.x*distance(d,airSun));
 }
 // ray: from the camera to the surface, here and below.
+// Skylines (LASTING, in materials.js) stand out of the haze from 200 m on, all but their
+// feet, and fade into the sky before the picture ends.
 float hazeAmount(vec3 ray){
- float q=length(ray)*airShape.y;
- return 1.-exp(-q*q*exp(-max(cameraPosition.y+ray.y-12.,0.)*airShape.z)-.25*q*exp(-max(cameraPosition.y+ray.y,0.)*airShape.z));
+ float far=length(ray),end=0.;
+#ifdef LASTING
+ end=smoothstep(1650.,2000.,far);far=min(far,mix(far,160.+.2*far,smoothstep(-8.,30.,cameraPosition.y+ray.y)));
+#endif
+ float q=far*airShape.y;
+ return max(end,1.-exp(-q*q*exp(-max(cameraPosition.y+ray.y-12.,0.)*airShape.z)-.25*q*exp(-max(cameraPosition.y+ray.y,0.)*airShape.z)));
 }
 vec3 haze(vec3 c,vec3 ray){
  vec3 d=normalize(ray);
  return mix(c,airColor(normalize(vec3(d.x,max(d.y,.012),d.z)))*(1.-.6*airState.x),hazeAmount(ray));
 }
 // 1 in the sun, 0 in shadow: nine soft taps in the first map that holds the
-// place. Each map fades over its edge into the next, the last one into sun.
+// place. Each map fades slowly into the next as you look further, the last one into
+// sun, so no line runs ahead of the car where shadows change.
 float sunShade(vec3 ray,vec3 n){
  float shade=1.,left=1.;
  for(int i=0;i<3;i++){
@@ -84,7 +91,7 @@ float sunShade(vec3 ray,vec3 n){
   // Off the surface by two and a half texels of this map, more at a slant.
   float texel=2.5/(length(vec3(shadeMatrix[i][0][1],shadeMatrix[i][1][1],shadeMatrix[i][2][1]))*shadeInfo.y);
   vec3 q=(shadeMatrix[i]*vec4(ray+n*texel*(1.4-dot(n,sunWay)),1.)).xyz;
-  vec2 e=abs(q.xy-.5);float w=1.-smoothstep(.42,.485,max(e.x,e.y));
+  vec2 e=abs(q.xy-.5);float w=(1.-smoothstep(.445,.49,max(e.x,e.y)))*(1.-smoothstep(.5,1.,length(ray)/shadeFar[i]));
   if(w<=0.||q.z<0.||q.z>1.)continue;
   float sum=0.,step=1.4/shadeInfo.y;
   for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++)

@@ -3,7 +3,7 @@
 // straight to the screen, without sun shadows or reflections. MEDIUM and HIGH
 // compute the frame in high contrast and turn it into a picture at the end,
 // with bloom, light shafts and the world's colour correction. MEDIUM has sun
-// shadows close by, HIGH as far as you can tell, and reflections in sea and rain.
+// shadows up to 160 m, HIGH as far as you can tell, and reflections in sea and rain.
 // Nothing here reads or writes the simulation, so ranked runs are unchanged.
 const graphics=(()=>{
  const names=['LOW','MEDIUM','HIGH'];
@@ -54,21 +54,34 @@ const graphics=(()=>{
  // flat onto the map's near side instead of cut off.
  T.ShaderLib.depth.vertexShader=T.ShaderLib.depth.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\ngl_Position.z=max(gl_Position.z,-gl_Position.w);');
  const shade=(()=>{
-  const plans=[null,{size:2048,ranges:[[58,42,190]]},{size:2048,ranges:[[13,3,420],[54,40,420],[200,160,420]]}];
-  const shadow=sun.shadow,cam=shadow.camera,frustum=shadow._frustum,view=new T.Matrix4(),move=new T.Matrix4(),right=V(),up=V(),way=V(),at=V(),ahead=V();
+  const plans=[null,{size:4096,ranges:[[90,83,190]]},{size:2048,ranges:[[16,8,420],[54,40,420],[200,160,420]]}];
+  // A camera for each range: three sends a camera's projection to a shader only when
+  // the camera is another one than before, so a shared one drew the far maps partly
+  // with the projection of the nearest.
+  const shadow=sun.shadow,cams=[0,1,2].map(()=>new T.OrthographicCamera()),frustum=shadow._frustum,view=new T.Matrix4(),move=new T.Matrix4(),right=V(),up=V(),way=V(),at=V(),ahead=V(),turn=new T.Quaternion();
   const half=new T.Matrix4().set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1),none=new T.DepthTexture(1,1);
   none.compareFunction=T.LessEqualCompare;none.needsUpdate=true;air.shadeMap.value=none;
   let plan=null;
+  // What stands along the road is long and thin: a sphere round it is in every map, the
+  // box of its own points only where it belongs. All its instances count, also those
+  // that only HIGH draws.
+  const boxes=new WeakMap(),still=new T.Matrix4();
+  frustum.intersectsObject=o=>{
+   if(!T.Frustum.prototype.intersectsObject.call(frustum,o))return false;
+   if(o.geometry.isInstancedBufferGeometry||!o.matrixWorld.equals(still))return true;
+   if(!boxes.has(o)){const many=o.isInstancedMesh,from=many?o:o.geometry,n=o.count;if(many)o.count=o.instanceMatrix.count;if(!from.boundingBox)from.computeBoundingBox();if(many)o.count=n;boxes.set(o,from.boundingBox)}
+   return frustum.intersectsBox(boxes.get(o))
+  };
   shadow.getViewportCount=()=>plan.ranges.length;
   shadow.getViewport=i=>shadow._viewports[i];
   shadow._viewports=[0,1,2].map(i=>new T.Vector4(i,0,1,1));
   shadow.updateMatrices=(light,i)=>{
-   const [w,front,reach]=plan.ranges[i],texel=2*w/plan.size;
+   const [w,front,reach]=plan.ranges[i],texel=2*w/plan.size,cam=shadow.camera=cams[i];
    at.copy(camera.position).addScaledVector(ahead,front);
    const snap=(axis,step)=>Math.round(at.dot(axis)/step)*step,x=snap(right,texel),y=snap(up,texel),z=snap(way,1);
    cam.left=cam.bottom=-w;cam.right=cam.top=w;cam.near=0;cam.far=reach+w*2.6;cam.updateProjectionMatrix();
    cam.position.set(0,0,0).addScaledVector(right,x).addScaledVector(up,y).addScaledVector(way,z+reach);
-   cam.updateMatrixWorld();
+   cam.quaternion.copy(turn);cam.updateMatrixWorld();
    view.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);frustum.setFromProjectionMatrix(view);
    // For the shaders: from a place relative to the camera to the map.
    view.premultiply(half).multiply(move.makeTranslation(camera.position)).toArray(air.shadeMatrix.value,16*i);
@@ -78,6 +91,7 @@ const graphics=(()=>{
   function use(level){
    if(shadow.map){shadow.map.dispose();shadow.map=null}
    plan=plans[level];air.shadeMap.value=none;air.shadeInfo.value.set(0,1,0,0);
+   air.shadeFar.value.fromArray([0,1,2].map(i=>plan?.ranges[i]?.96*(plan.ranges[i][0]+plan.ranges[i][1]):1));
    if(!plan)return;
    const n=plan.ranges.length;plan.size=min(plan.size,floor(renderer.capabilities.maxTextureSize/n));
    const map=shadow.map=new T.WebGLRenderTarget(n*plan.size,plan.size,{format:T.RedFormat,minFilter:T.NearestFilter,magFilter:T.NearestFilter});
@@ -95,7 +109,7 @@ const graphics=(()=>{
    air.shadeInfo.value.set(on?plan.ranges.length:0,plan?plan.size:1,0,0);
    if(!on)return;
    way.copy(air.sunWay.value);right.set(0,1,0).cross(way).normalize();up.copy(way).cross(right);
-   cam.matrixWorld.makeBasis(right,up,way);cam.quaternion.setFromRotationMatrix(cam.matrixWorld);
+   turn.setFromRotationMatrix(view.makeBasis(right,up,way));
    camera.getWorldDirection(ahead).setY(0).normalize();
    sun.castShadow=renderer.shadowMap.enabled=true;stats.shadowFrames++
   }
@@ -122,7 +136,7 @@ const graphics=(()=>{
  // plane moved onto it (Lengyel's oblique clip). The sea leaves the sky out and
  // adds that itself where nothing was drawn (alpha 0).
  const mirror=(()=>{
-  const target=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType});
+  const target=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,samples:4,minFilter:T.LinearMipmapLinearFilter,generateMipmaps:true});
   const eye=new T.PerspectiveCamera(),look=V(),up=V(),foot=V(),ray=V(),plane=new T.Plane(),clip=new T.Vector4(),q=new T.Vector4(),clear=new T.Color();
   const u=water.material.uniforms;u.mirror.value=target.texture;
   const flip=(v,n,k)=>v.addScaledVector(n,-2*(v.dot(n)-k));
@@ -143,7 +157,9 @@ const graphics=(()=>{
    eye.lookAt(look);eye.updateMatrixWorld();
    const m=eye.projectionMatrix.copy(camera.projectionMatrix),e=m.elements;
    u.mirrorMatrix.value.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(m).multiply(eye.matrixWorldInverse);
-   plane.set(up,-k).applyMatrix4(eye.matrixWorldInverse);
+   // The road itself lies in its plane, where it would cover the mirror one frame and
+   // not the next: it stays out, and so does what is painted on it.
+   pavement.visible=!road;plane.set(up,road?-k-.3:-k).applyMatrix4(eye.matrixWorldInverse);
    clip.set(plane.normal.x,plane.normal.y,plane.normal.z,plane.constant);
    q.set((Math.sign(clip.x)+e[8])/e[0],(Math.sign(clip.y)+e[9])/e[5],-1,(1+e[10])/e[14]);
    clip.multiplyScalar(2/clip.dot(q));e[2]=clip.x;e[6]=clip.y;e[10]=clip.z+1;e[14]=clip.w;
@@ -158,7 +174,7 @@ const graphics=(()=>{
    u.mirrored.value=-u.mirrored.value;
    renderer.setRenderTarget(target);renderer.render(scene,eye);renderer.setRenderTarget(null);
    u.mirrored.value=-u.mirrored.value;u.mirror.value=target.texture;
-   for(const o of hidden)o.visible=true;renderer.setClearColor(clear,alpha);
+   pavement.visible=true;for(const o of hidden)o.visible=true;renderer.setClearColor(clear,alpha);
    air.shadeInfo.value.x=count;placeLights(camera.position);
    stats.mirrorFrames++
   }
@@ -323,8 +339,8 @@ const graphics=(()=>{
  }
 
  // Every lamp that lights what stands round it: street lamps and the lights
- // beside them every 32 m, tunnel lamps every 16 m. Each fades in ahead and out
- // behind by its own distance along the road, so none switches on in view. Lamps
+ // beside them every 32 m, tunnel lamps every 16 m. Each fades in slowly ahead
+ // and out behind by its own distance along the road, so none switches on in view. Lamps
  // on both sides and neon reach less far, which keeps them within LAMPS.
  const places=[],white=new T.Color(1,1,1);let placed=null;
  function findLamps(s){
@@ -349,7 +365,7 @@ const graphics=(()=>{
   const most=LAMPS-!nitro;
   if(nitro>0){const {x,y,z}=car.position,h=heading(seen.s);n=1;a[0]=x-3*sin(h)-eye.x;a[1]=y+.7-eye.y;a[2]=z+3*cos(h)-eye.z;a[3]=nitro;c[0]=.12;c[1]=.55;c[2]=1}
   for(const {s,p,r,g,b,power,reach,indoor} of places){
-   const d=s-seen.s,far=clamp((reach-d)/30)*clamp((d+24)/8)*(indoor?1:lamps)*power;
+   const d=s-seen.s,far=clamp((reach-d)/(.4*reach))*clamp((d+24)/8)*(indoor?1:lamps)*power;
    if(far<.05||n===most)continue;
    const i=n*4,j=3*n++;a[i]=p.x-eye.x;a[i+1]=p.y-eye.y;a[i+2]=p.z-eye.z;a[i+3]=far;c[j]=r;c[j+1]=g;c[j+2]=b
   }

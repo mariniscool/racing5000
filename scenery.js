@@ -55,7 +55,7 @@ function flush(){
 batchLights(group);
 for(let [m,b] of buffers){let g=new T.BufferGeometry();for(let [key,arr,n] of [['position',b.p,3],['color',b.c,3],['uv',b.uv,2],['halfWidth',b.half,1]])if(arr.length)g.setAttribute(key,new T.Float32BufferAttribute(arr,n));
  if(m===pavement)g.computeVertexNormals();
- const o=new T.Mesh(g,m);o.castShadow=m===solid||m===facade;group.add(o)}
+ const o=new T.Mesh(g,m===facade?streetFront:m);o.castShadow=m===solid||m===facade;group.add(o)}
 const lv=typeof graphics==='object'?graphics.level:graphicsLevel;if(lv)addDetail(group,lv);
 scene.add(group);parts.push(group);buffers=null}
 function shape(geo,s,l,y,w,h,d,col,mat=solid,rot=0,tilt=0){
@@ -78,7 +78,7 @@ emit(m,a,t,0,from);emit(m,b,t,1,from);emit(m,c,e,1,to);emit(m,c,e,1,to);emit(m,d
 function strip(s,e,l,r,y,col,h=y,m=bandOf(s,abs(r-l),abs(h-y),col),l2=l,r2=r){quad(m,at(s,l,y),at(s,r,h),at(e,r2,h),at(e,l2,y),col)}
 const bandOf=(s,w,h,col)=>w<.5&&h>2||w<3&&w>1&&h<3?surface.plaster:w<3?surface.plain:snowed(h>.75*w?surface.rock:surface.grass,s,new T.Color(col));
 function signTex(label,bg,fg){
-return signMaterial(texture(512,128,c=>{c.fillStyle=bg;c.fillRect(0,0,512,128);c.fillStyle=fg;c.font='italic 1000 80px Arial';c.textAlign='center';c.fillText(label,256,92,478)}))}
+return signMaterial(texture(512,128,c=>{c.fillStyle=bg;c.fillRect(0,0,512,128);c.fillStyle=fg;c.font='italic 1000 80px Arial';c.textAlign='center';c.fillText(label,256,92,478)}),1.6,true)}
 
 // Roadside detail above LOW: the Blender props in props.js
 // become one InstancedMesh per kind and section, lit like `solid`. Geometry is
@@ -227,7 +227,7 @@ function landmark(name,make,seen=[-1e9,1e9]){
   const base=own.onBeforeCompile,key=own.customProgramCacheKey();
   own.onBeforeCompile=shader=>{base(shader);shader.fragmentShader=shader.fragmentShader.replace(dissolve,'')};
   own.customProgramCacheKey=()=>key+'-landmark';return [m,own]
- })).set(facade,Object.assign(facade.clone(),{vertexShader:facade.vertexShader.replace('850.','3e3')}));
+ }));
  const section=[group,buffers];
  group=new T.Group();group.name=name;group.userData.seen=seen;buffers=new Map();make();batchLights(group);
  for(const [m,b] of buffers){

@@ -6,7 +6,7 @@
 // follow the distance to the road and the world's own land(). Within 31 m of the road
 // the land stays under the road's own strips, except over the tunnels, where
 // it covers them (the portals hide the seam). Far tiles sink below the horizon
-// (gentler than the skylines) and their haze thins with height, so the peaks stand out
+// and their haze thins with height, so the peaks stand out
 // of the fog. Forests of low conifers ride on each tile as one instanced draw,
 // fewer of them below HIGH. Visual only: it never touches the simulation.
 const terrain=(()=>{
@@ -77,9 +77,9 @@ const terrain=(()=>{
  const ofArea=pick=>paints.map(pick).reduce((code,own,i,all)=>own===all[i-1]?code:`mix(${code},${own},area${i})`);
  const either=k=>ofArea(({land:{[k]:[a,b]}})=>`mix(${lin(a)},${lin(b)},r)`);
  const areasAt=w=>areas.map(([from,over],i)=>`float area${i+1}=smoothstep(${(-centers[from].z).toFixed(1)},${(1-centers[from+over].z).toFixed(1)},-${w}.z);`).join('');
- // Shared GLSL: sink beyond 1 km, flat facet normals and the haze of the sky,
+ // Shared GLSL: sink beyond 1.5 km, flat facet normals and the haze of the sky,
  // fully closed before the tiles end.
- const sink=`p.y-=pow(max(0.,distance(p.xz,cameraPosition.xz)-1e3),2.)*4e-4;`;
+ const sink=`p.y-=pow(max(0.,distance(p.xz,cameraPosition.xz)-1.5e3),2.)*2e-3;`;
  // Along the world's snow (the route runs toward -z) it lies down to the shore,
  // past the finish too when it lasts until there.
  const before=(s,w)=>`smoothstep(${(centers[s].z-250).toFixed(1)},${(centers[s].z+150).toFixed(1)},${w}.z)`;
@@ -277,7 +277,7 @@ void main(){gl_Position=projectionMatrix*viewMatrix*vec4(planted(),1.);}`,fragme
   for(const {userData:{forest:g}} of tiles.values())if(g){
    const sphere=g.boundingSphere,{reach,mid,halfHeight}=g.userData;
    const d=Math.hypot(p.x-sphere.center.x,p.z-sphere.center.z);
-   const near=.0004*max(0,d-reach-1000)**2,far=.0004*max(0,d+reach-1000)**2;
+   const near=.002*max(0,d-reach-1500)**2,far=.002*max(0,d+reach-1500)**2;
    sphere.center.y=mid-(near+far)*.5;
    sphere.radius=Math.hypot(reach,halfHeight+(far-near)*.5)+.1
   }

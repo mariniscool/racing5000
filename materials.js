@@ -103,6 +103,7 @@ vec3 bumped(vec3 n,vec4 t,float k){
  return normalize(n+(a.y>max(a.x,a.z)?vec3(b.x,0.,b.y):a.x>a.z?vec3(0.,b.y,b.x):vec3(b,0.)));
 }`;
 T.ShaderChunk.surface=surfaceCode;
+const grainCode='float grain(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}';
 // Sections end where the road is built to; they dissolve there instead of
 // popping up.
 const dissolve='{float far=length(airRay0);if(far>.84*airState.y&&grain(gl_FragCoord.xy)<(far/airState.y-.84)*6.25)discard;}';
@@ -135,7 +136,7 @@ const solid=surfaceMaterial();
 // bright thing, at night and in tunnels it shines. Dark colours stay dark.
 const glowShader=shader=>{
  shader.vertexShader='flat varying vec2 vKind;\n'+shader.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nvKind=uv;');
- shader.fragmentShader='flat varying vec2 vKind;\n'+shader.fragmentShader.replace('#include <fog_pars_fragment>','#include <fog_pars_fragment>\nfloat grain(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}').replace('#include <color_fragment>',`#include <color_fragment>
+ shader.fragmentShader='flat varying vec2 vKind;\n'+shader.fragmentShader.replace('#include <fog_pars_fragment>','#include <fog_pars_fragment>\n'+grainCode).replace('#include <color_fragment>',`#include <color_fragment>
 vec3 airRay0=(vec4(vAir,0.)*viewMatrix).xyz;${dissolve}
 float shine=max(airDark.z,vKind.y),peak=max(vColor.r,max(vColor.g,vColor.b));
 diffuseColor.rgb*=mix(1.,mix(.75,2.6,shine),smoothstep(.12,.7,peak));`)
@@ -146,39 +147,45 @@ function glowMaterial(o){
 }
 const lit=glowMaterial();
 // Lit pictures, such as signs and tower fronts: `power` is how bright they are by
-// night, .8 of their colours by day.
-function signMaterial(map,power=1.6){
+// night, .8 of their colours by day. Those of a section dissolve with it.
+function signMaterial(map,power=1.6,section=false){
  const m=new T.MeshBasicMaterial({map,side:T.DoubleSide,vertexColors:true});
- m.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>\ndiffuseColor.rgb*=mix(.8,${power.toFixed(2)},airDark.z);`)};
- m.customProgramCacheKey=()=>'sign'+power;return m
+ m.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <fog_pars_fragment>','#include <fog_pars_fragment>\n'+grainCode).replace('#include <map_fragment>',`#include <map_fragment>
+${section?'vec3 airRay0=(vec4(vAir,0.)*viewMatrix).xyz;'+dissolve:''}
+diffuseColor.rgb*=mix(.8,${power.toFixed(2)},airDark.z);`)};
+ m.customProgramCacheKey=()=>'sign'+power+section;return m
 }
 // Fronts of tall buildings in one draw: uv is metres along the wall and up it,
 // colour the wall. Windows reflect the sky by day and light up at night. A
 // negative uv.x marks a light in its own colour, below -2.5 a red one that
-// flashes with the clock. Far away they sink below
-// the horizon instead of popping in at the far plane.
+// flashes with the clock. They show from afar, like a landmark.
 const facade=new T.ShaderMaterial({vertexColors:true,side:T.DoubleSide,fog:false,
  vertexShader:`varying vec3 tint,ray;varying vec2 face;
-void main(){vec4 p=modelMatrix*vec4(position,1.);p.y-=pow(max(0.,distance(p.xz,cameraPosition.xz)-850.),2.)*.0011;
+void main(){vec4 p=modelMatrix*vec4(position,1.);
  tint=color;face=uv;ray=p.xyz-cameraPosition;gl_Position=projectionMatrix*viewMatrix*p;}`,
- fragmentShader:`#include <air>
+ fragmentShader:`#define LASTING
+#include <air>
 #include <surface>
 varying vec3 tint,ray;varying vec2 face;
 float hash(vec2 p){return fract(sin(dot(p,vec2(23.53,54.38)))*43758.54);}
+// How much of a pixel, w cells wide at p, lies between a and b of its cells: counted
+// exactly, so the edges of far windows don't crawl.
+vec2 filled(vec2 p,vec2 a,vec2 b){return floor(p)*(b-a)+clamp(fract(p)-a,vec2(0.),b-a);}
+vec2 between(vec2 p,vec2 w,vec2 a,vec2 b){return (filled(p+.5*w,a,b)-filled(p-.5*w,a,b))/w;}
 void main(){
  // Whatever looks at its neighbours comes before the branch: lights and windows
  // meet inside one wall.
  vec3 c,n=flatNormal(ray),v=normalize(ray);float dusk=airDark.z;vec2 spot;
  // Window cells 2.6 m wide, 3.8 m a floor; past a pixel they blend to their average.
- vec2 cell=face/vec2(2.6,3.8),f=fract(cell),w=fwidth(cell);vec4 skin=surfaceAt(5,ray+cameraPosition,n,spot);
+ vec2 cell=face/vec2(2.6,3.8),w=max(fwidth(cell),1e-4),part=between(cell,w,vec2(.14,.22),vec2(.86,.84));vec4 skin=surfaceAt(5,ray+cameraPosition,n,spot);
  if(face.x<0.)c=tint*mix(.8,3.,dusk)*(face.x<-2.5?step(fract(airState.z*.6),.5):1.);
  else{
   float aa=clamp(1.5-2.5*max(w.x,w.y),0.,1.),r=hash(floor(cell)+floor(tint.rb*900.));
-  float roof=step(.7,abs(n.y)),pane=mix(.45,step(.14,f.x)*step(f.x,.86)*step(.22,f.y)*step(f.y,.84),aa)*(1.-roof),on=mix(.1+.5*dusk,step(.9-.5*dusk,r),aa);
+  float roof=step(.7,abs(n.y)),pane=part.x*part.y*(1.-roof),on=mix(.1+.5*dusk,step(.9-.5*dusk,r),aa);
   vec3 wall=tint*skin.b*lightOn(ray,bumped(n,skin,aa))*1.7;
   // Glass: each pane hangs a hair out of true, so the reflection breaks up.
-  vec3 bent=normalize(n+aa*.03*vec3(r-.5,hash(floor(cell)+7.)-.5,.5-r)),d=reflect(v,bent);float fresnel=.12+.88*pow(1.-min(abs(dot(v,n)),1.),4.);
-  vec3 glass=tint*.05+airColor(vec3(d.x,abs(d.y),d.z))*fresnel+sunTint*sunShade(ray,n)*pow(max(dot(d,sunWay),0.),180.)*4.;
+  vec3 bent=normalize(n+aa*.015*vec3(r-.5,hash(floor(cell)+7.)-.5,.5-r)),d=reflect(v,bent);float fresnel=.12+.88*pow(1.-min(abs(dot(v,n)),1.),4.);
+  vec3 glass=tint*.05+airColor(vec3(d.x,abs(d.y),d.z))*fresnel+sunTint*sunShade(ray,n)*pow(max(dot(d,sunWay),0.),60.)*1.4;
   glass+=on*mix(vec3(1.,.58,.3),vec3(.45,.75,1.),step(.72,fract(r*13.)))*(.25+1.5*dusk)*(.6+.4*fract(r*37.));
   c=mix(wall,glass,pane);
  }
@@ -186,6 +193,8 @@ void main(){
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }`});
+// The same for what stands in a section and dissolves with it.
+const streetFront=facade.clone();streetFront.fragmentShader=facade.fragmentShader.replace('void main(){',`void main(){\nvec3 airRay0=ray;${dissolve}`);
 // GLSL: 1 along the given stretches of road, fading over their ends.
 const stretches=(list,fade=22)=>list.map(([a,b])=>`smoothstep(${(a-fade).toFixed(1)},${(a+fade).toFixed(1)},along)-smoothstep(${(b-fade).toFixed(1)},${(b+fade).toFixed(1)},along)`).join('+')||'0.';
 // The road. uv is in metres over 14: across from the left kerb of a 14 m road,
@@ -239,7 +248,9 @@ if(wet>0.){
  reflectedLight.directSpecular+=streaks*wet*(.12+gloss)*(.5+.9*skin.b)*.6;
  if(mirrored==2.){
   vec4 q=mirrorMatrix*vec4(place,1.);vec2 at=q.xy/q.w+rough*.012;float blur=.004+.02*(1.-pool);
-  vec3 m=vec3(0.);for(int i=-2;i<=2;i++)m+=texture2D(mirror,at+vec2(0.,float(i)*blur)).rgb*(i==0?.3:.175);
+  // Drawn out toward the camera by nine soft looks that overlap, or they show as copies.
+  float soft=log2(max(blur*.6*float(textureSize(mirror,0).y),1.));
+  vec3 m=vec3(0.);for(int i=-4;i<=4;i++)m+=textureLod(mirror,at+vec2(0.,float(i)*.5*blur),soft).rgb*(.2-.04*abs(float(i)));
   radiance=mix(radiance,m,.92);
   reflectedLight.directSpecular+=m*wet*(.05+.3*pool);
  }
