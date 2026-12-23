@@ -263,7 +263,7 @@ function oasis(){
  const lilies=[];for(let k=0;k<60;k++){const s=2410+110*dice(k,3),l=-(24+60*dice(k,4));if(groundAt(s,l)+centers[floor(s)].y<-8.6)lilies.push(stand(s,l,-7.95-centers[floor(s)].y,6*dice(k,5),1+dice(k,6)))}plant(mist.lily,lilies,{k:1,detail:true});
  fires([[2372,12.5],[2372,-12.5],[2440,13],[2520,13],[2520,-13]])
 }
-const falls=()=>{fall(1850,-138,18,146,-9,.75,1);fall(1925,-136,13,138,-9,.75,2);fall(1750,-140,11,140,-9,.75,4)};
+const falls=()=>{fall(1868,-158,20,112,-9,.75,1);fall(1936,-152,14,106,-9,.75,2);fall(1800,-156,15,108,-9,.75,4)};
 const oasisFall=()=>fall(2505,-70,22,84,-9,.75,3);
 // Beyond the arch people live against the walls, in houses of clay.
 function cliffHouses(){
