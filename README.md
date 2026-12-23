@@ -30,10 +30,14 @@ drive.js calculates the driving behavior. world-sunset.js holds the route and it
 
 ## Sounds
 
-The engine, the tyre squeal and the bus are real recordings. `python3 tools/sounds.py <folder>` cuts, loops and levels them into sounds.js.
+The engine, the tyres, the boost and the bus are real recordings. `python3 tools/sounds.py <folder>` cuts, loops and levels them into sounds.js.
 
-- Engine: "Car Engine Contact Recording-Mini Cooper S 2019_Gunning_it" by TheLittleCrow, freesound.org sound 669622, CC0.
-- Tyre squeal: "Car tire squeal skid loop" by audible-edge (Tom Haigh), freesound.org sound 71739, shared on OpenGameArt by qubodup, CC BY 3.0 (creativecommons.org/licenses/by/3.0). Cut to one loop and levelled.
+- Engine: "Import car revs on Chassis Dyno with Turbo.wav" by editboy23, a Toyota Supra, freesound.org sound 496171, CC0.
+- Engine at idle: "Car Engine Contact Recording-Mini Cooper S 2019_Gunning_it" by TheLittleCrow, freesound.org sound 669622, CC0.
+- Tyre squeal: "Chrysler LHS tire squeal 04 (04-25-2009).wav" by audible-edge, freesound.org sound 71739, CC0.
+- Burning rubber: "palenie_opon.wav" by monosfera, freesound.org sound 628044, CC0.
+- Nitro: "Nitro Activation" by strexet, freesound.org sound 404333, CC0.
+- Push of a boost: "Rocket Boost Engine Loop.wav" by qubodup, freesound.org sound 146770, CC0.
 - Bus: "Bus Motor/Engine Sound Loop" by qubodup, freesound.org sound 54909, CC0.
 
 ## Traffic
@@ -46,7 +50,7 @@ Boost pads on the road give a short boost. Ramps launch the car. On a full ride 
 
 ## Drifting and boost
 
-Drive at least 69 km/h, steer into a bend and hold Space until it turns green. Once the meter is full, the sparks and the meter turn green and you hear two tones. Then let go for nitro. The car speeds up even without gas. The sharper the bend and the higher your speed, the faster the meter fills. If you let go as the bend opens up, the nitro lasts up to 2 seconds; in the middle of the bend, 1.2 seconds. The inside of a bend is shorter than the outside. Don't brake during the drift. Every tap against the guardrail costs 0.5 seconds. Every boost shows: long exhaust flames that light up the road, wind streaking past, a slightly wider view and a low roar. There's nothing to set for it. Letting go too early, holding too long, steering the wrong way, braking or hitting the guardrail costs you the boost. You can't build a new drift during nitro. M also turns the effects off.
+Drive at least 69 km/h, steer into a bend and hold Space until it turns green. Once the meter is full, the sparks and the meter turn green and you hear two tones. A faint rising whistle tells how full it is. Then let go for nitro. The car speeds up even without gas. The sharper the bend and the higher your speed, the faster the meter fills. If you let go as the bend opens up, the nitro lasts up to 2 seconds; in the middle of the bend, 1.2 seconds. The inside of a bend is shorter than the outside. Don't brake during the drift. Every tap against the guardrail costs 0.5 seconds. Every boost shows: long exhaust flames that light up the road, wind streaking past, a slightly wider view, a nitro shot with a low roar behind it and a hiss as the turbo blows off. There's nothing to set for it. Letting go too early, holding too long, steering the wrong way, braking or hitting the guardrail costs you the boost. You can't build a new drift during nitro. M also turns the effects off.
 
 ## Leaderboard
 

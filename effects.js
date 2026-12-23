@@ -167,6 +167,7 @@ onCar(()=>{
 function exhaust(d,dt,gas){
  const push=max(d.boost,d.pad)>0;
  if((gasWas&&!gas||pushWas&&!push)&&d.speed>22){popEnd=d.time+(gas?.3:.55);popNext=d.time+.04}
+ if(pushWas&&!push&&d.speed>22)blowOff();
  gasWas=gas;pushWas=push;popLight=max(0,popLight-dt*16);
  if(d.time>=popNext&&d.time<popEnd){popNext=d.time+.05+.14*Math.random();popLight=1;crack()}
 }
@@ -198,13 +199,57 @@ function boostVisual(d,pull,tilt,lift){
  u.way.value.copy(at(d.s+30)).sub(at(d.s+4)).normalize();u.eye.value.copy(at(d.s,.5*d.offset,1.9+d.y));
 }
 // Independent effects bus lets mute and pause cut off pending sounds.
-let fxBus,skidBus,squeal,fxNoise;
-// The skid is a recorded tyre squeal, looped; volume() sets its level and pitch.
+let fxBus,fxNoise,tyreBus,squealBus,scrubBus,rocketBus,squeals,rocket,nitro,shot,slid=false,bite=0,spool;
+// A drift is two layers of recorded tyres: a squeal, twice at different speeds so that no
+// loop is heard, and the scrub of burning rubber. A boost is a recorded nitro shot, over
+// the loop of a rocket motor for as long as it pushes. tyreSound() and boostSound() steer them.
 function initFX(a,noise){
  fxBus=a.createGain();fxBus.gain.value=0;fxBus.connect(a.destination);
  fxNoise=noise;
- skidBus=a.createGain();skidBus.gain.value=0;skidBus.connect(fxBus);
- recording(a,recordings.skid,b=>{squeal=a.createBufferSource();squeal.buffer=b;squeal.loop=true;squeal.connect(skidBus);squeal.start()})
+ const bus=(to,level)=>{const g=a.createGain();g.gain.value=level;g.connect(to);return g};
+ const loop=(b,to,from=0)=>{const s=a.createBufferSource();s.buffer=b;s.loop=true;s.connect(to);s.start(0,from);return s};
+ tyreBus=a.createStereoPanner();tyreBus.connect(fxBus);
+ squealBus=bus(tyreBus,0);scrubBus=bus(tyreBus,0);rocketBus=bus(fxBus,0);
+ squeals=[];rocket=nitro=shot=null;slid=false;bite=0;
+ recording(a,recordings.skid,b=>{squeals=[[1,0],[.81,2.3]].map(([rate,from])=>({rate,loop:loop(b,squealBus,from)}))});
+ recording(a,recordings.scrub,b=>loop(b,scrubBus));
+ recording(a,recordings.rocket,b=>{rocket=loop(b,rocketBus)});
+ recording(a,recordings.nitro,b=>{nitro=b});
+ // The turbo that spools up as the drift meter fills: a thin whistle.
+ const whistle=a.createOscillator(),gain=bus(fxBus,0);
+ whistle.type='triangle';whistle.frequency.value=600;whistle.connect(gain);whistle.start();spool={whistle,gain}
+}
+// The tyres, called every frame: they bite as the car breaks loose, howl higher the
+// further it slides and scrub harder with speed, from the side it slides to.
+function tyreSound(d,t){
+ const grip=max(d.drifting?clamp(abs(d.slip)*2.4):0,d.wreck?0:min(1,8.4*d.skid)),loose=grip>.15;
+ if(loose&&!slid)bite=t+.22;
+ slid=grip>.1&&(slid||loose);
+ const fresh=t<bite?1:0,fast=.55+.45*clamp(d.speed/60);
+ squealBus.gain.setTargetAtTime(grip*(.55+.3*fresh),t,.04);
+ scrubBus.gain.setTargetAtTime(grip*fast*(.7+.3*fresh),t,.05);
+ tyreBus.pan.setTargetAtTime(clamp(-.5*d.slip,-.35,.35),t,.1);
+ // Two slow waves that never meet keep the howl moving, as grip comes and goes.
+ const sway=.035*sin(5.3*t)+.025*sin(8.9*t+1);
+ for(const {rate,loop} of squeals)loop.playbackRate.setTargetAtTime(rate*(.84+abs(d.slip)*.34+.12*fresh+sway),t,.05);
+ const wound=d.drifting?d.charge:0;
+ spool.gain.gain.setTargetAtTime(.05*wound*wound,t,.05);spool.whistle.frequency.setTargetAtTime(600+1300*wound,t,.06)
+}
+// The push, by how much of it is left (0..1). As it lets go the nitro shot is cut short.
+function boostSound(d,pull,t){
+ rocketBus.gain.setTargetAtTime(.75*pull,t,.05);rocket?.playbackRate.setTargetAtTime(.8+.5*pull,t,.12);
+ if(shot&&max(d.boost,d.pad)<=.08){shot.gain.setTargetAtTime(0,t,.07);shot=null}
+}
+// The pressure left in the turbo blows off when a boost ends: a short fluttering hiss.
+function blowOff(){
+ if(!audio||muted||mode!=='drive')return;
+ const t=audio.currentTime,src=audio.createBufferSource(),band=audio.createBiquadFilter(),gain=audio.createGain();
+ src.buffer=fxNoise;band.type='bandpass';band.Q.value=1.4;
+ band.frequency.setValueAtTime(4200,t);band.frequency.exponentialRampToValueAtTime(1300,t+.42);
+ gain.gain.setValueAtTime(0,t);
+ for(let i=0;i<5;i++){const at=t+.075*i,level=.34*.68**i;gain.gain.linearRampToValueAtTime(level,at+.018);gain.gain.linearRampToValueAtTime(.3*level,at+.07)}
+ gain.gain.linearRampToValueAtTime(0,t+.45);
+ src.connect(band).connect(gain).connect(fxBus);src.start(t,Math.random());src.stop(t+.47)
 }
 // Jumps: an airy rush on take-off and a heavy thump (strength 0..1) on landing.
 function liftoff(){
@@ -239,25 +284,25 @@ function thump(k){
  crunch.gain.setValueAtTime(.45*k,t);crunch.gain.exponentialRampToValueAtTime(.001,t+.22);
  src.connect(low).connect(crunch).connect(fxBus);src.start(t,Math.random());src.stop(t+.24)
 }
-function effectSound(boost){
+// The two tones of a full drift meter, or the kick of a boost: a low hit and the nitro shot,
+// higher and lighter from a pad (pad) than from a drift.
+function effectSound(boost,pad=false){
  if(!audio||muted||mode!=='drive')return;
  const t=audio.currentTime;
- function chirp(f0,f1,at,duration,level){
-  const tone=audio.createOscillator(),gain=audio.createGain();
-  tone.type=boost?'triangle':'sine';
-  tone.frequency.setValueAtTime(f0,at);tone.frequency.exponentialRampToValueAtTime(f1,at+duration);
-  gain.gain.setValueAtTime(0,at);gain.gain.linearRampToValueAtTime(level,at+.02);
-  gain.gain.exponentialRampToValueAtTime(.0001,at+duration);
-  tone.connect(gain).connect(fxBus);tone.start(at);tone.stop(at+duration+.01)
+ if(!boost){
+  // Each with its octave and a high partial that dies first, as a struck bell.
+  for(const [hz,at] of [[784,t],[1175,t+.09]])for(const [ratio,level,length] of [[1,.11,.5],[2,.05,.3],[5.4,.02,.09]]){
+   const tone=audio.createOscillator(),gain=audio.createGain();
+   tone.frequency.setValueAtTime(hz*ratio,at);
+   gain.gain.setValueAtTime(0,at);gain.gain.linearRampToValueAtTime(level,at+.006);gain.gain.exponentialRampToValueAtTime(.0001,at+length);
+   tone.connect(gain).connect(fxBus);tone.start(at);tone.stop(at+length+.01)
+  }
+  return
  }
- if(!boost){chirp(660,740,t,.16,.042);chirp(988,1108,t+.066,.23,.034);return}
- thump(.6);chirp(76,412,t,.63,.07);
- const rush=audio.createBufferSource(),bp=audio.createBiquadFilter(),gain=audio.createGain();
- rush.buffer=fxNoise;bp.type='bandpass';bp.Q.value=.85;
- bp.frequency.setValueAtTime(280,t);bp.frequency.exponentialRampToValueAtTime(2400,t+.21);
- bp.frequency.exponentialRampToValueAtTime(310,t+1.15);
- gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(.49,t+.07);
- gain.gain.exponentialRampToValueAtTime(.0001,t+1.2);
- rush.connect(bp).connect(gain).connect(fxBus);rush.start(t);rush.stop(t+1.21)
+ thump(pad?.45:.7);
+ shot?.gain.setTargetAtTime(0,t,.03);shot=null;
+ if(!nitro)return;
+ const src=audio.createBufferSource();shot=audio.createGain();
+ src.buffer=nitro;src.playbackRate.value=pad?1.2:1;shot.gain.value=pad?.55:.78;
+ src.connect(shot).connect(fxBus);src.start(t)
 }
-
