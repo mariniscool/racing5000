@@ -6,7 +6,7 @@ Open index.html in a browser with WebGL. Or open Sora.html to play the game as a
 
 Hold W or ↑ to accelerate. Let go to coast. The clock starts when you pull away. The standard steering assist stays on. Steer with A and D or the arrow keys. While turning in, hold Space until it turns green, then let go for a boost. Hold the down arrow or S to brake.
 
-Drift through sharp bends and you never have to brake. As long as you hold Space the car holds any bend, at any speed, and so it does on the nitro you get for it. Only steering in at full speed makes the tyres smoke and the car run wide, into the wall. Then you start again from a standstill at that spot, and the clock runs on. A gentle bend needs no drift.
+Drift through sharp bends and you never have to brake. As long as you hold Space the car holds any bend, at any speed. Let go for nitro and it holds the rest of the bend too. Only steering in at full speed makes the tyres smoke and the car run wide, into the wall. Then you start again from a standstill at that spot, and the clock runs on. A gentle bend needs no drift.
 
 P pauses, R restarts, M toggles the sound and N controls the optional music.
 
