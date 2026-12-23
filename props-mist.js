@@ -41,6 +41,25 @@ function gate(p,w,h){
  // The top beam curves up toward its ends.
  for(let i=-4;i<4;i++){const f=x=>h+.0085*(x*8/w)**2*w/3,a=i*(w+2.6)/4,b=(i+1)*(w+2.6)/4;for(const [y,t,z,c] of [[-1.2,1.3,.8,vermilion],[.1,.55,1.25,dark]]){const q=(x,u,v)=>[x,f(x)+y+u*t,v*z];p.face(q(a,0,-1),q(b,0,-1),q(b,1,-1),q(a,1,-1),c,surface.plain);p.face(q(a,0,1),q(b,0,1),q(b,1,1),q(a,1,1),c,surface.plain);p.face(q(a,1,-1),q(b,1,-1),q(b,1,1),q(a,1,1),c,surface.plain);p.face(q(a,0,-1),q(b,0,-1),q(b,0,1),q(a,0,1),c,surface.plain)}}
 }
+// One of many red gates over a road w metres to each side, h high; its frame looks at
+// the player.
+function arch(p,w,h){
+ for(const d of [-1,1]){p.put('post',d*w,h/2-4,0,.62,h+8,.62,vermilion,surface.plain);p.put('post',d*w,.3,0,.85,2.2,.85,dark,surface.plain)}
+ p.box(0,h*.8,0,2*w+2.4,.75,.6,vermilion);p.box(0,h*.9,0,1.1,1.6,.5,dark);p.box(0,h*.9,-.3,.7,1.1,.1,gold);
+ for(let i=-3;i<3;i++){const f=x=>h+1.1*abs(x/(w+2.4))**2.4,a=i*(w+2.4)/3,b=(i+1)*(w+2.4)/3;for(const [y,t,z,c] of [[-.75,.85,.5,vermilion],[.1,.45,.85,dark]]){const q=(x,u,v)=>[x,f(x)+y+u*t,v*z];p.face(q(a,0,-1),q(b,0,-1),q(b,1,-1),q(a,1,-1),c,surface.plain);p.face(q(a,0,1),q(b,0,1),q(b,1,1),q(a,1,1),c,surface.plain);p.face(q(a,1,-1),q(b,1,-1),q(b,1,1),q(a,1,1),c,surface.plain);p.face(q(a,0,-1),q(b,0,-1),q(b,0,1),q(a,0,1),c,surface.plain)}}
+}
+// A tree in blossom, some 10 m high, on a crooked trunk.
+function blossom(p,k){
+ const pink=[0xf4a8c4,0xf9c6d8,0xec8fb2,0xfbdce6],bark=[0x4c3830,0x5a4338];
+ const limb=(a,b,r,q)=>{for(let j=0;j<5;j++){const f=(o,r,j)=>[o[0]+r*cos(j*1.2566),o[1],o[2]+r*sin(j*1.2566)];p.face(f(a,r,j),f(a,r,j+1),f(b,q,j+1),f(b,q,j),bark[j%2],surface.wood)}};
+ const lean=.9*(dice(k,1)-.5),knee=[lean,2.1,.6*(dice(k,2)-.5)],fork=[lean*.2,3.9,0];limb([0,-1.4,0],knee,.5,.36);limb(knee,fork,.36,.3);
+ for(let i=0;i<5;i++){
+  const a=i*1.2566+k+.5*dice(k,i+3),r=2.7+1.1*dice(k,i+9),y=5.4+1.5*dice(k,i+15),x=r*cos(a),z=r*sin(a),w=2.1+.7*dice(k,i+21);
+  limb(fork,[x*.8,y-.3,z*.8],.2,.07);p.put('bud',x,y,z,w,1.35+.4*dice(k,i+27),w,pink[(i+k)%4],surface.leaf,a);
+  if(i%2)p.put('bud',x*1.45,y-1.1,z*1.45,1.25,.8,1.25,pink[(i+k+1)%4],surface.leaf,a)
+ }
+ p.put('bud',.3,7.7,0,2.7,1.6,2.6,pink[(k+1)%4],surface.leaf,k);p.put('bud',-.5,8.9,.4,1.6,1,1.5,pink[(k+3)%4],surface.leaf,k)
+}
 // A stone tower of the temple, in tiers that shrink, some 24 m high.
 // Every side has a calm face near the top.
 function prasat(p,k,w=7,y0=0,tiers=6){
@@ -96,5 +115,5 @@ function rootplate(p,x,y,r){
 const hub=46;
 function mast(p){for(let i=0;i<4;i++){const y=i*hub/4,r=2-.32*i;for(let j=0;j<10;j++){const f=(y,r,j)=>[r*cos(j*PI/5),y,r*sin(j*PI/5)];p.face(f(y,r,j),f(y,r,j+1),f(y+hub/4,r-.32,j+1),f(y+hub/4,r-.32,j),i===3&&j%2?0xe8ecee:0xf6f7f5,surface.plain)}}p.box(0,hub,.4,2.2,2.2,6.4,0xf6f7f5);p.box(0,hub,3.7,1.8,1.8,.3,0xd8452f)}
 function rotor(p){p.put('bud',0,0,0,1.3,1.3,1.5,0xf6f7f5);for(let i=0;i<3;i++){const a=i*2*PI/3,f=(x,y,z)=>[x*cos(a)-y*sin(a),x*sin(a)+y*cos(a),z];for(const [y,y2,z,w,w2,c] of [[1,6,0,.5,1.1,0xf6f7f5],[6,19,0,1.1,.6,0xf6f7f5],[19,23,0,.6,.15,0xd8452f]])p.face(f(-w*.4,y,z+.3),f(w,y,z-.2),f(w2,y2,z-.1),f(-w2*.4,y2,z+.1),c,surface.plain)}}
-return {hub,mast,rotor,pillars,curtain,lily,rootplate,giant,fern,stone,shrooms,meadow,fallen,gate,prasat,roots,column,lantern,streak,foam,rainbow,moss,stones,vermilion}
+return {hub,mast,rotor,pillars,curtain,lily,rootplate,giant,fern,stone,shrooms,meadow,fallen,gate,arch,blossom,prasat,roots,column,lantern,streak,foam,rainbow,moss,stones,vermilion}
 })();
