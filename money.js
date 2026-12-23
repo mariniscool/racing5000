@@ -42,8 +42,18 @@ const wallet=(()=>{
  const list=a=>Array.isArray(a)?[...new Set(a.filter(x=>typeof x==='string'))]:[],plain=o=>o&&typeof o==='object'&&!Array.isArray(o)?o:{};
  // Read every time: another tab may have earned or bought something.
  function read(){
-  let s=memory;
-  if(!s)try{s=JSON.parse(localStorage.getItem(KEY))}catch{}
+  let stored=null;
+  try{stored=JSON.parse(localStorage.getItem(KEY))}catch{}
+  if(!memory)return clean(stored);
+  // What another tab could store meanwhile stays bought.
+  const s=clean(memory),other=clean(stored);
+  if(stored)for(const k of ['cars','paint','rims','neon'])s[k]=list([...s[k],...other[k]]);
+  for(const car of Object.keys(shop.cars))for(const {id} of shop.parts){
+   const n=level(other,car,id);if(n>level(s,car,id))s.parts[car]={...plain(s.parts[car]),[id]:n}
+  }
+  return s
+ }
+ function clean(s){
   s=plain(s);
   return {...s,money:Number.isFinite(s.money)?Math.max(0,Math.floor(s.money)):START,cars:list(['coupe',...list(s.cars)]),
    paint:list(s.paint),rims:list(s.rims),neon:list(s.neon),looks:{...plain(s.looks)},parts:{...plain(s.parts)},stock:list(s.stock)}
@@ -82,6 +92,7 @@ const wallet=(()=>{
 // What this ride has earned. Drift money is the player's at once, whatever happens next.
 const purse=(()=>{
  let open=false,slid=0,drifts=0,last=0,lines=[];
+ const sum=()=>lines.reduce((all,[,n])=>all+n,0);
  return {
   start(on){open=on;slid=drifts=last=0;lines=[]},
   // After every step: was says whether it drifted before, boosts how many it had and
@@ -95,12 +106,16 @@ const purse=(()=>{
    last=d.impact||d.wreck||!d.carved?0:5*Math.round((slid*pay.metre+(won?pay.grades[d.grade]*times:0))/5);
    slid=0;drifts+=last;wallet.earn(last)
   },
-  // The end of a ride: [what for, how much] for each reward.
-  finish(rewards){
+  // Something earned on the way, such as the daily goal: the player's at once too.
+  bonus(what,n){if(open){lines.push([what,n]);wallet.earn(n)}},
+  // The end of a ride: [what for, how much] for each reward. A drift over the line, d
+  // being the car, still counts for its length.
+  finish(rewards,d){
    if(!open)return;
-   open=false;lines=rewards.filter(([,n])=>n>0);wallet.earn(lines.reduce((sum,[,n])=>sum+n,0));
-   if(drifts)lines.unshift(['DRIFTS',drifts])
+   if(d?.drifting)this.step({carved:d.carved,impact:d.impact,boosts:0},true,0,0);
+   open=false;rewards=rewards.filter(([,n])=>n>0);wallet.earn(rewards.reduce((all,[,n])=>all+n,0));
+   lines=[...drifts?[['DRIFTS',drifts]]:[],...lines,...rewards]
   },
-  get last(){return last},get drifts(){return drifts},get lines(){return lines},get total(){return open?drifts:lines.reduce((sum,[,n])=>sum+n,0)},get open(){return open}
+  get last(){return last},get drifts(){return drifts},get lines(){return lines},get total(){return sum()+(open?drifts:0)},get open(){return open}
  }
 })();

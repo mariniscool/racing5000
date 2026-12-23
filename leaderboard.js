@@ -133,7 +133,7 @@ const soraBoard=(()=>{
   return (i?medals[i-1]:'')+(i===4?'':(i?' · ':'')+medals[i]+' '+seconds(t-targets[i])+' S TO GO')
  }
  // What the end of a ride pays (money.js), record: whether it beat the best time.
- const rewards=(d,record)=>[[earned(d.time)?medals[earned(d.time)-1]:'FINISH',pay.ride[earned(d.time)]],['NEW RECORD',record?pay.best:0],['DAILY GOAL',reached?pay.daily:0]];
+ const rewards=(d,record)=>[[earned(d.time)?medals[earned(d.time)-1]:'FINISH',pay.ride[earned(d.time)]],['NEW RECORD',record?pay.best:0]];
  let splitKey,dailyKey;
  const sectors=sectorStarts.length,valid=a=>a?.length===sectors&&a.every(t=>Number.isFinite(t)&&t>0);
  let reference,ideal,daily,reached,until=0,shown=0;
@@ -180,7 +180,7 @@ const soraBoard=(()=>{
   if(nextSector>sectors||d.s<(sectorStarts[nextSector]??total))return;
   const sec=cs(d.time-splits.reduce((a,b)=>a+b,0));
   const met=bank(nextSector-1,sec);
-  splits.push(sec);reached||=met;
+  splits.push(sec);reached||=met;if(met)purse.bonus('DAILY GOAL',pay.daily);
   if(nextSector<sectors){
    const toast=byId('record'),ref=reference?.[nextSector-1],diff=cs(sec-ref);
    toast.textContent='S'+nextSector+' '+(Number.isFinite(diff)?(diff<0?'−':'+')+Math.abs(diff).toFixed(2):clock(sec))+(met?' · DAILY GOAL ✓':'');

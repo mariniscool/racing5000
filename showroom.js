@@ -230,9 +230,9 @@ const showroom=(()=>{
   else if(page==='parts')for(const part of shop.parts){
    const card=el('div'),n=wallet.level(model.id,part.id),price=wallet.price(model.id,part.id),b=el('button',price?dollars(price):'FULL'),pips=el('span','','pips');
    for(let i=0;i<3;i++)pips.append(el('i',undefined,i<n?'on':''));
-   b.dataset.id=part.id;b.disabled=!price||!wallet.owns(model.id)||price>wallet.money;b.ariaLabel=price?part.name+' level '+(n+1)+' for '+dollars(price):part.name+' is full';
+   b.dataset.id=part.id;b.setAttribute('aria-disabled',String(!price||!wallet.owns(model.id)||price>wallet.money));b.ariaLabel=price?part.name+' level '+(n+1)+' for '+dollars(price):part.name+' is full';
    card.append(el('b',part.name),pips,el('small',part.about),b);
-   b.onclick=()=>{if(wallet.upgrade(model.id,part.id)){dirty=true;bought()}else refuse()};shelf.append(card)
+   b.onclick=()=>{if(wallet.owns(model.id)&&wallet.upgrade(model.id,part.id)){dirty=true;bought()}else refuse()};shelf.append(card)
   }
   else for(const x of shop[page]){
    const b=el('button'),chip=el('i'),own=wallet.has(page,x.id),color=x.color??(page==='paint'?model.shape.fit.paint:page==='rims'?model.shape.fit.blur:null);
@@ -256,7 +256,7 @@ const showroom=(()=>{
   tuning.hidden=page!=='parts'||!own;
   const parts=shop.parts.some(p=>wallet.level(model.id,p.id)),on=wallet.tuning(model.id);
   tuning.disabled=!parts;tuning.setAttribute('aria-pressed',String(parts&&on));tuning.textContent=parts?on?'PARTS ON':'PARTS OFF':'NO PARTS YET';
-  $('garageHint').textContent=!own&&kinds.includes(page)?'Buy the car first to paint it':page==='parts'?'Times with parts on have a leaderboard of their own':page==='neon'?'Shines brightest at night':'';
+  $('garageHint').textContent=!wallet.saved?'This browser saves nothing: money and cars last until you close the page':!own&&kinds.includes(page)?'Buy the car first to paint it':page==='parts'?'Times with parts on have a leaderboard of their own':page==='neon'?'Shines brightest at night':'';
   refresh()
  }
  // The button on the start screen: what there is to spend, in gold once it buys a car.
@@ -271,14 +271,14 @@ const showroom=(()=>{
  }
  function tryOn(kind,item){
   // What is owned goes on at once, the rest to look at first.
-  if(wallet.owns(model.id)&&wallet.has(kind,item.id)){wallet.wear(kind,item.id,model.id);trial=null}else trial={kind,item};
+  if(wallet.owns(model.id)&&wallet.has(kind,item.id)){wallet.wear(kind,item.id,model.id);pictures.delete(model.id);trial=null}else trial={kind,item};
   dress(wearing());paint();wake()
  }
  function bought(){pulse=1;chime();paint();wake()}
  function refuse(){paint()}
  go.onclick=()=>{
   if(!wallet.owns(model.id)){if(wallet.buyCar(model.id)){takeCar(model.id);trial=null;rev();bought()}else refuse();return}
-  if(trial){const {kind,item}=trial;if(wallet.buy(kind,item.id,model.id)){trial=null;dress();bought()}else refuse();return}
+  if(trial){const {kind,item}=trial;if(wallet.buy(kind,item.id,model.id)){pictures.delete(model.id);trial=null;dress();bought()}else refuse();return}
   panel.close()
  };
  tuning.onclick=()=>{wallet.tune(model.id,!wallet.tuning(model.id));dirty=true;paint()};
@@ -334,9 +334,11 @@ const showroom=(()=>{
   if(page==='cars')fill()
  }
  function enter(){
+  // After a crash the car is black and its lights are out.
+  crashFX.stop();
   if(!built)build();
   open=true;dirty=false;home=model.id;page='cars';trial=null;spun=0;shown.view=[...views.cars];shown.turn=views.cars[0];
-  hall.add(car,sky,water,sun,ambient);was={...graphics.tune};Object.assign(graphics.tune,{shafts:.1,flare:.35});
+  hall.add(car,sky,water,sun,ambient);was={...graphics.tune};Object.assign(graphics.tune,{shafts:.1,flare:.35,haze:0});
   document.body.dataset.garage='';panel.showModal();paint();go.focus();last=performance.now();
   if(!env){light(V());graphics.indoors(evening);capture()}
   draw();wake()
@@ -344,11 +346,14 @@ const showroom=(()=>{
  let was=null;
  function leave(){
   // A car that was only looked at stays here.
-  if(!wallet.owns(model.id))takeCar(wallet.owns(home)?home:'coupe');
-  dress();open=false;scene.add(car,sky,water,sun,ambient);Object.assign(graphics.tune,was);
+  // In practice it may be the one that is tried.
+  if(!wallet.owns(model.id)&&(model.id!==home||!practice))takeCar(practice||wallet.owns(home)?home:'coupe');
+  mirror.setSize(1,1);dress();open=false;scene.add(car,sky,water,sun,ambient);Object.assign(graphics.tune,was);
   for(const g of tailGlow)g.visible=true;
   delete document.body.dataset.garage;paint();
-  if(dirty||mode==='crash'){reset();change('ready')}
+  if(dirty||mode==='crash'||run.car!==model.id){reset();change('ready')}
+  // What is left to save for after the shopping.
+  const paid=$('notice').querySelector('.payout');if(paid)paid.outerHTML=payout();
   window.draw();$('start').focus()
  }
  panel.addEventListener('close',leave);

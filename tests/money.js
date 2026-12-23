@@ -53,6 +53,49 @@ soraTest('a drift pays for its length and its end, at once, and practice pays no
  if(!pays){if(mode==='drive'){run.s=practiceEnd-.1;run.speed=40;step(.01)}check(mode==='finish'&&wallet.money===before&&!$('notice').querySelector('.payout'),'paid for practice');return}
  draw();check($('earned').textContent==='+'+dollars(purse.drifts),'beside the clock: '+$('earned').textContent)
 }));
+soraTest('what was earned or bought stays, whatever comes after',({check})=>{
+ // The daily goal counts at once, so a crash further on can't take it away.
+ if(!practice&&!world.hidden){
+  const k=soraBoard.key(soraBoard.board());
+  keepStorage([k+'-sectors',k+'-daily'],()=>inGarage({money:0},()=>{
+   localStorage.setItem(k+'-sectors',JSON.stringify(sectorStarts.map(()=>50)));localStorage.setItem(k+'-daily',JSON.stringify([goalDay(),49,false]));
+   reset();for(let i=1;i<=sectorStarts.length;i++)soraBoard.progress({s:sectorStarts[i]??total,time:40*i});
+   check(wallet.money===pay.daily&&purse.total===pay.daily,'the daily goal pays '+wallet.money);
+   reset();check(wallet.money===pay.daily&&!purse.total,'after a restart');
+   // A drift over the line counts for its length.
+   purse.step({drifting:true,slip:.5},false,0,0);purse.step({drifting:true,slip:.5},true,0,100);purse.finish([],{drifting:true,carved:true,impact:0});
+   check(purse.total===50&&wallet.money===pay.daily+50,'a drift over the line: '+purse.total)
+  }))
+ }
+ // This tab couldn't store for a while; another one bought a car meanwhile.
+ inGarage({money:9000},()=>{
+  const real=Storage.prototype.setItem;
+  try{Storage.prototype.setItem=()=>{throw Error('full')};wallet.earn(100)}finally{Storage.prototype.setItem=real}
+  $('garageBtn').click();check($('garageHint').textContent.includes('saves nothing'),'says nothing about it: '+$('garageHint').textContent);shutGarage();
+  localStorage.setItem(PURSE,'{"money":0,"cars":["rally"],"parts":{"rally":{"nitro":2}}}');
+  wallet.earn(1);check(wallet.owns('rally')&&wallet.level('rally','nitro')===2&&wallet.money===9101&&wallet.saved,'the other tab lost its car')
+ })
+});
+soraTest('the garage opens after a crash, in a test drive and from the keyboard',({check})=>inGarage({money:2000,cars:['hatch']},()=>{
+ const painted=()=>{let n=0;car.traverse(o=>{if(o.material===teal)n++});return n},whole=painted();
+ toggle();crashFX.begin('car',40);crashFX.advance(.3);crashFX.animate(run);crashReason='car';change('crash');
+ check(!painted(),'no scorch');$('garageBtn').click();check(painted()===whole,'a burnt car on the turntable');
+ // A picture on the shelf follows the paint.
+ for(let i=0;i<6;i++)showroom.frame(performance.now()+20*i);
+ const before=showroom.pictures.get('coupe');showroom.turnTo('paint');onShelf('sun').click();$('garageGo').click();showroom.frame(performance.now()+200);
+ check(showroom.pictures.get('coupe')&&showroom.pictures.get('coupe')!==before,'the old colour on the shelf');
+ // The focus stays on a part that got too dear.
+ wallet.earn(200);showroom.turnTo('parts');onShelf('engine').focus();onShelf('engine').click();
+ check(document.activeElement===onShelf('engine')&&onShelf('engine').getAttribute('aria-disabled')==='true','the focus went to '+document.activeElement.tagName);
+ const {money}=wallet;onShelf('engine').click();check(wallet.money===money&&wallet.level('coupe','engine')===1,'bought what is too dear');
+ shutGarage();check(mode==='ready'&&run.tune!==handling.coupe,'after the crash: '+mode);
+ // Trying the rally car: a look into the garage neither ends that nor forgets the own car.
+ takeCar('hatch');model=garage.find(c=>c.id==='rally');for(const refit of refits)refit();reset();
+ $('garageBtn').click();shutGarage();
+ check(practice?model.id==='rally':model.id==='coupe','now in the '+model.id);
+ check(run.car===model.id&&run.tune===(wallet.parts(model.id)?run.tune:handling[model.id]),'looks like the '+model.id+', drives like the '+run.car);
+ if(practice)check(localStorage.getItem('sora-car')==='hatch','forgot the own car')
+}));
 soraTest('a finish pays by medal, record and place, and says what is next',({check})=>{
  if(practice||world.hidden)return;
  const k=soraBoard.key(soraBoard.board());

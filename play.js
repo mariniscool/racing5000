@@ -39,7 +39,7 @@ function change(m){
  if(finishing)celebrate(record);
  $('notice').style.color=record?'#ffda78':'';
  if(finishing&&!race.level){saveResult(run);bestLine.finish(run)}
- if(finishing)purse.finish(place?[[race.places[place]+' PLACE',pay.race[race.level][place-1]]]:soraBoard.rewards(run,record));
+ if(finishing)purse.finish(place?[[race.places[place]+' PLACE',pay.race[race.level][place-1]]]:soraBoard.rewards(run,record),run);
  if(m==='pause'){
   run.drifting=run.ready=run.handDown=false;run.charge=run.hold=run.slide=0;
   run.feedbackTime=0;accumulator=0
@@ -54,7 +54,7 @@ function change(m){
  $('fastRetry').hidden=!(m==='crash'&&crashing);
  if(m==='crash'){
   const cause=crashReason==='walker'?'Pedestrian':'Oncoming car';
-  $('notice').innerHTML='CRASH<small>'+cause+'<br>'+Math.round(run.s-practiceStart)+' m driven'+(purse.drifts?'<br>'+dollars(purse.drifts)+' earned':'')+'</small>'
+  $('notice').innerHTML='CRASH<small>'+cause+'<br>'+Math.round(run.s-practiceStart)+' m driven'+(purse.total?'<br>'+dollars(purse.total)+' earned':'')+'</small>'
  }else $('notice').innerHTML=m==='pause'?'PAUSED':m==='finish'?(race.level?race:soraBoard).summary(run)+payout():'';
  $('start').textContent=(m==='crash'||m==='finish')?'RETRY　❯❯':m==='pause'?'RESUME　❯❯':'START RIDE　❯❯';
  $('pause').textContent=m==='drive'?'Ⅱ':'▶';
@@ -673,7 +673,7 @@ function draw(){
  for(const part of parts)if(part.visible&&part.userData.lift)part.userData.lift.update(skyTime.value);
  hud('pedalHint','hidden',run.time>0);
  hud('timer','text',clock(time));
- hud('earned','text',mode!=='finish'&&purse.drifts?'+'+dollars(purse.drifts):'');
+ hud('earned','text',mode!=='finish'&&purse.total?'+'+dollars(purse.total):'');
  const driven=max(0,run.s-practiceStart);
  hud('km','text',(driven/1000).toFixed(2));hud('bar','width',driven/metres*100+'%');
  hud('route','text',mode==='ready'?world.name:world.district(max(0,s)));

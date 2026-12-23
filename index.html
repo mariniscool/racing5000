@@ -195,7 +195,7 @@ body[data-garage]>:not(canvas,dialog){visibility:hidden}
 #garageShelf button small{font-size:clamp(11px,.85vw,15px);letter-spacing:.01em;color:#fff;min-height:15px}
 #garageShelf.parts div{display:grid;grid-template:auto auto 1fr/1fr auto;gap:3px 8px;padding:9px 13px;background:#2a1d3de0;border-radius:10px}
 #garageShelf.parts b{font:italic 1000 clamp(14px,1.45vw,21px)/1.1 Arial;letter-spacing:-.02em}#garageShelf.parts small{grid-area:2/1/3/3;letter-spacing:.01em;text-transform:none;font-size:clamp(11px,.95vw,14px);font-weight:600;line-height:1.25;color:#e4ddee}
-#garageShelf.parts button{grid-area:3/1/4/3;place-self:end;padding:clamp(4px,1vh,8px) 13px;border-radius:9px;background:#ffdc94;color:#291744;font:italic 900 clamp(15px,1.1vw,20px) Arial}#garageShelf.parts button:disabled{background:#ffffff1f;color:#fffc;cursor:default}
+#garageShelf.parts button{grid-area:3/1/4/3;place-self:end;padding:clamp(4px,1vh,8px) 13px;border-radius:9px;background:#ffdc94;color:#291744;font:italic 900 clamp(15px,1.1vw,20px) Arial}#garageShelf.parts button[aria-disabled=true]{background:#ffffff1f;color:#fffc;cursor:default}
 #garageShelf .pips{display:flex;gap:4px;align-self:center}#garageShelf .pips i{width:13px;height:13px;transform:skew(-14deg);background:#ffffff2e}#garageShelf .pips .on{background:#ffb14f}
 #garageBtn span{color:#ffdc94;font-variant-numeric:tabular-nums}#garageBtn.can{background:#ffdc94;color:#291744}#garageBtn.can span{color:inherit}
 /* What a ride earns: beside the clock, and under the result. */
@@ -241,8 +241,8 @@ body[data-garage]>:not(canvas,dialog){visibility:hidden}
 <button id="timeTrial" hidden>Back to the time trial</button>
 </dialog>
 <dialog id="garage" aria-labelledby="garageName">
-<div id="garageCar"><small id="garageState"></small><h2 id="garageName"></h2><p id="garageAbout"></p><div id="garageBars" aria-hidden="true"></div></div>
-<div id="garagePurse"><b id="garageMoney"></b><button id="garageClose" aria-label="Close the garage" title="Close (Esc)">×</button></div>
+<div id="garageCar"><small id="garageState" role="status"></small><h2 id="garageName"></h2><p id="garageAbout"></p><div id="garageBars" aria-hidden="true"></div></div>
+<div id="garagePurse"><b id="garageMoney" role="status"></b><button id="garageClose" aria-label="Close the garage" title="Close (Esc)">×</button></div>
 <div id="garageDock"><div id="garageRow"><div id="garageTabs" role="group" aria-label="Shelves"><button data-page="cars">Cars</button><button data-page="paint">Paint</button><button data-page="rims">Rims</button><button data-page="neon">Neon</button><button data-page="parts">Parts</button></div><small id="garageHint"></small><button id="garageTuning"></button><a id="garageTry">TEST DRIVE</a><button id="garageGo"></button></div>
 <div id="garageShelf"></div></div>
 </dialog>
