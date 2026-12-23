@@ -4,8 +4,7 @@
 <title>Sora — Sunset Pass</title>
 <style>
 *{box-sizing:border-box;user-select:none}body{margin:0;overflow:hidden;background:#1a102a;color:white;font:700 14px Arial,sans-serif}
-canvas,#shade,#cinema{position:fixed;inset:0;width:100%;height:100%;z-index:-2}
-#cinema{z-index:-1;pointer-events:none}
+canvas,#shade{position:fixed;inset:0;width:100%;height:100%;z-index:-2}
 #shade{z-index:-1;background:radial-gradient(ellipse at 50% 49%,transparent 42%,#15042242 100%),linear-gradient(#130b3080,transparent 23%,transparent 72%,#10072399);pointer-events:none}
 header,footer{position:absolute;left:3.3vw;right:3.3vw;display:flex;align-items:center;justify-content:space-between}
 header{top:4.5vh}footer{bottom:4vh;align-items:flex-end;pointer-events:none}
@@ -78,10 +77,6 @@ body[data-state=drive] #progress,body[data-state=drive] #clock{transition:opacit
 #boardHint{font-size:13px;line-height:1.55;color:#ffe1b2}
 #boardHint:empty{display:none}
 #raceBoard{margin:auto}
-#hazard{position:absolute;top:max(16vh,90px);left:50%;transform:translateX(-50%);white-space:nowrap;font:bold 14px Arial;letter-spacing:.03em;padding:11px 18px;border-radius:20px;background:#1a102bdd;color:#ffdd9f;border:1px solid #ffc98198;pointer-events:none}
-#hazard.urgent{background:#ffcf80;color:#281932}
-body:not([data-state=drive]) #hazard{display:none}
-@media(max-height:480px){#hazard{top:19%;font-size:11px;padding:7px 12px}}
 #pedalHint{position:absolute;bottom:10%;width:100%;text-align:center;pointer-events:none;text-shadow:0 2px 6px #160d29;letter-spacing:.1em}
 body:not([data-state=drive]) #pedalHint{display:none}
 @media(max-height:500px){#pedalHint{bottom:9%}#drift{bottom:6%}}
@@ -110,9 +105,7 @@ body:not([data-state=drive]) #pedalHint{display:none}
 #sectorLinks a{display:flex;justify-content:space-between;border-top:1px solid #fff2;padding:14px 0;color:white}
 #sectorLinks a:hover{color:#94ffe6}
 #sectorLinks small{color:#ffdc94;font-size:12px}
-#motion{width:100%;margin:12px 0;accent-color:#94ffe6}
 .rangeLabel{display:flex;justify-content:space-between}
-#motionText{color:#94ffe6}
 #lesson{border-block:1px solid #fff2;margin-top:10px}
 #lesson summary{cursor:pointer;color:#ffdc94;padding:14px 0}
 #help{font-size:clamp(11px,1.1vw,14px)}
@@ -145,7 +138,7 @@ body:not([data-state=finish]) #shareTime,#shareTime[hidden]{display:none}
 .window #quality{display:flex;margin-bottom:14px}#qualityText{color:#94ffe6;font-size:13px}
 </style></head>
 <body>
-<div id="shade"></div><div id="cinema"></div>
+<div id="shade"></div>
 <header><div><div id="brand"><i></i>SORA</div><small id="route">Sunset Pass</small></div>
 <div id="progress"><b id="km">0.00</b> <span id="length"></span><div id="track"><div id="bar"></div></div><a id="switch"></a> <button id="practiceBtn" aria-haspopup="dialog">Practice</button><small id="sectorLabel" hidden></small></div>
 <nav><button id="options" aria-label="Driving aids and settings" title="Driving aids and settings" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><g fill="none"><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></g></svg></button><button id="podium" aria-label="Leaderboard" aria-haspopup="dialog" title="Leaderboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v1h4v3q0 6-6 7a7 7 0 0 1-4 2v3h5v2H6v-2h5v-3a7 7 0 0 1-4-2Q1 13 1 7V4h4zM5 6H3v1q0 3 2.8 4.4A13 13 0 0 1 5 6zm14 0a13 13 0 0 1-.8 5.4Q21 10 21 7V6z"/></svg></button><button id="music" aria-label="Music on or off" title="Music on/off (N)" aria-pressed="false">♫</button><button id="mute" title="Sound on/off (M)" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M2 9h5l6-5v16l-6-5H2z"/><g stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round"><path id="waves" d="M16 8Q20 12 16 16M19 5Q26 12 19 19"/><path id="cross" d="M16 9l6 6m0-6l-6 6"/></g></svg></button><button id="pause" aria-label="Pause" title="Pause (P)">Ⅱ</button></nav></header>
@@ -156,7 +149,7 @@ body:not([data-state=finish]) #shareTime,#shareTime[hidden]{display:none}
 <circle cx="100" cy="100" r="70" pathLength="240" stroke-width="5" stroke-dasharray="180 60"/>
 <circle id="needle" cx="100" cy="100" r="70" pathLength="240" stroke-width="6" stroke-dasharray="1 240" stroke="#7bffed"/>
 <circle cx="100" cy="100" r="90" pathLength="240" stroke-width="4" stroke-dasharray="0 153 27 60" stroke="#ff6685"/></g></svg><div id="speed">0</div><small>km/h</small></div></footer>
-<div id="pedalHint"><b>Hold W or ↑ to drive</b></div><div id="hazard" hidden></div><div id="notice"></div><div id="drift"><small id="coach"></small><div id="slip"></div></div>
+<div id="pedalHint"><b>Hold W or ↑ to drive</b></div><div id="notice"></div><div id="drift"><small id="coach"></small><div id="slip"></div></div>
 <div id="menu"><button id="start">START RIDE　❯❯</button><button id="shareTime">SHARE TIME</button><button id="restart">↻ RESTART</button><div id="help"><kbd>W</kbd><kbd>↑</kbd> Gas　 <kbd>A</kbd><kbd>D</kbd> Steer　　 <kbd>Space</kbd> Drift · release on green　　 <kbd>↓</kbd> Brake</div></div>
 <dialog id="raceBoard" aria-labelledby="boardTitle">
 <button id="boardClose" aria-label="Close" autofocus>×</button>
@@ -180,8 +173,6 @@ body:not([data-state=finish]) #shareTime,#shareTime[hidden]{display:none}
 <button class="close" aria-label="Close" autofocus>×</button>
 <small id="worldName"></small>
 <h2 id="optionsTitle">Driving aids</h2>
-<div class="rangeLabel"><label for="motion">Camera motion</label><output id="motionText" for="motion"></output></div>
-<input type="range" min="0" max="100" step="5" id="motion">
 <div class="rangeLabel"><span id="qualityLabel">Graphics quality</span><output id="qualityText"></output></div>
 <div class="pair" id="quality" role="group" aria-labelledby="qualityLabel"><button data-quality="0" aria-pressed="false">LOW</button><button data-quality="1" aria-pressed="false">MEDIUM</button><button data-quality="2" aria-pressed="false">HIGH</button></div>
 <div class="pair" role="group" aria-label="Sound"><button id="soundSetting" aria-pressed="true">Sound</button><button id="musicSetting" aria-pressed="false">Music</button></div>
@@ -235,7 +226,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 </script><script>
 // Ranked times are not comparable across versions; bump on any change that
 // alters ranked finish times.
-const RANKED_VERSION=9;
+const RANKED_VERSION=10;
 // Arcade gravity in the air (m/s²) and the steepest climb off a lip (m/s).
 const GRAVITY=12.5,LAUNCH=9.5;
 // Distances in metres, steering in [-1, 1], angles in radians. pad is the
@@ -251,7 +242,7 @@ function exitBoost(peak,k){
 }
 function createDrive() {
   return {s:0,speed:0,time:0,offset:2.15,lateral:0,slip:0,steer:0,
-    hold:0,slide:0,impact:0,bumps:0,charge:0,boost:0,boosts:0,ready:false,spoiled:false,drifting:false,bank:0,follow:1.57,surge:0,accel:0,
+    hold:0,slide:0,impact:0,bumps:0,charge:0,boost:0,boosts:0,ready:false,spoiled:false,drifting:false,follow:1.57,surge:0,accel:0,
     feedback:"",feedbackTime:0,handDown:false,miss:"",carved:false,peak:0,boostLength:1.65,grade:"",perfect:0,chain:0,longest:0,
     pad:0,y:0,vy:0,air:false,airTime:0,landing:0};
 }
@@ -398,7 +389,6 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false,ground,road=plainRoad
   d.accel=follow(d.accel,a,5);
   d.speed=Math.max(0,d.speed+a*dt);
   if(brake&&!air&&d.speed<.18)d.speed=0;
-  d.bank=follow(d.bank,limit((d.steer*.028+k*.09)*pace,.054),6);
   d.follow=follow(d.follow,d.offset*.73-d.slip*1.55,5);
   d.surge=follow(d.surge,d.speed/56,3.8);
   if(d.s>0||d.speed>0)d.time+=dt;
@@ -592,9 +582,10 @@ const plainWorld={
  tunnels:[],
  flanks:true,         // rock beside the portals, and mountains that follow a road that runs askew
  // Zebra crossings with a pedestrian who walks to `side` (-1: from the right
- // kerb to the left) and sets out when the car is `lead` metres away: on a 14 m
- // road about 170 from the right and 310 from the left, more on a wider one, or
- // they aren't in the car's lane in time. Practice uses one place of each group.
+ // kerb to the left) in one go, whatever the car does, and sets out when the car
+ // is `lead` metres away: on a 14 m road about 170 from the right and 310 from
+ // the left, more on a wider one, or they aren't in the car's lane by then. Leave
+ // room to steer round them. Practice uses one place of each group.
  crossings:[],        // {at:[s, ...], side, lead}
  // On straight road, 11 m wide or more (one width of 12.5 m or more along a ramp,
  // for a truck in the lane beside it), clear of crossings, tunnels, signs and oncoming cars, as [s, lane]:
@@ -989,7 +980,7 @@ shop=[
 ];
 // Freeway traffic as light ribbons: uv.y is metres along the road, uv.x runs up
 // the ribbon. Green-free tints (tail lights) drive with the player, the others
-// against; cars move with the clock at the camera-motion speed.
+// against; cars move with the clock.
 trails=new T.ShaderMaterial({vertexColors:true,...added,side:T.DoubleSide,
  fog:false,
  vertexShader:`varying vec3 tint,ray;varying vec2 lane;
@@ -1343,7 +1334,7 @@ const forest=(s,side)=>s<8450&&(side<0?terrain.ramp(s,cityIn,cityOut,60):0)+terr
 addWorld('sunset',{
  name:'Sunset Pass',length:total,
  next:['?world=sunrise','Sunrise Pass　⇄'],
- medals:[18944,16818,16405,16143],
+ medals:[18674,16628,16203,15944],
  bends,
  // From 24 m above the bay down to the harbour, up through the tunnel to the
  // bridge, down the cliffs to Light City, and 150 m up Snow Peak.
@@ -1741,26 +1732,25 @@ function garland(p,w,y){
  }
 }
 // Fireworks over the middle of the frame m: they only show after dark. Each of the
-// bursts climbs, opens and falls with the ride's clock; with camera motion off they
-// hang still.
+// bursts climbs, opens and falls with the ride's clock.
 function fireworks(m){
  const bursts=12,sparks=190,at=[],seed=[];
  for(let i=0;i<bursts;i++)for(let j=0;j<sparks;j++){
   const h=2*(j+.5)/sparks-1,a=j*2.39996,r=sqrt(1-h*h);at.push(r*cos(a),h,r*sin(a));seed.push(i,dice(j,i))
  }
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(at,3));g.setAttribute('seed',new T.Float32BufferAttribute(seed,2));
- const o=new T.Points(g,new T.ShaderMaterial({...added,uniforms:{clock:animate.clock,motion:animate.motion},
-  vertexShader:`attribute vec2 seed;uniform float clock,motion;uniform vec4 airDark;varying vec4 spark;
+ const o=new T.Points(g,new T.ShaderMaterial({...added,uniforms:{clock:animate.clock},
+  vertexShader:`attribute vec2 seed;uniform float clock;uniform vec4 airDark;varying vec4 spark;
 float dice(vec2 p){return fract(sin(dot(p,vec2(12.99,78.23)))*4375.5);}
 void main(){
- float turn=clock*motion*.27+seed.x*.41+.35,round=floor(turn),t=fract(turn);vec2 id=vec2(seed.x,round);
+ float turn=clock*.27+seed.x*.41+.35,round=floor(turn),t=fract(turn);vec2 id=vec2(seed.x,round);
  vec3 mid=vec3((dice(id)-.5)*420.,120.+90.*dice(id+3.),(dice(id+5.)-.5)*130.),p;
  float size=52.+42.*dice(id+7.),pick=dice(id+9.)*4.,open=clamp((t-.2)/.8,0.,1.);
  vec3 hue=pick<1.?vec3(1.,.55,.22):pick<2.?vec3(1.,.3,.45):pick<3.?vec3(.3,.85,1.):vec3(.75,.55,1.);
  if(t<.2){p=vec3(mid.x,mid.y*(1.-pow(1.-t/.2,2.))-seed.y*7.,mid.z);spark=vec4(vec3(1.,.8,.5),.5*step(seed.y,.3));}
  else{
   p=mid+position*size*(1.-exp(-4.5*open))*(.86+.14*seed.y);p.y-=34.*open*open;
-  spark=vec4(mix(hue*2.4,vec3(1.,.75,.4),smoothstep(.3,.9,open)*.5),pow(1.-open,1.4)*(1.-.6*step(.5,fract(seed.y*31.+t*24.*motion))*smoothstep(.35,.6,open)));
+  spark=vec4(mix(hue*2.4,vec3(1.,.75,.4),smoothstep(.3,.9,open)*.5),pow(1.-open,1.4)*(1.-.6*step(.5,fract(seed.y*31.+t*24.))*smoothstep(.35,.6,open)));
  }
  spark.a*=smoothstep(.3,.7,airDark.z);
  vec4 v=modelViewMatrix*vec4(p,1.);gl_Position=spark.a>.004?projectionMatrix*v:vec4(2.,2.,2.,1.);gl_PointSize=clamp(2400./-v.z,2.,12.);
@@ -2452,7 +2442,7 @@ addWorld('sunrise',{name:'Sunrise Pass',length:9000,board:'sunrise2',
  sights:[['arch',0,1000],['railway',1100,1500],['waterfall',2706,3215],['bridge',3060,3215],['village',5020,5300],
   ['ship',5700,5740],['sea arch',5700,5740],['sail',5800,7492],['sail',6740,7492],['great wheel',7400,8064],['fort',8000,8330],['lighthouse',8506,8762],['balloons',8780,9000]],
  surf:s=>.4*ease(s,4850,5000)+.6*ease(s,5480,5560),
- medals:[19464,17052,16545,16281],
+ medals:[19158,16742,16275,16011],
  next:['?lang','Sunset Pass　⇄'],
  lamp:(s,d)=>s>6900&&s<8300||s>5180&&s<5460&&d>0,
  landmarks,build,side,land,
@@ -2477,11 +2467,9 @@ const practiceIndex=Number(routeParams.get('practice'))-1;
 const practice=Number.isInteger(practiceIndex)&&practiceIndex>=0&&practiceIndex<sectorStarts.length;
 const practiceStart=practice?sectorStarts[practiceIndex]:0;
 const practiceEnd=(practice&&sectorStarts[practiceIndex+1])||total;
-let motionLevel=matchMedia('(prefers-reduced-motion: reduce)').matches?0:1;
-try{const savedMotion=localStorage.getItem('sora-motion');
- if(savedMotion!==null&&Number.isFinite(+savedMotion))motionLevel=Math.min(1,Math.max(0,+savedMotion));
-}catch{}
-let reduceMotion=motionLevel===0;
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Camera motion was a setting once.
+try{localStorage.removeItem('sora-motion')}catch{}
 // Graphics quality: 0 LOW, 1 MEDIUM, 2 HIGH.
 let graphicsLevel=2;
 try{const savedQuality=localStorage.getItem('sora-quality');
@@ -2550,14 +2538,14 @@ const [daySky,nightSky=daySky]=pickLight(routeParams,world.light).map(flatSky);
 // The sky of this moment.
 const skyNow={};
 for(const k in daySky)if(k!=='from'&&k!=='tint')skyNow[k]=new Float32Array(daySky[k]);
-const LAMPS=16;
+const LAMPS=17;
 const air={
  airLow:{value:skyNow.low},airMid:{value:skyNow.mid},airTop:{value:skyNow.top},airGlow:{value:skyNow.glow},airShape:{value:skyNow.shape},airDark:{value:skyNow.dark},
  airSun:{value:V()},                                     // toward the disc
  sunWay:{value:V()},sunTint:{value:V()},                 // toward the light, and its strength
  skyLight:{value:skyNow.skyLight},groundLight:{value:skyNow.groundLight},
- // 1 while the camera is in a tunnel, how far the road shows, and a clock for
- // clouds, stars and waves that the motion setting slows down.
+ // 1 while the camera is in a tunnel, how far the road shows, and the clock for
+ // clouds, stars and waves.
  airState:{value:new T.Vector4(0,400,0)},
  // Lamps near the camera, nearest first: place from the camera and strength.
  lampAt:{value:new Float32Array(4*LAMPS)},lampHue:{value:new Float32Array(3*LAMPS)},
@@ -2676,7 +2664,7 @@ function setSky(n,inside=0){
  const {smoothstep}=T.MathUtils,one=daySky===nightSky,day=n<.5||one,from=day?daySky:nightSky,power=one?1:day?1-smoothstep(n,.15,.5):smoothstep(n,.5,.85);
  air.sunWay.value.copy(from.from);air.sunTint.value.fromArray(from.tint).multiplyScalar(power);
  toward(skyNow.sunAt[0],skyNow.sunAt[1],air.airSun.value);
- air.airState.value.x=inside;air.airState.value.z=skyTime.value*motionLevel;
+ air.airState.value.x=inside;air.airState.value.z=skyTime.value;
  sun.position.copy(from.from).multiplyScalar(10);sun.color.setRGB(...air.sunTint.value);
  ambient.color.fromArray(skyNow.skyLight);ambient.groundColor.fromArray(skyNow.groundLight);
  scene.fog.color.fromArray(skyNow.low);scene.fog.density=skyNow.shape[1]
@@ -2961,7 +2949,7 @@ function signMaterial(map,power=1.6){
 // Fronts of tall buildings in one draw: uv is metres along the wall and up it,
 // colour the wall. Windows reflect the sky by day and light up at night. A
 // negative uv.x marks a light in its own colour, below -2.5 a red one that
-// flashes with the clock at the camera-motion speed. Far away they sink below
+// flashes with the clock. Far away they sink below
 // the horizon instead of popping in at the far plane.
 const facade=new T.ShaderMaterial({vertexColors:true,side:T.DoubleSide,fog:false,
  vertexShader:`varying vec3 tint,ray;varying vec2 face;
@@ -3153,22 +3141,20 @@ for(const [k,{position,color,surface:made}] of Object.entries({...props,...world
  g.computeVertexNormals();g.computeBoundingSphere();detailGeo[k]=g
 }
 // Moving detail: a copy of a material whose vertex shader moves each instance
-// with the ride clock (frozen before the start, like the clouds) at the speed
-// of the camera-motion setting, so nothing moves with reduced motion; the
-// getter reads the setting at draw time. `code` works on the prop's own
-// coordinates (Y up, nose -Z) with `t`, the clock offset by the instance's
+// with the ride clock (frozen before the start, like the clouds). `code` works
+// on the prop's own coordinates (Y up, nose -Z) with `t`, the clock offset by the instance's
 // place. `rot` turns a pair of axes; `orbit` flies a circle of radius r round
 // the instance's origin, banked toward its centre.
-const leafy={value:0},animate={clock:skyTime,motion:{get value(){return motionLevel}},dusk:night,leafy};
+const leafy={value:0},animate={clock:skyTime,dusk:night,leafy};
 function moving(base,key,code){
  const m=base.clone();
  m.onBeforeCompile=shader=>{
   base.onBeforeCompile(shader);Object.assign(shader.uniforms,animate);
-  shader.vertexShader=`uniform float clock,motion,dusk,leafy;
+  shader.vertexShader=`uniform float clock,dusk,leafy;
 mat2 rot(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
 vec3 orbit(vec3 p,float r,float a,float bank){p.xy=rot(bank)*p.xy;p.x+=r;p.xz=rot(-a)*p.xz;return p;}
 `+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
- float t=clock*motion+instanceMatrix[3].x*.37+instanceMatrix[3].z*.23;
+ float t=clock+instanceMatrix[3].x*.37+instanceMatrix[3].z*.23;
  ${code}`)
  };
  m.customProgramCacheKey=()=>key+base.customProgramCacheKey();
@@ -3263,10 +3249,9 @@ function worldDetail(lv){
 // Falling leaves round the camera above LOW: one mesh whose shader wraps each
 // leaf into a box that follows the camera (40 m wide, from 4 m below it to
 // 10 m above) as it drifts down with the clock. Leaves shrink away near the
-// lens and where the world has none, and only fall once the clock runs and
-// camera motion is on.
+// lens and where the world has none, and only fall once the clock runs.
 const leaves=new T.InstancedMesh(detailGeo.leaf,detailMats.leaf=moving(detailMat,'leaf',`
- vec3 q=instanceMatrix[3].xyz,box=vec3(40,14,40),lo=vec3(20,4,20),p=cameraPosition+mod(q+vec3(1.3,-1.1,.7)*clock*motion-cameraPosition+lo,box)-lo;
+ vec3 q=instanceMatrix[3].xyz,box=vec3(40,14,40),lo=vec3(20,4,20),p=cameraPosition+mod(q+vec3(1.3,-1.1,.7)*clock-cameraPosition+lo,box)-lo;
  transformed.xy=rot(t*3.1)*transformed.xy;transformed.yz=rot(t*2.3)*transformed.yz;
  transformed=transformed*leafy*smoothstep(3.,7.,distance(p,cameraPosition))+p-q+.6*vec3(sin(t*1.7),0,cos(t*1.3));`),120);
 detailSeed=7;
@@ -3274,7 +3259,7 @@ for(let i=0;i<120;i++){leaves.setMatrixAt(i,detailM.makeTranslation(dr()*40,dr()
 leaves.frustumCulled=false;leaves.userData.counts=[0,60,120];
 leaves.onBeforeRender=()=>{
  let n=0;for(let d=-30;d<=30;d+=10){const s=run.s+d;n+=!tunnel(s)&&world.leaves(s)}
- leafy.value=n/7*clamp(skyTime.value)*(motionLevel>0)
+ leafy.value=n/7*clamp(skyTime.value)
 };
 // Something big that is always there, unlike the sections, and doesn't dissolve or
 // sink with the distance: make() builds it with the usual box, shape and quad. One
@@ -3312,14 +3297,13 @@ let lastSection=null;
 // where the route's data ends.
 const further=()=>graphics.level>1?256:0;
 function stream(distance){
- // Keep only nearby geometry (behind, as far back as a jump shot looks) and
- // release GPU buffers when a section leaves view.
+ // Keep only nearby geometry and release GPU buffers when a section leaves view.
  const cell=floor((distance+32)/64),more=further()/64,built=cell+more/1e3;
  if(lastSection===built)return;
  lastSection=built;
  for(let i=parts.length-1;i>=0;i--){
   const chunk=parts[i],start=chunk.userData.s;
-  if(start>=distance-276&&start<=distance+510+64*more)continue;
+  if(start>=distance-152&&start<=distance+510+64*more)continue;
   scene.remove(chunk);
   // Instanced detail shares its geometry: free only the instance buffers.
   chunk.traverse(o=>{if(o.isInstancedMesh)o.dispose();else if(o.isMesh)o.geometry.dispose();if(o.isSprite)o.material.dispose()});
@@ -3469,15 +3453,14 @@ for(const [start,len] of bends){
 }
 const tint=s=>new T.Color(gloom(s)>.5?world.colors.tunnel[0]:world.colors.road).multiplyScalar((gloom(s)>.5?1.45:.73)+.35*cos(s*PI/16)**6+.12*sin(s*.083));
 // Glowing chevrons on pads and ramp decks: uv.y numbers the chevrons, and a
-// light runs along them toward the front with the clock (still with camera
-// motion off).
+// light runs along them toward the front with the clock.
 const chevronMat=new T.ShaderMaterial({vertexColors:true,side:T.DoubleSide,
- uniforms:{seconds:skyTime,motion:animate.motion,fogColor:{value:scene.fog.color},fogDensity:{get value(){return scene.fog.density}}},
+ uniforms:{seconds:skyTime,fogColor:{value:scene.fog.color},fogDensity:{get value(){return scene.fog.density}}},
  vertexShader:`varying vec3 tint;varying float k,depth;
 void main(){vec4 v=modelViewMatrix*vec4(position,1.);tint=color;k=uv.y;depth=-v.z;gl_Position=projectionMatrix*v;}`,
- fragmentShader:`uniform float seconds,motion,fogDensity;uniform vec3 fogColor;varying vec3 tint;varying float k,depth;
+ fragmentShader:`uniform float seconds,fogDensity;uniform vec3 fogColor;varying vec3 tint;varying float k,depth;
 void main(){
- float run=motion>0.?smoothstep(.55,1.,fract(k*.25-seconds*1.8)):0.,d=fogDensity*depth;
+ float run=smoothstep(.55,1.,fract(k*.25-seconds*1.8)),d=fogDensity*depth;
  gl_FragColor=vec4(mix(tint*(.8+.7*run),fogColor,1.-exp(-d*d)),1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
@@ -3875,8 +3858,8 @@ const summit=(()=>{
    const car=new T.Mesh(geo,lit);car.rotation.y=-angles[s];group.add(car);cars.push(car)
   }
   const left=p(-32,0,0),right=p(18,0,0),normal=V(-sin(angles[s]),0,cos(angles[s]));
-  group.userData.lift={cars,update(time,motion){
-   const u=.5+.46*sin(time*.27*motion+.4);
+  group.userData.lift={cars,update(time){
+   const u=.5+.46*sin(time*.27+.4);
    for(let i=0;i<2;i++){
     const t=i?u:1-u;
     cars[i].position.lerpVectors(right,left,t).addScaledVector(normal,i?2.7:-2.7);
@@ -4560,10 +4543,10 @@ const sparks=new T.Mesh(particleGeo,new T.ShaderMaterial({
 }));
 sparks.frustumCulled=false;sparks.renderOrder=3;scene.add(sparks);
 let particle=0,emitTimer=0;
-let popEnd=0,popNext=0,popLight=0,gasWas=false;
+let popEnd=0,popNext=0,popLight=0,gasWas=false,pushWas=false;
 function resetSparks(){
  particle=emitTimer=0;particleData.startTime.array.fill(-3);particleData.startTime.needsUpdate=true;
- popEnd=popLight=0;gasWas=false
+ popEnd=popLight=0;gasWas=pushWas=false
 }
 resetSparks();
 function shower(d,dt){
@@ -4574,7 +4557,7 @@ function shower(d,dt){
  if(emitTimer<.012)return;
  emitTimer=0;
  const a=heading(d.s)+yaw;
- const count=reduceMotion?1:turbo?4:d.ready?9:6;
+ const count=turbo?4:d.ready?9:6;
  for(let sign of [-1,1]){
   const rear=turbo?2.24:1.45,track=turbo?.68:1;
   const p=at(d.s-rear*cos(yaw)-sign*track*sin(yaw),
@@ -4608,18 +4591,72 @@ function grounded(glow,i){
  };
  return glow
 }
+// The boost's flames: a white-hot core in a blue plume with shock diamonds, long
+// at the first kick. Each is a strip along the pipe that turns to the eye.
+// LOW has no light brighter than white, so they burn lower there.
+const blaze={power:{value:0},burst:{value:0},seconds:skyTime,heat:{get value(){return graphics.level?1:.5}}};
+const flame=new T.ShaderMaterial({...added,side:T.DoubleSide,uniforms:blaze,
+ vertexShader:`uniform float power,burst,seconds;varying vec2 p;
+ void main(){
+  float flicker=1.+.07*sin(seconds*71.+modelMatrix[3].x)+.05*sin(seconds*113.);
+  vec4 a=modelViewMatrix*vec4(0.,0.,0.,1.),b=modelViewMatrix*vec4(0.,0.,power*flicker*(1.7+1.5*burst),1.),v=mix(a,b,position.y);
+  v.xyz+=normalize(cross(b.xyz-a.xyz,v.xyz)+vec3(1e-5))*position.x*(.17+.09*burst);
+  p=position.xy;gl_Position=projectionMatrix*v;
+ }`,
+ fragmentShader:`uniform float power,burst,seconds,heat;varying vec2 p;
+ void main(){
+  float t=p.y,r=mix(.5,1.,smoothstep(0.,.2,t))*sqrt(1.-t)*(1.+.08*sin(t*21.-seconds*90.)),d=abs(p.x)/max(r,.001);
+  float plume=exp(-2.6*d*d)*(1.-smoothstep(.7,1.,d))*(1.-t*t),core=exp(-13.*d*d)*(1.-smoothstep(.1,.85,t)),diamond=exp(-7.*d*d)*pow(.5+.5*cos(t*29.),6.)*(1.-t);
+  vec3 c=vec3(.03,.42,1.6)*plume+vec3(2.2,2.8,3.)*core+vec3(.7,1.7,2.)*diamond;
+  gl_FragColor=vec4(c*heat*(1.+.6*burst),min(1.,power*1.5));
+  #include <colorspace_fragment>
+ }`});
+const flameGeo=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute([-1,0,0,1,0,0,1,1,0,-1,1,0],3)).setIndex([0,1,2,0,2,3]);
 const jets=[-1,1].map((side,i)=>{
- const glow=grounded(flare(body,V(side*.695,.242,2.38),1.55,0x44dbff,.95),i);
- const jet=mesh(new T.ConeGeometry(.104,1,9),basic(0x82faff),body,side*.69,.23,2.2);
- jet.rotation.x=PI/2;
- return {jet,glow}
+ const glow=grounded(flare(body,V(side*.695,.242,2.38),1.5,0x2fa4ff,.7),i),hot=flare(body,V(side*.69,.24,2.36),.42,0xc4f2ff);
+ const jet=mesh(flameGeo,flame,body,side*.69,.23,2.26);jet.renderOrder=3;jet.frustumCulled=false;
+ return {jet,glow,hot}
 });
-// Exhaust pops: lifting off the throttle at speed fires a few cracks with
-// orange flashes at the pipes for about half a second. Sound and light only.
+// Their light on the road; the rest of the world gets it from graphics.js.
+const boostPool=mesh(new T.PlaneGeometry(5.4,8),new T.MeshBasicMaterial({map:spriteTex,color:0x1f9dff,...added}),car);
+// The wind of a boost: pale streaks along the road that rush past round the car,
+// never across the road ahead. They stand still in the world but for a wind of
+// their own, so they pass as fast as the car drives.
+const gustCount=110,gusts=new T.InstancedBufferGeometry();
+gusts.setIndex([0,1,2,0,2,3]);
+gusts.setAttribute('position',new T.Float32BufferAttribute([-1,0,0,1,0,0,1,1,0,-1,1,0],3));
+gusts.setAttribute('lot',new T.InstancedBufferAttribute(Float32Array.from({length:4*gustCount},(_,i)=>(i*[.61803399,.75487766,.56984029,.38196601][i%4]+.13*i)%1),4));
+gusts.instanceCount=gustCount;
+const gust=new T.Mesh(gusts,new T.ShaderMaterial({...added,side:T.DoubleSide,
+ uniforms:{amount:{value:0},gone:{value:0},eye:{value:V()},way:{value:V()},pixel:{value:1}},
+ vertexShader:`attribute vec4 lot;uniform float amount,gone,pixel;uniform vec3 eye,way;varying vec2 at;varying float a;
+ void main(){
+  vec3 right=normalize(cross(way,vec3(0.,1.,0.))),up=cross(right,way);
+  float turn=lot.x*6.2832,r=3.4+8.*lot.y*lot.y,x=cos(turn)*r*1.3,y=sin(turn)*r*.8;
+  y=y<-1.9?-3.8-y:y;
+  float z=mod(lot.z*78.-gone*(.9+.3*lot.w),78.)-9.,l=(3.5+7.*lot.w)*(.4+.6*amount);
+  vec4 p=viewMatrix*vec4(eye+right*x+up*y+way*z,1.),q=viewMatrix*vec4(eye+right*x+up*y+way*(z+l),1.);
+  // As wide as a pixel at least; gone before it reaches the lens.
+  float near=smoothstep(2.,7.,-p.z);if(near==0.){gl_Position=vec4(0.,0.,2.,1.);return;}
+  vec2 along=q.xy/-q.z-p.xy/-p.z;vec4 v=mix(p,q,position.y);
+  v.xy+=normalize(vec2(-along.y,along.x)+vec2(1e-5))*position.x*max(.014+.016*lot.w,-v.z*pixel*.8);
+  at=position.xy;a=amount*(.35+.65*lot.w)*near*(1.-smoothstep(38.,69.,z));
+  gl_Position=projectionMatrix*v;
+ }`,
+ fragmentShader:`varying vec2 at;varying float a;
+ void main(){
+  float s=(1.-at.x*at.x)*smoothstep(0.,.25,at.y)*(1.-at.y);
+  gl_FragColor=vec4(vec3(.75,1.15,1.35),a*s);
+  #include <colorspace_fragment>
+ }`}));
+gust.frustumCulled=false;gust.renderOrder=3;scene.add(gust);
+// Exhaust pops: lifting off the throttle at speed, or the end of a boost, fires a
+// few cracks with orange flashes at the pipes. Sound and light only.
 const pops=[-1,1].map((side,i)=>grounded(flare(body,V(side*.69,.23,2.38),1.1,0xff9442,0),i));
 function exhaust(d,dt,gas){
- if(gasWas&&!gas&&d.speed>22){popEnd=d.time+.55;popNext=d.time+.04}
- gasWas=gas;popLight=max(0,popLight-dt*16);
+ const push=max(d.boost,d.pad)>0;
+ if((gasWas&&!gas||pushWas&&!push)&&d.speed>22){popEnd=d.time+(gas?.3:.55);popNext=d.time+.04}
+ gasWas=gas;pushWas=push;popLight=max(0,popLight-dt*16);
  if(d.time>=popNext&&d.time<popEnd){popNext=d.time+.05+.14*Math.random();popLight=1;crack()}
 }
 function crack(){
@@ -4629,20 +4666,24 @@ function crack(){
  gain.gain.setValueAtTime(.3+.25*Math.random(),t);gain.gain.exponentialRampToValueAtTime(.001,t+.07);
  src.connect(low).connect(gain).connect(fxBus);src.start(t,1.5*Math.random());src.stop(t+.08)
 }
-function boostVisual(d){
- const power=mode==='drive'?clamp(max(d.boost,d.pad)/.35):0,pop=mode==='drive'?popLight:0;
+// Everything a boost shows, by how much of it is left; pull is its slower push.
+function boostVisual(d,pull,tilt,lift){
+ const driving=mode==='drive',power=driving?clamp(max(d.boost,d.pad)/.35):0,pop=driving?popLight:0,yaw=pose.yaw;
  for(const i of [0,1]){
-  const x=1.38*i-.69,z=2.38,yaw=pose.yaw;
+  const x=1.38*i-.69,z=2.38;
   roadY[i].value=at(d.s-z*cos(yaw)-x*sin(yaw),d.offset+x*cos(yaw)-z*sin(yaw),.027).y
  }
  for(const p of pops){p.visible=pop>0;p.material.opacity=pop}
- for(const {jet,glow} of jets){
-  glow.visible=jet.visible=power>0;
-  jet.scale.y=power*(.81+.12*sin(d.time*39));
-  jet.position.z=2.2+.5*jet.scale.y;
-  glow.material.opacity=power*.95
+ blaze.power.value=power;blaze.burst.value=driving?kick:0;
+ for(const {jet,glow,hot} of jets){
+  jet.visible=glow.visible=hot.visible=power>0;
+  glow.material.opacity=power*(.5+.4*kick);glow.scale.setScalar(1.5+.9*kick);hot.material.opacity=power
  }
- return power
+ boostPool.visible=power>0;boostPool.material.opacity=power*(.55+.45*kick)/(1+.5*lift);
+ boostPool.position.set(-3.4*sin(yaw),.075-lift,3.4*cos(yaw));boostPool.rotation.set(tilt,0,-yaw);
+ const u=gust.material.uniforms;
+ gust.visible=driving&&pull>.02;u.amount.value=pull;u.gone.value=1.7*d.s;u.pixel.value=1.2/renderer.domElement.height;
+ u.way.value.copy(at(d.s+30)).sub(at(d.s+4)).normalize();u.eye.value.copy(at(d.s,.5*d.offset,1.9+d.y));
 }
 // Independent effects bus lets mute and pause cut off pending sounds.
 let fxBus,skidBus,squeal,fxNoise;
@@ -4684,7 +4725,7 @@ function effectSound(boost){
   tone.connect(gain).connect(fxBus);tone.start(at);tone.stop(at+duration+.01)
  }
  if(!boost){chirp(660,740,t,.16,.042);chirp(988,1108,t+.066,.23,.034);return}
- chirp(76,412,t,.63,.1);
+ thump(.6);chirp(76,412,t,.63,.07);
  const rush=audio.createBufferSource(),bp=audio.createBiquadFilter(),gain=audio.createGain();
  rush.buffer=fxNoise;bp.type='bandpass';bp.Q.value=.85;
  bp.frequency.setValueAtTime(280,t);bp.frequency.exponentialRampToValueAtTime(2400,t+.21);
@@ -4806,14 +4847,15 @@ function makeWalker(){
     }
   }
   finish();
-  root.userData.walk=phase=>{
-    const swing=Math.sin(phase);
+  // The stride at a phase, or standing with both feet on the ground.
+  root.userData.walk=(phase,still=false)=>{
+    const swing=still?0:Math.sin(phase),lift=still?0:.079*Math.cos(phase);
     torso.position.y=.024*Math.abs(swing);
     torso.rotation.y=.095*swing;
     for(let i=0;i<2;i++){
       const leg=legs[i],stride=swing*(i?-1:1);
       leg.rotation.z=.51*stride;
-      leg.position.y=.066+.544*Math.cos(leg.rotation.z)-.047*Math.sin(leg.rotation.z)+.079*Math.max(0,Math.cos(phase)*(i?-1:1));
+      leg.position.y=.066+.544*Math.cos(leg.rotation.z)-.047*Math.sin(leg.rotation.z)+Math.max(0,lift*(i?-1:1));
       arms[i].rotation.z=-.42*stride+.06
     }
   };
@@ -5046,7 +5088,6 @@ const graphics=(()=>{
  const stats={targets:0,envBuilds:0,postFrames:0,mirrorFrames:0,shadowFrames:0};
  // Where the camera is, from lighting().
  const seen={s:0,inside:0};
- // Static looks ignore the motion slider; heat haze follows it.
  const tune={threshold:1.05,near:.5,far:.45,vignette:.2,shafts:.5,flare:.8,haze:.0006};
  renderer.toneMapping=T.CustomToneMapping;
 
@@ -5334,8 +5375,8 @@ const graphics=(()=>{
     const r=rays.uniforms;r.frame.value=frame.texture;r.sun.value.set(.5+.5*spot.x,.5+.5*spot.y);r.aspect.value=w/h;r.samples.value=high?32:20;r.decay.value=.29**(1/r.samples.value);
     draw(rays,shaft)
    }
-   // Heat haze moves, so it scales with the motion slider (HIGH only).
-   const heat=high&&!reduceMotion?tune.haze*motionLevel*fade:0;
+   // Heat haze, on HIGH only.
+   const heat=high?tune.haze*fade:0;
    // Anchored on the road 260 m ahead (no allocation); skipped if that point is behind the camera.
    const road=centers[floor(seen.s)+260];
    if(heat>0&&probe.copy(road).applyMatrix4(camera.matrixWorldInverse).z<0){probe.copy(road).project(camera);u.haze.value.set(.5+.5*probe.x,.5+.5*probe.y,heat,skyTime.value)}
@@ -5374,9 +5415,14 @@ const graphics=(()=>{
  // Lights as the shaders want them, from the eye that looks at them.
  function placeLights(eye){
   const lamps=skyNow.dark[2],a=air.lampAt.value,c=air.lampHue.value;let n=0;
+  // The flames of a boost light the road, rails and walls beside the car. One
+  // place is kept for them, so no lamp goes out as they start.
+  const nitro=blaze.power.value*(9+7*blaze.burst.value);
+  const most=LAMPS-!nitro;
+  if(nitro>0){const {x,y,z}=car.position,h=heading(seen.s);n=1;a[0]=x-3*sin(h)-eye.x;a[1]=y+.7-eye.y;a[2]=z+3*cos(h)-eye.z;a[3]=nitro;c[0]=.12;c[1]=.55;c[2]=1}
   for(const {s,p,r,g,b,power,reach,indoor} of places){
    const d=s-seen.s,far=clamp((reach-d)/30)*clamp((d+24)/8)*(indoor?1:lamps)*power;
-   if(far<.05||n===LAMPS)continue;
+   if(far<.05||n===most)continue;
    const i=n*4,j=3*n++;a[i]=p.x-eye.x;a[i+1]=p.y-eye.y;a[i+2]=p.z-eye.z;a[i+3]=far;c[j]=r;c[j+1]=g;c[j+2]=b
   }
   if(n<LAMPS)a[n*4+3]=0;
@@ -5432,8 +5478,9 @@ const graphics=(()=>{
 </script><script>
 'use strict';
 // A single encounter at a time. Spawn locations are spaced away from crossings.
-// Below this speed (m/s, 90 km/h) a car has heeded a crossing warning.
-const HEED=25;
+// A walker's pace (m/s). They set out when the car is their crossing's lead away
+// and cross in one go, whatever the car does.
+const WALK=1.65;
 // The bus at the bus jump: its pace (m/s), how long a car rides it (s) and
 // the height of its roof (m).
 const BUS=34,RIDE=3,ROOF=vehicleSizes.bus[2];
@@ -5448,13 +5495,12 @@ const traffic=(()=>{
  });
  const marker=new T.Sprite(new T.SpriteMaterial({map:icon,transparent:true,depthWrite:false}));
  walker.add(marker);
- const warning=$('hazard');
  let passes,walks,carAt=null,road=null,side=1,across=0;
  // Lanes are named by their place on a 14 m road: 1.65, 4.7 and the oncoming
  // car's. Everyone drives where that lane runs on the road they are on, and a
  // walker crosses it from kerb to kerb.
  const oncomingX=()=>lane*spread(carAt),kerb=()=>half(road)-7;
- let warned=false,passed=false,calm=false,last=0;
+ let passed=false;
  // Same-direction traffic: a few cars, vans and trucks in the player's two
  // lanes, slower than the player. Each shows up 320 m ahead on road it never
  // leaves, clear of crossings and the bus jump; past a ramp it keeps to the
@@ -5627,10 +5673,10 @@ const traffic=(()=>{
   walks=world.crossings
     .flatMap(({at,side,lead})=>pick(at,s=>s-start>=145&&s<end,true)
     .map(s=>({s,side:choose(side,-side),lead:random?155+Math.random()*160:lead})));
-  warned=false;lay(random,start,end);cars=[];pace=0;contact=null;
+  lay(random,start,end);cars=[];pace=0;contact=null;
   busDue=busJump>=start&&busJump+250<=end;aim=false;
   for(const m of [...fleet.flat(),coach])m.visible=false;
-  carAt=road=null;walker.rotation.set(0,0,0);marker.visible=true;other.visible=walker.visible=false;warning.hidden=true;
+  carAt=road=null;walker.rotation.set(0,0,0);marker.visible=true;other.visible=walker.visible=false;
  }
  // Project both vehicle footprints on the road and car axes.
  function overlap(d,x,z,w,l){
@@ -5665,55 +5711,37 @@ const traffic=(()=>{
   }
   if(road===null&&walks.length&&walks[0].s-d.s<=walks[0].lead){
    const event=walks.shift();
-   road=event.s;side=event.side;across=-7.55-kerb();calm=false;last=d.offset;
+   road=event.s;side=event.side;across=-7.55-kerb();
   }
-  warned=(carAt!==null&&carAt>d.s&&carAt-d.s<200)||
-    (road!==null&&road>d.s&&across<7.7+kerb());
   if(road===null)return;
   const gap=road-d.s;
-  // Until the car has slowed below 90 km/h the walker steps into its lane and
-  // stays there. After that they yield to it for good and run clear of
-  // its path: before its centre line back to their own kerb, past it on to
-  // the far one, faster than the assist swings the car after them. A car
-  // standing still 6 m or more back lets them cross. Depends only on the
-  // car's state, so ranked runs stay deterministic.
-  if(gap>-3&&d.speed<HEED)calm=true;
-  // Judge the car's line half a second ahead, so a swerving car isn't chased.
-  const ahead=across-side*(d.offset+(d.offset-last)/max(dt,.001)*.5);last=d.offset;
-  const yieldTo=gap>-3&&calm&&(d.speed>0||gap<6);
-  across=yieldTo?(ahead<0?max(-7.55-kerb(),across-6*dt):across+6*dt):
-   calm||gap<=-3?across+1.65*dt:clamp(side*d.offset,across-2.5*dt,across+2.5*dt);
+  // The car can drive into them, but they never walk into the car: while it
+  // stands or passes right in front of their feet, they wait there. Until they
+  // are past its middle they leave a slow car room to swing out as it drives off.
   if(overlap(d,side*across-d.offset,gap,.29,.29))return 'walker';
-  if(gap< -14||across>7.7+kerb())road=null;
+  const next=min(across+WALK*dt,7.7+kerb()),room=d.speed<15&&across<side*d.offset?.35:0;
+  if(!overlap(d,side*next-d.offset,gap,.29+room,.29))across=next;
+  if(gap< -14)road=null;
  }
  function draw(d){
-  let label='',distance=0,shout=false;
   drawFlow();
   other.visible=carAt!==null;walker.visible=road!==null;
   if(other.visible){
    other.position.copy(at(carAt,oncomingX(),.028));
    other.rotation.set(Math.atan((at(carAt+1,oncomingX()).y-at(carAt-1,oncomingX()).y)/2),-heading(carAt),-lean(carAt),'YXZ');
-   distance=carAt-d.s;
-   // Shout when less than 1.1 m is left between the two, on a 14 m road left of
-   // the centre line.
-   if(distance>0&&distance<200){shout=d.offset<oncomingX()-lane-.3;label=shout?'Oncoming car · KEEP RIGHT':'Oncoming car · keep right'}
   }
   if(walker.visible){
    walker.position.copy(at(road,side*across,abs(across)>7.13+kerb()?.24:.034));
    marker.visible=mode!=='crash';
    walker.rotation.set(0,-heading(road)+(side<0?PI:0),0,'YXZ');
    for(const part of walker.children)if(part.isMesh&&part.material.transparent)part.visible=true;
-   walker.userData.walk(across*5.2);
+   walker.userData.walk(across*5.2,across===7.7+kerb());
+   // They show up walking: the marker fades in over their first steps and is
+   // gone once they are across.
    const size=clamp((road-d.s)*.033,.68,3.8);
+   marker.material.opacity=clamp(min(across+7.55+kerb(),7.7+kerb()-across)/1.2);
    marker.scale.setScalar(size);
    marker.position.y=2.04+size*.5;
-   distance=road-d.s;
-   if(distance>0)label=(side>0?'Crossing right →':'← Crossing left')+(calm?' · they wait':' · brake below 90');
-  }
-  warning.hidden=!label||mode!=='drive';
-  if(!warning.hidden){
-   warning.textContent=label+'　'+Math.ceil(distance)+' m';
-   warning.classList.toggle('urgent',walker.visible||shout)
   }
  }
  reset();
@@ -5724,7 +5752,7 @@ const traffic=(()=>{
    const c=cars.find(c=>c.bus),need=c&&(land+1.2-c.s)/time;
    if(!(c?.ride<0&&need>12&&need<60))return false;
    aim=true;c.v=need;c.move=1e-6;return true
-  },hazard:()=>warned,calm:()=>calm,walker,other,crossX:()=>side*across,crossS:()=>road,direction:()=>side}
+  },walker,other,crossX:()=>side*across,crossS:()=>road,direction:()=>side}
 })();
 
 </script><script>
@@ -5820,15 +5848,14 @@ const crashFX=(()=>{
   root.visible=true;soundHit()
  }
  function animate(d){
-  const t=elapsed,blast=type==='car',motion=!reduceMotion;
+  const t=elapsed,blast=type==='car';
   const impact=at(d.s+1,d.offset,.11);
   const walker=traffic.walker;
-  let focus=impact.clone().add(V(0,1,0));
   if(!blast){
-   const u=motion?clamp(t/1.26):0;
+   const u=clamp(t/1.26);
    const lateral=traffic.crossX();
    const dest=Math.sign(lateral||1)*(half(traffic.crossS())-1.05);
-   const bounce=motion?clamp((t-1.26)/.34):0;
+   const bounce=clamp((t-1.26)/.34);
    const p=at(traffic.crossS()+u*(5+4*level),mix(lateral,dest,u),.04);
    const alpha=(lateral<0?-1:1)*tau*u;
    p.y+=4*u*(1-u)*(2.2+1.6*level)+.31*sin(PI*bounce);
@@ -5838,14 +5865,13 @@ const crashFX=(()=>{
    walker.position.copy(p).add(pivot).sub(pivot.clone().applyQuaternion(walker.quaternion));
    walker.userData.walk(3*PI*u);
    walker.children.forEach(o=>{if(o.isMesh&&o.material.transparent)o.visible=u===0||bounce>=1});
-   focus=p.clone().add(V(0,1,0));
    root.position.copy(p)
   }else{
    root.position.copy(impact);
    scorch(t>.11);
-   const roll=motion?ease(t/.68):0;
+   const roll=ease(t/.68);
    car.rotation.y+=roll*.33;
-   car.position.y+=motion?.49*sin(PI*clamp(t/.64)):0;
+   car.position.y+=.49*sin(PI*clamp(t/.64));
    body.rotation.z+=roll*.14;
    body.position.y=-.095*roll;
    otherBody.rotation.y-=roll*.46;
@@ -5854,10 +5880,12 @@ const crashFX=(()=>{
   root.rotation.y=-heading(d.s);
   light.position.copy(root.position);light.position.y+=2;
   const flash=blast?clamp(1-t/.87):0;
-  light.intensity=flash*(26+119*motionLevel);glow.visible=flash>0;glow.material.opacity=flash*(.16+.47*motionLevel);
+  // A bright flash is no good for everyone: reduced motion in the system dims it.
+  const bright=reduceMotion?0:1;
+  light.intensity=flash*(26+119*bright);glow.visible=flash>0;glow.material.opacity=flash*(.16+.47*bright);
   for(let {o,smoke,x,z,delay,size,lift} of puffs){
    let a=(t-delay)/(smoke?3.32:.81);
-   o.visible=blast&&motion&&a>0&&a<1;
+   o.visible=blast&&a>0&&a<1;
    if(!o.visible)continue;
    const r=ease(a*1.65)*(smoke?1.13:1.72);
    o.position.set(x*r,.57+lift*ease(a)+(smoke?1.7*a:0),z*r);
@@ -5865,11 +5893,11 @@ const crashFX=(()=>{
    o.material.rotation=x*3+z*a;
    o.material.opacity=clamp((1-a)*1.58)*(smoke?.44:.42);
    o.material.color.set(smoke?0x241e30:0xfff7a9).lerp(smoke?ash:flame,clamp(a*(1.15+.62*lift)-.16*size));
-   if(!smoke)o.material.color.multiplyScalar(1+(graphics.look.fire-1)*motionLevel*(1-min(1,1.5*a)))
+   if(!smoke)o.material.color.multiplyScalar(1+(graphics.look.fire-1)*bright*(1-min(1,1.5*a)))
   }
   for(const {o,x,y,z} of bits){
    const h=.68+y*t-8.6*t*t;
-   o.visible=motion&&blast&&h>0&&t<1.38;
+   o.visible=blast&&h>0&&t<1.38;
    if(!o.visible)continue;
    o.position.set(x*t,h,z*t);
    o.lookAt(o.getWorldPosition(V()).add(V(x,y-17*t,z).applyQuaternion(root.quaternion)));
@@ -5877,21 +5905,12 @@ const crashFX=(()=>{
   }
   for(let i=0;i<stars.length;i++){
    const o=stars[i],a=t*5+i*tau/6;
-   o.visible=motion&&t<1.95;
+   o.visible=t<1.95;
    if(blast){
     const r=3.4*ease(t/.51);
     o.position.set(r*cos(a),2.8+.65*sin(2*a),r*sin(a))
    }else o.position.set(1.04*cos(a),2.18+.23*sin(a),.73*sin(a));
    o.rotation.z=t*4+i;o.scale.setScalar(clamp((1.95-t)*3))
-  }
-  // Shake, tracking and zoom scale with the camera-motion setting.
-  if(motionLevel>0){
-   const k=ease(t/.45)*motionLevel;
-   const shake=blast?.18*motionLevel*sin(55*t)*clamp(1-t/.43):0;
-   const follow=blast?0:ease(t/1.53);
-   camera.position.lerp(at(d.s-7.9+follow*10,d.offset*.65+shake,3.06+shake-.9*follow),k);
-   camera.lookAt(at(d.s+6,d.offset,1).lerp(focus,k*.85));
-   camera.fov=mix(camera.fov,58+17*clamp(1.3-camera.aspect)-follow*12,k)
   }
  }
  function advance(dt){
@@ -5950,7 +5969,7 @@ const showerFX=(()=>{
  rain.visible=false;rain.frustumCulled=false;rain.renderOrder=2;scene.add(rain);
  function frame(s,d){
   let wet=0;for(const [a,b] of world.rain)wet+=smoothstep(a-20,a+90,s)*(1-smoothstep(b-90,b+20,s));
-  u.amount.value=graphics.level?motionLevel*wet:0;
+  u.amount.value=graphics.level?wet:0;
   u.speed.value=d.air||d.y>.2?0:clamp((d.speed-8)/42);
   rain.visible=u.amount.value>0;
   geo.setDrawRange(0,2*(drops+(u.speed.value?spray:0)))
@@ -5961,7 +5980,7 @@ const showerFX=(()=>{
 </script><script>
 'use strict';
 let mode='ready',run=createDrive(),keys={},held={},last=0,muted=false,music=false;
-let crashing=false,crashReason='',accumulator=0,hazardActive=false;
+let crashing=false,crashReason='',accumulator=0;
 let outro=0,finishSpeed=0;
 function pressed(k){return !!keys[k]}
 const metres=practiceEnd-practiceStart;
@@ -5979,13 +5998,13 @@ function spark(p,x,y,z){
  }
 }
 function burst(finish){
- const count=reduceMotion?0:Math.round((finish?48:8)*motionLevel);
+ const count=finish?48:8;
  for(let i=0;i<count;i++){
   const side=finish?(i%2?1:-1):Math.sign(run.offset);
-  const a=heading(run.s),v=-side*(3+i%11)*motionLevel;
-  spark(at(run.s,side*(finish?4.8:6.7+out(run.s,side)),finish?2:.38),cos(a)*v,(3+i%13)*motionLevel,sin(a)*v)
+  const a=heading(run.s),v=-side*(3+i%11);
+  spark(at(run.s,side*(finish?4.8:6.7+out(run.s,side)),finish?2:.38),cos(a)*v,3+i%13,sin(a)*v)
  }
- if(count)for(const attr of Object.values(particleData))attr.needsUpdate=true
+ for(const attr of Object.values(particleData))attr.needsUpdate=true
 }
 function celebrate(record){
  burst(true);
@@ -6013,20 +6032,20 @@ function change(m){
  $('switch').hidden=m==='drive'||m==='pause'||crashing;
  $('fastRetry').hidden=!(m==='crash'&&crashing);
  if(m==='crash'){
-  const cause=crashReason==='walker'?'Crossing · brake below 90 km/h':'Oncoming car · keep right';
+  const cause=crashReason==='walker'?'Pedestrian':'Oncoming car';
   $('notice').innerHTML='CRASH<small>'+cause+'<br>'+Math.round(run.s-practiceStart)+' m driven</small>'
  }else $('notice').innerHTML=m==='pause'?'PAUSED':m==='finish'?soraBoard.summary(run):'';
  $('start').textContent=(m==='crash'||m==='finish')?'RETRY　❯❯':m==='pause'?'RESUME　❯❯':'START RIDE　❯❯';
  $('pause').textContent=m==='drive'?'Ⅱ':'▶';
  $('pause').ariaLabel=m==='drive'?'Pause':'Drive';
- if(m!=='drive'){hud('shade','boxShadow','');clearInput();hud('drift','opacity',0)}
+ if(m!=='drive'){clearInput();hud('drift','opacity',0)}
  soraBoard.state(m);volume();
 }
 function reset(){
  crashFX.stop();crashing=false;nitroPull=0;traffic.reset(practiceStart);resetSparks();run=createDrive();run.s=practiceStart;soraBoard.reset();bestLine.reset();
  gear=shiftEnd=kick=0;headroom=retryDelay=0;graphics.restore();
- accumulator=beat=nextBeat=0;hazardActive=false;outro=finishSpeed=0;clearInput();
- cinema.amount=0;cinema.slow=1;flight=null;landedAt=-9;
+ accumulator=beat=nextBeat=0;outro=finishSpeed=0;clearInput();
+ landedAt=-9;
 
  clearTyres();Object.assign(pose,{yaw:0,yawRate:0,roll:0,rollRate:0,pitch:0,pitchRate:0,slip:0,wheel:0,air:0,airRate:0,droop:0,heave:0,heaveRate:0,lift:0,liftRate:0});
 }
@@ -6038,7 +6057,7 @@ function toggle(){
 function clearInput(){keys={}}
 // A recorded engine, wind, tyre wash and an optional original ambient loop.
 let filter,finishBus,gear=0,shiftEnd=0,layers=[],busEngine,busLoop;
-let audio,engine,hiss,wind,musicGain,echo,sea,nextBeat=0,beat=0,nextCall=0;
+let audio,engine,hiss,wind,roar,roarBand,musicGain,echo,sea,nextBeat=0,beat=0,nextCall=0;
 function sound(){
  if(!window.AudioContext)return;
  if(!audio){
@@ -6060,6 +6079,9 @@ function sound(){
   let n=a.createBufferSource();wind=a.createBiquadFilter();wind.type='lowpass';
   initFX(a,noise);
   n.buffer=noise;n.loop=true;n.connect(wind).connect(hiss);n.start();
+  // The roar of a boost, through a band that climbs as it pulls.
+  roar=a.createGain();roar.gain.value=0;roarBand=a.createBiquadFilter();roarBand.type='bandpass';roarBand.Q.value=.8;
+  n.connect(roarBand).connect(roar).connect(fxBus);
   // The bus's recorded engine, by how near it is.
   busEngine=a.createGain();busEngine.gain.value=0;busEngine.connect(fxBus);
   recording(a,recordings.bus,b=>{const s=busLoop=a.createBufferSource();s.buffer=b;s.loop=true;s.connect(busEngine);s.start()});
@@ -6122,28 +6144,27 @@ function volume(){
  if(!audio)return;
  const t=audio.currentTime,active=mode==='drive'&&!muted,d=run;
  fxBus.gain.setTargetAtTime(active?1:0,t,.017);
- // Slow motion plays the car's sounds like a slowed tape, lower and duller.
- const tape=.55+.45*cinema.slow;
  skidBus.gain.setTargetAtTime(d.drifting?clamp(abs(d.slip)*.3,0,.19):0,t,.044);
- squeal?.playbackRate.setTargetAtTime((.9+abs(d.slip)*.3)*tape,t,.05);
+ squeal?.playbackRate.setTargetAtTime(.9+abs(d.slip)*.3,t,.05);
  // Off the ground the wheels spin free and the engine flares under throttle.
- const pitch=enginePitch(d.speed),gas=pressed('KeyW')||pressed('ArrowUp'),rpm=pitch.rpm*(1+nitroPull*.06+(d.air&&gas?.12:0));
+ const pitch=enginePitch(d.speed),gas=pressed('KeyW')||pressed('ArrowUp'),rpm=pitch.rpm*(1+nitroPull*.1+(d.air&&gas?.12:0));
  if(active&&pitch.gear>gear)shiftEnd=t+.07;
  gear=pitch.gear;
  // Each loop plays at rpm/its rpm; the two nearest the rpm share the sound.
  layers.forEach((layer,i)=>{
   const next=layers[rpm>layer.rpm?i+1:i-1],x=next?Math.log(rpm/layer.rpm)/Math.log(next.rpm/layer.rpm):0;
   layer.gain.gain.setTargetAtTime(cos(clamp(x)*PI/2),t,.04);
-  layer.source?.playbackRate.setTargetAtTime(rpm/layer.rpm*tape,t,.03)
+  layer.source?.playbackRate.setTargetAtTime(rpm/layer.rpm,t,.03)
  });
- filter.frequency.setTargetAtTime((gas||nitroPull>.1?9000:1500)*cinema.slow,t,.07);
+ filter.frequency.setTargetAtTime(gas||nitroPull>.1?9000:1500,t,.07);
  engine.gain.setTargetAtTime(active?(t<shiftEnd?.35:1)*(gas?.45:.34):0,t,.016);
  const bus=traffic.bus(),near=bus?clamp(1-abs(bus.s-d.s)/90):0;
  busEngine.gain.setTargetAtTime(active?.5*near*near:0,t,.1);
- busLoop?.playbackRate.setTargetAtTime((.8+.2*(bus?bus.v:BUS)/BUS)*tape,t,.1);
+ busLoop?.playbackRate.setTargetAtTime(.8+.2*(bus?bus.v:BUS)/BUS,t,.1);
  finishBus.gain.setTargetAtTime(mode==='finish'&&!muted?1:0,t,.01);
  wind.frequency.setTargetAtTime(480+d.speed*12+abs(d.slip)*1850,t,.1);
  hiss.gain.setTargetAtTime(active?nitroPull*.084+d.speed*.00073+abs(d.slip)*.24+d.impact*.14:0,t,.09);
+ roar.gain.setTargetAtTime(.34*nitroPull,t,.05);roarBand.frequency.setTargetAtTime(420+1300*nitroPull,t,.12);
  echo.gain.setTargetAtTime(active&&tunnel(d.s)?.38*gloom(d.s):0,t,.14);
  sea.gain.setTargetAtTime(.24*shore(d.s),t,.7);gulls(t);
  musicGain.gain.setTargetAtTime(active&&music?1:0,t,.12);score()
@@ -6221,7 +6242,7 @@ lines.frustumCulled=false;
 // speed, slow down, swell and rise, lit like the world by the sky, the lamps and
 // the sun (wrapped: light passes through smoke) and glowing where they stand in
 // front of it. One instanced quad per puff; dead puffs leave the view in
-// the vertex shader. Rise and swirl follow the camera-motion setting.
+// the vertex shader.
 const smokeCount=320,smoke=new T.InstancedBufferGeometry();
 smoke.setIndex([0,1,2,0,2,3]);
 smoke.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));
@@ -6250,16 +6271,16 @@ const puffMap=(()=>{
  return t
 })();
 const plume=new T.Mesh(smoke,new T.ShaderMaterial({transparent:true,depthWrite:false,
- uniforms:{seconds:skyTime,puff:{value:puffMap},motion:{get value(){return motionLevel}},carAt:{value:V()}},
+ uniforms:{seconds:skyTime,puff:{value:puffMap},carAt:{value:V()}},
  vertexShader:`#include <air>
- attribute vec4 from,move;attribute vec3 look;uniform float seconds,motion;uniform vec3 carAt;
+ attribute vec4 from,move;attribute vec3 look;uniform float seconds;uniform vec3 carAt;
  varying vec2 uv0,corner,spin,screen,hero;varying vec3 ray,sunView,upView,shine,glow;varying float alpha,front,lift;
  void main(){
   float life=1.1+.9*fract(move.w*7.31),t=seconds-from.w,age=t/life;
   if(t<0.||age>=1.){gl_Position=vec4(0.,0.,2.,1.);return;}
   // The wake carries a puff along at first; drag slows it while it swells.
-  float calm=.45+.55*motion,a=move.w*6.283+(move.w-.5)*1.4*t,r=look.x*(.3+.7*(1.-exp(-4.5*t)))*(.75+.25*calm);
-  vec3 p=from.xyz+move.xyz*(1.-exp(-1.5*t))/1.5+vec3(.5*sin(move.w*40.+t),.9,.5*cos(move.w*29.+t))*.5*t*t/(1.+.5*t)*calm;
+  float a=move.w*6.283+(move.w-.5)*1.4*t,r=look.x*(.3+.7*(1.-exp(-4.5*t)));
+  vec3 p=from.xyz+move.xyz*(1.-exp(-1.5*t))/1.5+vec3(.5*sin(move.w*40.+t),.9,.5*cos(move.w*29.+t))*.5*t*t/(1.+.5*t);
   spin=vec2(cos(a),sin(a));corner=mat2(spin,-spin.y,spin.x)*position.xy;
   vec4 v=viewMatrix*vec4(p,1.);v.xy+=corner*r;
   uv0=position.xy*.5+.5;ray=p-cameraPosition;
@@ -6309,14 +6330,13 @@ function clearTyres(){
  markIndex=markSent=puffIndex=puffSent=0;markLive.fill(false);puffDue.fill(0)
 }
 // Snowfall in Snow Peak above LOW: flakes in a 60 m box that follows the
-// camera, falling and swaying with the clock at the camera-motion speed,
-// thinning toward the edge of the snow and out of tunnels. None with camera
-// motion off. They are drawn only while there is snow to show.
+// camera, falling and swaying with the clock, thinning toward the edge of the
+// snow and out of tunnels. They are drawn only while there is snow to show.
 const flakes=new T.Points(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(Array.from({length:4500},(_,i)=>dr()*(i%3===1?24:60)),3)),new T.ShaderMaterial({
- uniforms:{clock:skyTime,motion:{get value(){return motionLevel}},pixels:heightPixels,amount:{value:0}},transparent:true,depthWrite:false,
- vertexShader:`uniform float clock,motion,pixels,amount;varying float a;
+ uniforms:{clock:skyTime,pixels:heightPixels,amount:{value:0}},transparent:true,depthWrite:false,
+ vertexShader:`uniform float clock,pixels,amount;varying float a;
  void main(){
-  vec3 q=position+vec3(1.6*sin(position.y*.7+clock*.8),-2.4*clock,1.6*cos(position.x*.6+clock*.7))*motion;
+  vec3 q=position+vec3(1.6*sin(position.y*.7+clock*.8),-2.4*clock,1.6*cos(position.x*.6+clock*.7));
   vec3 p=cameraPosition+mod(q-cameraPosition+vec3(30,8,30),vec3(60,24,60))-vec3(30,8,30);
   vec4 v=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*v;
   gl_PointSize=clamp(pixels*projectionMatrix[1][1]*.07/max(.2,-v.z),1.,10.);
@@ -6358,20 +6378,6 @@ function tyres(dt,d){
   }
  }
 }
-// A low square double beep, unlike the rising sine drift chime.
-function warnDriver(){
- if(!audio||muted)return;
- const t=audio.currentTime;
- for(const delay of [0,.16]){
-  const ping=audio.createOscillator(),gain=audio.createGain();
-  ping.type='square';ping.frequency.value=392;
-  gain.gain.setValueAtTime(0,t+delay);
-  gain.gain.linearRampToValueAtTime(.026,t+delay+.01);
-  gain.gain.setValueAtTime(.026,t+delay+.08);
-  gain.gain.exponentialRampToValueAtTime(.0001,t+delay+.12);
-  ping.connect(gain).connect(fxBus);ping.start(t+delay);ping.stop(t+delay+.13)
- }
-}
 // A short low thud for a failed drift, unlike any of the chimes.
 function bonk(length=.2){
  if(!audio||muted)return;
@@ -6396,21 +6402,14 @@ function step(dt){
  if(parked&&rollingStart&&run.s===practiceStart&&gas&&!brake)run.speed=max(run.speed,rollingStart);
  driveStep(run,dt,input,brake,pressed('Space'),turn(run.s),practiceEnd,gas,ground,roadAt(run.s));exhaust(run,dt,gas);
  if(run.air&&!air)takeoff();else if(air&&!run.air)touchdown();
- // A flight onto the bus keeps its shot into the ride, which has its own.
- const p=run.air&&flight?run.airTime/flight.time:1,sig=run.air&&flight?flight.sig:0;
- cinema.amount=riding?min(1,cinema.amount+dt*2):sig?sig*smoothstep(0,.25,p)*(flight.bus?1:1-smoothstep(.75,1,p)):max(0,cinema.amount-dt*2);
- cinema.slow=run.air?1-.65*motionLevel*sig*smoothstep(.03,.38,p)*(1-smoothstep(.62,.97,p)):min(1,cinema.slow+dt*3);
  // The clock starts when the car leaves its start, also for later sectors.
  if(parked&&run.s===practiceStart&&!run.speed)run.time=0;
  for(let w of wheels)w.rotation.x=(w.rotation.x-run.speed*dt/.36)%(2*PI);
  settle(dt,run,turn(run.s));
  const collision=traffic.tick(run,dt);
- const active=traffic.hazard();
- if(active&&!hazardActive&&!collision)warnDriver();
- hazardActive=active;
  if(collision){
   crashReason=collision;crashFX.begin(collision,run.speed);crashing=true;
-  run.boost=run.pad=run.speed=nitroPull=run.y=run.vy=cinema.amount=0;run.air=false;cinema.slow=1;
+  run.boost=run.pad=run.speed=run.y=run.vy=0;run.air=false;
   change('crash');return;
  }
  // Fast initial pull, a short hold and a longer recovery.
@@ -6432,24 +6431,19 @@ function step(dt){
 }
 // A bump into a car: a thump and sparks where the two met, and a jolt.
 function bump(){
- const b=traffic.bumped(),a=heading(b.s),n=reduceMotion?0:Math.round(12*motionLevel);
+ const b=traffic.bumped(),a=heading(b.s);
  thump(.45);pose.rollRate+=.8*b.side;pose.heaveRate-=.6;
- for(let i=0;i<n;i++){
-  const v=-b.side*(2+i%5)*motionLevel,up=(2+i%4)*motionLevel,ahead=run.speed*(.5+.05*(i%6));
+ for(let i=0;i<12;i++){
+  const v=-b.side*(2+i%5),up=2+i%4,ahead=run.speed*(.5+.05*(i%6));
   spark(at(b.s,b.offset,.45),cos(a)*v+sin(a)*ahead,up,sin(a)*v-cos(a)*ahead)
  }
- if(n)for(const attr of Object.values(particleData))attr.needsUpdate=true
+ for(const attr of Object.values(particleData))attr.needsUpdate=true
 }
-// Jumps. At take-off the flight is foreseen to its landing on the same
-// surface: that picks the shot, the same for each ramp on every ride, and how
-// much of a moment it is (sig, none for a hop). cinema.amount (0..1) blends
-// the chase camera into the shot and brings in the letterbox; cinema.slow
-// scales the real time fed to the simulation, down to .35 round the apex and
-// back to 1 by touchdown. Both follow the camera-motion setting, and the race
-// clock is simulation time, so slow motion never costs time.
-const cinema={amount:0,slow:1},padTime=1.4;
-let flight=null,landedAt=-9;
+// How long a pad boosts (s), and when the last jump came down.
+const padTime=1.4;
+let landedAt=-9;
 const smoothstep=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)};
+// Jumps. At take-off the flight is foreseen to its landing on the same surface.
 function takeoff(){
  // Where the car comes down (s) and after how long (t); onto the bus's roof
  // height on the way down if roof.
@@ -6461,23 +6455,22 @@ function takeoff(){
   }
   return [s,t]
  };
- // Off the bus ramp with 0.6 m to spare over the roof, the bus is aimed at
- // the landing and the crane behind keeps it in view. Leaving the roof is no
- // moment of its own: the ride's shot plays out.
- const onto=abs(run.s-busJump)<9&&run.y+run.vy**2/2/GRAVITY>ROOF+.6&&foresee(true),bus=onto&&traffic.aim(...onto);
- const [s,t]=bus?onto:foresee(false),i=ramps.findIndex(([lip])=>abs(run.s-lip)<9);
- flight={time:run.airTime+t,land:s,offset:run.offset,shot:i<0?2:i%3,sig:run.y>ROOF-.5?0:clamp((t-.45)/.5),bus};
- if(flight.sig>0)liftoff()
+ // Off the bus ramp with 0.6 m to spare over the roof, the bus is aimed at the
+ // landing.
+ const onto=abs(run.s-busJump)<9&&run.y+run.vy**2/2/GRAVITY>ROOF+.6&&foresee(true);
+ if(onto)traffic.aim(...onto);
+ // Neither a hop nor driving off the bus's nose sounds like a jump.
+ if(run.y<ROOF-.5&&(onto||foresee(false))[1]>.45)liftoff()
 }
 // Landing: a thump, sparks off the underbody and dust at the wheels by how
 // hard the car came down, and the body sinks on its springs.
 function touchdown(){
- const k=run.landing,a=heading(run.s),f=Math.random,n=reduceMotion?0:Math.round(26*k*motionLevel);
+ const k=run.landing,a=heading(run.s),f=Math.random,n=Math.round(26*k);
  landedAt=run.time;pose.heaveRate-=2*k;
  if(k>.1)thump(k);
  for(let i=0;i<n;i++){
-  const side=i%2?1:-1,v=side*(1+i%5)*motionLevel,ahead=run.speed*(.4+.05*(i%7));
-  spark(at(run.s-.5*(i%4),run.offset+side*.55,.1+run.y),cos(a)*v+sin(a)*ahead,(1+i%4)*motionLevel,sin(a)*v-cos(a)*ahead)
+  const side=i%2?1:-1,v=side*(1+i%5),ahead=run.speed*(.4+.05*(i%7));
+  spark(at(run.s-.5*(i%4),run.offset+side*.55,.1+run.y),cos(a)*v+sin(a)*ahead,1+i%4,sin(a)*v-cos(a)*ahead)
  }
  if(n)for(const attr of Object.values(particleData))attr.needsUpdate=true;
  const i0=floor(run.s),slope=(centers[i0+2].y-centers[i0-2].y)/4,u=smoke.attributes;
@@ -6487,22 +6480,6 @@ function touchdown(){
   u.move.setXYZW(i,sin(a)*ahead+cos(a)*out,.5+.6*f(),-cos(a)*ahead+sin(a)*out,f());
   u.look.setXYZ(i,1.8+1.2*f(),.5*k,slope)
  }
-}
-// The jump's shot relative to the car: along and across the road, the height
-// above it, where it looks and the field of view. 0 tracks low on the left,
-// from the front; 1 waits low beside the landing for the car to fly at it and
-// past; 2 cranes up behind.
-function jumpShot(s,offset){
- const f=flight,p=run.air?clamp(run.airTime/f.time):1,y=run.y,ride=traffic.bus()?.ride;
- // On the bus the camera comes down from the crane that filmed the jump,
- // swings out round the car's left and back behind it as the ride ends.
- if(ride>=0&&ride<RIDE+1){
-  const q=clamp(ride/RIDE),u=smoothstep(0,.3,q),w=sin(PI*q),a=-2.19-.35*q+1.3*w,r=8.6+2.9*q-2.5*w;
-  return [r*cos(a),r*sin(a),y+3.7-1.5*u,at(s+3-3*u,offset,mix(.5*y,y+.6,u)),54-4*u]
- }
- if(f.shot===0)return [4-8*p,-9,1.4+.3*y,at(s,offset,y+.5),46];
- if(f.shot===1){const a=s+14,b=f.land-8;return [(a+b-Math.hypot(a-b,12))/2-s,f.offset-6.5-offset,1.1,at(s,offset,y+.5),40]}
- return [-8+3*p,-7,1.2+y+2.5*p,at(s+3,offset,.5*y),54]
 }
 // Sample the rendered frame only during nitro. The HUD stays in the DOM.
 // The centre of the road and the projected car have separate sharp zones.
@@ -6519,7 +6496,7 @@ const rushPass=(()=>{
    uniform float amount,aspect;
    void main(){
     vec2 ray=coord-focus;
-    float rim=smoothstep(.15,.55,length(ray));
+    float rim=smoothstep(.2,.62,length(ray));
     float clearCar=smoothstep(.125,.22,length((coord-hero)*vec2(aspect,1.35)));
     float strength=rim*clearCar*amount;
     vec3 base=texture2D(frame,coord).rgb;
@@ -6528,7 +6505,7 @@ const rushPass=(()=>{
     for(int i=0;i<10;i++){
      if(i>=samples)break;
      float t=float(i)/float(samples-1);
-     vec3 col=texture2D(frame,coord-ray*strength*t*.127).rgb;
+     vec3 col=texture2D(frame,coord-ray*strength*t*.085).rgb;
      trail+=col*(1.+.38*smoothstep(.64,1.,max(col.r,col.b)));
     }
     vec3 rgb=mix(base,trail/float(samples),min(.88,strength*1.35));
@@ -6591,7 +6568,7 @@ function wheelHeight(d,x,z,localZ,angle,under,slope){
  return .36+(d.air?max(contact,free):clamp(contact,free-.13,free+.13))
 }
 function draw(){
- const {speed,offset,time,bank,follow,surge,impact}=run;
+ const {speed,offset,time,follow,surge}=run;
  const endEase=.5-.5*cos(PI*outro);
  const s=run.s+finishSpeed*.73*(1-(1-outro)**3);
  stream(s);traffic.draw(run);bestLine.frame(run,mode==='drive');skyTime.value=time+2.19*outro+crashFX.age;night.value=clamp((s-dusk)/nightfall);aurora.value=polar?clamp((s-polar[0])/polar[1]):0;
@@ -6618,28 +6595,17 @@ function draw(){
  const braking=pressed('ArrowDown')||pressed('KeyS');
  for(let f of tail)f.material.opacity=braking?1:.76;
  red.color.set(braking?0xff555a:0xff114c);
- // A damped chase camera keeps looking down the route as the rear swings out.
- const boostPower=boostVisual(run);
- const rush=mode==='drive'?nitroPull*motionLevel*(hazardActive?.16:1):0;
- const fast=mix(.55,clamp(surge),motionLevel),wide=clamp(camera.aspect-.55);
- const punch=mode==='drive'&&!reduceMotion?kick*kick*motionLevel:0;
+ // A calm chase camera that looks down the route. With speed it eases back and
+ // widens a little, and a boost widens it 6 degrees more. It stays level and
+ // never shakes, swings or cuts away; how fast a boost is shows round it.
+ boostVisual(run,nitroPull,tilt,lift);
+ const driving=mode==='drive',punch=driving?kick*kick:0;
+ const fast=clamp(surge),wide=clamp(camera.aspect-.55);
  hud('speed','scale',1+.18*punch);
- const back=7.49-.6*punch+fast*1.66+1.54*rush+max(0,1-camera.aspect)*4-1.11*endEase;
- // Jumps: the chase camera rises with the car and swings round the car's
- // left into the jump's shot (in polar terms, so it never passes through
- // the car); a landing shakes it. All with the camera-motion setting.
- const cine=cinema.amount*motionLevel,shake=motionLevel*(impact*.035*sin(time*63)+run.landing*.08*sin(time*41));
- let along=-back,across=follow+wide*4.25*endEase-offset,up=2.38+fast*.49-.19*rush+shake-endEase*.89+.8*pose.lift;
- const target=at(s+9+4*fast,offset*.76,.04+fast*.09+.55*pose.lift);
- target.lerp(at(s,offset,1.22),endEase);
- let fov=54+5*punch+19*clamp((1.3-camera.aspect)*1.6)+fast*6.2+fast**4*3+rush*(camera.aspect<1?10:12.5);
- if(cine>0){
-  const [a1,c1,u1,look,f1]=jumpShot(s,offset),t0=Math.atan2(across,along),t=mix(t0>0?t0-2*PI:t0,Math.atan2(c1,a1),cine),r=mix(Math.hypot(along,across),Math.hypot(a1,c1),cine);
-  along=r*cos(t);across=r*sin(t);up=mix(up,u1,cine);target.lerp(look,cine);fov=mix(fov,f1,cine)
- }
- camera.position.copy(at(s+along,offset+across,up));
- camera.lookAt(target);if(!reduceMotion)camera.rotateZ(motionLevel*(1-cine)*(-.35*bank-.012*turn(s)-.6*roll));
- camera.fov=fov;
+ const back=7.7+1.1*fast+max(0,1-camera.aspect)*4-1.11*endEase;
+ camera.position.copy(at(s-back,follow+wide*4.25*endEase,2.4+.42*fast-.89*endEase+.8*pose.lift));
+ camera.lookAt(at(s+9+4*fast,offset*.76,.04+.09*fast+.55*pose.lift).lerp(at(s,offset,1.22),endEase));
+ camera.fov=55+6*fast+6*nitroPull+19*clamp((1.3-camera.aspect)*1.6);
  if(mode==='crash')crashFX.animate(run);
  camera.updateProjectionMatrix();sky.position.copy(camera.position);terrain.frame(camera.position);
  let inside=0;
@@ -6657,9 +6623,9 @@ function draw(){
  graphics.lighting(s,inside);
  let snow=0;for(let d=-30;d<=30;d+=10)snow+=snowy(s+d)&&!tunnel(s+d);
  showerFX.frame(s,run);
- flakes.material.uniforms.amount.value=snow/7;flakes.visible=snow>0&&graphics.level>0&&motionLevel>0;
- for(let part of parts)part.visible=part.userData.s<s+sight&&part.userData.s>s-88-170*cine;
- for(const part of parts)if(part.visible&&part.userData.lift)part.userData.lift.update(skyTime.value,motionLevel);
+ flakes.material.uniforms.amount.value=snow/7;flakes.visible=snow>0&&graphics.level>0;
+ for(let part of parts)part.visible=part.userData.s<s+sight&&part.userData.s>s-88;
+ for(const part of parts)if(part.visible&&part.userData.lift)part.userData.lift.update(skyTime.value);
  hud('pedalHint','hidden',run.time>0);
  hud('timer','text',clock(time));hud('speed','text',Math.round(speed*3.6));
  hud('km','text',((run.s-practiceStart)/1000).toFixed(2));hud('bar','width',(run.s-practiceStart)/metres*100+'%');
@@ -6683,14 +6649,10 @@ function draw(){
  hud('slip','boxShadow','0 0 15px '+accent);
  hud('coach','color',miss?'#ff9d8a':run.ready||boosting||aired||riding?accent:'#fff');
  hud('speed','color',boosting?'#83edff':'');
- hud('shade','boxShadow',boostPower?'inset 0 0 9vw rgba(31,195,255,'+.42*boostPower+')':'');
- // Letterbox bars and a darker edge while a jump is filmed.
- const bars=(11*cine).toFixed(2);
- hud('cinema','boxShadow',cine>.002?'inset 0 '+bars+'vh #000,inset 0 -'+bars+'vh #000,inset 0 0 16vw rgba(8,2,20,'+(.55*cine).toFixed(3)+')':'');
  plume.material.uniforms.carAt.value.copy(car.position).y+=.8;
  upload(marks,['position','mark'],markSent,markIndex,markCount,6);markSent=markIndex;
  upload(smoke,['from','move','look'],puffSent,puffIndex,smokeCount,1);puffSent=puffIndex;
- heightPixels.value=renderer.domElement.height;volume();rushPass(rush,s)
+ heightPixels.value=renderer.domElement.height;volume();rushPass(driving?nitroPull:0,s)
 }
 
 let frames=0,budget=0,refresh=1/30,maxRatio=renderer.getPixelRatio();
@@ -6730,10 +6692,10 @@ function tick(now){
  if(mode==='finish'&&outro<1){
   outro=reduceMotion?1:min(1,outro+dt/2.19);
   run.speed=finishSpeed*(1-outro)**2;
-  // A ride that ends in the air comes down, and the jump's shot lets go.
+  // A ride that ends in the air comes down, and a boost lets go.
   if(run.air){run.vy-=GRAVITY*dt;run.y=outro<1?max(0,run.y+run.vy*dt):0;run.air=run.y>0}
-  cinema.amount=outro<1?max(0,cinema.amount-dt*2):0;cinema.slow=1;
-  for(let name of ['slip','steer','bank','accel','offset','follow','surge'])run[name]*=exp(-dt*3.2);
+  nitroPull*=exp(-dt*3.2);
+  for(let name of ['slip','steer','accel','offset','follow','surge'])run[name]*=exp(-dt*3.2);
   for(let t=dt;t>1e-6;t-=.01)settle(min(.01,t),run,0);
   for(let w of wheels)w.rotation.x-=run.speed*dt/.36;
   draw()
@@ -6747,7 +6709,7 @@ function tick(now){
    accumulator=0
   }else{
    adapt(raw);
-   accumulator+=raw*cinema.slow;
+   accumulator+=raw;
    while(accumulator>=.01&&mode==='drive'){step(.01);accumulator-=.01}
   }
   draw()
@@ -6809,24 +6771,11 @@ requestAnimationFrame(()=>{draw();requestAnimationFrame(tick)});
   dist.textContent=length.toLocaleString('en-US')+' m';link.append(dist);
   $('sectorLinks').append(link)
  });
- const slider=$('motion');
- function displayMotion(){
-  slider.value=String(motionLevel*100);
-  $('motionText').textContent=reduceMotion?'Steady':Math.round(motionLevel*100)+'%';
-  slider.setAttribute('aria-valuetext',$('motionText').textContent)
- }
  // The first visit shows the drift lesson on the start screen, once.
  const lesson=$('firstLesson');
  for(const part of $('lesson').querySelectorAll('ol,a')){const copy=part.cloneNode(true);copy.removeAttribute('id');lesson.append(copy)}
  lesson.querySelector('.close').onclick=()=>{lesson.hidden=true};
  try{if(!localStorage.getItem('sora-lesson')){localStorage.setItem('sora-lesson','1');lesson.hidden=false}}catch{}
- displayMotion();
- slider.oninput=()=>{
-  motionLevel=slider.valueAsNumber/100;
-  reduceMotion=motionLevel===0;
-  displayMotion();
-  try{localStorage.setItem('sora-motion',String(motionLevel))}catch{}
- };
  // Graphics quality, saved per browser.
  const qualityButtons=[...document.querySelectorAll('#quality button')];
  function showQuality(){
