@@ -83,10 +83,11 @@ const showerFX=(()=>{
     if(alpha<.003)return;
     vec3 eye=normalize(ray),light=mix(groundLight,skyLight,.6)*(1.-.88*airState.x)
      +sunTint*sunShade(ray,vec3(0.,1.,0.))*(1.-airState.x)*(.3+2.*pow(max(dot(eye,sunWay),0.),6.));
+    // The lamp of a boost hangs inside the plume: dimmed, or it bleaches the strands.
     for(int i=0;i<${LAMPS};i++){
      if(lampAt[i].w<=0.)break;
      vec3 l=lampAt[i].xyz-ray;float q=dot(l,l),far=max(1.-q/900.,0.),c=max(dot(l,eye)*inversesqrt(q),0.);
-     light+=lampHue[i]*lampAt[i].w*far*far/(1.+.05*q)*(.3+.6*c*c+2.6*pow(c,10.));
+     light+=lampHue[i]*lampAt[i].w*far*far/(1.+.05*q)*min(.12+q/50.,1.)*(.3+.6*c*c+2.6*pow(c,10.));
     }
     vec3 own=(p-rear[3].xyz)*mat3(rear);own.x=abs(own.x);
     vec3 stop=own-vec3(${tailX},${tailY},${tailZ});

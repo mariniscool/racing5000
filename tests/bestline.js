@@ -43,6 +43,7 @@ soraTest('showers and spray follow the district and the surface',({check})=>{
   run.speed=43;
   for(const level of [0,1,2]){
    graphics.choose(level);
+   frame(120,run);check(spray.visible===(level>0),'shaders wait for the first rain');
    check(!roll(120,40)&&!rain.visible&&!spray.visible,'rain on Sun Pass');
    const slow=roll(finalCity+150,20),fast=roll(finalCity+150,80);
    check(rain.visible===(level>0)&&spray.visible===(level>0),'wrong rain level');
