@@ -79,7 +79,7 @@ const terrain=(()=>{
  const areasAt=w=>areas.map(([from,over],i)=>`float area${i+1}=smoothstep(${(-centers[from].z).toFixed(1)},${(1-centers[from+over].z).toFixed(1)},-${w}.z);`).join('');
  // Shared GLSL: sink beyond 1.5 km, flat facet normals and the haze of the sky,
  // fully closed before the tiles end.
- const sink=`p.y-=pow(max(0.,distance(p.xz,cameraPosition.xz)-1.5e3),2.)*4e-4;`;
+ const sink=`p.y-=pow(max(0.,distance(p.xz,cameraPosition.xz)-1.5e3),2.)*2e-3;`;
  // Along the world's snow (the route runs toward -z) it lies down to the shore,
  // past the finish too when it lasts until there.
  const before=(s,w)=>`smoothstep(${(centers[s].z-250).toFixed(1)},${(centers[s].z+150).toFixed(1)},${w}.z)`;
@@ -277,7 +277,7 @@ void main(){gl_Position=projectionMatrix*viewMatrix*vec4(planted(),1.);}`,fragme
   for(const {userData:{forest:g}} of tiles.values())if(g){
    const sphere=g.boundingSphere,{reach,mid,halfHeight}=g.userData;
    const d=Math.hypot(p.x-sphere.center.x,p.z-sphere.center.z);
-   const near=.0004*max(0,d-reach-1500)**2,far=.0004*max(0,d+reach-1500)**2;
+   const near=.002*max(0,d-reach-1500)**2,far=.002*max(0,d+reach-1500)**2;
    sphere.center.y=mid-(near+far)*.5;
    sphere.radius=Math.hypot(reach,halfHeight+(far-near)*.5)+.1
   }

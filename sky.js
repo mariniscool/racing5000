@@ -72,7 +72,7 @@ vec3 airColor(vec3 d){
 float hazeAmount(vec3 ray){
  float far=length(ray),end=0.;
 #ifdef LASTING
- end=smoothstep(1650.,2000.,far);far=min(far,mix(far,160.+.2*far,smoothstep(-8.,60.,cameraPosition.y+ray.y)));
+ end=smoothstep(1650.,2000.,far);far=min(far,mix(far,160.+.2*far,smoothstep(-8.,30.,cameraPosition.y+ray.y)));
 #endif
  float q=far*airShape.y;
  return max(end,1.-exp(-q*q*exp(-max(cameraPosition.y+ray.y-12.,0.)*airShape.z)-.25*q*exp(-max(cameraPosition.y+ray.y,0.)*airShape.z)));
