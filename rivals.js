@@ -20,7 +20,7 @@ const rivals=(()=>{
  // from which part of the bend on. fault: the share of bends that goes wrong. pads and
  // jumps: the share of those they go for. line: how far to the inside they dare.
  const levels=[null,
-  {name:'EASY',about:'Steering alone can win',cruise:62,wait:3,drift:.1,from:.2,fault:.24,pads:.15,jumps:.35,line:.45,late:.45},
+  {name:'EASY',about:'Steering alone can win',cruise:60,wait:3,drift:.05,from:.2,fault:.24,pads:.08,jumps:.2,line:.45,late:.45},
   {name:'MEDIUM',about:'Drift now and then',cruise:66,wait:1.5,drift:.42,from:.3,fault:.14,pads:.5,jumps:.5,line:.75,late:.2},
   {name:'HARD',about:'Every boost counts',cruise:70,wait:3,drift:.62,from:.34,fault:.08,pads:.8,jumps:.5,line:.9,late:0}];
  // The grid: two rows of three behind the start line, the player last. The road is
