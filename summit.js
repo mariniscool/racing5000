@@ -67,7 +67,7 @@ const summit=(()=>{
   const n=17,{dice}=azure,f=(a,r)=>[(15.5+r)*cos(a),16.5*sin(a)+r*sin(a),0];
   for(let i=0;i<=n;i++){
    const a=PI*i/n,low=1-sin(a),[x,y]=f(a,2.6+1.6*low);wild.lump(p,x,y-.4,0,3.6+2.6*low+dice(i,1),3.4+1.8*low,i,[0xe4f6ff,0xcdeafa,0xf2fbff][i%3],surface.snow,.36,4.2+3*low+1.5*dice(i,2));
-   if(i&&i<n){const [u,v]=f(a,-.1);for(const [z,k] of [[-3.4,1],[0,.8],[3,1]])p.put('dot',u,v,z-low*2,.42,1.5*k,.42,i%2?0x3ab8f0:0x7a96ff,lit,0,0,a-PI/2+.3*dice(i,z)-.15);for(const [e,c] of [[1.4,0x46b8f0],[3.6,0x2f7ad0],[5.2,0x6a78e8]]){const b=a+.12*dice(i,e),[x,y]=f(b,e+low);p.put('dot',x,y-.4,(e>5?-2.6:-4.2)-2.8*low-dice(e,i),.24,1.1+.9*dice(i,e),.24,c,lit,0,.5,b-PI/2+.9*dice(e,i+3)-.45)}if(low<.8)wild.lump(p,x,y+2.6,.4,3.2,1.2,i+40,snow,surface.snow,.3,3.6,0)}
+   if(i&&i<n){const [u,v]=f(a,-.1);for(const [z,k] of [[-3.4,1],[0,.8],[3,1]])p.put('dot',u,v,z-low*2,.42,1.5*k,.42,i%2?0x3ab8f0:0x7a96ff,lit,0,0,a-PI/2+.3*dice(i,z)-.15);for(const [e,c] of [[1.4,0x46b8f0],[3.6,0x2f7ad0],[5.2,0x6a78e8]]){const b=a+.12*dice(i,e),[x,y]=f(b,e+low);p.put('dot',x,y-.4,(e>5?-2.1:-2.6)-2.8*low-dice(e,i),.24,1.1+.9*dice(i,e),.24,c,lit,0,.5,b-PI/2+.9*dice(e,i+3)-.45)}if(low<.8)wild.lump(p,x,y+2.6,.4,3.2,1.2,i+40,snow,surface.snow,.3,3.6,0)}
    // Icicles, short over the lanes.
    for(let j=0;j<4;j++){const b=a+(j-1.5)*.05,q=f(b,-.4),long=(.9+2.2*dice(i,j+9))*(.45+.6*low);if(b>.25&&b<PI-.25)p.put('cone',q[0],q[1]-long/2,(j-1.5)*1.3,.26,-long,.26,0xd8f2ff)}
   }
