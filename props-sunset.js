@@ -123,5 +123,21 @@ function camper(p,k){
  for(const [x,c] of [[-.4,0xf2703f],[.35,0x57c0b8]])p.put('ball',x,2.52,.1,.26,.06,1.6,c,surface.plain);
  for(let i=0;i<5;i++)p.face([1.9,2.15,i*.5-1.2],[1.9,2.15,i*.5-.7],[.95,2.35,i*.5-.7],[.95,2.35,i*.5-1.2],i%2?cream:col,surface.plain);for(const z of [-1.2,1.3])p.put('stem',1.9,1.05,z,.03,2.1,.03,0xd8d0c0)
 }
-return {lump,limb,maple,crown,birch,spruce,shrub,tuft,boulder,islet,dory,racer,stilts,camper,pale}
+// A cabin in the shape of an A, all glass in front, on a deck of logs; its foot
+// goes 5 m into the slope.
+function cabin(p,k,snow){
+ const w=6.4,h=7.6,d=9,dark=0x4a3226,roof=pick([0x3e4a50,0x6a3a30,0x4a4038],k);
+ p.box(0,-2.6,3,w+1.6,5,d+2.4,0x7c7468,surface.rock);p.box(0,.05,1.6,w+2.4,.3,d+5,0x9a7450,surface.wood);
+ for(const s of [-1,1]){
+  const a=[s*(w/2+.5),.1],b=[0,h+.5];for(const q of [0,.35])p.face([a[0]-s*q,a[1],-1],[a[0]-s*q,a[1],d],[b[0],b[1]-q,d],[b[0],b[1]-q,-1],q?dark:snow?0xf4f7fc:roof,q?surface.wood:snow?surface.snow:surface.roof);
+  p.face([a[0],a[1],-1.02],[b[0],b[1],-1.02],[b[0],b[1]-.7,-1.02],[a[0]-s*.5,a[1],-1.02],0xe8d4b0,surface.wood);
+  p.box(s*(w/2+1),1,-.6,.1,.1,5,dark,surface.wood);for(let i=0;i<4;i++)p.box(s*(w/2+1),.55,-3+1.6*i,.1,.95,.1,dark,surface.wood)
+ }
+ p.box(0,1,-2.9,w+2,.1,.1,dark,surface.wood);for(let i=0;i<8;i++)p.box(-w/2-.9+i*(w+1.8)/7,.55,-2.9,.1,.95,.1,dark,surface.wood);
+ for(const z of [0,d-.4]){tri(p,[-w/2,.2,z],[w/2,.2,z],[0,h-.1,z],0x8a6242,surface.wood)}
+ // Panes in three rows that narrow with the roof.
+ [[.5,2.5,2.3],[2.8,4.6,1.45],[4.9,6.2,.7]].forEach(([y0,y1,x])=>{for(const s of [-1,1]){const e=x*(1-(y1-y0)*.15);p.face([s*.08,y0,-.06],[s*x,y0,-.06],[s*e,y1,-.06],[s*.08,y1,-.06],0xffc67a,lit)}});
+ p.box(w*.2,h-.4,d*.6,.9,2.6,.9,0x8a8278,surface.rock);if(snow)p.box(w*.2,h+1,d*.6,1.1,.3,1.1,0xf4f7fc,surface.snow)
+}
+return {cabin,tri,lump,limb,maple,crown,birch,spruce,shrub,tuft,boulder,islet,dory,racer,stilts,camper,pale}
 })();

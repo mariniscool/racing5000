@@ -346,8 +346,8 @@ function landmarks(){
  const sun=(name,make)=>landmark(name,make,[-1e9,cityOut]);sun('Bay',bay);sun('Start',startLine);sun('Balloons',balloons);
  for(const [a,b] of [[1500,1820],[1820,2140],[2140,2460],[2460,2780],[2780,3096]])landmark('Harbour '+a,harbour(a,b),[a<2300?-1e9:1500,cityOut]);
  sun('Terraces',terraces); sun('Moorings',moorings);sun('Funfair',funfair);sun('Ferris wheel',bigWheel);sun('Clock tower',()=>metro.clockTower(azure.pen(clock())));
- landmark('Star Bridge',()=>{for(let s=bridgeIn;s<bridgeOut;s+=4)cables(s);pylons.forEach(pylon)});
- landmark('Waterfall',()=>waterfall(bridgeOut));
+ landmark('Star Bridge',()=>{cables();for(const s of pylons)metro.pylon(azure.pen(azure.stand(s,0,0,-PI/2)),-34-at(s).y)},[2900,1e9]);landmark('Fjord',fjord,[2900,5600]);
+ landmark('Waterfall',()=>waterfall(bridgeOut),[2900,5600]);
  landmark('Lighthouse',()=>lighthouse(lighthouseAt));
  landmark('Light City',()=>{neonGate(gate);spires.forEach(spire)});
  landmark('Observatory',()=>observatory(observatoryAt));
@@ -440,40 +440,48 @@ quad(lit,A,B,B.clone().add(V(0,.045,0)),A.clone().add(V(0,.045,0)),0x271e36)}
 const cable=s=>{const [a,b]=pylons,mid=(a+b)/2;return s<a?-1+47*((s-bridgeIn)/(a-bridgeIn))**1.6:s>b?-1+47*((bridgeOut-s)/(bridgeOut-b))**1.6:8+38*((s-mid)/(b-mid))**2};
 function span(s){
 for(const d of [-1,1]){
- strip(s,s+2,d*9.5,d*9.5,.2,0x6a3a52,-2.6);
+ strip(s,s+2,d*9.5,d*9.5,.2,0x8a2c30,-1.6);
  if(s%8)continue;
- box(s,7.44*d,1.82,.13,1.7,.13,0x201c39);
- box(s,7.44*d,2.48,.29,.47,.29,0xff6589,lit);
- flare(group,at(s,7.44*d,2.53),3.7,0xff4468,.78)
+ box(s,7.44*d,1.5,.13,1.7,.13,0x3a2430);
+ box(s,7.44*d,2.5,.3,.5,.3,0xffb070,lit);box(s,7.44*d,2.8,.42,.12,.42,0x3a2430);
 }
 }
-function cables(s){
-const e=s+4;
-for(const d of [-1,1]){
- const p=(s,l,y)=>at(s,d*l,cable(s)+y);
- quad(solid,p(s,8.6,-.25),p(s,8.6,.25),p(e,8.6,.25),p(e,8.6,-.25),0x8a3a4e);
- quad(solid,p(s,8.35,0),p(s,8.85,0),p(e,8.85,0),p(e,8.35,0),0x8a3a4e);
- if(s%8===0)box(s,d*8.6,cable(s)/2,.13,cable(s),.13,0x6e3552)
+// Its cables with a lamp on every hanger, and the truss under the deck.
+function cables(){
+ const p=azure.pen(new T.Matrix4()),at3=(s,l,y,r)=>{const q=at(s,l,y);return [q.x,q.y,q.z,r]},red=0xb83632;
+ for(const d of [-1,1]){
+  const line=[];for(let s=bridgeIn;s<=bridgeOut;s+=8)line.push(at3(s,d*9.6,cable(s),.42));wild.limb(p,line,red,6);
+  for(let s=bridgeIn+8;s<bridgeOut;s+=8){
+   if(cable(s)>.8)box(s,d*9.6,cable(s)/2,.14,cable(s),.14,0x9a3a3a);box(s,d*9.6,cable(s)+.62,.42,.5,.42,0xffd8a0,lit);
+   const e=s-8,odd=s/8%2?1:0;wild.limb(p,[at3(e,d*9.3,odd?-1.4:-6.4,.24),at3(s,d*9.3,odd?-6.4:-1.4,.24)],red,4);box(s,d*9.3,-3.9,.4,5,.4,red);wild.limb(p,[at3(e,d*9.3,-6.4,.36),at3(s,d*9.3,-6.4,.36)],red,4);
+   if(d>0)box(s,0,-6.4,.4,.4,18.6,red)
+  }
+ }
 }
-}
-function pylon(s){
-const foot=-34-at(s).y;
-for(const d of [-1,1]){
- box(s,d*10.4,(foot+48)/2,4.4,48-foot,2.8,0x9a4456);
- box(s,d*10.4,48.6,5,1.2,3.4,0xffb9a0);
- box(s-1.5,d*10.4,24,.6,44,.2,0xff8167,lit);
- flare(group,at(s,d*10.4,50),13,0xff4468,1)
-}
-for(const y of [15,44])box(s,0,y,21,3.2,3.4,0x9a4456)
-}
-// The waterfall drops down the far wall of the fjord, left of the bridge, to the sea.
+// The waterfall drops down the far wall of the fjord, left of the bridge, in two
+// steps between pillars of basalt.
 function waterfall(s){
- const spot={},ribbon=(l,w,col,lift)=>{
-  const p=i=>{const q=at(s+12-4*i,l);q.y=max(-8.5,terrain.ground(q.x,q.z,spot).y+lift);return q},side=V(w*cos(angles[s]),0,w*sin(angles[s]));
-  for(let i=0;i<22;i++){const a=p(i),b=p(i+1);quad(surface.plain,a.clone().sub(side),a.clone().add(side),b.clone().add(side),b.clone().sub(side),col)}
- };
- for(let j=0;j<9;j++)ribbon(-104+2.6*j,1.5+.8*rnd(),[0xd4eaf4,0xf4fbff,0xb4d4e4][j%3],3+rnd());
- for(const l of [-104,-94,-84])flare(group,at(s-70,l).setY(-3),30,0x9fc4d6,.5)
+ const {stand,plant,pen,dice}=azure,o=centers[s].y,here=(x,y,z)=>stand(s,0,-o,-PI/2).multiply(new T.Matrix4().makeTranslation(x,y,z)),p=pen(here(0,0,0)),drops=[],spray=[],mid=94;
+ [[98,47,28,-46,mid],[46,-9,34,-64,mid-2]].forEach(([y,foot,w,z,x],i)=>{
+  mist.pillars(p,i+3,x-w/2-4,x+w/2+4,z,15,y-1,foot-6,3.6);
+  for(const d of [-1,1])mist.pillars(p,i*7+d+40,min(x+d*(w/2+4),x+d*(w/2+22+8*i)),max(x+d*(w/2+4),x+d*(w/2+22+8*i)),z-2-2*i,15,y+3-2*i,foot-8,3.6);
+  p.box(x,y-.4,z+3,w,1.4,9,0x9fd0d8,lit);
+  const parts=[[-.28*w,.38*w],[.21*w,.5*w]];parts.forEach(([c,b],n)=>mist.curtain(p,i*5+n,x+c,b,foot,y+.4,z-3));
+  for(let k=0;k<30+14*i;k++){const [c,b]=parts[k%2];drops.push(here(x+c+b*(dice(k,i)-.5),y+.5,z-6-1.6*dice(k,i+4)).multiply(new T.Matrix4().makeScale(1.5,y-foot,1)))}
+  for(let k=0;k<12+8*i;k++)spray.push(here(x+w*1.1*(dice(k,i+9)-.5),foot+.8,z-8-5*dice(k,i+12)).multiply(new T.Matrix4().makeScale(2+i,2+i,2)));
+  for(let k=0;k<7;k++)p.put('bud',x+(k-3)*w*.17,foot+.8,z-9-3*dice(k,i),2.4+dice(k,2),2.6,2.4,[0x4c5150,0x5b605c][k%2],surface.rock,k)
+ });
+ for(const k of [0,1]){plant(mist.streak,drops.filter((_,i)=>i%2===k),{k,key:'fall',reach:60,code:'float age=fract(t*.36);transformed.y=transformed.y*(.4+age)-age*age;'});plant(mist.foam,spray.filter((_,i)=>i%2===k),{k,key:'spray',code:'float age=fract(t*.55);transformed=transformed*(.4+age)*smoothstep(1.,.6,age)+vec3(0.,3.4*age*(1.6-age),-2.4*age);'})}
+ const arc=mist.rainbow(38);arc.matrixAutoUpdate=false;arc.matrix.copy(here(mid-24,-8,-88));arc.castShadow=false;group.add(arc)
+}
+// Cabins on the crag of Pine Valley, ships in the fjord and a hamlet at its end.
+function fjord(){
+ const {stand,pen,plant,dice}=azure,sea=(s,l,turned=0,k=1)=>stand(s,l,water(s),turned,k);
+ [[3436,31],[3508,34],[3566,30],[3640,33],[3694,31]].forEach(([s,l],k)=>wild.cabin(pen(stand(s,-l,bank(s,-1,l)+.6,.3-.6*dice(k,2),1.25)),k));
+ for(const [s,l,t,k] of [[3850,170,1.9,1.5],[4000,330,-.8,1.7]])azure.clipper(pen(sea(s,l,t,k)));
+ wild.stilts(pen(sea(3905,-128,.1,1.5)),8);
+ [[3650,210,2,1.8],[3560,330,3,2.4],[3790,300,5,2.2],[3960,140,1,1.4],[4130,230,4,1.9]].forEach(([s,l,k,size])=>{if(roadClear(at(s,l),s,40))wild.islet(pen(sea(s,l,k*2.1,size)),k)});
+ for(const v of [0,1,2])plant(wild.racer,Array.from({length:4},(_,i)=>sea(3560+140*i+40*v,150+90*v+60*dice(i,v),-.7+.4*dice(i,v+3),1.5)),{k:v+1,key:'race',reach:40,code:sailing})
 }
 // The land beside the open road, as lines of ten points [metres to the side on a 14 m
 // road, height above it]: on the left a crag in two steps, which flattens into low
@@ -554,6 +562,7 @@ const woods=(a,b)=>()=>{
 };
 // What floats moves with the swell.
 const bob='transformed.xy=rot(.05*sin(t*1.1))*transformed.xy;transformed.y+=.14*sin(t*.8);';
+const sailing='transformed.xy=rot(.13+.04*sin(t*.9))*transformed.xy;transformed.z-=26.*sin(t*.035);transformed.y+=.1*sin(t*.8);';
 const water=s=>-8-centers[floor(s)].y;
 // The bay of Sun Pass: islands of rock with pines, a hamlet on stilts under the road,
 // yachts racing in the last sun and fishermen with their lanterns.
@@ -564,7 +573,7 @@ function bay(){
  const boats=[[820,64],[845,72],[905,70],[930,62],[560,90],[590,104],[250,60],[60,58],[1180,70],[1210,84]];
  for(const v of [0,1,2])plant(wild.dory,boats.filter((_,i)=>i%3===v).map(([s,l],i)=>sea(s,l,2*i+v)),{k:v,key:'swell',code:bob});
  const race=Array.from({length:12},(_,i)=>[440+34*i+20*dice(i,1),190+110*dice(i,2)]).concat([[30,120],[150,210],[260,170]]).filter(([s,l])=>roadClear(at(s,l),s,70));
- for(const v of [0,1,2,3])plant(wild.racer,race.filter((_,i)=>i%4===v).map(([s,l],i)=>sea(s,l,-.7+.3*dice(i,v),1.25)),{k:v+1,key:'race',reach:40,code:'transformed.xy=rot(.13+.04*sin(t*.9))*transformed.xy;transformed.z-=26.*sin(t*.035);transformed.y+=.1*sin(t*.8);'})
+ for(const v of [0,1,2,3])plant(wild.racer,race.filter((_,i)=>i%4===v).map(([s,l],i)=>sea(s,l,-.7+.3*dice(i,v),1.25)),{k:v+1,key:'race',reach:40,code:sailing})
 }
 // The start: a deck over the drop with campers and a crowd, flags, and more people
 // under the crag.

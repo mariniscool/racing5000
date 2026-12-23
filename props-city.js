@@ -242,5 +242,28 @@ function bulbs(p,a,b,sag=1.5,cols=[0xffdf9c],step=1){
  const n=max(2,Math.round(Math.hypot(...a.map((x,i)=>b[i]-x))/step)),f=t=>[0,1,2].map(i=>mix(a[i],b[i],t)-(i===1)*4*sag*t*(1-t));
  for(let i=0;i<n;i++){const [q,r]=[f(i/n),f((i+1)/n)];p.face(q,r,[r[0],r[1]+.05,r[2]],[q[0],q[1]+.05,q[2]],iron,surface.plain);if(i)p.put('dot',q[0],q[1]-.12,q[2],.13,.15,.13,cols[i%cols.length],lit)}
 }
-return {tallShip,wheel,wheelHub,wheelLegs,coaster,train,trainCode,dropTower,dropRing,dropCode,carousel,booth,bulbs,names,uprights,picture,front,nameAt,uprightAt,board,upright,gabled,warehouse,clockTower,stall,lightTree,moored,liner,crane,boxes,iron,cream}
+// A pylon of Star Bridge, its front to the player: y=0 is the deck, `foot` the
+// bottom of the sea. Its legs taper in three steps, with a star between them.
+function pylon(p,foot){
+ const red=0xc23a34,dark=0x9a2c30,pale=0xf2b89a,beam=(y,h,w,z=3)=>{p.box(0,y+h/2,0,w,h,z,red);p.box(0,y+.2,0,w,.4,z+.5,dark);p.box(0,y+h-.2,0,w,.4,z+.6,pale)};
+ for(const s of [-1,1]){
+  const tiers=[[foot,-3,13.2,12,6.4,5.4],[-3,17,11.6,11.4,4.6,4.4],[17,37,11.2,10.6,3.8,3.6],[37,50,10.5,10.2,3.2,2.9]];
+  for(const [y0,y1,x0,x1,w0,w1] of tiers){
+   const f=(x,w,c)=>[[-1,-.55],[-.55,-1],[.55,-1],[1,-.55],[1,.55],[.55,1],[-.55,1],[-1,.55]].map(([a,b])=>[s*x+a*w*c,b*w*c]),a=f(x0,w0,.5),b=f(x1,w1,.5);
+   for(let i=0;i<8;i++){const j=(i+1)%8;p.face([a[i][0],y0,a[i][1]],[a[j][0],y0,a[j][1]],[b[j][0],y1,b[j][1]],[b[i][0],y1,b[i][1]],i%2?red:i===4||i===0?dark:0xb8342f,surface.plaster)}
+   p.box(s*x1,y1,0,w1+.7,.7,w1+.7,pale,surface.plaster);if(y0>-9)p.box(s*(x0+x1)/2,(y0+y1)/2,-(w0+w1)/4-.04,.42,y1-y0-2.6,.12,0xff9a5a,lit,0,0)
+  }
+  p.box(s*13,foot+6,0,12,12,14,0x9a8c84,surface.plaster);p.put('cone',s*10.2,52,0,1.9,3.6,1.9,pale);p.put('stem',s*10.2,55.5,0,.12,5,.12,0x3a2c38);p.put('ball',s*10.2,58,0,.6,.7,.6,0xff3040,lit);
+  // Haunches under the portal, and the cable's saddle.
+  for(const [y,h] of [[14.6,3.4],[34.4,2.6]])p.face([s*9.6,y,-1.4],[s*(9.6-h*1.1),y,-1.4],[s*9.6,y-h,-1.4],[s*9.6,y-h,-1.4],red,surface.plaster),p.face([s*9.6,y,1.4],[s*(9.6-h*1.1),y,1.4],[s*9.6,y-h,1.4],[s*9.6,y-h,1.4],red,surface.plaster)
+ }
+ beam(14.6,3.2,20);beam(34.4,2.6,19);beam(47,2.6,19,2.6);beam(-7,3,22);
+ const bar=(a,b,w)=>{const l=Math.hypot(b[0]-a[0],b[1]-a[1]);p.box((a[0]+b[0])/2,(a[1]+b[1])/2,0,w,l,1.1,dark,surface.plain,0,0,Math.atan2(a[0]-b[0],b[1]-a[1]))};
+ for(const s of [-1,1]){bar([s*9.2,18],[-s*8.8,34],.8);bar([s*11.6,-7],[-s*12.6,-30],1)}
+ // The star, in a ring between the two upper beams.
+ for(const z of [-.7,.7])for(let i=0;i<10;i++){const a=PI/2+i*PI/5,b=a+PI/5,f=(t,r)=>[r*cos(t),42.1+r*sin(t),z];p.face([0,42.1,z*1.7],f(a,i%2?1.55:3.7),f(b,i%2?3.7:1.55),f(b,i%2?3.7:1.55),i%2?0xffe2a0:0xffc860,lit)}
+ for(let i=0;i<28;i++){const a=i*PI/14;p.box(4.3*cos(a),42.1+4.3*sin(a),0,1.02,.4,.9,pale,surface.plain,0,0,a+PI/2)}
+ for(const s of [-1,1])p.box(s*7,42.1,0,5.4,.5,.6,dark)
+}
+return {pylon,tallShip,wheel,wheelHub,wheelLegs,coaster,train,trainCode,dropTower,dropRing,dropCode,carousel,booth,bulbs,names,uprights,picture,front,nameAt,uprightAt,board,upright,gabled,warehouse,clockTower,stall,lightTree,moored,liner,crane,boxes,iron,cream}
 })();
