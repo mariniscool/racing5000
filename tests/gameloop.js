@@ -10,7 +10,7 @@ function gameloopFrames(times){
 const gameloopSteady=(from,count,ms)=>Array.from({length:count},(_,i)=>from+(i+1)*ms);
 // A minimal stand-in for the Web Audio graph that records oscillators.
 function gameloopFakeAudio(fn){
- const saved=[audio,muted],tones=[],param=()=>({value:0,setValueAtTime(v){this.value=v},linearRampToValueAtTime(v){this.peak=v},exponentialRampToValueAtTime(){},setTargetAtTime(){}});
+ const saved=[audio,muted],tones=[],param=()=>({value:0,setValueAtTime(v){this.value=v},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){},setTargetAtTime(v){this.target=v}});
  audio={currentTime:0,
   createOscillator:()=>{const o={type:'sine',frequency:param(),connect:x=>x,start(){},stop(){}};tones.push(o);return o},
   createGain:()=>({gain:param(),connect:x=>x}),
@@ -182,8 +182,8 @@ soraTest('the tyres howl through a drift and the boost sounds as long as it pull
   puff={};
   gameloopFakeAudio(()=>{
    mode='drive';effectSound(true);
-   const drive=shot;boostSound(drift(0,{boost:1}),1,8);check(shot===drive&&haul.gain.value>0&&turbo.gain.gain.value>0,'the boost fell silent as it pulled');
-   effectSound(true,true);const pad=shot;check(pad!==drive&&pad.gain.peak<drive.gain.peak,'a pad is no lighter than a drift boost');
+   const drive=shot,level=drive.gain.target;boostSound(drift(0,{boost:1}),1,8);check(shot===drive&&haul.gain.value>0&&turbo.gain.gain.value>0&&rocketBus.gain.value>0,'the boost fell silent as it pulled');
+   effectSound(true,true);const pad=shot;check(pad!==drive&&pad.gain.target<level&&!drive.gain.target,'a pad is no lighter than a drift boost');
    boostSound(drift(0),0,9);check(!shot&&!haul.gain.value&&!turbo.gain.gain.value&&!rocketBus.gain.value,'the sound outlives the boost')
   })
  }finally{mode='ready';[squealBus,scrubBus,tyreBus,spool,squeals,rocketBus,rocket,puff,shot,slid,bite,turbo,haul]=saved}

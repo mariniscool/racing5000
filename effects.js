@@ -308,6 +308,6 @@ function effectSound(boost,pad=false){
  if(!puff)return;
  const src=audio.createBufferSource();shot=audio.createGain();
  src.buffer=puff;src.playbackRate.value=pad?1.15:1;
- shot.gain.setValueAtTime(0,t);shot.gain.linearRampToValueAtTime(pad?.6:.95,t+.03);
+ shot.gain.value=0;shot.gain.setTargetAtTime(pad?.6:.95,t,.01);
  src.connect(shot).connect(fxBus);src.start(t)
 }
