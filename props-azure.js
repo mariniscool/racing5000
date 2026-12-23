@@ -34,7 +34,7 @@ function pen(m,cell=0){
  function put(name,x,y,z,w,h,d,col,made=surface.plain,ry=0,rx=0,rz=0){
   const p=(name==='box'?cube:form(name)).attributes.position,c=new T.Color(col);
   place.compose(pos.set(x,y,z),spin.setFromEuler(turn.set(rx,ry,rz,'YXZ')),size.set(w,h,d)).premultiply(m);
-  for(let i=0;i<p.count;i++)emit(made,v.fromBufferAttribute(p,i).applyMatrix4(place),c)
+  bulk=bulkOf(name==='box'?cube:form(name),w,h,d);for(let i=0;i<p.count;i++)emit(made,v.fromBufferAttribute(p,i).applyMatrix4(place),c);bulk=1/0
  }
  const box=(...a)=>put('box',...a);
  const face=(a,b,c,d,col,made=surface.plaster)=>quad(made,q(...a),q(...b),q(...c),q(...d),col);
@@ -519,11 +519,7 @@ function wheelLegs(p){
 // The meshes of a model that is drawn many times: one per material.
 const cast=(make,k=0)=>{
  const were=buffers;buffers=new Map();make(pen(new T.Matrix4(),k),k);
- const list=[...buffers].map(([m,b])=>{
-  const g=new T.BufferGeometry();
-  for(const [name,data,n] of [['position',b.p,3],['color',b.c,3],['uv',b.uv,2]])g.setAttribute(name,new T.Float32BufferAttribute(data,n));
-  return [m,g]
- });
+ const list=[...buffers].map(([m,b])=>[m,sorted(b,m)]);
  buffers=were;return list
 };
 // Its own copies of the materials: one that draws both plain and instanced
@@ -545,7 +541,7 @@ function plant(make,places,{k=0,key,code,detail,reach=0}={}){
  for(const [m,g] of cast(make,k)){
   const o=new T.InstancedMesh(g,many(m,key,code),places.length);
   places.forEach((p,i)=>o.setMatrixAt(i,p));
-  o.castShadow=m!==lit&&!code;o.userData.detail=detail;o.computeBoundingSphere();o.boundingSphere.radius+=reach;group.add(o)
+  o.castShadow=m!==lit&&!code;o.userData={detail,grown:max(...places.map(p=>p.getMaxScaleOnAxis()))};o.computeBoundingSphere();o.boundingSphere.radius+=reach;group.add(o)
  }
 }
 return {dice,pick,pen,stand,oblong,palace,deco,flats,tower,sail,casino,fountain,villa,palm,yacht,sloop,parasol,tub,cypress,bench,person,garland,fireworks,cottage,church,mill,sails,skiff,pine,drape,lemon,clipper,rock,arches,lighthouse,lampAt,beams,fort,balloon,flag,wheel,wheelLegs,wheelSize,plant}
