@@ -28,7 +28,7 @@ REVS = 'highpass=f=35,lowpass=f=5000,lowpass=f=5000,bass=g=7:f=180'
 # name: (file, channel or None for a mono mix, start s, loop s, fade s, firing-frequency band (Hz) of an engine clip, ffmpeg filters)
 CLIPS = {
     'engineIdle': (MINI, 1, .12, .8, .12, (24, 36), 'anull'),
-    'engineLow': (SUPRA, None, 1.05, 1, .15, (95, 125), REVS),
+    'engineLow': (SUPRA, None, 2.05, .5, .1, (98, 135), REVS),  # before it the dyno's hum is louder than the engine
     'engineMid': (SUPRA, None, 12.8, 4.5, .2, (150, 200), REVS),
     'engineUpper': (SUPRA, None, 19.9, 1.6, .2, (185, 265), REVS),
     'engineHigh': (SUPRA, None, 22.5, .9, .14, (255, 360), REVS),
