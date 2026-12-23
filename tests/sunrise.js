@@ -73,7 +73,7 @@ soraTest('what is left out behind the car is out of the picture',({check})=>{
   // From both edges of the road on a wide screen; only the camera counts, so nothing is drawn.
   camera.aspect=2.37;graphics.render=()=>{};
   for(let s=100;s<total-5;s+=10)for(const side of [-1,1]){
-   run.s=s;run.offset=3.6*side;run.follow=2.4*side;draw();view.setFromProjectionMatrix(m.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+   run.s=s;run.offset=3.6*side;run.follow=2.4*side;run.surge=1;draw();camera.updateMatrixWorld();view.setFromProjectionMatrix(m.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
    for(const o of groves)if(o.parent.visible)for(let i=o.userData.left();i<o.instanceMatrix.count;i++){o.getMatrixAt(i,m);ball.center.setFromMatrixPosition(m).y+=6;gone++;check(!view.intersectsSphere(ball),o.parent.name+' lacks something in sight at '+s)}
   }
   check(gone>1e4,'only '+gone+' left out')

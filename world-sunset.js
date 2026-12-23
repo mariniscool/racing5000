@@ -530,7 +530,7 @@ const woods=(a,b)=>()=>{
 // What floats moves with the swell.
 const bob='transformed.xy=rot(.05*sin(t*1.1))*transformed.xy;transformed.y+=.14*sin(t*.8);';
 const sailing='transformed.xy=rot(.13+.04*sin(t*.9))*transformed.xy;transformed.z-=26.*sin(t*.035);transformed.y+=.1*sin(t*.8);';
-const reefs=[],afloat=m=>[-40,-20,0,20,40].every(z=>{const p=V(0,0,z).applyMatrix4(m);return terrain.ground(p.x,p.z,{}).y<-9&&reefs.every(([x,z,r])=>Math.hypot(p.x-x,p.z-z)>r)});
+const reefs=[],afloat=m=>[-40,-30,-15,0,15,30,40].every(z=>{const p=V(0,0,z).applyMatrix4(m);return terrain.ground(p.x,p.z,{}).y<-9&&(abs(z)>30||reefs.every(([x,z,r])=>Math.hypot(p.x-x,p.z-z)>r))});
 // Islands of rock as [s, l, shape, size]. The boats that come after them stay clear of
 // all reefs, as [x, z, radius].
 const isles=list=>list.forEach(([s,l,k,size])=>{const p=at(s,l);if(roadClear(p,s,40)){wild.islet(azure.pen(azure.stand(s,l,water(s),k*2.1,size)),k);reefs.push([p.x,p.z,14*size])}});
@@ -621,7 +621,7 @@ const taiga=(a,b)=>()=>{
   if(dice(k,5)<.22&&!(d<0&&inVillage(e))){const l=d*(13+9*dice(k,6));put('rock',k,e,l,snowAt(e,l)-.4,.6+.9*dice(k,8))}
  }
  // In a hairpin the road behind comes back into the picture.
- const o={passed:320},low={...o,detail:true};
+ const o={passed:500},low={...o,detail:true};
  lists.spruce.forEach((list,k)=>grove(wild.spruce,k+1,list,o));lists.white.forEach((list,k)=>grove((p,k)=>wild.spruce(p,k,true),k+1,list,o));
  grove((p,k)=>wild.spruce(p,k,true,5,5),3,lists.far[0],o);grove((p,k)=>wild.spruce(p,k,false,5,5),3,lists.wood[0],o);
  grove(summit.rock,1,lists.rock[0],o);grove(summit.bank,2,lists.bank[0],low);grove(wild.shrub,2,lists.shrub[0],low)
