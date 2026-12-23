@@ -512,10 +512,10 @@ const props={
 // The sea lies at y -8.
 
 // Skies for a world's `light`. Take one and change what differs:
-// light:[{...skies.noon,haze:[.002,200]}]. ?light=<name> shows any world in one
-// of these. A place in the sky is [azimuth, elevation] in radians: azimuth 0 is
-// straight ahead along the route (-z) and positive is to the right, so 2.4 is
-// behind you. Strengths may go above 1; what is brighter than white blooms.
+// {...skies.noon,haze:[.002,200]}. ?light=<name> shows any world in one of these.
+// A place in the sky is [azimuth, elevation] in radians: azimuth 0 is straight
+// ahead along the route (-z) and positive is to the right, so 2.4 is behind you.
+// Strengths may go above 1; what is brighter than white blooms.
 //  exposure  how bright the picture gets
 //  sun       azimuth and elevation of the disc, its colour and brightness
 //  light     where light and shadows come from, colour and strength. Keep it .35
@@ -526,29 +526,53 @@ const props={
 //  haze      density (.0016 is a clear day) and the height it thins over
 //  clouds    lit side, shaded side, cover from 0 to 1
 //  peaks     mountains painted beyond the land: size, foot, lit side, snow
-//  moon      azimuth, elevation, brightness; stars: 0 to 1
+//  moon      azimuth, elevation, brightness; stars and aurora: 0 to 1
 //  lamps     how far street lamps, headlights and windows are on, 0 to 1
 //  lift, gamma, gain, saturation   the colour correction, per channel
 //  stripes   the speedometer's three stripes, from the outside in
 const skies={
  morning:{exposure:1.05,sun:[.62,.2,0xffe2b0,9],light:[.85,.42,0xffca90,3.5],
   sky:[0xffdcb4,0xa9cbe0,0x4a86c6,0x7c7a66],glow:[0xffb870,.55,2.6],ambient:[0xb4cdf0,0x97826c,1.35],
-  haze:[.0027,70],clouds:[0xfff0dc,0xa9a6c4,.42],peaks:[.55,0xc9c4cc,0xeed6c4,0xfff1e2],moon:[-.3,.24,0],stars:0,lamps:.12,
+  haze:[.0027,70],clouds:[0xfff0dc,0xa9a6c4,.42],peaks:[.55,0xc9c4cc,0xeed6c4,0xfff1e2],moon:[-.3,.24,0],stars:0,aurora:0,lamps:.12,
   lift:[.012,.008,0],gamma:[1.02,1,.98],gain:[1.03,1,.95],saturation:1.06,
   stripes:[0xffd58a,0xff9a8c,0x7fb0f2]},
+ // The sun just over the horizon.
+ sunrise:{exposure:1.05,sun:[.27,.035,0xffd9a0,11],light:[.5,.36,0xffb070,3.6],
+  sky:[0xffb27c,0xf09a86,0x5a7cc0,0x7c6a5c],glow:[0xff9a50,.8,3],ambient:[0xb4cdf0,0x97826c,1.35],
+  haze:[.0022,100],clouds:[0xfff0dc,0xa9a6c4,.42],peaks:[.55,0xb08a9c,0xe8b49c,0xffe0c8],moon:[-.3,.24,0],stars:0,aurora:0,lamps:.3,
+  lift:[.012,.008,0],gamma:[1.02,1,.98],gain:[1.03,1,.95],saturation:1.06,
+  stripes:[0xffcf8a,0xff8a94,0x9a8cf0]},
+ // Morning mist between the trees, with the sun behind it: thick below, gone some 60 m up.
+ mist:{exposure:1.05,sun:[.5,.3,0xfff0cc,7],light:[.6,.5,0xffe6b4,3.4],
+  sky:[0xe4ead8,0xbcd6d8,0x7fb0cc,0x74826a],glow:[0xfff0c0,.55,1.9],ambient:[0xc2dcdc,0x8a9a74,1.5],
+  haze:[.0042,26],clouds:[0xffffff,0xc4d2d2,.2],peaks:[.55,0xb4c8c4,0xd0dcd0,0xf0f4ec],moon:[-.3,.24,0],stars:0,aurora:0,lamps:.3,
+  lift:[.01,.014,.01],gamma:[1.02,1.02,1],gain:[1,1.01,.98],saturation:1.04,
+  stripes:[0xf4e6cf,0xa9d0d8,0x6f9cc4]},
  noon:{exposure:1,sun:[2.2,.95,0xfff6e2,12],light:[2.2,.85,0xfff0d6,4.1],
   sky:[0xbfe0f2,0x62abe6,0x1c5fb8,0x8b9278],glow:[0xfff2d4,.2,2.4],ambient:[0xb5d6ff,0x9c957c,1.55],
-  haze:[.0015,220],clouds:[0xffffff,0xa9bfdc,.52],peaks:[.55,0x9dbdd6,0xc2d4de,0xe9f1f6],moon:[-.3,.24,0],stars:0,lamps:0,
+  haze:[.0015,220],clouds:[0xffffff,0xa9bfdc,.52],peaks:[.55,0x9dbdd6,0xc2d4de,0xe9f1f6],moon:[-.3,.24,0],stars:0,aurora:0,lamps:0,
   lift:[0,0,0],gamma:[1,1,1],gain:[1.01,1,.985],saturation:1.1,
   stripes:[0xffe79a,0x74c8ff,0x3f82ea]},
+ // Late in the afternoon: long shadows and a golden light.
+ afternoon:{exposure:1.04,sun:[.37,.2,0xffdc98,11],light:[.72,.44,0xffc070,4.1],
+  sky:[0xffd498,0xdcc0a8,0x4a86c8,0x86744e],glow:[0xffc868,.65,2.7],ambient:[0xb8c4e8,0xa08460,1.5],
+  haze:[.0018,170],clouds:[0xffe8bc,0xb494a4,.46],peaks:[.7,0xb898a8,0xe8c094,0xfae0bc],moon:[-.3,.24,0],stars:0,aurora:0,lamps:.15,
+  lift:[.012,.004,.006],gamma:[1.02,1,.98],gain:[1.03,1.01,.95],saturation:1.08,
+  stripes:[0xffdc8c,0xffa878,0x5c9cec]},
+ // Sand in the air, with a pale disc of a sun in it.
+ sandstorm:{exposure:1,sun:[2.2,.8,0xffd9a0,1.5],light:[2.2,.8,0xffc888,2],
+  sky:[0xe6b87c,0xd8a266,0xb88250,0x9c6f45],glow:[0xffd898,.35,1.8],ambient:[0xf0c492,0xb48a58,1.7],
+  haze:[.0052,500],clouds:[0xd8a468,0xb88050,0],peaks:[-1,0xc08850,0xd09a60,0xe0b080],moon:[-.3,.24,0],stars:0,aurora:0,lamps:.6,
+  lift:[.014,.006,0],gamma:[1.02,1,.98],gain:[1.03,1,.94],saturation:1.02,
+  stripes:[0xffc878,0xf08a5a,0xb86a8c]},
  sunset:{exposure:1.05,sun:[.37,.118,0xffc070,10],light:[.72,.4,0xff9a58,3.7],
   sky:[0xff8a6a,0xc94a78,0x3a2266,0x4a2c44],glow:[0xffa040,.75,3.4],ambient:[0xb4a6ea,0x94646a,1.75],
-  haze:[.0022,140],clouds:[0xffa878,0x7a3f74,.44],peaks:[.95,0xa84a78,0xe08478,0xf6b8a0],moon:[-.3,.24,.35],stars:.25,lamps:.35,
+  haze:[.0022,140],clouds:[0xffa878,0x7a3f74,.44],peaks:[.95,0xa84a78,0xe08478,0xf6b8a0],moon:[-.3,.24,.35],stars:.25,aurora:0,lamps:.35,
   lift:[.012,0,.02],gamma:[1.02,1,.98],gain:[1.03,1,.96],saturation:1.06,
   stripes:[0xffa564,0xf0609a,0x9a70ec]},
  night:{exposure:1.15,sun:[.37,-.16,0xff9a58,0],light:[-.75,.62,0x9fbcff,.95],
   sky:[0x2c4272,0x14224c,0x070c22,0x0c1220],glow:[0x4a5a9a,.12,2],ambient:[0x6f8cd0,0x2e3450,.62],
-  haze:[.0024,120],clouds:[0x42558c,0x131b3a,.36],peaks:[.95,0x263a66,0x4a66a4,0x9fb6e6],moon:[-.3,.3,1],stars:1,lamps:1,
+  haze:[.0024,120],clouds:[0x42558c,0x131b3a,.36],peaks:[.95,0x263a66,0x4a66a4,0x9fb6e6],moon:[-.3,.3,1],stars:1,aurora:0,lamps:1,
   lift:[0,.004,.016],gamma:[.99,1,1.03],gain:[.97,.99,1.05],saturation:1.05,
   stripes:[0xff7ecb,0xa878ff,0x5aa2ff]}
 };
@@ -613,7 +637,6 @@ const plainWorld={
  // A coloured light besides the lamp at s, such as a neon sign, that shines on
  // what stands round it: (s, side) => [colour, l, h], or null.
  neon:()=>null,
- dusk:null,aurora:null, // [from, metres until full]; never by default
  leaves:()=>false,    // s => whether leaves fall
  surf:()=>0,          // s => how much sea there is to hear, 0 to 1
  rail:()=>true,       // (s, side) => true for a guard rail, 'wall' for a low stone wall
@@ -639,7 +662,7 @@ const plainWorld={
  build(s){},          // what stands at s or spans the road
  // One side of the open road (d is -1 or 1), and of a tunnel where it opens to a
  // view. By default a grass slope, which meets the default land.
- side(s,d){strip(s,s+2,d*(9.5+out(s,d)),d*43,.23,world.colors.slope,5,undefined,d*(9.5+out(s+2,d)))},
+ side(s,d){strip(s,s+2,d*(9.5+out(s,d)),d*43,.23,colorsAt(s).slope,5,undefined,d*(9.5+out(s+2,d)))},
  detail(){},          // (start, tools) places a section's instanced props (detailItems in scenery.js)
  // The height of the land at x, z (terrain.js), from its nearest road point
  // p={s,d,side,z}: metres d from the road, z the road distance at the same z.
@@ -647,9 +670,12 @@ const plainWorld={
  // below what side() draws; within 31 m of the road it always does.
  land:({d},y,M)=>y+(d<43?.137*(d-8)-2.5:2.3+(d-43)*.12)+110*M*terrain.smooth(43,600,d),
  forest:()=>true,     // (s, side) => whether the land has trees there
- // The sky and the light it gives, on every graphics level: one of `skies`
- // above, or two, by day and by night. `dusk` says where the second takes over.
- light:[skies.noon],
+ // The moments of the day along the way, on every graphics level: from where, over
+ // how many metres, and which of the `skies` above. The first counts from the
+ // start. One is over before the next begins. On open road a change takes 400 m
+ // or more; a leap, as from night to noon, belongs inside a closed tunnel. From sun
+ // to sun the shadows turn along; between sun and moon there are none for a while.
+ light:[[0,0,skies.noon]],
  colors:{
   road:0x9a9a9e,                                 // tints the asphalt
   line:[0xf2f0e6,0xf2f0e6,0xd0cec6],             // centre, edges, lane dashes
@@ -669,13 +695,17 @@ const plainWorld={
   // The land: pairs that each facet picks a shade between.
   land:{soil:[0x3e5a3a,0x55704a],rock:[0x6a6660,0x85807a],peak:[0x7e7a78,0x96918e],snow:[0xe8ecf2,0xf8fafc],shore:0xb09a78},
   trees:[0x2f5433,0x3d6338,0x2a4c36,0x4c6b38,0x33583f]
- }
+ },
+ // Areas with other colours, like `light`: [from, over how many metres, colours].
+ // What an area doesn't name is as in `colors`. A builder that uses them itself
+ // asks for colorsAt(s) (road.js).
+ areas:[]
 };
 const worlds={__proto__:null};
 function addWorld(id,w){
- const {traffic,colors}=plainWorld;
- w={...plainWorld,id,query:'?world='+id,board:id,label:w.name,...w,
-  traffic:{...traffic,...w.traffic},colors:{...colors,...w.colors,land:{...colors.land,...w.colors?.land}}};
+ const {traffic,colors}=plainWorld,paint=(base,own)=>({...base,...own,land:{...base.land,...own?.land}});
+ w={...plainWorld,id,query:'?world='+id,board:id,label:w.name,...w,traffic:{...traffic,...w.traffic},colors:paint(colors,w.colors)};
+ w.areas=w.areas.map(([from,over,own])=>[from,over,paint(w.colors,own)]);
  // A record's line, sectors and daily goal are kept under its name plus -line and so on.
  if(!/^\w+$/.test(w.board))throw Error(id+': letters and digits only in board');
  w.sectors??=[[0,w.name]];
@@ -1130,25 +1160,25 @@ function waterfall(s){
 // The land beside the open road. The left is a cliff and the right a drop to the
 // sea, or to the lake in Pine Valley.
 function slopes(s,d){
-const e=s+2,cliff=d<0,foot=9.5+out(s,d),foot2=9.5+out(e,d);
+const e=s+2,cliff=d<0,foot=9.5+out(s,d),foot2=9.5+out(e,d),{soil:[grass,dry],rock:[fall,crag]}=colorsAt(s).land;
 if(cliff&&inMeadows(s)){
  strip(s,e,-foot,-43,.2,0x6a6a34,-.6,undefined,-foot2);
  if(s%8===0)shape(leaf,s,-(12+rnd()*24),-.1,2+rnd()*2,.8+rnd(),2+rnd()*2,rnd()>.5?0x8a5a3a:0x7a4a34,solid,rnd()*3,.1);
  if(s%32===16)tree(s,-(20+rnd()*16),-.4,.8+rnd()*.4)
 }else if(cliff){
-strip(s,e,d*foot,d*43,.2,0x57542f,17,undefined,d*foot2);
-strip(s,e,-14,-18,.12,0x8a6450,7);
-strip(s,e,-18,-26,7,0x5e5632,11);
-strip(s,e,-26,-46,11,0x645a36,14);
+strip(s,e,d*foot,d*43,.2,grass,17,undefined,d*foot2);
+strip(s,e,-14,-18,.12,crag,7);
+strip(s,e,-18,-26,7,grass,11);
+strip(s,e,-26,-46,11,dry,14);
 if(s%8===0){
 let h=5+rnd()*5;
-shape(stone,s,21*d,h*.38,10,h,12,0x8d6a58,solid,rnd()*.3,.1);
-shape(leaf,s,d*15.3,1,5,4+rnd()*4,6,0x8a5a3a,solid,rnd(),.19)}
+shape(stone,s,21*d,h*.38,10,h,12,crag,solid,rnd()*.3,.1);
+shape(leaf,s,d*15.3,1,5,4+rnd()*4,6,inValley(s)?0x46663a:0x8a5a3a,solid,rnd(),.19)}
 if(s%6===0&&(s>115||s%18===0)){
 let r=.65+rnd()*.51;
 tree(s,d*(18+rnd()*4),5.7,r);
 if(s>140)tree(s,d*(25+rnd()*4),9,r*1.3)}
-}else{strip(s,e,d*foot,12*d,.2,0x7d5c4c,-13,undefined,d*foot2);
+}else{strip(s,e,d*foot,12*d,.2,fall,-13,undefined,d*foot2);
 if(s%22===0&&!open(s)&&!inValley(s))tree(s,d*10,-1,.7,3.8)}
 if(cliff&&s%12===0){
  for(let f=0;f<3;f++){
@@ -1156,7 +1186,7 @@ if(cliff&&s%12===0){
   shape(pine,s+f*.42,8.48*d,h*.5,.135,h,.12,f===0?0xe68863:0xae5362,solid,.43,d*(.15+rnd()*.25))
  }
 }
-if(s%4===0)shape(leaf,s,9.3*d,.3,.85,.4+rnd(),1.7,rnd()>.5?0xa85a3c:0x6a6a34,solid,rnd(),.15)
+if(s%4===0)shape(leaf,s,9.3*d,.3,.85,.4+rnd(),1.7,rnd()>.5?inValley(s)?0x4e7040:0xa85a3c:0x6a6a34,solid,rnd(),.15)
 }
 // Snow Peak is one slope toward -z: its ground is as high as the road is at the
 // same z, so between the hairpins it always runs from one bend up to the next.
@@ -1338,6 +1368,7 @@ function peak(x,z,sz,d,M){
 }
 // Trees stay out of the cities, off the water and below the top.
 const forest=(s,side)=>s<8450&&(side<0?terrain.ramp(s,cityIn,cityOut,60):0)+terrain.ramp(s,quayEnd,cityOut,60)*(side>0)+terrain.ramp(s,finalCity,cityEnd,60)<.3;
+const sunset={...skies.sunset,haze:[.0009,160]},night={...skies.night,haze:[.0011,140]};
 addWorld('sunset',{
  name:'Sunset Pass',length:total,
  next:['?world=sunrise','Sunrise Pass　⇄'],
@@ -1363,16 +1394,18 @@ addWorld('sunset',{
  streets:[[cityIn,cityOut],[finalCity,cityEnd]],
  rain:[[finalCity,snowIn]],neon,
  snow:[[snowIn,1e5]],
- dusk:[4700,700],
- aurora:[cityEnd,1750],
- leaves:s=>!town(s)&&!onBridge(s)&&!onPeak(s),
+ leaves:s=>!town(s)&&!inValley(s)&&!onBridge(s)&&!onPeak(s),
  // The open bay, a calm harbour, none by the lake, in the streets or on the mountain.
  surf:s=>quay(s)?.4:town(s)||inValley(s)||onPeak(s)?0:onBridge(s)?.3:1,
  rail:(s,d)=>!town(s)&&(d>0&&s>=bridgeOut&&s<finalCity?'wall':true),
  lamp:(s,d)=>d<0||onBridge(s)||town(s),
  sights:[['Ferris wheel',412,wheel],['Star Bridge',valley+2,pylons[0]],['Waterfall',bridgeIn-60,bridgeOut],['Lighthouse',bridgeIn+20,lighthouseAt],['Light City',4640,gate],['Observatory',8060,total]],
  setup,landmarks,build,side,detail,land,forest,
- light:[{...skies.sunset,haze:[.0009,160]},{...skies.night,haze:[.0011,140]}],
+ // A sunset over the bay, night in Harbor City and a bright day at the end of the
+ // tunnel behind it. Along the cliffs the sun sinks again, through a golden afternoon
+ // into the haze over Light City. There it is night, with the aurora over Snow Peak.
+ light:[[0,0,sunset],[960,540,night],[cityOut+20,120,{...skies.noon,haze:[.0008,220]}],
+  [bridgeOut+20,400,{...skies.afternoon,haze:[.0009,160]}],[4540,400,sunset],[4960,440,night],[cityEnd,1750,{...night,aurora:1}]],
  colors:{
   road:0x9d929c,line:[0xffb860,0xfff0dc,0xe0cfc4],zebra:0xffefda,verge:[0x8a7c80,0x665a62,0x9a8c90],
   rail:[0x5a5460,0xd8c0b8,0x3c3644,0xffbd66],lamp:[0x34303c,0x302c38,0xfff0c4,0xff975e],bend:[0x381c38,0xffbd5a,0xff5d19],
@@ -1382,6 +1415,10 @@ addWorld('sunset',{
   land:{soil:[0x57502f,0x6a5c36],rock:[0x7a5a4c,0x967060],peak:[0x86707a,0x9c8690],snow:[0xe8e2ea,0xf8f0f0],shore:0xc09a78},
   trees:[0x2a3f30,0x36503a,0x5a4a2c,0x7a5230,0x24382e]
  },
+ // Pine Valley in the daylight: granite and fresh green.
+ areas:[[cityOut,240,{portal:[0x74726e,0x7e7c76,0xb0aca4,0xa09c94,0xffc28a],
+  land:{soil:[0x466430,0x64803e],rock:[0x74716c,0x96928a],peak:[0x8c8a90,0xa6a4a8],snow:[0xeef2f8,0xfafcff],shore:0xb8ac94},trees:[0x2a4c36,0x2f5433,0x24442e,0x3d6338]}],
+  [bridgeOut,600,{}]],
  tints:{round:[0xb8463c,0xdc8a48,0x9c3a48,0x7a7a3c,0xd0604e],pine:[0x385840,0x2a4434,0x4d6e4a],cypress:[0x3c5a3e,0x2e4a38,0x5e6a34],rock:[0x8d6a58,0x7a5a4c,0x9a7a66,0x6e5648]}
 });
 })();
@@ -1400,7 +1437,8 @@ addWorld('test',{name:'Test World',length:500,hidden:true,
 // Every shape a road can have, one after the other, only at ?world=roads: a
 // walled 9 m street, an 18 m boulevard with traffic, banked hairpins up and down
 // a hill, a tunnel, a sweeper between gravel shoulders and a tunnel open to the
-// sea. Tests and tools drive it; it isn't on any menu.
+// sea. It is night, noon and night again on the way, and a green area lies between
+// grey ones. Tests and tools drive it; it isn't on any menu.
 (()=>{
 const ease=(s,a,b)=>{const t=clamp((s-a)/(b-a));return t*t*(3-2*t)};
 // How far the land on the left has fallen away to the sea: 0 to 1.
@@ -1418,10 +1456,12 @@ addWorld('roads',{name:'Road Shapes',board:'roads2',length:2800,hidden:true,
  pads:[[760,1.65],[2060,4.7]],ramps:[[860,4.7]],
  traffic:{seed:7,bus:0,oncoming:[[90]]},
  surf:s=>cove(s,-1),
+ light:[[0,0,skies.night],[480,440,skies.noon],[1964,60,skies.night],[2070,400,skies.noon]],
+ areas:[[1000,400,{slope:0x5f8a3c,road:0xa8a49a,land:{soil:[0x4f7a34,0x6a9444]},trees:[0x4a7038,0x5c8242],sea:[0x0e4a4a,0x4f9a86]}],[1960,80,{}]],
  // The default slope and land, except where they drop off to the sea.
  side(s,d){
   const p=(s,l,y)=>at(s,d*(l+out(s,d)),y),low=s=>[mix(43,27,cove(s,d)),mix(5,-22,cove(s,d))];
-  const rock=cove(s,d)>.4,{portal,slope}=world.colors;
+  const rock=cove(s,d)>.4,{portal,slope}=colorsAt(s);
   quad(rock?surface.rock:surface.grass,p(s,9.5,.23),p(s,...low(s)),p(s+2,...low(s+2)),p(s+2,9.5,.23),rock?portal[0]:slope)
  },
  land(p,y,M){return mix(plainWorld.land(p,y,M),min(y-3,y-3-1.4*(p.d-9)),cove(p.z,p.side))}
@@ -2123,7 +2163,7 @@ function row(s,d){
 const strata=[0xb4512e,0xc8683c,0x9a4226,0xd68b58,0xa94a2a,0xdfa577];
 // The colour and surface of the land at s: flat ground and bare rock.
 const skin=(s,y)=>s<1950?[0xc48a5c,strata[floor(max(0,y+30)/8)%6],surface.sand]:s<2600?[0xcda06c,0xb87a50,surface.sand]:
- s<4260?[0x55733c,0x7d6f5c,surface.grass]:s<7030||s>8244?[0x8c8a4c,0xb98f6c,surface.grass]:y<-3.6?[0xf3dfb2,0xd8c8aa,surface.sand]:[0xe2cfb0,0xd8c8aa,surface.plaster];
+ s<7030||s>8244?[colorsAt(s).land.soil[0],colorsAt(s).land.rock[0],surface.grass]:y<-3.6?[0xf3dfb2,0xd8c8aa,surface.sand]:[0xe2cfb0,0xd8c8aa,surface.plaster];
 function side(s,d){
  if(bridge(s))return;
  const {points:a}=row(s,d),{points:b}=row(s+2,d);
@@ -2416,6 +2456,7 @@ function build(s){
  }
  if(s>=cityFrom&&s<cityTo)boulevard(s)
 }
+const flat={peaks:[-1,0,0,0]},day=from=>({...skies.noon,sun:[from,.95,0xfff6e2,12],light:[from,.85,0xfff0d6,4.1],haze:[.0006,300],...flat});
 addWorld('sunrise',{name:'Sunrise Pass',length:9000,board:'sunrise2',
  bends:[
   // Along the rim and down in long banked bends, to the arch at 1000.
@@ -2454,15 +2495,27 @@ addWorld('sunrise',{name:'Sunrise Pass',length:9000,board:'sunrise2',
  lamp:(s,d)=>s>6900&&s<8300||s>5180&&s<5460&&d>0,
  landmarks,build,side,land,
  forest:(s,d)=>s>2700&&s<(d<0?4280:5060),
- // Noon from behind on the left, so the walls and the coast on the right are lit, and
- // a clear view of what comes next. In the tunnel under the cape the day breaks:
- // the sun rises straight ahead of the finish. Below 0 the peaks are gone.
- light:[{...skies.noon,sun:[-2.2,.95,0xfff6e2,12],light:[-2.2,.85,0xfff0d6,4.1],haze:[.0006,300],peaks:[-1,0x9dbdd6,0xc2d4de,0xe9f1f6]},
-  {...skies.morning,sun:[.27,.035,0xffd9a0,11],light:[.5,.36,0xffb070,3.6],sky:[0xffb27c,0xf09a86,0x5a7cc0,0x7c6a5c],glow:[0xff9a50,.8,3],
-   haze:[.0005,160],peaks:[-1,0xc9c4cc,0xeed6c4,0xfff1e2],lamps:.3}],
- dusk:[8330,140],
- colors:{slope:0x7d8b4c,portal:[0xb07a54,0xb98660,0xd8c4a4,0xc9b492,0xffc28a],wall:[0xb9a88c,0xad9c80,0xd8cab0],sea:[0x04506e,0x35c2b8],
-  land:{soil:[0x9c7a48,0xae8c58],rock:[0xa8644a,0xc28a68],peak:[0xb08a6c,0xc7a684],shore:0xdcc79c},
+ // Noon in the canyon, from behind on the left, so the walls on the right are lit; a
+ // sandstorm; a misty morning in the forest behind the tunnel. The mist lifts toward
+ // the ridge, and the coast lies in the midday sun with a clear view of what comes
+ // next. The sun sinks into the sea from the Sea Gallery on, Azure City has its night,
+ // and in the tunnel under the cape the day breaks, straight ahead of the finish.
+ // Below 0 the peaks are gone.
+ light:[[0,0,{...day(-2.2),sky:[0xf0dcbc,0x8cbfe2,0x2a6cbe,0x9a8a68]}],[1850,400,{...skies.sandstorm,sun:[-2.2,.8,0xffd9a0,1.5],light:[-2.2,.8,0xffc888,2]}],
+  [2520,110,{...skies.mist,sun:[-.5,.3,0xfff0cc,7],light:[-.6,.5,0xffe6b4,3.4],ambient:[0xc2dcdc,0x8a9a74,2.1],...flat}],[4200,500,day(-1.9)],
+  [5850,600,{...skies.sunset,sun:[-.75,.1,0xffc070,10],light:[-1,.4,0xff9a58,3.7],haze:[.0007,160],...flat}],
+  [6600,450,{...skies.night,sun:[-.75,-.16,0xff9a58,0],light:[-.75,.8,...skies.night.light.slice(2)],haze:[.0007,160],...flat}],[8330,140,{...skies.sunrise,haze:[.0005,160],...flat}]],
+ areas:[
+  // Mist Valley.
+  [2520,160,{slope:0x567f38,portal:[0x6e7468,0x7a8072,0xb8b8a8,0xa4a694,0xffd8a0],sea:[0x0e4a4a,0x4f9a86],
+   land:{soil:[0x4d7734,0x5f8a3a],rock:[0x7c8274,0x8f9484],peak:[0x8a8a80,0xa6a49a],shore:0x9a9474}}],
+  // The coast: pale limestone and olive green.
+  [4350,450,{slope:0x8a9a50,portal:[0xc4ab8a,0xccb494,0xe4d8c0,0xd6c8ac,0xffc28a],
+   land:{soil:[0x74934a,0x93a75a],rock:[0xc4ab8a,0xd8c4a4],peak:[0xcdbb9e,0xe0d2b8],shore:0xe6d5ad},
+   trees:[0x4a7038,0x5c8242,0x3a5c34,0x6f8f4c,0x4f7a3e]}]
+ ],
+ colors:{slope:0xb8683f,portal:[0xb07a54,0xb98660,0xd8c4a4,0xc9b492,0xffc28a],wall:[0xb9a88c,0xad9c80,0xd8cab0],sea:[0x04506e,0x35c2b8],
+  land:{soil:[0xc0603a,0xd58a5a],rock:[0x96523c,0xbd8260],peak:[0xd58a5a,0xe0a274],shore:0xdcc79c},
   trees:[0x35582f,0x43693a,0x2c4a2b,0x587a40,0x3a6238]}
 })
 })();
@@ -2521,6 +2574,7 @@ function flare(parent,p,r,col,opacity=1){let f=new T.Sprite(new T.SpriteMaterial
 // the GLSL below: three's own lit materials through its shader chunks, the
 // game's own shaders with #include <air>. So whatever is built, in any file,
 // stands in the same sun, shadow, lamp light and haze.
+// `night` is how far lamps, headlights and windows are on.
 const skyTime={value:0},night={value:0},aurora={value:0};
 // One sky as plain numbers, so two can be mixed. Colours as linear light.
 const flatSky=o=>{
@@ -2529,23 +2583,29 @@ const flatSky=o=>{
   // How tight the glow is, haze density, one over its height, cloud cover.
   shape:[o.glow[2],o.haze[0],1/o.haze[1],o.clouds[2]],
   // Stars, size of the painted mountains, lamps, brightness of the moon.
-  dark:[o.stars,o.peaks[0],o.lamps,o.moon[2]],
+  dark:[o.stars,o.peaks[0],o.lamps,o.moon[2]],aurora:[o.aurora],
   disc:rgb(o.sun[2],o.sun[3]),cloudLit:rgb(o.clouds[0]),cloudShade:rgb(o.clouds[1]),
   peakFoot:rgb(o.peaks[1]),peakLit:rgb(o.peaks[2]),peakSnow:rgb(o.peaks[3]),
   skyLight:rgb(o.ambient[0],o.ambient[2]),groundLight:rgb(o.ambient[1],o.ambient[2]),
   sunAt:o.sun.slice(0,2),moonAt:o.moon.slice(0,2),
   lift:o.lift,gamma:o.gamma,gain:o.gain,look:[o.exposure,o.saturation],
   stripes:o.stripes.flatMap(c=>rgb(c)),
-  // Not mixed: the sun goes down before the moon takes over.
-  from:toward(az,el),tint:rgb(o.light[2],o.light[3])}
+  beam:{way:[az,el],tint:rgb(o.light[2],o.light[3]),sunny:o.sun[3]>0}}
 };
 const toward=(az,el,out=V())=>out.set(sin(az)*cos(el),sin(el),-cos(az)*cos(el));
-// The skies of a ride: the world's own, or the one a link asks for.
-const pickLight=(params,own)=>Object.hasOwn(skies,params.get('light'))?[skies[params.get('light')]]:own;
-const [daySky,nightSky=daySky]=pickLight(routeParams,world.light).map(flatSky);
-// The sky of this moment.
+// The moments of a ride: the world's own, or one all along in the sky a link asks for.
+const pickLight=(params,own)=>Object.hasOwn(skies,params.get('light'))?[[0,0,skies[params.get('light')]]]:own;
+const moments=pickLight(routeParams,world.light).map(([from,over,sky])=>({from,over,sky:flatSky(sky)}));
+// The moment that has begun at s, and how far it has taken over from the one before.
+const since={at:0,t:1};
+function momentAt(s){
+ let i=moments.length-1;while(i&&s<=moments[i].from)i--;
+ since.at=i;since.t=i?T.MathUtils.smoothstep(s,moments[i].from,moments[i].from+moments[i].over):1;
+ return since
+}
+// The sky where the car is now.
 const skyNow={};
-for(const k in daySky)if(k!=='from'&&k!=='tint')skyNow[k]=new Float32Array(daySky[k]);
+for(const k in moments[0].sky)if(k!=='beam')skyNow[k]=new Float32Array(moments[0].sky[k]);
 const LAMPS=17;
 const air={
  airLow:{value:skyNow.low},airMid:{value:skyNow.mid},airTop:{value:skyNow.top},airGlow:{value:skyNow.glow},airShape:{value:skyNow.shape},airDark:{value:skyNow.dark},
@@ -2665,18 +2725,24 @@ openSky=1.-.88*airState.x;
 scene.fog=new T.FogExp2(0,.002);
 const ambient=new T.HemisphereLight(),sun=new T.DirectionalLight();
 scene.add(ambient,sun);
-// The sky at this place on the ride: n is how far night has fallen. The sun
-// has set by the time the moon starts to give light, so shadows never turn.
-function setSky(n,inside=0){
- for(const k in skyNow){const a=daySky[k],b=nightSky[k],c=skyNow[k];for(let i=0;i<c.length;i++)c[i]=a[i]+(b[i]-a[i])*n}
- const {smoothstep}=T.MathUtils,one=daySky===nightSky,day=n<.5||one,from=day?daySky:nightSky,power=one?1:day?1-smoothstep(n,.15,.5):smoothstep(n,.5,.85);
- air.sunWay.value.copy(from.from);air.sunTint.value.fromArray(from.tint).multiplyScalar(power);
+// A share t on the way from sky a to sky b. Between two skies in the sun it moves
+// and shadows turn with it. Between sun and moon one light goes out before the other
+// comes on, or shadows would swing right round.
+const nextTint=V();
+function mixSky(a,b,t,inside=0){
+ for(const k in skyNow){const p=a[k],q=b[k],c=skyNow[k];for(let i=0;i<c.length;i++)c[i]=p[i]+(q[i]-p[i])*t}
+ const {smoothstep}=T.MathUtils,p=a.beam,q=b.beam,same=p.sunny===q.sunny,x=same?t:+(t>=.5),power=same?1:x?smoothstep(t,.5,1):1-smoothstep(t,.1,.5);
+ toward(mix(p.way[0],q.way[0],x),mix(p.way[1],q.way[1],x),air.sunWay.value);
+ air.sunTint.value.fromArray(p.tint).lerp(nextTint.fromArray(q.tint),x).multiplyScalar(power);
  toward(skyNow.sunAt[0],skyNow.sunAt[1],air.airSun.value);
+ night.value=skyNow.dark[2];aurora.value=skyNow.aurora[0];
  air.airState.value.x=inside;air.airState.value.z=skyTime.value;
- sun.position.copy(from.from).multiplyScalar(10);sun.color.setRGB(...air.sunTint.value);
+ sun.position.copy(air.sunWay.value).multiplyScalar(10);sun.color.setRGB(...air.sunTint.value);
  ambient.color.fromArray(skyNow.skyLight);ambient.groundColor.fromArray(skyNow.groundLight);
  scene.fog.color.fromArray(skyNow.low);scene.fog.density=skyNow.shape[1]
 }
+// The sky at s on the ride.
+function setSky(s,inside){const {at,t}=momentAt(s);mixSky(moments[max(at-1,0)].sky,moments[at].sky,t,inside)}
 setSky(0);
 // The dome: clouds, the sun, stars, the moon, an aurora and mountains beyond
 // the land, over airColor.
@@ -3349,6 +3415,16 @@ const tunnel=s=>within(tunnelRanges,s);
 // much of sun and sky it shuts out.
 const bore=s=>tunnelRanges.find(([a,b])=>s>=a&&s<b),openSide=s=>bore(s)?.[4]||0,gloom=s=>tunnel(s)?openSide(s)?.45:1:0;
 const town=s=>within(world.streets,s),snowy=s=>within(world.snow,s);
+// The world's colours at s. Where one area passes into the next they are mixed, in
+// steps too small to see, each made once.
+const mixedColors=new Map();
+function colorsAt(s){
+ const {areas,colors}=world,i=areas.findLastIndex(([from])=>s>from);if(i<0)return colors;
+ const [from,over,to]=areas[i],step=Math.round(32*T.MathUtils.smoothstep(s,from,from+over));if(step===32)return to;
+ const blend=(a,b)=>a===b?a:typeof a==='number'?new T.Color(a).lerp(new T.Color(b),step/32).getHex():Array.isArray(a)?a.map((v,i)=>blend(v,b[i%b.length])):Object.fromEntries(Object.keys(a).map(k=>[k,blend(a[k],b[k])]));
+ let c=mixedColors.get(i*32+step);if(!c)mixedColors.set(i*32+step,c=blend(i?areas[i-1][2]:colors,to));
+ return c
+}
 function heading(s){
 let a=0;
 for(const [start,len,turn] of bends)
@@ -3459,7 +3535,7 @@ for(const [start,len] of bends){
  const mid=2*Math.round((start+.42*len)/2);
  for(let j of [-16,0,16])if(!crossings.some(x=>abs(x-mid-j)<37))arrows.add(mid+j)
 }
-const tint=s=>new T.Color(gloom(s)>.5?world.colors.tunnel[0]:world.colors.road).multiplyScalar((gloom(s)>.5?1.45:.73)+.35*cos(s*PI/16)**6+.12*sin(s*.083));
+const tint=s=>new T.Color(gloom(s)>.5?colorsAt(s).tunnel[0]:colorsAt(s).road).multiplyScalar((gloom(s)>.5?1.45:.73)+.35*cos(s*PI/16)**6+.12*sin(s*.083));
 // Glowing chevrons on pads and ramp decks: uv.y numbers the chevrons, and a
 // light runs along them toward the front with the clock.
 const chevronMat=new T.ShaderMaterial({vertexColors:true,side:T.DoubleSide,
@@ -3529,7 +3605,7 @@ const finish=signTex('FINISH','#191834','#adffe4');
 const span=(s,l,y,w,h,d,col,mat)=>box(s,l,y,w/cos(lean(s)),h,d,col,mat,0,-lean(s));
 // A pillar between two openings of a tunnel, with a haunch to each side in `ways`.
 function pillar(s,d,ways){
- const {tunnel:walls}=world.colors,p=(n,l,y)=>at(s+n,d*(l+out(s,d)),y);
+ const {tunnel:walls}=colorsAt(s),p=(n,l,y)=>at(s+n,d*(l+out(s,d)),y);
  box(s,d*(8.05+out(s,d)),2.6,.7,5.3,1.8,walls[1]);
  for(const f of ways){
   for(const l of [7.76,8.4])quad(surface.plaster,p(.9*f,l,3.9),p(.9*f,l,5.2),p(3.1*f,l,5.2),p(3.1*f,l,5.2),walls[1]);
@@ -3553,7 +3629,7 @@ const nearZebra=s=>crossings.some(x=>abs(s-x)<=12);
 // it at the near and the far end, and a pair for each side moves the edge.
 function roadStep(s){
 const e=s+2,t=tunnel(s),clear=!nearZebra(s),onZebra=crossings.some(x=>abs(s+1-x)<2);
-const {line,zebra:stripes,verge,gravel,rail,wall,lamp,bend,tunnel:walls,tunnelLight:glow,portal}=world.colors;
+const {line,zebra:stripes,verge,gravel,rail,wall,lamp,bend,tunnel:walls,tunnelLight:glow,portal,land}=colorsAt(s);
 // In a tunnel: how far in, how far to go, the side with a view and whether it is open to it here.
 const tube=bore(s),into=t&&s-tube[0],left=t&&tube[1]-s,view=openSide(s),gallery=view&&into>=16&&left>16;
 const w=half(s)-7,w2=half(e)-7,lane=spread(s),narrow=half(s)<5.5;
@@ -3595,7 +3671,7 @@ if(t){
  }
  if(d===view){
   const was=indoor;indoor=0;world.side(s,d);
-  if(opened)edge(d,8.35,8.35,-.2,walls[1],1);else edge(d,8.35,8.35,.1,world.colors.land.rock[0],5.3,surface.rock);
+  if(opened)edge(d,8.35,8.35,-.2,walls[1],1);else edge(d,8.35,8.35,.1,land.rock[0],5.3,surface.rock);
   indoor=was;
   // None beside the last one, when the length leaves too little between them.
   if(left===16||opened&&into%16===0&&left>22)pillar(s,d,left===16?[-1]:into===16?[1]:[-1,1])
@@ -3956,7 +4032,12 @@ const terrain=(()=>{
 
  // Colours are written as sRGB and used as linear light, like the rest of the scene.
  const lin=h=>{const c=new T.Color(h);return `vec3(${c.r.toFixed(4)},${c.g.toFixed(4)},${c.b.toFixed(4)})`};
- const paint=world.colors,either=([a,b])=>`mix(${lin(a)},${lin(b)},r)`;
+ // What pick(colours) gives, as GLSL that passes from one area's to the next's; the
+ // shares come from areasAt, by the z of the place w.
+ const areas=world.areas,paints=[world.colors,...areas.map(a=>a[2])];
+ const ofArea=pick=>paints.map(pick).reduce((code,own,i,all)=>own===all[i-1]?code:`mix(${code},${own},area${i})`);
+ const either=k=>ofArea(({land:{[k]:[a,b]}})=>`mix(${lin(a)},${lin(b)},r)`);
+ const areasAt=w=>areas.map(([from,over],i)=>`float area${i+1}=smoothstep(${(-centers[from].z).toFixed(1)},${(1-centers[from+over].z).toFixed(1)},-${w}.z);`).join('');
  // Shared GLSL: sink beyond 1 km, flat facet normals and the haze of the sky,
  // fully closed before the tiles end.
  const sink=`p.y-=pow(max(0.,distance(p.xz,cameraPosition.xz)-1e3),2.)*4e-4;`;
@@ -3982,20 +4063,21 @@ void finish(vec3 c){
 void main(){vec3 p=position;world=p;${sink}ray=p-cameraPosition;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
   fragmentShader:`${common}
 void main(){
+ ${areasAt('world')}
  // r varies from facet to facet but is smooth in the normal, so it stays steady across one.
  vec3 n=facet();vec2 spot;float r=.5+.5*sin(n.x*29.+n.z*23.),steep=1.-n.y,near=1./(1.+.004*length(ray));
  // Rock breaks through where it is steep, along its own bumps.
  vec4 stone=surfaceAt(1,world*.55,n,spot),turf=surfaceAt(2,world,n,spot);
  float h=world.y+50.*(r-.5)+14.*(stone.b-1.),snowy=${snowOn('world')};
- vec3 c=${either(paint.land.soil)}*turf.b*meadow(world.xz);vec4 skin=turf;
+ vec3 c=${either('soil')}*turf.b*meadow(world.xz);vec4 skin=turf;
  float bare=smoothstep(.26,.44,steep+.22*(stone.b-1.)),pale=smoothstep(150.,230.,h)*(1.-smoothstep(.55,.75,steep)),
   white=smoothstep(mix(265.,-6.,snowy),mix(300.,8.,snowy),h)*(1.-smoothstep(.45,.62,steep+.25*(1.-stone.b)));
- c=mix(c,${either(paint.land.rock)}*stone.b,bare);
- c=mix(c,${either(paint.land.peak)}*stone.b,pale);
- c=mix(c,${either(paint.land.snow)},white);
+ c=mix(c,${either('rock')}*stone.b,bare);
+ c=mix(c,${either('peak')}*stone.b,pale);
+ c=mix(c,${either('snow')},white);
  // Wet sand along the water, foam where the waves reach.
  float beach=1.-smoothstep(-7.4,-5.2,world.y+.5*(turf.b-1.));
- c=mix(c,${lin(paint.land.shore)}*(.85+.15*turf.b)*mix(.55,1.,smoothstep(-7.95,-7.3,world.y)),beach);
+ c=mix(c,${ofArea(c=>lin(c.land.shore))}*(.85+.15*turf.b)*mix(.55,1.,smoothstep(-7.95,-7.3,world.y)),beach);
  c=mix(c,vec3(.85),beach*(1.-smoothstep(.05,.26,abs(world.y+7.83-.13*sin(airState.z*.9+world.x*.21+world.z*.17))))*.8);
  n=bumped(n,bare+pale>.5?stone:skin,(1.-white)*(1.-beach)*near*1.2);
  finish(c*lightOn(ray,n));
@@ -4022,7 +4104,6 @@ void main(){vec3 n=facet();vec2 spot;vec4 skin=surfaceAt(3,world*.7,n,spot);
  // The same trees for the shadow maps.
  const treeDepth=new T.ShaderMaterial({fog:false,vertexShader:`${treePlace}
 void main(){gl_Position=projectionMatrix*viewMatrix*vec4(planted(),1.);}`,fragmentShader:'void main(){gl_FragColor=vec4(1.);}'});
- const treeTints=paint.trees.map(h=>new T.Color(h));
  // Share of the forest drawn per graphics level (LOW, MEDIUM, HIGH).
  const share=[.3,.6,1];
  let level=typeof graphics==='object'?graphics.level:graphicsLevel;
@@ -4074,7 +4155,7 @@ void main(){gl_Position=projectionMatrix*viewMatrix*vec4(planted(),1.);}`,fragme
   }
   seaFloor.needsUpdate=true;
   const index=[],trees=[],y=k=>pos[k*3+1];
-  for(let b=0;b<N;b++)for(let a=0;a<N;a++){
+  for(let b=0;b<N;b++)for(let a=0,tints=colorsAt(along(pos[3*b*n+2])).trees.map(c=>new T.Color(c));a<N;a++){
    const k=b*n+a,q=[k,k+1,k+n+1,k+n],flip=hash(i*N+a+999,j*N+b)>.5;
    for(const t of flip?[[0,3,1],[1,3,2]]:[[0,3,2],[0,2,1]]){
     const v=t.map(m=>q[m]),f=v.map(m=>flags[m]);
@@ -4095,7 +4176,7 @@ void main(){gl_Position=projectionMatrix*viewMatrix*vec4(planted(),1.);}`,fragme
     const pz=pos[3*k+2]*t0+pos[3*q[1]+2]*t1+pos[3*q[2]+2]*t2+pos[3*q[3]+2]*t3;
     const py=hs[0]*t0+hs[1]*t1+hs[2]*t2+hs[3]*t3-.6;
     // Random order, so a lower level draws an even share of the trees.
-    trees.push([hash(i*N+a+t,j*N+b+t*3),px,py,pz,(9+9*hash(i*N+a*3+t,j*N+b*5))*(1-.4*smooth(120,200,py)),treeTints[floor(hash(i*N+a+t*5,j*N+b*3)*treeTints.length)]])
+    trees.push([hash(i*N+a+t,j*N+b+t*3),px,py,pz,(9+9*hash(i*N+a*3+t,j*N+b*5))*(1-.4*smooth(120,200,py)),tints[floor(hash(i*N+a+t*5,j*N+b*3)*tints.length)]])
    }
   }
   const tile=new T.Group();
@@ -5099,41 +5180,42 @@ const graphics=(()=>{
  const tune={threshold:1.05,near:.5,far:.45,vignette:.2,shafts:.5,flare:.8,haze:.0006};
  renderer.toneMapping=T.CustomToneMapping;
 
- // The sky as every shiny surface reflects it, on LOW only the car.
+ // The sky as every shiny surface reflects it, on LOW only the car: a picture of
+ // each moment's sky, all made with the first frame, and `env`, their mix where the
+ // car is now.
  const pmrem=new T.PMREMGenerator(renderer),skyScene=new T.Scene(),skyCopy=new T.Mesh(new T.SphereGeometry(50,48,24),skyMaterial());
  skyCopy.material.uniforms.solid.value=1;skyCopy.material.uniforms.moonWay=sky.material.uniforms.moonWay;skyScene.add(skyCopy);
- let env=null,envKey=-1;
+ let env=null,views=[],mixed=-1;
  const shiny=new Set();
  car.traverse(o=>{if(o.isMesh&&o.material.isMeshStandardMaterial)shiny.add(o.material)});
- // Rebuild only when the sky has visibly changed: eight dusk steps per route.
- function updateEnv(){
-  const key=nightSky===daySky?0:Math.round(night.value*8);
-  if(!level&&!shiny.size){if(env)env.dispose();env=scene.environment=null;return}
-  if(key!==envKey){
-   envKey=key;
-   const now=skyTime.value;skyTime.value=0;setSky(key/8);sky.onBeforeRender();
-   // The disc itself is left to the sun light's own highlight.
-   const disc=skyNow.disc.slice();skyNow.disc.fill(0);
-   const next=pmrem.fromScene(skyScene,0,.1,100);
-   skyNow.disc.set(disc);skyTime.value=now;
-   if(env)env.dispose();
-   // The rebuild is a one-off hitch; the frame loop must not read it as slowness.
-   env=next;stats.envBuilds++;changed=true
+ function updateEnv(s){
+  if(!views.length){
+   const now=skyTime.value;skyTime.value=0;
+   for(const {sky:own} of moments){
+    // The disc itself is left to the sun light's own highlight.
+    mixSky(own,own,1);sky.onBeforeRender();skyNow.disc.fill(0);
+    views.push(pmrem.fromScene(skyScene,0,.1,100));stats.envBuilds++
+   }
+   // A one-off hitch; the frame loop must not read it as slowness.
+   skyTime.value=now;env??=views[0].clone();mixed=-1;changed=true
   }
+  // Mixing two such pictures costs next to nothing, so it can follow the car.
+  const {at,t}=momentAt(s);
+  if(at+t!==mixed){mixed=at+t;post.blend(views[max(at-1,0)],views[at],t,env)}
   scene.environment=level?env.texture:null;
   for(const m of shiny)m.envMap=level?null:env.texture
  }
 
  // A lost and restored graphics card takes the picture of the sky with it.
- renderer.domElement.addEventListener('webglcontextrestored',()=>{envKey=-1;requestAnimationFrame(draw)});
+ renderer.domElement.addEventListener('webglcontextrestored',()=>{views=[];requestAnimationFrame(draw)});
 
  // Sun shadows. Three's own shadow pass draws one map per range, side by side;
  // the surfaces read them with sunShade (sky.js). Every range has a fixed size
- // and moves in whole texels, and the light never turns, so edges stand still
- // while you drive. Ranges: half the width of each, how far ahead its middle
- // lies, and how far toward the sun things still cast: on HIGH as far for each,
- // or a tall tower would lose its shadow in the nearest map. What reaches beyond
- // that is pressed flat onto the map's near side instead of cut off.
+ // and moves in whole texels, so edges stand still while you drive under one sky.
+ // Ranges: half the width of each, how far ahead its middle lies, and how far
+ // toward the sun things still cast: on HIGH as far for each, or a tall tower
+ // would lose its shadow in the nearest map. What reaches beyond that is pressed
+ // flat onto the map's near side instead of cut off.
  T.ShaderLib.depth.vertexShader=T.ShaderLib.depth.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\ngl_Position.z=max(gl_Position.z,-gl_Position.w);');
  const shade=(()=>{
   const plans=[null,{size:2048,ranges:[[58,42,190]]},{size:2048,ranges:[[13,3,420],[54,40,420],[200,160,420]]}];
@@ -5347,6 +5429,8 @@ const graphics=(()=>{
    pairs=(level>1?[1,2,3]:[2,3]).map(k=>[0,1].map(()=>{const t=target();t.setSize(max(1,w>>k),max(1,h>>k));return t}));
    stats.targets++
   }
+  const mixer=pass({a:{value:null},b:{value:null},t:{value:0}},'uniform sampler2D a,b;uniform float t;varying vec2 coord;void main(){gl_FragColor=mix(texture2D(a,coord),texture2D(b,coord),t);}');
+  function blend(a,b,t,to){const u=mixer.uniforms;u.a.value=a.texture;u.b.value=b.texture;u.t.value=t;draw(mixer,to);renderer.setRenderTarget(null)}
   function draw(material,to){quad.material=material;renderer.setRenderTarget(to);renderer.render(layer,lens)}
   function spread([from,via],px){
    blur.uniforms.src.value=from.texture;blur.uniforms.dir.value.set(px/from.width,0);draw(blur,via);
@@ -5356,7 +5440,7 @@ const graphics=(()=>{
   function end(){
    if(!level)return;
    stats.postFrames++;
-   const w=frame.width,h=frame.height,clear=renderer.autoClear,high=level>1,n=night.value,exposure=skyNow.look[0];
+   const w=frame.width,h=frame.height,clear=renderer.autoClear,high=level>1,exposure=skyNow.look[0];
    renderer.autoClear=false;
    bright.uniforms.frame.value=frame.texture;bright.uniforms.threshold.value=tune.threshold;bright.uniforms.exposure.value=exposure;
    bright.uniforms.texel.value.set((high?.75:1.5)/w,(high?.75:1.5)/h);
@@ -5394,7 +5478,7 @@ const graphics=(()=>{
    draw(add,null);
    renderer.autoClear=clear
   }
-  return {begin,end,release,uniforms:add.uniforms}
+  return {begin,end,blend,release,uniforms:add.uniforms}
  })();
  // One frame of the world, in all its passes.
  function render(){
@@ -5409,10 +5493,10 @@ const graphics=(()=>{
  const places=[],white=new T.Color(1,1,1);let placed=null;
  function findLamps(s){
   const from=floor(s/8)*8-24;if(from===placed)return;placed=from;places.length=0;
-  const {lamp,tunnelLight}=world.colors;
   // Lamps are paler than their glow; neon keeps its colour.
   const add=(s,l,h,color,power,reach,indoor=false,pale=.3)=>{const {r,g,b}=new T.Color(color).lerp(white,pale);places.push({s,p:at(s,l,h),r,g,b,power,reach,indoor})};
   for(let i=max(0,Math.ceil(from/8)*8);i<min(from+208,total+500);i+=8){
+   const {lamp,tunnelLight}=colorsAt(i);
    if(tunnel(i)){if(i%16===0)add(i,0,6,tunnelLight[1],7*gloom(i),160,true);continue}
    if(i%32||nearZebra(i))continue;
    const sides=[-1,1].filter(d=>world.lamp(i,d));
@@ -5442,7 +5526,7 @@ const graphics=(()=>{
 
  let warmCrash;
  function apply(){
-  warmCrash=true;changed=true;envKey=-1;
+  warmCrash=true;changed=true;
   if(!level)post.release();
   if(level<2)mirror.release();
   shade.use(level);
@@ -5453,8 +5537,9 @@ const graphics=(()=>{
  // Every frame, before render(): the sky and the lights of this moment.
  function lighting(s,inside){
   seen.s=s;seen.inside=inside;
-  updateEnv();setSky(night.value,inside);
+  updateEnv(s);setSky(s,inside);
   renderer.toneMappingExposure=skyNow.look[0];
+  const {deep,shallow}=water.material.uniforms,{sea}=colorsAt(s);deep.value.set(sea[0]);shallow.value.set(sea[1]);
   findLamps(s);placeLights(camera.position);
   const lamps=skyNow.dark[2];
   for(const o of tailGlow)o.material.opacity*=.25+.75*lamps;
@@ -5480,7 +5565,7 @@ const graphics=(()=>{
  return {set onLevel(f){onLevel=f},tune,choose,lower,restore,lighting,render,settled,stats,names,shade,post,places,
   // crash.js: the paint of a car part, and how much brighter than white fire is.
   carMaterial:m=>m,look:{get fire(){return level?4:1}},
-  get level(){return level},get chosen(){return chosen},get envMap(){return env&&env.texture}}
+  get level(){return level},get chosen(){return chosen},get env(){return env},get envMap(){return env&&env.texture}}
 })();
 
 </script><script>
@@ -6711,8 +6796,6 @@ function hud(id,prop,value){
  if(prop==='text')e.textContent=value;else if(prop==='hidden')e.hidden=value;
  else e.style[prop]=value
 }
-// Dusk follows route progress.
-const [dusk,nightfall]=world.dusk||[1e5,1],polar=world.aurora;
 // The ranked car follows its centre. Render the four contact patches
 // separately, without feeding suspension or camera data back into driveStep.
 function chassisAngle(d,under,slope){
@@ -6734,7 +6817,7 @@ function draw(){
  const {speed,offset,time,follow,surge}=run;
  const endEase=.5-.5*cos(PI*outro);
  const s=run.s+finishSpeed*.73*(1-(1-outro)**3);
- stream(s);traffic.draw(run);bestLine.frame(run,mode==='drive');skyTime.value=time+2.19*outro+crashFX.age;night.value=clamp((s-dusk)/nightfall);aurora.value=polar?clamp((s-polar[0])/polar[1]):0;
+ stream(s);traffic.draw(run);bestLine.frame(run,mode==='drive');skyTime.value=time+2.19*outro+crashFX.age;
  // The car lies on the road: along its climb, and across it as it leans.
  const a=heading(s),pitch=Math.atan((at(s+2,offset).y-at(s-2,offset).y)/4),roll=lean(s);
  car.position.copy(at(s,offset,.027+run.y));car.rotation.set(pitch,-a,-roll,'YXZ');
