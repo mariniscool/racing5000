@@ -201,5 +201,96 @@ function barn(p){
 }
 // A clump of flowers of a field, 4 m along x; the colour comes with the place.
 function blooms(p,k){for(let i=0;i<17;i++){const x=-2+4*(i+.5)/17,z=.75*(dice(k,i)-.5),y=.72+.22*dice(k,i+20);p.put('dot',x,y,z,.17,.13,.17,0xffffff,surface.leaf,i)}}
-return {axle,snout,mill,sails,lampAt,lighthouse,diner,barn,blooms,cabin,tri,lump,limb,maple,crown,birch,spruce,shrub,tuft,boulder,islet,dory,racer,stilts,camper,pale}
+// A wall of rock that climbs in steps with grass on them, from x0 to x1 in a frame whose
+// front looks toward -z. front(x, y) says where the land behind it stands. Each fall, w
+// wide at x, keeps only the ledges in `stops` and drops straight between them.
+const LEDGES=[-11,13,30,47,68,92,118,146,178,214],flow=(x,k)=>{const i=floor(x),f=x-i;return mix(dice(i,k),dice(i+1,k),f*f*(3-2*f))};
+function gorge(p,{x0,x1,top,front,falls}){
+ const last=LEDGES.length-1,near=x=>{let best=[0,falls[0]];for(const f of falls){const u=clamp((f.w/2+10-abs(x-f.x))/8),n=u*u*(3-2*u);if(n>best[0])best=[n,f]}return best};
+ // From the foot up: where a step begins, bulges and ends.
+ const profile=x=>{
+  const [n,f]=near(x),roof=top(x),high=LEDGES.map((y,k)=>min(roof,k?y+(1-n)*13*(flow(x/19,k)-.5):y)),line=[];let edge=-1e9;
+  for(let k=0;k<last;k++){
+   if(k&&high[k]>=roof-.1)break;
+   const steps=min(6,high.findIndex(h=>h>=roof-.1)-k),own=front(x,high[k])-3.5-(1-n)*(2.6*steps+6*flow(x/8,k+20)**2+9*flow(x/23,k+40)),from=max(0,...f.stops.filter(q=>q<=k)),fall=front(f.x,f.high(from))-6-2.2*(f.stops.length-f.stops.filter(q=>q<=k).length);
+   const z=max(edge+.5,mix(own,fall,n)),h=high[k+1]-high[k],lean=mix(1+.07*h,.5,n);
+   line.push([high[k],z],[high[k]+h*(.35+.3*dice(floor(x),k)*(1-n)),z+lean*.5-(1-n)*2.2*dice(floor(x*3),k+9)],[high[k+1],z+lean]);edge=z+lean
+  }
+  line.push([roof+.4,edge+26]);return {line,near:n}
+ };
+ for(const f of falls)f.high=k=>LEDGES[k];
+ const rock=[0x9a8d7c,0x877c70,0xa89a86,0x7c756e],wet=new T.Color(0x4f5850),hanging=new T.Color(0x6c8440),moss=[0x7d8f3e,0x6c8a3a,0x8a9446],c=new T.Color();let before=null;
+ for(let x=x0,i=0;x<=x1;x+=4,i++){
+  const now=profile(x);
+  if(before){
+   // Two neighbours with other numbers of steps: the shorter one waits at its top.
+   const a=before.line,b=now.line,m=max(a.length,b.length)-1,at=(l,j)=>l[j<l.length-1?j:j>=m?l.length-1:l.length-2];
+   for(let j=0;j<m;j++){
+    const [a0,a1,b0,b1]=[at(a,j),at(a,j+1),at(b,j),at(b,j+1)],flat=j%3===2||j===m-1,wide=max(a1[1]-a0[1],b1[1]-b0[1]),damp=max(now.near,before.near);
+    const green=flat&&wide>1.2,k=j/3|0,tone=3.99*flow(i/4,k+60);c.set(green?moss[(i+j)%3]:rock[floor(tone)]).multiplyScalar(green?1:.9+.2*dice(i,j+50));
+    // Wet beside the water, and moss that hangs over the rims.
+    if(!green){c.lerp(wet,.8*damp);if(j%3===1)c.lerp(hanging,.65*clamp(2.4*flow(i/2.5,k+80)-.9))}
+    p.face([x-4,a0[0],a0[1]],[x,b0[0],b0[1]],[x,b1[0],b1[1]],[x-4,a1[0],a1[1]],c.getHex(),green?surface.grass:surface.rock)
+   }
+  }
+  before=now
+ }
+ // The ledges with room for something, as [x, y, z of the rim, width].
+ const ledges=[];for(let x=x0+6;x<x1-4;x+=4.5){const {line,near:n}=profile(x);if(n<.05)for(let j=2;j<line.length-1;j+=3){const wide=min(line[j+1][1]-line[j][1],14);if(wide>2.6)ledges.push([x,line[j][0],line[j][1],wide])}}
+ return {profile,ledges}
+}
+// Water that comes down such a wall: a ribbon along its profile that breaks white on
+// every ledge. Its streaks run down with the clock.
+let running,drifting;
+const noise=`float rnd(vec2 p){p=fract(p*vec2(.1031,.1130));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
+float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(rnd(i),rnd(i+vec2(1.,0.)),f.x),mix(rnd(i+vec2(0.,1.)),rnd(i+1.),f.x),f.y);}`;
+function falling(m,ribbons){
+ const pos=[],way=[],index=[],v=V(),n=8;
+ for(const [x,w,line] of ribbons){
+  const down=line.slice(0,-1).filter((q,j)=>j%3!==1&&!(j%3===2&&j<line.length-2&&line[j+1][1]<q[1]+2.5)&&!(j&&j%3===0&&q[1]<line[j-1][1]+2.5)).reverse();let run=0;
+  // The lip: the stream comes over the edge.
+  down.unshift([down[0][0]+.1,down[0][1]+9]);
+  down.forEach(([y,z],j)=>{
+   if(j)run+=Math.hypot(y-down[j-1][0],z-down[j-1][1]);const foot=j===0?.3:j%2?.45:1,wide=w*(.74+.26*min(1,run/70));
+   for(let i=0;i<=n;i++){const u=2*i/n-1;v.set(x+u*wide/2,y+(j%2?.55:.25),z-(j%2?.7:1.6)-1.5*(1-u*u)).applyMatrix4(m);pos.push(v.x,v.y,v.z);way.push(u,run,foot,wide)}
+   if(j)for(let i=0;i<n;i++){const o=pos.length/3-n-1+i,q=o-n-1;index.push(q,q+1,o+1,q,o+1,o)}
+  })
+ }
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('way',new T.Float32BufferAttribute(way,4));g.setIndex(index);
+ running??=new T.ShaderMaterial({name:'waterfall',side:T.DoubleSide,fog:false,
+  vertexShader:`attribute vec4 way;varying vec4 at;varying vec3 ray;void main(){at=way;ray=position-cameraPosition;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
+  fragmentShader:`#define LASTING
+#include <air>
+varying vec4 at;varying vec3 ray;
+${noise}
+void main(){float t=airState.z,x=at.x*at.w,y=at.y-t*11.,far=clamp(fwidth(x)*1.4,0.,1.);
+ float a=noise(vec2(x*.8,y*.09)),b=noise(vec2(x*2.6+7.,y*.2+t)),c=noise(vec2(x*.35,at.y*.12-t*.6)),fine=mix(b,.5,far);
+ if(abs(at.x)+.3*(noise(vec2(at.x*3.+at.w,y*.16))-.35)*(1.-.6*far)>.94)discard;
+ float white=smoothstep(.42,.86,.55*a+.5*fine+.18*c)+smoothstep(.62,1.,at.z)*(.55+.6*fine)+.35*smoothstep(.6,1.,abs(at.x));
+ vec3 deep=mix(vec3(.05,.27,.36),vec3(.2,.55,.66),a),n=normalize(cross(dFdx(ray),dFdy(ray))+vec3(0.,1e-12,0.));n=normalize(mix(n,vec3(0.,1.,0.),.35));
+ gl_FragColor=vec4(haze(mix(deep,vec3(.96,.99,1.),clamp(white,0.,1.))*(lightOn(ray,n)*.9+.12*(1.-airDark.z)),ray),1.);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+}`});
+ const mesh=new T.Mesh(g,running);g.computeBoundingSphere();group.add(mesh)
+}
+// Mist where the water lands: soft clouds that rise, spread and fade.
+function vapour(places){
+ const g=new T.PlaneGeometry(2,2);
+ drifting??=new T.ShaderMaterial({name:'vapour',transparent:true,depthWrite:false,fog:false,
+  vertexShader:`uniform vec4 airState;varying vec2 at;varying vec3 ray;varying float life,own;void main(){at=position.xy;vec3 c=instanceMatrix[3].xyz;float r=length(instanceMatrix[0].xyz);own=fract(c.x*.37+c.z*.71);
+ float age=fract(airState.z*.11+own);life=smoothstep(0.,.25,age)*smoothstep(1.,.45,age);r*=.6+.9*age;c.y+=r*.9*age;c+=(vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0])*at.x+vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1])*at.y)*r;
+ ray=c-cameraPosition;gl_Position=projectionMatrix*viewMatrix*vec4(c,1.);}`,
+  fragmentShader:`#define LASTING
+#include <air>
+varying vec2 at;varying vec3 ray;varying float life,own;
+${noise}
+void main(){float d=length(at),a=smoothstep(1.,.1,d+.45*(noise(at*2.2+own*40.+airState.z*.15)-.4))*life*.5;
+ gl_FragColor=vec4(haze(vec3(.95,.98,1.)*(lightOn(ray,vec3(0.,1.,0.))*.8+.1),ray),a);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+}`});
+ const o=new T.InstancedMesh(g,drifting,places.length);places.forEach((q,i)=>o.setMatrixAt(i,q));o.computeBoundingSphere();o.boundingSphere.radius+=20;o.renderOrder=2;group.add(o)
+}
+return {axle,snout,mill,sails,lampAt,lighthouse,diner,barn,blooms,cabin,tri,lump,limb,maple,crown,birch,spruce,shrub,tuft,boulder,islet,dory,racer,stilts,camper,pale,gorge,falling,vapour}
 })();

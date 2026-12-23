@@ -55,6 +55,11 @@ soraTest('a full world stays within the budget of a frame',({check})=>{
    run.s=s;draw();info.reset();draw();const {calls,triangles}=info.render;
    check(graphics.level!==1||calls<=350&&triangles<=8e5,calls+' draws and '+triangles+' triangles at '+s)
   }
+  // The first moments of a crash, where the most is drawn already.
+  if(sunset){
+   graphics.choose(1);run.s=6190;draw();crashFX.begin('car',40);crashing=true;mode='crash';crashFX.advance(.5);draw();info.reset();draw();
+   check(info.render.calls<=350,'a crash takes '+info.render.calls+' draws');crashFX.stop();crashing=false;mode='ready'
+  }
   graphics.choose(0);draw();check(detail.length>9&&detail.every(o=>!o.visible),'small things show on LOW')
  }finally{graphics.choose(was);info.autoReset=true;reset();draw()}
 });
