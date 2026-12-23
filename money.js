@@ -1,0 +1,106 @@
+'use strict';
+// Money, and what it buys. Drifts, rides and races pay; the garage (showroom.js) sells
+// cars, paint, rims, neon and parts. Everything is kept in this browser only.
+const dollars=n=>'$'+Math.round(n).toLocaleString('en-US');
+// What there is to buy, by kind. A car is bought once, a colour once for all cars, and
+// parts for each car apart. The first of paint, rims and neon is how the car came.
+// finish: roughness, metalness, clear coat and how much its colour shifts with the angle.
+const finishes={gloss:[.4,.25,1,0],metal:[.3,.72,1,0],matte:[.62,.2,0,0],pearl:[.26,.55,1,1],chrome:[.05,1,1,0]};
+const shop={
+ cars:{coupe:0,hatch:8000,cabrio:14000,rally:22000,hyper:48000},
+ paint:[
+  {id:'own',name:'FACTORY',price:0},
+  ...[['coral','CORAL',0xf0563c],['tangerine','TANGERINE',0xf58220],['sun','SUN YELLOW',0xf5c022],['mint','MINT',0x5fd6ac],['sky','SKY BLUE',0x3f9df0],['bubblegum','BUBBLEGUM',0xf272a8],['cream','CREAM',0xf0e4c8],['ink','INK',0x14161d]].map(([id,name,color])=>({id,name,color,finish:'gloss',price:600})),
+  ...[['silver','SILVER',0xb9c0c8],['crimson','CRIMSON',0xa80f28],['emerald','EMERALD',0x067a50],['midnight','MIDNIGHT',0x16307c],['copper','COPPER',0xc0693a]].map(([id,name,color])=>({id,name,color,finish:'metal',price:1800})),
+  ...[['shadow','SHADOW',0x24252b],['sage','SAGE',0x7d8f74],['clay','CLAY',0xb06a50]].map(([id,name,color])=>({id,name,color,finish:'matte',price:3500})),
+  ...[['dusk','DUSK PEARL',0x8a3fc0],['lagoon','LAGOON PEARL',0x1f8f9c]].map(([id,name,color])=>({id,name,color,finish:'pearl',price:8000})),
+  {id:'chrome',name:'CHROME',color:0xe6e9ee,finish:'chrome',price:20000}],
+ rims:[{id:'own',name:'FACTORY',price:0},
+  ...[['steel','STEEL',0xc6ccd4],['black','BLACK',0x191a20],['white','WHITE',0xeeeeea],['bronze','BRONZE',0xa8703a],['gold','GOLD',0xe0ac3c],['red','RED',0xd8283a],['mint','MINT',0x6fe0ba],['pink','PINK',0xf06aa8]].map(([id,name,color])=>({id,name,color,price:900}))],
+ neon:[{id:'own',name:'NONE',price:0},
+  ...[['ice','ICE',0x3fd0ff],['pink','PINK',0xff3f9c],['violet','VIOLET',0x8a4cff],['amber','AMBER',0xff8a1f],['lime','LIME',0x5cff5a],['red','RED',0xff2436]].map(([id,name,color])=>({id,name,color,price:2500}))],
+ parts:[
+  {id:'engine',name:'ENGINE',about:'Higher top speed, pulls harder'},
+  {id:'nitro',name:'NITRO',about:'More speed in every boost'},
+  {id:'tyres',name:'TYRES',about:'Holds bends better'},
+  {id:'drift',name:'DRIFT KIT',about:'Nitro sooner, loses less speed'}],
+ // What level 1, 2 and 3 of a part cost.
+ levels:[1500,3500,7000]
+};
+// What a ride pays. A drift pays for its length and for the moment it ends, up to
+// three times over in a chain of GREAT and PERFECT ones.
+const pay={
+ metre:.5,grades:{GOOD:20,GREAT:40,PERFECT:60},chain:3,
+ ride:[300,600,900,1200,1500],// without a medal, then BRONZE to SORA
+ best:400,daily:500,
+ race:[null,[700,500,350,250,200,150],[1800,1200,800,500,350,250],[3200,2200,1500,900,600,400]]
+};
+const wallet=(()=>{
+ const KEY='sora-garage',START=1000;
+ // What this session couldn't store.
+ let memory=null;
+ const list=a=>Array.isArray(a)?[...new Set(a.filter(x=>typeof x==='string'))]:[],plain=o=>o&&typeof o==='object'&&!Array.isArray(o)?o:{};
+ // Read every time: another tab may have earned or bought something.
+ function read(){
+  let s=memory;
+  if(!s)try{s=JSON.parse(localStorage.getItem(KEY))}catch{}
+  s=plain(s);
+  return {...s,money:Number.isFinite(s.money)?Math.max(0,Math.floor(s.money)):START,cars:list(['coupe',...list(s.cars)]),
+   paint:list(s.paint),rims:list(s.rims),neon:list(s.neon),looks:{...plain(s.looks)},parts:{...plain(s.parts)},stock:list(s.stock)}
+ }
+ function write(s){try{localStorage.setItem(KEY,JSON.stringify(s));memory=null}catch{memory=s}}
+ const change=fn=>{const s=read(),done=fn(s);if(done!==false)write(s);return done!==false};
+ const spend=(s,price)=>price<=s.money&&(s.money-=price,true);
+ const level=(s,car,part)=>{const n=plain(s.parts[car])[part];return Number.isInteger(n)?Math.min(3,Math.max(0,n)):0};
+ const item=(kind,id)=>shop[kind].find(x=>x.id===id);
+ return {
+  get money(){return read().money},get saved(){return !memory},
+  earn(n){if(n>0)change(s=>{s.money+=Math.round(n)})},
+  owns:car=>shop.cars[car]===0||read().cars.includes(car),
+  has:(kind,id)=>id==='own'||read()[kind].includes(id),
+  buyCar:car=>change(s=>!s.cars.includes(car)&&car in shop.cars&&spend(s,shop.cars[car])&&!!s.cars.push(car)),
+  // Paint, rims or neon, once for every car, and straight onto this one.
+  buy:(kind,id,car)=>change(s=>{
+   const x=item(kind,id);if(!x||id==='own'||s[kind].includes(id)||!spend(s,x.price))return false;
+   s[kind].push(id);s.looks[car]={...plain(s.looks[car]),[kind]:id}
+  }),
+  wear:(kind,id,car)=>change(s=>{if(!item(kind,id)||id!=='own'&&!s[kind].includes(id))return false;s.looks[car]={...plain(s.looks[car]),[kind]:id}}),
+  // What a car wears: an entry of shop.paint, shop.rims and shop.neon.
+  look(car){const s=read(),worn=plain(s.looks[car]);return Object.fromEntries(['paint','rims','neon'].map(k=>[k,s[k].includes(worn[k])&&item(k,worn[k])||shop[k][0]]))},
+  level:(car,part)=>level(read(),car,part),
+  price:(car,part)=>shop.levels[level(read(),car,part)],
+  upgrade:(car,part)=>change(s=>{
+   const n=level(s,car,part);if(n>2||!shop.parts.some(p=>p.id===part)||!spend(s,shop.levels[n]))return false;
+   s.parts[car]={...plain(s.parts[car]),[part]:n+1};s.stock=s.stock.filter(c=>c!==car)
+  }),
+  // The parts a car drives with, or null when it has none or they are switched off.
+  parts(car){const s=read();if(s.stock.includes(car))return null;const own=Object.fromEntries(shop.parts.map(p=>[p.id,level(s,car,p.id)]));return Object.values(own).some(Boolean)?own:null},
+  tuning:car=>!read().stock.includes(car),
+  tune:(car,on)=>change(s=>{s.stock=s.stock.filter(c=>c!==car);if(!on)s.stock.push(car)})
+ }
+})();
+// What this ride has earned. Drift money is the player's at once, whatever happens next.
+const purse=(()=>{
+ let open=false,slid=0,drifts=0,last=0,lines=[];
+ return {
+  start(on){open=on;slid=drifts=last=0;lines=[]},
+  // After every step: was says whether it drifted before, boosts how many it had and
+  // metres how far it came.
+  step(d,was,boosts,metres){
+   if(!open)return;
+   if(d.drifting){if(!was)slid=0;if(Math.abs(d.slip)>.2)slid+=metres;return}
+   if(!was)return;
+   const won=d.boosts>boosts,times=Math.min(pay.chain,Math.max(1,d.chain));
+   // Nothing for a drift that ended in the rail or never was in a bend.
+   last=d.impact||d.wreck||!d.carved?0:5*Math.round((slid*pay.metre+(won?pay.grades[d.grade]*times:0))/5);
+   slid=0;drifts+=last;wallet.earn(last)
+  },
+  // The end of a ride: [what for, how much] for each reward.
+  finish(rewards){
+   if(!open)return;
+   open=false;lines=rewards.filter(([,n])=>n>0);wallet.earn(lines.reduce((sum,[,n])=>sum+n,0));
+   if(drifts)lines.unshift(['DRIFTS',drifts])
+  },
+  get last(){return last},get drifts(){return drifts},get lines(){return lines},get total(){return open?drifts:lines.reduce((sum,[,n])=>sum+n,0)},get open(){return open}
+ }
+})();

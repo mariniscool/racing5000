@@ -17,13 +17,22 @@ const handling={
   hyper:{top:1.091,pull:1.467,nitro:1.11,steer:13.8,push:36,slide:1.2,scrub:3.5,charge:2,soft:17}
 };
 for(const [car,h] of Object.entries(handling))if(car!=='coupe')for(const k of ['top','pull','nitro'])h[k]*=handling.coupe[k];
+// The same car with parts from the garage, each at level 0 to 3: {engine, nitro, tyres,
+// drift}. Without any it is the very line above, so nothing changes for a stock car.
+function tuned(car,parts){
+  const h=handling[car],{engine=0,nitro=0,tyres=0,drift=0}=parts||{};
+  if(!(engine||nitro||tyres||drift))return h;
+  return {...h,top:h.top*(1+.008*engine),pull:h.pull*(1+.05*engine),nitro:h.nitro*(1+.045*nitro),
+    steer:h.steer*(1+.015*tyres),push:h.push*(1-.02*tyres),soft:h.soft*(1-.12*tyres),
+    charge:h.charge*(1+.06*drift),scrub:h.scrub*(1-.1*drift)};
+}
 // How fast a bend can be taken without a drift (m/s): k as below, tilt the road's fall
 // to the right. The sharper the bend the slower, and a road that leans into it takes
 // more. Faster than this the car runs wide, much faster it hits the wall, a crash that
 // keeps it off the road for WRECK s. A drift, and the nitro it earns, holds any bend.
 const GRIP=24,WRECK=1.3;
 function bendPace(k,car='coupe',tilt=0){
-  const {steer,push}=handling[car],lean=Math.min(.2,Math.max(-.2,tilt*Math.sign(k)));
+  const {steer,push}=handling[car]||car,lean=Math.min(.2,Math.max(-.2,tilt*Math.sign(k)));
   return GRIP*(steer/push*35/14.8)**.2*Math.sqrt((1+2*lean)/Math.max(1e-6,Math.abs(k)));
 }
 function exitGrade(seconds){
@@ -39,9 +48,10 @@ function exitBoost(peak,k){
 // landing the last touchdown's impact (0..1), fading out. wreck: how long the car still
 // stands crashed against a wall (s), wrecks: how often it did, safe: how long nobody
 // runs into it after that (s). skid: how much too fast for the bend it goes (0 and up).
-// glued: tyres that hold any bend, for the drivers of a race.
-function createDrive(car='coupe') {
-  return {car,s:0,speed:0,time:0,offset:2.15,lateral:0,slip:0,steer:0,
+// glued: tyres that hold any bend, for the drivers of a race. tune: how it drives, a line
+// of handling or that with parts.
+function createDrive(car='coupe',parts) {
+  return {car,tune:tuned(car,parts),s:0,speed:0,time:0,offset:2.15,lateral:0,slip:0,steer:0,
     hold:0,slide:0,impact:0,bumps:0,charge:0,boost:0,boosts:0,ready:false,spoiled:false,drifting:false,follow:1.57,surge:0,accel:0,
     feedback:"",feedbackTime:0,handDown:false,miss:"",carved:false,peak:0,boostLength:1.65,grade:"",perfect:0,chain:0,longest:0,
     pad:0,y:0,vy:0,air:false,airTime:0,landing:0,wreck:0,wrecks:0,safe:0,skid:0,glued:false};
@@ -62,7 +72,7 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false,ground,road=plainRoad
   d.steer=follow(d.steer,input,9);
   const alignment=d.steer*Math.sign(k);
   const grip=unit((d.speed-9)/15);
-  const car=handling[d.car],{half}=road,shoulder=d.offset<0?road.left:road.right,out=half-7+shoulder;
+  const car=d.tune,{half}=road,shoulder=d.offset<0?road.left:road.right,out=half-7+shoulder;
   // Off the ground: no drift, no tyre forces, and the steering only trims.
   const air=d.air,s0=d.s,o0=d.offset;
   d.feedbackTime=Math.max(0,d.feedbackTime-dt);d.safe=Math.max(0,d.safe-dt);
@@ -112,7 +122,7 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false,ground,road=plainRoad
   // Too fast for the bend the tyres let go: the car slides out, whatever the wheel
   // and the edge of the road do. Not in a drift, nor on the nitro of one.
   const held=Math.max(d.slide,unit(d.boost/.4));
-  const load=air||d.glued?0:d.speed/bendPace(k,d.car,road.tilt)*(1-.85*held),skid=d.skid=Math.max(0,load-1);
+  const load=air||d.glued?0:d.speed/bendPace(k,car,road.tilt)*(1-.85*held),skid=d.skid=Math.max(0,load-1);
   // The assist keeps the car in the same share of the road at any width.
   const assist=air?0:((input===0?1.42:.78)+edge*3.4*(1-unit(skid/.1)))*(7/half);
   // A bend pushes the car out. A road that leans into it takes some of that

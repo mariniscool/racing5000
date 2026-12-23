@@ -11,11 +11,12 @@ const garage=[
  {id:'rally',shape:rally,name:'RALLY CAR',about:'Most grip, also on gravel',medals:[1.002,1.016]},
  {id:'hyper',shape:hyper,name:'HYPERCAR',about:'Fastest of all, runs wide',medals:[.912,.914]}];
 // The car on the road: the one the link asks for, which is then chosen, or else the
-// last one chosen.
+// last one chosen. It has to be the player's own (money.js), except in practice: that is
+// where any car can be tried.
 let model=garage[0];
-{const pick=id=>garage.find(c=>c.id===id),asked=pick(routeParams.get('car'));
+{const pick=id=>garage.find(c=>c.id===id&&wallet.owns(id)),asked=pick(routeParams.get('car'));
  try{if(asked)localStorage.setItem('sora-car',asked.id);model=pick(localStorage.getItem('sora-car'))||model}catch{}
- model=asked||model}
+ model=asked||practice&&garage.find(c=>c.id===routeParams.get('car'))||model}
 const car=new T.Group(),body=new T.Group(),wheels=[],tail=[];
 scene.add(car);car.add(body);
 function mesh(geo,mat,parent=body,x=0,y=0,z=0){
@@ -25,19 +26,50 @@ const basic=color=>new T.MeshBasicMaterial({color,side:T.DoubleSide});
 // comes. The paint is grey there, so one colour repaints the whole car.
 const skin=(color,roughness,metalness,more)=>new T.MeshPhysicalMaterial({color,roughness,metalness,vertexColors:true,...more});
 const teal=skin(0xffffff,.4,.25,{clearcoat:1,clearcoatRoughness:.04}),dark=skin(0xffffff,.3,0,{clearcoat:1,clearcoatRoughness:.08}),
- rubber=skin(0xffffff,.85,0),metal=skin(0xffffff,.3,.85),rim=skin(0xffffff,.32,.8),
+ rubber=skin(0xffffff,.85,0),metal=skin(0xffffff,.3,.85),rim=skin(0xffffff,.32,.8),caliper=rim.clone(),
  glass=skin(0x10131f,.03,0,{transparent:true,opacity:.5,depthWrite:false,envMapIntensity:1.6}),
  lens=skin(0xffffff,.03,0,{transparent:true,opacity:.12,depthWrite:false,envMapIntensity:2}),
  red=new T.MeshBasicMaterial({color:0xff114c,vertexColors:true}),white=new T.MeshBasicMaterial({color:0xffefc6,vertexColors:true});
-function paintCar(color){teal.color.set(color)}
+// A colour, and a finish of money.js: roughness, metalness, clear coat and pearl.
+function paintCar(color,finish='gloss'){
+ const [rough,metalness,coat,pearl]=finishes[finish];
+ teal.color.set(color);teal.roughness=rough;teal.metalness=metalness;teal.clearcoat=coat;
+ teal.iridescence=pearl;teal.iridescenceIOR=1.9;teal.iridescenceThicknessRange=[180,420]
+}
+// Rims in another colour keep only the light and dark of their own.
+const dye={value:new T.Vector4()};
+rim.onBeforeCompile=s=>{
+ s.uniforms.dye=dye;
+ s.fragmentShader='uniform vec4 dye;\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nif(dye.w>0.)diffuseColor.rgb=dye.rgb*min(1.,.25+1.5*max(vColor.r,max(vColor.g,vColor.b)));')
+};
+function paintRims(color){const c=new T.Color(color??0);dye.value.set(c.r,c.g,c.b,+(color!==undefined))}
+// The neon under the car: light on the road round it, seen best by night.
+const underglow=new T.Mesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({...added,uniforms:{color:{value:new T.Color()},size:{value:new T.Vector2()},power:{value:0}},
+ vertexShader:'uniform vec2 size;varying vec2 p;void main(){p=position.xy*(2.*size+2.6);gl_Position=projectionMatrix*modelViewMatrix*vec4(p,0.,1.);}',
+ fragmentShader:`uniform vec3 color;uniform vec2 size;uniform float power;varying vec2 p;
+ void main(){vec2 d=abs(p)-size+.35;float q=length(max(d,0.))+min(max(d.x,d.y),0.)-.35;
+  gl_FragColor=vec4(color,power*smoothstep(-.9,-.1,q)*exp(-3.2*max(q,0.))*smoothstep(1.25,.5,q));
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+ }`}));
+// Its group says whether the car has neon; a crash puts out the light itself (crash.js).
+underglow.rotation.x=-PI/2;underglow.frustumCulled=false;car.add(new T.Group().add(underglow));
+// The car in the colours it wears, or in others to try on.
+function dress({paint,rims,neon}=wallet.look(model.id)){
+ const {fit}=model.shape,{uniforms}=underglow.material;
+ paintCar(paint.color??fit.paint,paint.finish);paintRims(rims.color);
+ for(const {userData:u} of wheels)u.blur.material.color.set(rims.color??fit.blur);
+ underglow.parent.visible=neon.color!==undefined;uniforms.color.value.set(neon.color??0);uniforms.size.value.set(...fit.shade)
+}
 // Whatever depends on the car's shape or driving registers here: it runs now, and
 // again when the player takes another car.
 const refits=[];
 function onCar(refit){refits.push(refit);refit()}
 function takeCar(id){
  model=garage.find(c=>c.id===id)||model;
- // A link that asks for another car would bring that one back at the next visit.
- try{localStorage.setItem('sora-car',model.id);if(routeParams.has('car')){routeParams.delete('car');history.replaceState(null,'','?'+routeParams)}}catch{}
+ // Only a car of the player's own is remembered. A link that asks for another car
+ // would bring that one back at the next visit.
+ if(wallet.owns(model.id))try{localStorage.setItem('sora-car',model.id);if(routeParams.has('car')){routeParams.delete('car');history.replaceState(null,'','?'+routeParams)}}catch{}
  for(const refit of refits)refit()
 }
 {
@@ -70,7 +102,7 @@ function takeCar(id){
    show(mesh(empty,rubber,side),'wheel','tyre');show(mesh(empty,rim,side),'wheel','rim');show(mesh(empty,rim,spokes),'wheel','spokes');
    const blur=mesh(blurGeo,new T.MeshLambertMaterial({transparent:true,depthWrite:false}),side,.1);blur.visible=false;
    // The brake doesn't spin: it turns back as far as the wheel turns.
-   show(mesh(empty,rim,side),'wheel','brake').updateMatrixWorld=function(force){this.rotation.x=-wheel.rotation.x;T.Object3D.prototype.updateMatrixWorld.call(this,force)};
+   show(mesh(empty,caliper,side),'wheel','brake').updateMatrixWorld=function(force){this.rotation.x=-wheel.rotation.x;T.Object3D.prototype.updateMatrixWorld.call(this,force)};
    wheel.userData={d,axle,spokes,blur};wheels.push(wheel)
   }
  }
@@ -89,10 +121,10 @@ function takeCar(id){
   tail.forEach((glow,i)=>glow.position.set((2*i-1)*x,y,z+.03));
   for(const {position,userData:u} of wheels){
    u.x=u.d*fit.track;u.z=fit.axles[u.axle];position.set(u.x,fit.radius,u.z);
-   u.blur.scale.setScalar(fit.rim/.25);u.blur.material.color.set(fit.blur)
+   u.blur.scale.setScalar(fit.rim/.25)
   }
   sign.position.set(0,py,pz+.004);sign.rotation.x=-lean;
-  paintCar(fit.paint)
+  dress()
  }
  onCar(wear)
 }

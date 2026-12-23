@@ -9,11 +9,16 @@ const soraBoard=(()=>{
  const cars=garage.map(c=>{
   const b=document.createElement('button');b.textContent=c.name;b.car=c.id;byId('carTabs').append(b);return b
  });
+ const kits=['STOCK','WITH PARTS'].map((name,i)=>{
+  const b=document.createElement('button');b.textContent=name;b.kit=!!i;byId('kitTabs').append(b);return b
+ });
  // Times only compare on the same road in the same car under the same rules: other
  // rules change RANKED_VERSION, another road its world's board. The coupé was there
- // first and has the plain name.
- const boardOf=(board,car=model.id)=>board+(car==='coupe'?'':'-'+car);
- const mine=()=>boardOf(world.board);
+ // first and has the plain name. A car with parts from the garage has a board apart, so
+ // the times of a stock car stand as they are; tuned says which this ride is for.
+ let tuned=false;
+ const boardOf=(board,car,kit)=>board+(car==='coupe'?'':'-'+car)+(kit?'-tuned':'');
+ const mine=()=>boardOf(world.board,model.id,tuned);
  const key=n=>'sora-ranked-v'+RANKED_VERSION+'-'+n;
  // Times from before the overhaul, up to version 8, were tests: the owner had them
  // thrown away. Version 8 goes once the rules are newer. Later times always stay.
@@ -26,7 +31,7 @@ const soraBoard=(()=>{
  const cs=t=>Math.round(t*100)/100;
  // Pending boards must be merged with storage before the next write.
  const memory=new Map();
- let durable=true,route=world.board,seat=model.id,lastResult=null,previous=null;
+ let durable=true,route=world.board,seat=model.id,kit=false,lastResult=null,previous=null;
  let splits=[],nextSector=1;
  function read(k){
   try{const v=localStorage.getItem(k);durable=true;return v}catch{durable=false;return null}
@@ -54,9 +59,12 @@ const soraBoard=(()=>{
  const playerKey='sora-rider';
  let player=clean(read(playerKey));
  function paint(){
-  const on=boardOf(route,seat),scores=load(on);
+  const on=boardOf(route,seat,kit),scores=load(on);
   tabs.forEach(b=>b.setAttribute('aria-pressed',String(b.board===route)));
   cars.forEach(b=>b.setAttribute('aria-pressed',String(b.car===seat)));
+  kits.forEach(b=>b.setAttribute('aria-pressed',String(b.kit===kit)));
+  // Nothing to choose until the car has parts or a time with them.
+  byId('kitTabs').hidden=!kit&&!shop.parts.some(p=>wallet.level(seat,p.id))&&!load(boardOf(route,seat,true)).length;
   rows.replaceChildren();
   scores.forEach((score,i)=>{
    const row=rows.insertRow();
@@ -79,11 +87,11 @@ const soraBoard=(()=>{
  }
  function show(){
   if(mode==='drive')change('pause');
-  route=world.board;seat=model.id;name.value=player;paint();modal.showModal();modal.scrollTop=0
+  route=world.board;seat=model.id;kit=tuned;name.value=player;paint();modal.showModal();modal.scrollTop=0
  }
  function rename(){
   player=clean(name.value);name.value=player;write(playerKey,player);
-  const on=boardOf(route,seat);
+  const on=boardOf(route,seat,kit);
   if(mode==='finish'&&lastResult?.route===on){
    const scores=load(on),entry=scores.find(s=>s.id===lastResult.id);
    if(entry){entry.name=player;write(key(on),JSON.stringify(scores),durable)}
@@ -96,7 +104,8 @@ const soraBoard=(()=>{
  name.onfocus=()=>name.select();
  name.onchange=rename;
  tabs.forEach(b=>b.onclick=()=>{route=b.board;paint()});
- cars.forEach(b=>b.onclick=()=>{seat=b.car;paint()});
+ cars.forEach(b=>b.onclick=()=>{seat=b.car;kit=false;paint()});
+ kits.forEach(b=>b.onclick=()=>{kit=b.kit;paint()});
  modal.onclose=()=>byId('podium').blur();
  modal.onclick=e=>{
   if(e.target!==modal)return;
@@ -116,11 +125,15 @@ const soraBoard=(()=>{
  let targets;
  const medals=['BRONZE','SILVER','GOLD','SORA'];
  const seconds=n=>(Math.abs(n)/100).toFixed(2);
+ // How many of the four a time earns.
+ const earned=time=>targets?targets.filter(goal=>Math.round(time*100)<=goal).length:0;
  function medal(time){
   if(!targets)return '';
-  const t=Math.round(time*100),i=targets.filter(goal=>t<=goal).length;
+  const t=Math.round(time*100),i=earned(time);
   return (i?medals[i-1]:'')+(i===4?'':(i?' · ':'')+medals[i]+' '+seconds(t-targets[i])+' S TO GO')
  }
+ // What the end of a ride pays (money.js), record: whether it beat the best time.
+ const rewards=(d,record)=>[[earned(d.time)?medals[earned(d.time)-1]:'FINISH',pay.ride[earned(d.time)]],['NEW RECORD',record?pay.best:0],['DAILY GOAL',reached?pay.daily:0]];
  let splitKey,dailyKey;
  const sectors=sectorStarts.length,valid=a=>a?.length===sectors&&a.every(t=>Number.isFinite(t)&&t>0);
  let reference,ideal,daily,reached,until=0,shown=0;
@@ -154,6 +167,7 @@ const soraBoard=(()=>{
   el.className=el.style.color=''
  }
  function reset(){
+  tuned=!!wallet.parts(model.id);
   splitKey=key(mine())+'-sectors';dailyKey=key(mine())+'-daily';
   targets=world.medals?.map((t,i)=>Math.round(t*model.medals[i>>1]));
   nextSector=1;splits=[];lastResult=null;previous=null;reached=false;until=0;
@@ -203,7 +217,7 @@ const soraBoard=(()=>{
   pause.hidden=m!=='pause'&&m!=='drive';
   pause.title=m==='pause'?'Resume (P)':'Pause (P)';
   pause.setAttribute('aria-label',pause.title);
-  practiceBtn.hidden=byId('carBtn').hidden=byId('switch').hidden;
+  practiceBtn.hidden=byId('garageBtn').hidden=byId('switch').hidden;
   label.hidden=!practice||m!=='drive';
   if(practice){
    label.textContent='Practice · sector '+(practiceIndex+1);
@@ -213,7 +227,7 @@ const soraBoard=(()=>{
   }
   if(m==='drive')document.activeElement?.blur()
  }
- return {showingSplit:()=>until>0,shownFor:()=>performance.now()-shown,latestId:()=>lastResult?.id,medal,goalText,record,best,reset,progress,summary,state,key,load,board:mine,isOpen:()=>modal.open}
+ return {showingSplit:()=>until>0,shownFor:()=>performance.now()-shown,latestId:()=>lastResult?.id,medal,goalText,record,rewards,get tuned(){return tuned},best,reset,progress,summary,state,key,load,board:mine,isOpen:()=>modal.open}
 })();
 function boardOpen(){return soraBoard.isOpen()}
 function saveResult(d){soraBoard.record(d)}

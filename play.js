@@ -1,5 +1,5 @@
 'use strict';
-let mode='ready',run=createDrive(model.id),keys={},held={},last=0,muted=false,music=false;
+let mode='ready',run=createDrive(model.id,wallet.parts(model.id)),keys={},held={},last=0,muted=false,music=false;
 let crashing=false,crashReason='',accumulator=0;
 let outro=0,finishSpeed=0;
 function pressed(k){return !!keys[k]}
@@ -32,13 +32,14 @@ function celebrate(record){
  (record?[60,64,67,72,79]:[60,64,67]).forEach((key,i)=>note(key,.42,.065,audio.currentTime+i*.095,finishBus))
 }
 function change(m){
- const finishing=m==='finish'&&mode!=='finish';
+ const finishing=m==='finish'&&mode!=='finish',place=finishing&&race.level?race.finish():0;
  // Read now: another tab may have been faster since this page loaded.
  const best=finishing&&!practice&&!race.level?soraBoard.best():0;
- const record=finishing&&race.level?race.finish()===1:best>0&&Math.round(run.time*100)<Math.round(best*100);
+ const record=finishing&&race.level?place===1:best>0&&Math.round(run.time*100)<Math.round(best*100);
  if(finishing)celebrate(record);
  $('notice').style.color=record?'#ffda78':'';
  if(finishing&&!race.level){saveResult(run);bestLine.finish(run)}
+ if(finishing)purse.finish(place?[[race.places[place]+' PLACE',pay.race[race.level][place-1]]]:soraBoard.rewards(run,record));
  if(m==='pause'){
   run.drifting=run.ready=run.handDown=false;run.charge=run.hold=run.slide=0;
   run.feedbackTime=0;accumulator=0
@@ -53,16 +54,24 @@ function change(m){
  $('fastRetry').hidden=!(m==='crash'&&crashing);
  if(m==='crash'){
   const cause=crashReason==='walker'?'Pedestrian':'Oncoming car';
-  $('notice').innerHTML='CRASH<small>'+cause+'<br>'+Math.round(run.s-practiceStart)+' m driven</small>'
- }else $('notice').innerHTML=m==='pause'?'PAUSED':m==='finish'?(race.level?race:soraBoard).summary(run):'';
+  $('notice').innerHTML='CRASH<small>'+cause+'<br>'+Math.round(run.s-practiceStart)+' m driven'+(purse.drifts?'<br>'+dollars(purse.drifts)+' earned':'')+'</small>'
+ }else $('notice').innerHTML=m==='pause'?'PAUSED':m==='finish'?(race.level?race:soraBoard).summary(run)+payout():'';
  $('start').textContent=(m==='crash'||m==='finish')?'RETRY　❯❯':m==='pause'?'RESUME　❯❯':'START RIDE　❯❯';
  $('pause').textContent=m==='drive'?'Ⅱ':'▶';
  $('pause').ariaLabel=m==='drive'?'Pause':'Drive';
  if(m!=='drive'){clearInput();hud('drift','opacity',0)}
  soraBoard.state(m);race.state(m);volume();
+ // Not made yet when the game starts.
+ if(m!=='drive'&&typeof showroom==='object')showroom.refresh()
+}
+// What a ride earned, under its result, and what that brings within reach.
+function payout(){
+ if(!purse.total)return '';
+ const next=showroom.next,short=next&&shop.cars[next.id]-wallet.money;
+ return '<div class="payout"><b>+'+dollars(purse.total)+'</b><span>'+purse.lines.map(([what,n])=>what+' '+dollars(n)).join(' · ')+(next?'<br>'+(short>0?next.name+' '+dollars(short)+' TO GO':'YOU CAN BUY THE '+next.name):'')+'</span></div>'
 }
 function reset(){
- crashFX.stop();crashing=false;nitroPull=0;traffic.reset(practiceStart);resetSparks();run=createDrive(model.id);run.s=practiceStart;soraBoard.reset();bestLine.reset();race.restart();
+ crashFX.stop();crashing=false;nitroPull=0;traffic.reset(practiceStart);resetSparks();run=createDrive(model.id,wallet.parts(model.id));run.s=practiceStart;soraBoard.reset();bestLine.reset();race.restart();purse.start(!practice&&!world.hidden);
  gear=shiftEnd=kick=0;headroom=retryDelay=0;graphics.restore();
  accumulator=beat=nextBeat=0;outro=finishSpeed=0;clearInput();
  landedAt=-9;
@@ -424,9 +433,9 @@ function step(dt){
  const input=riding?0:Number(pressed('KeyD')||pressed('ArrowRight'))-Number(pressed('KeyA')||pressed('ArrowLeft'));
  const brake=!riding&&(pressed('KeyS')||pressed('ArrowDown'));
  const wasReady=run.ready,boosts=run.boosts,bumps=run.bumps,pad=run.pad,feedback=run.feedbackTime,parked=run.time===0,gas=!riding&&(pressed('KeyW')||pressed('ArrowUp'));
- const air=run.air,s0=run.s,o0=run.offset,y0=run.y,wrecks=run.wrecks,v0=run.speed;
+ const slid=run.drifting,air=run.air,s0=run.s,o0=run.offset,y0=run.y,wrecks=run.wrecks,v0=run.speed;
  if(parked&&rollingStart&&run.s===practiceStart&&gas&&!brake)run.speed=max(run.speed,rollingStart);
- driveStep(run,dt,input,brake,pressed('Space'),turn(run.s),practiceEnd,gas,ground,roadAt(run.s));exhaust(run,dt,gas);
+ driveStep(run,dt,input,brake,pressed('Space'),turn(run.s),practiceEnd,gas,ground,roadAt(run.s));purse.step(run,slid,boosts,run.s-s0);exhaust(run,dt,gas);
  if(run.wrecks>wrecks)crashFX.begin('wall',v0,run);
  if(run.air&&!air)takeoff();else if(air&&!run.air)touchdown();
  // The clock starts when the car leaves its start, also for later sectors.
@@ -600,6 +609,8 @@ function wheelHeight(d,x,z,localZ,angle,under,slope){
  return radius+(d.air?max(contact,free):clamp(contact,free-.13,free+.13))
 }
 function draw(){
+ // Not while the garage has the car and the sun (showroom.js).
+ if(typeof showroom==='object'&&showroom.open)return showroom.draw();
  const {speed,offset,time,follow,surge}=run;
  const endEase=.5-.5*cos(PI*outro);
  const s=run.s+finishSpeed*.73*(1-(1-outro)**3);
@@ -651,6 +662,7 @@ function draw(){
    glow.position.set(x*cos(yaw)-reach*sin(yaw),.086-lift-reach*slope,reach*cos(yaw)+x*sin(yaw));
    glow.rotation.x=tilt;glow.rotation.z=-yaw;glow.material.opacity=flareStrength*(.46+.32*night.value)*fade
  }
+ underglow.position.y=.045-lift;underglow.rotation.set(tilt,0,-yaw);underglow.material.uniforms.power.value=fade*(.45+1.05*max(night.value,min(1,inside)));
  // How far the road shows, and where it dissolves (materials.js).
  const sight=renderer.getPixelRatio()<min(.7,maxRatio*.75)?270:395+further();air.airState.value.y=sight;
  graphics.lighting(s,inside);sift();
@@ -661,6 +673,7 @@ function draw(){
  for(const part of parts)if(part.visible&&part.userData.lift)part.userData.lift.update(skyTime.value);
  hud('pedalHint','hidden',run.time>0);
  hud('timer','text',clock(time));
+ hud('earned','text',mode!=='finish'&&purse.drifts?'+'+dollars(purse.drifts):'');
  const driven=max(0,run.s-practiceStart);
  hud('km','text',(driven/1000).toFixed(2));hud('bar','width',driven/metres*100+'%');
  hud('route','text',mode==='ready'?world.name:world.district(max(0,s)));
@@ -672,7 +685,7 @@ function draw(){
  const remaining=max(0,1.45-run.hold);
  const grade=run.ready?exitGrade(exitBoost(run.peak,turn(run.s))):run.boost>0?run.grade:'';
  const chain=run.chain>1?' ×'+run.chain:'';
- const reward=run.boost>0?grade+' · '+run.boostLength.toFixed(2)+' S'+chain:'';
+ const reward=run.boost>0?grade+' · '+run.boostLength.toFixed(2)+' S'+chain+(purse.last?' · +'+dollars(purse.last):''):'';
  hud('coach','text',miss?'✕ '+run.feedback:warn?'STEER BACK':riding?'BUS RIDE':aired?'AIR '+run.airTime.toFixed(1)+' s':boosting?(run.boost>0?reward:'BOOST PAD'):run.ready?'RELEASE · '+grade+' · '+remaining.toFixed(1)+' s':run.charge?'DRIFT':'STEER IN');
  const accent=miss||warn?'#ff8b76':aired||riding||grade==='PERFECT'?'#ffd36e':grade==='GREAT'?'#85ffe4':boosting?'#77dcff':run.ready?'#71ffda':'#ffb857';
  // A miss flashes the full bar in the accent colour, then fades it.

@@ -415,7 +415,9 @@ const graphics=(()=>{
  // Meshes that existed before graphics.js cast by what they are: solid parts do.
  car.traverse(o=>{if(o.isMesh&&!o.material.transparent&&!o.material.isMeshBasicMaterial)o.castShadow=true});
  apply();
- return {set onLevel(f){onLevel=f},tune,choose,lower,restore,lighting,render,settled,stats,names,shade,post,places,
+ // The light and exposure of a room of its own, off the road (showroom.js).
+ function indoors(sky){seen.s=seen.inside=0;mixSky(sky,sky,1);renderer.toneMappingExposure=skyNow.look[0];water.material.uniforms.mirrored.value=0}
+ return {indoors,set onLevel(f){onLevel=f},tune,choose,lower,restore,lighting,render,settled,stats,names,shade,post,places,
   // crash.js: the paint of a car part, and how much brighter than white fire is.
   carMaterial:m=>m,look:{get fire(){return level?4:1}},
   get level(){return level},get chosen(){return chosen},get env(){return env},get envMap(){return env&&env.texture}}
