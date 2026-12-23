@@ -160,7 +160,7 @@ function side(s,d){
 
 // Red Canyon: its walls in steps, and what stands loose in it: [s, metres to the
 // side, radius, height].
-const buttes=[[2835,-78,15,52],[2985,84,12,58],[3250,-120,24,66],[3290,-62,5,38],[3380,118,20,72],[3525,-205,34,84],[3580,96,9,56],[3630,150,26,78],[3720,-118,15,62],[3760,-160,6,50],[3855,112,16,58],[3920,-150,22,70]];
+const buttes=[[2835,-78,15,52],[2985,84,12,58],[3250,-120,24,66],[3290,-64,9,38],[3380,118,20,72],[3525,-205,34,84],[3580,96,9,56],[3630,150,26,78],[3720,-118,15,62],[3760,-160,6,50],[3855,112,16,58],[3920,-150,22,70]];
 const canyonWalls=(a,b)=>()=>canyon.cliffs(a,b,{reach:340,land:reliefAt,rocks:buttes.filter(([s])=>s>a-150&&s<b+150).map(([s,l,r,h])=>{const p=at(s,l);return [p.x,p.z,r,h]})});
 // The railway across the canyon, with a train that comes out of the one wall and
 // goes into the other.
@@ -222,7 +222,7 @@ function waterfall(s,turned){
   for(let k=0;k<7;k++)p.put('bud',(k-3)*w*.17,foot+.8,z-10-3*dice(k,i),2.2+dice(k,2),2.4,2.2,[0x4c5150,0x5b605c][k%2],surface.rock,k)
  }
  for(const k of [0,1]){plant(mist.streak,drops.filter((_,i)=>i%2===k),{k,key:'fall',reach:60,code:'float age=fract(t*.42);transformed.y=transformed.y*(.4+age)-age*age;'});plant(mist.foam,spray.filter((_,i)=>i%2===k),{k,key:'spray',code:'float age=fract(t*.55);transformed=transformed*(.4+age)*smoothstep(1.,.6,age)+vec3(0.,3.4*age*(1.6-age),-2.4*age);'})}
- const arc=mist.rainbow(44);arc.matrixAutoUpdate=false;arc.matrix.copy(face).multiply(new T.Matrix4().makeRotationY(-.1)).multiply(move(4,22,36));arc.castShadow=false;group.add(arc)
+ const arc=mist.rainbow(36);arc.matrixAutoUpdate=false;arc.matrix.copy(face).multiply(new T.Matrix4().makeRotationY(-.1)).multiply(move(2,24,46));arc.castShadow=false;group.add(arc)
 }
 // The red suspension bridge over the gorge: two gates, cables with lanterns and
 // ropes down to the deck.
@@ -586,10 +586,10 @@ addWorld('sunrise',{name:'Sunrise Pass',length:9000,board:'sunrise3',
  sectors:[[0,'Mist Valley'],[1580,'Red Canyon'],[4290,'Azure Coast'],[7000,'Azure City'],[8500,'Sunrise Cape']],
  tunnels:[[1380,1580,60],[4090,4290,60],[6100,6500,36,.5,-1],[8300,8500,40,-.6]],
  crossings:[{at:[5330],side:-1,lead:216},{at:[7300],side:1,lead:395},{at:[7880],side:-1,lead:242}],
- pads:[[1290,1.65],[3530,1.65],[4030,1.65],[7060,4.7],[7480,1.65],[8100,4.7]],
+ pads:[[1290,1.65],[3530,1.65],[4070,1.65],[7060,4.7],[7480,1.65],[8100,4.7]],
  ramps:[[3125,1.65],[4910,4.7],[6930,1.65],[7560,4.7]],
  traffic:{seed:28,bus:2,oncoming:[[4030],[8040]]},
- signs:[[300,['RED CANYON',1580],['FINISH',9000]],[2912,['AZURE COAST',4290],['FINISH',9000]],[7020,['LIGHTHOUSE',8760],['FINISH',9000]]],
+ signs:[[316,['RED CANYON',1580],['FINISH',9000]],[2912,['AZURE COAST',4290],['FINISH',9000]],[7020,['LIGHTHOUSE',8760],['FINISH',9000]]],
  streets:[[5200,5460],[7000,8300]],
  sights:[['waterfall',0,215],['bridge',0,215],['temple',520,800],['red gates',1040,1200],['arch',1590,2590],['railway',2690,3090],['village',5020,5300],
   ['ship',5700,5740],['sea arch',5700,5740],['sail',5800,7492],['sail',6740,7492],['great wheel',7400,8064],['fort',8000,8330],['lighthouse',8506,8762],['balloons',8780,9000]],
