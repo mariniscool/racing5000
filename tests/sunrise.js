@@ -51,7 +51,7 @@ soraTest('a full world stays within the budget of a frame',({check})=>{
  const was=graphics.chosen,{info}=renderer,detail=landmarks.flatMap(g=>g.children).filter(o=>o.userData.detail);
  try{
   info.autoReset=false;
-  for(const s of sunset?[10,250,810,1130,1420,2700,3720,4000,4320,4480,5700,5990,6190,6310,6590,7310,7710,8310,8760]:[0,60,110,170,260,500,780,1020,1260,1370,1600,1840,2540,3040,3370,3790,4060,4330,4760,5100,5250,5545,5640,6530,6830,6880,7260,7480,7800]){
+  for(const s of sunset?[10,250,810,1130,1420,2700,3720,4000,4320,4480,5700,5990,6190,6310,6590,7310,7710,8310,8760]:[0,60,110,170,260,500,780,1020,1260,1370,1600,1780,1900,2060,2180,2420,2660,3040,3290,3790,4060,4330,4760,5100,5250,5545,5640,6530,6830,6880,7260,7480,7800]){
    run.s=s;draw();info.reset();draw();const {calls,triangles}=info.render;
    check(graphics.level!==1||calls<=350&&triangles<=8e5,calls+' draws and '+triangles+' triangles at '+s)
   }

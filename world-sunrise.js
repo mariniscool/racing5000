@@ -1,6 +1,7 @@
 'use strict';
 // Sunrise Pass: over the red bridge of Mist Valley with its waterfall, up through
-// the red gates, down into Red Canyon and through a sandstorm, over the ridge to
+// the red gates, along the chasm of Red Canyon between two stone kings into the city
+// carved in its walls, past an oasis and a buried temple into a sandstorm, on to
 // Azure Coast, along the boulevard of Azure City and round the lighthouse to the
 // finish, where the sun comes up from the sea.
 (()=>{
@@ -607,14 +608,14 @@ const quarters=[['city east',cityFrom-40,7300],['city',7300,7620],['city west',7
 // climb, Red Canyon in the one before the ridge, and over the ridge Azure Coast
 // comes in.
 function landmarks(){
- const green=(name,make)=>landmark(name,make,[-1e9,1480]),red=(name,make)=>landmark(name,make,[1250,4180]),blue=(name,make)=>landmark(name,make,[4700,1e9]);
+ const green=(name,make)=>landmark(name,make,[-1e9,1480]),red=(name,make,from=1250)=>landmark(name,make,[from,4180]),blue=(name,make)=>landmark(name,make,[4700,1e9]);
  green('waterfall',()=>waterfall(215,-.6));green('bridge',()=>hangingBridge(bridges[0]));
  for(const [a,b] of [[-40,300],[300,700],[700,1100]])green('jungle '+a,jungle(a,b));
  green('blossoms',blossoms(-40,150,12));green('blossoms 2',blossoms(1060,1375,13));green('red gates',redGates);
  // Small things come in while they are smaller than a pixel.
  for(let a=-40;a<1376;a+=236)landmark('undergrowth '+a,undergrowth(a,a+236),[a<600?-1e9:a-640,a+540]);
  green('mist walls',mistWalls(-40,150,[-1]));green('mist walls 2',mistWalls(246,950,[-1]));green('fallen giant',()=>fallenGiant(400));green('temple',()=>temple(806));green('lake',lake);
- red('arch',()=>canyon.arch(2590));[[1580,1800],[1800,2010],[2010,2200],[2200,2400],[2400,2600],[2600,2830],[2830,3290],[3290,4086]].forEach(([a,b],i)=>red('canyon '+(i+1),canyonWalls(a,b)));
+ red('arch',()=>canyon.arch(2590));[[1580,1800],[1800,2010],[2010,2200],[2200,2400],[2400,2600],[2600,2830],[2830,3290],[3290,4086]].forEach(([a,b],i)=>red('canyon '+(i+1),canyonWalls(a,b),i<2?1080:1250));
  red('kings',kings);red('king fires',kingFires);red('falls',falls);for(const [a,b] of [[2000,2100],[2100,2200],[2200,2400]])red('carved city '+a,carvedCity(a,b));red('city street',cityStreet);red('oasis',oasis);red('oasis fall',oasisFall);red('cliff houses',cliffHouses);red('buried',buried);
  for(const [a,b] of [[1590,1980],[2620,3090],[3090,4030]])red('desert '+a,desert(a,b));red('poles',poles);red('plain',plain);red('railway',()=>railway(3090));
  landmark('ridge',ridge(4290,4600),[3950,4700]);landmark('ridge top',ridge(4600,4890),[3950,5060]);landmark('turbines',turbines,[3950,5060]);

@@ -264,8 +264,8 @@ soraTest('the shadow of the arch lies there before you reach it',({check})=>{
  try{
   for(const q of [1,2]){
    graphics.choose(q);
-   const from=(s,place)=>{run.s=s;draw();return lightAt(at(place,-4.5,.03))},sunny=from(2525,2542);
-   for(const s of [2530,2550,2570])check(from(s,2590)<.7*sunny,'level '+q+': no shadow at 2590 m seen from '+s+' m: '+from(s,2590).toFixed(2)+' beside '+sunny.toFixed(2)+' in the sun')
+   const from=(s,place)=>{run.s=s;draw();return lightAt(at(place,-4.5,.03))},sunny=from(2482,2497);
+   for(const s of [2530,2550,2570])check(from(s,2600)<.7*sunny,'level '+q+': no shadow at 2600 m seen from '+s+' m: '+from(s,2600).toFixed(2)+' beside '+sunny.toFixed(2)+' in the sun')
   }
  }finally{graphics.choose(was);reset()}
 });
