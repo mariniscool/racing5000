@@ -239,3 +239,38 @@ soraTest('wheel spokes blur at speed above LOW only',({check})=>{
   graphics.choose(0);run.speed=30;draw();check(w.spokes.visible&&!w.blur.visible,'blur at LOW');
  }finally{graphics.choose(was);reset()}
 });
+
+// How light a place in the world is on the screen, 0 to 1. Reads the last frame.
+function lightAt(p){
+ const gl=renderer.getContext(),v=p.clone().project(camera),c=new Uint8Array(4*9);
+ gl.readPixels(floor((.5+.5*v.x)*gl.drawingBufferWidth)-1,floor((.5+.5*v.y)*gl.drawingBufferHeight)-1,3,3,gl.RGBA,gl.UNSIGNED_BYTE,c);
+ return c.reduce((sum,x,i)=>i%4<3?sum+x:sum,0)/(255*27)
+}
+// The road lay in the plane of its own mirror and covered it one frame and not the next.
+soraTest('reflections in the wet road do not blink',({check})=>{
+ if(!sunset)return;
+ const was=graphics.chosen,gl=renderer.getContext(),w=gl.drawingBufferWidth,h=gl.drawingBufferHeight>>2;
+ try{
+  graphics.choose(2);let last=null,most=0;
+  // Five centimetres a frame through a bend of Light City: the picture hardly changes.
+  for(let i=0;i<8;i++){
+   run.s=6300+.05*i;draw();
+   const now=new Uint8Array(4*w*h);gl.readPixels(0,h>>1,w,h,gl.RGBA,gl.UNSIGNED_BYTE,now);
+   if(last){let sum=0;for(let k=0;k<now.length;k++)sum+=abs(now[k]-last[k]);most=max(most,sum/now.length)}
+   last=now
+  }
+  check(most<4,'the road changes by '+most.toFixed(1)+' of 255 between two frames')
+ }finally{graphics.choose(was);reset()}
+});
+// The far maps were drawn with the projection of the nearest: shadows came and went.
+soraTest('the shadow of the arch lies there before you reach it',({check})=>{
+ if(world.id!=='sunrise'||practice)return;
+ const was=graphics.chosen;
+ try{
+  for(const q of [1,2]){
+   graphics.choose(q);
+   const from=(s,place)=>{run.s=s;draw();return lightAt(at(place,-4.5,.03))},sunny=from(935,952);
+   for(const s of [940,960,980])check(from(s,1000)<.7*sunny,'level '+q+': no shadow at 1000 m seen from '+s+' m: '+from(s,1000).toFixed(2)+' beside '+sunny.toFixed(2)+' in the sun')
+  }
+ }finally{graphics.choose(was);reset()}
+});
