@@ -37,17 +37,17 @@ const pay={
 };
 const wallet=(()=>{
  const KEY='sora-garage',START=1000;
- // What this session couldn't store.
- let memory=null;
+ // What this session couldn't store, and how much money was stored at that time.
+ let memory=null,base=0;
  const list=a=>Array.isArray(a)?[...new Set(a.filter(x=>typeof x==='string'))]:[],plain=o=>o&&typeof o==='object'&&!Array.isArray(o)?o:{};
  // Read every time: another tab may have earned or bought something.
+ const stored=()=>{try{return JSON.parse(localStorage.getItem(KEY))}catch{return null}};
  function read(){
-  let stored=null;
-  try{stored=JSON.parse(localStorage.getItem(KEY))}catch{}
-  if(!memory)return clean(stored);
-  // What another tab could store meanwhile stays bought.
-  const s=clean(memory),other=clean(stored);
-  if(stored)for(const k of ['cars','paint','rims','neon'])s[k]=list([...s[k],...other[k]]);
+  const kept=stored(),other=clean(kept);
+  if(!memory)return other;
+  // What another tab could store meanwhile stays earned, spent and bought.
+  const s=clean(memory);s.money=Math.max(0,s.money+other.money-base);
+  if(kept)for(const k of ['cars','paint','rims','neon'])s[k]=list([...s[k],...other[k]]);
   for(const car of Object.keys(shop.cars))for(const {id} of shop.parts){
    const n=level(other,car,id);if(n>level(s,car,id))s.parts[car]={...plain(s.parts[car]),[id]:n}
   }
@@ -58,7 +58,7 @@ const wallet=(()=>{
   return {...s,money:Number.isFinite(s.money)?Math.max(0,Math.floor(s.money)):START,cars:list(['coupe',...list(s.cars)]),
    paint:list(s.paint),rims:list(s.rims),neon:list(s.neon),looks:{...plain(s.looks)},parts:{...plain(s.parts)},stock:list(s.stock)}
  }
- function write(s){try{localStorage.setItem(KEY,JSON.stringify(s));memory=null}catch{memory=s}}
+ function write(s){try{localStorage.setItem(KEY,JSON.stringify(s));memory=null}catch{memory=s;base=clean(stored()).money}}
  const change=fn=>{const s=read(),done=fn(s);if(done!==false)write(s);return done!==false};
  const spend=(s,price)=>price<=s.money&&(s.money-=price,true);
  const level=(s,car,part)=>{const n=plain(s.parts[car])[part];return Number.isInteger(n)?Math.min(3,Math.max(0,n)):0};

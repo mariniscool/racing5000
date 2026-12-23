@@ -267,7 +267,7 @@ const showroom=(()=>{
  function turnTo(name){page=name;trial=null;dress();paint();if(reduceMotion){shown.view=[...views[page]];shown.turn=views[page][0]}wake()}
  function choose(id){
   if(id===model.id)return;
-  trial=null;takeCar(id);dirty=true;rev();paint();wake()
+  trial=null;takeCar(id);rev();paint();wake()
  }
  function tryOn(kind,item){
   // What is owned goes on at once, the rest to look at first.
@@ -345,6 +345,7 @@ const showroom=(()=>{
  }
  let was=null;
  function leave(){
+  if(!open)return;
   // A car that was only looked at stays here.
   // In practice it may be the one that is tried.
   if(!wallet.owns(model.id)&&(model.id!==home||!practice))takeCar(practice||wallet.owns(home)?home:'coupe');

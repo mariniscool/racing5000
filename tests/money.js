@@ -73,7 +73,7 @@ soraTest('what was earned or bought stays, whatever comes after',({check})=>{
   try{Storage.prototype.setItem=()=>{throw Error('full')};wallet.earn(100)}finally{Storage.prototype.setItem=real}
   $('garageBtn').click();check($('garageHint').textContent.includes('saves nothing'),'says nothing about it: '+$('garageHint').textContent);shutGarage();
   localStorage.setItem(PURSE,'{"money":0,"cars":["rally"],"parts":{"rally":{"nitro":2}}}');
-  wallet.earn(1);check(wallet.owns('rally')&&wallet.level('rally','nitro')===2&&wallet.money===9101&&wallet.saved,'the other tab lost its car')
+  wallet.earn(1);check(wallet.owns('rally')&&wallet.level('rally','nitro')===2&&wallet.money===101&&wallet.saved,'the other tab lost its car, or got its money back: '+wallet.money)
  })
 });
 soraTest('the garage opens after a crash, in a test drive and from the keyboard',({check})=>inGarage({money:2000,cars:['hatch']},()=>{
@@ -111,6 +111,7 @@ soraTest('a finish pays by medal, record and place, and says what is next',({che
   check(text.includes('+'+dollars(more))&&text.includes('BRONZE $600')&&text.includes('NEW RECORD $400')&&text.includes('HATCHBACK'),text);
   check($('garageBtn').textContent.includes(dollars(wallet.money)),'the button shows '+$('garageBtn').textContent);
   wallet.earn(9000);ride(999);check($('notice').textContent.includes('YOU CAN BUY THE HATCHBACK')&&$('garageBtn').classList.contains('can'),'enough for a car');
+  $('garageBtn').click();onShelf('rally').click();shutGarage();check(mode==='finish'&&$('notice').querySelectorAll('.payout').length===1&&model.id==='coupe','looking at a car wipes the result: '+mode);
   try{
    for(const level of [1,2,3]){race.choose(level);const won=ride(1);check(won===pay.race[level][0],'first on level '+level+': '+won)}
    race.choose(2);reset();change('ready');toggle();for(let i=0;i<300;i++)step(.01);
