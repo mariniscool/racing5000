@@ -97,7 +97,7 @@ soraTest('car, wheels and camera lie with the road',({check})=>{
  for(let i=0;i<12000&&mode==='drive';i++){
   const k=turn(run.s);Object.assign(keys,{KeyW:true,KeyD:k>.1,KeyA:k<-.1},soraPassWalker());
   step(.01);
-  if(i%25||run.air||run.landing||stunt(run.s,run.offset)||mode!=='drive')continue;
+  if(i%25||run.air||run.landing||crashFX.wall||stunt(run.s,run.offset)||mode!=='drive')continue;
   draw();car.updateMatrixWorld(true);
   leaned=max(leaned,abs(car.rotation.z));climbed=max(climbed,abs(car.rotation.x));
   check(abs(car.rotation.z+lean(run.s))<1e-9,'car leans '+car.rotation.z+' at '+run.s);
@@ -139,9 +139,9 @@ soraTest('gas alone reaches the finish over every shape',({check})=>{
  saveResult=save;
  check(mode==='finish','ended at '+run.s.toFixed(0)+' '+crashReason);
  check(run.wrecks>0&&hits-run.wrecks<=1&&longest<3,run.wrecks+' crashes, '+(hits-run.wrecks)+' rail hits, stood still for '+longest.toFixed(1)+' s');
- // Who brakes gets round every shape without a crash.
+ // Who drifts gets round every shape without a crash, gas held.
  reset();toggle();saveResult=()=>{};for(let i=0;i<20000&&mode==='drive';i++){soraKeys();step(.01)}
- saveResult=save;check(mode==='finish'&&!run.wrecks,'braking: '+run.wrecks+' crashes, '+mode);
+ saveResult=save;check(mode==='finish'&&!run.wrecks,'drifting: '+run.wrecks+' crashes, '+mode);
  reset();change('ready');clearInput()
 });
 soraTest('traffic keeps to its side at any width, slower cars off the narrow street',({check})=>{

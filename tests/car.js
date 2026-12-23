@@ -138,17 +138,18 @@ soraTest('every car has its own times',({check})=>{
   $('raceBoard').close()
  })
 });
-// Steering and braking earn silver, drifting for nitro as well SORA, in every car.
+// Drifting through the bends earns silver, with the nitro as well SORA, in every car,
+// and nobody who drifts ever crashes at full gas.
 soraTest('every car finishes on every road, and its medals are as far away as the coupé\'s',({check})=>{
  if(practice)return;
  inCars(id=>{
-  for(const drift of [false,true]){
+  for(const nitro of [false,true]){
    reset();change('ready');clearInput();toggle();
-   for(let i=0;i<30000&&mode==='drive'&&run.s<total-60;i++){soraKeys({drift});step(.01)}
-   check(!run.wrecks,id+' crashed '+run.wrecks+' times, braking for every bend');
+   for(let i=0;i<30000&&mode==='drive'&&run.s<total-60;i++){soraKeys({nitro});step(.01)}
+   check(!run.wrecks,id+' crashed '+run.wrecks+' times, drifting through every bend');
    check(mode==='drive',id+' ended in '+mode+' at '+run.s);
    const time=run.time+60/run.speed,medal=soraBoard.medal(time);
-   if(world.medals)check(drift?medal==='SORA':/^(SILVER|GOLD)/.test(medal),id+(drift?' drifting ':' steering ')+time.toFixed(2)+' earns '+medal)
+   if(world.medals)check(nitro?medal==='SORA':/^(SILVER|GOLD)/.test(medal),id+(nitro?' with nitro ':' without ')+time.toFixed(2)+' earns '+medal)
   }
  })
 });

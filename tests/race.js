@@ -1,6 +1,6 @@
 // The race against five drivers (rivals.js, race.js). raced() drives a whole one the
-// way a beginner does: gas, brake before a bend, a key toward it and round cars ahead,
-// nothing else. `slowly` takes the gas away where it returns true.
+// way a beginner does: gas, Space held through sharp bends, a key toward them and round
+// cars ahead, nothing else. `slowly` takes the gas away where it returns true.
 function raced({level=1,heat=1,slowly=()=>false,each=()=>{}}={}){
  race.choose(level);race.heat=heat;reset();change('ready');clearInput();toggle();
  for(let i=0;i<40000&&mode==='drive';i++){
@@ -28,7 +28,7 @@ soraTest('the same race twice ends exactly the same, the next one differs',({che
 });
 // Fifty on each of the two rides make a hundred. The player steers, drives slowly in
 // places, or stands still in the middle of the road for a minute.
-soraTest('nobody gets stuck in a hundred races, and steering and braking win on EASY',({check})=>{
+soraTest('nobody gets stuck in a hundred races, and drifting without nitro wins on EASY',({check})=>{
  if(practice)return;
  const races=world.id==='sunset'||world.id==='sunrise'?50:4;
  inRace(()=>{
@@ -52,7 +52,7 @@ soraTest('nobody gets stuck in a hundred races, and steering and braking win on 
    const times=race.order().map(r=>r?race.times[r.i]:time);
    check(times.every((t,i)=>t>0&&t<max(time,total/36+60)&&(!i||t>=times[i-1])),label+': '+times);
    check(rivals.field.every(r=>!r.d.wrecks),label+': a rival crashed');
-   if(level===1&&races===50)check(place===1,label+': without a drift came '+place)
+   if(level===1&&races===50)check(place===1,label+': without nitro came '+place)
   }
  })
 });
@@ -144,7 +144,7 @@ soraTest('a race on MEDIUM stays within 350 draw calls and 800,000 triangles',({
   }
  })}finally{graphics.choose(was)}
 });
-soraTest('in every car the others drive the same one, and EASY can be won without a drift',({check})=>{
+soraTest('in every car the others drive the same one, and EASY can be won without nitro',({check})=>{
  if(practice)return;
  const long=world.id==='sunset'||world.id==='sunrise',was=graphics.chosen;
  try{graphics.choose(1);inCars((id,fit)=>inRace(()=>{
@@ -155,7 +155,7 @@ soraTest('in every car the others drive the same one, and EASY can be won withou
   }
   if(!long)return;
   const {mode:end,place}=raced({level:3,heat:1});
-  check(end==='finish'&&place>1,id+': HARD without a drift ended in '+end+', place '+place);
+  check(end==='finish'&&place>1,id+': HARD without nitro ended in '+end+', place '+place);
   // The fullest frames of a race (the test above).
   reset();change('ready');toggle();for(let i=0;i<300;i++)step(.01);
   for(const s of world.id==='sunrise'?[7040,7280,7520]:[2480,4400,6310]){

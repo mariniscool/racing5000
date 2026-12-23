@@ -173,7 +173,7 @@ soraTest('too fast into a bend is a crash that puts the car back on the road',({
  toggle();run.s=s0;run.speed=85;run.offset=0;run.time=9;run.surge=1;keys.KeyW=true;traffic.reset(s0);
  for(let i=0;i<300&&!run.wreck;i++)step(.01);
  check(run.wrecks===1&&mode==='drive'&&crashFX.wall&&crashFX.root.visible===true,'no crash at '+run.s+' in '+mode);
- check(run.offset*side>3&&!run.speed&&run.feedback==='TOO FAST','the wrong wall: '+run.offset);
+ check(run.offset*side>3&&!run.speed&&run.feedback==='DRIFT THROUGH BENDS','the wrong wall: '+run.offset);
  draw();const lit=crashFX.root.visible,s=run.s,t=run.time;let was=camera.position.clone(),jump=0;
  // Nobody hits a car that lies there.
  for(let i=0;run.wreck&&i<150;i++){step(.01);step(.01);draw();jump=max(jump,camera.position.distanceTo(was));was.copy(camera.position)}

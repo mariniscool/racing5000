@@ -17,14 +17,14 @@ const handling={
   hyper:{top:1.091,pull:1.467,nitro:1.11,steer:13.8,push:36,slide:1.2,scrub:3.5,charge:2,soft:17}
 };
 for(const [car,h] of Object.entries(handling))if(car!=='coupe')for(const k of ['top','pull','nitro'])h[k]*=handling.coupe[k];
-// How fast the tyres hold a bend (m/s): k as below, tilt the road's fall to the
-// right. The sharper the bend the slower, a road that leans into it takes more, and so
-// does a car that drifts (slide 1). Faster than this it runs wide, much faster it hits
-// the wall, a crash that keeps it off the road for WRECK s.
+// How fast a bend can be taken without a drift (m/s): k as below, tilt the road's fall
+// to the right. The sharper the bend the slower, and a road that leans into it takes
+// more. Faster than this the car runs wide, much faster it hits the wall, a crash that
+// keeps it off the road for WRECK s. A drift, and the nitro it earns, holds any bend.
 const GRIP=24,WRECK=1.3;
-function bendPace(k,car='coupe',tilt=0,slide=0){
+function bendPace(k,car='coupe',tilt=0){
   const {steer,push}=handling[car],lean=Math.min(.2,Math.max(-.2,tilt*Math.sign(k)));
-  return GRIP*(steer/push*35/14.8)**.2*Math.sqrt((1+2*lean)/Math.max(1e-6,Math.abs(k)))*(1+.1*slide);
+  return GRIP*(steer/push*35/14.8)**.2*Math.sqrt((1+2*lean)/Math.max(1e-6,Math.abs(k)));
 }
 function exitGrade(seconds){
   return seconds>=2?'PERFECT':seconds>=1.6?'GREAT':'GOOD';
@@ -99,7 +99,6 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false,ground,road=plainRoad
   if(entry&&Math.abs(k)>Math.abs(d.peak))d.peak=k;
   d.hold=entry?d.hold+dt:0;
   d.slide=follow(d.slide,entry?grip:0,entry?7:4);
-  const excess=unit((d.hold-1.05)/.85);
   d.impact=Math.max(0,d.impact-dt*2.7);
   d.landing=Math.max(0,d.landing-dt*2.5);
   if(Math.abs(d.offset)<4.56+out)d.contact=false;
@@ -111,8 +110,9 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false,ground,road=plainRoad
   const counter=d.lateral*d.steer<0;
   const damping=3.1-d.slide*car.slide+(counter?1.6:0);
   // Too fast for the bend the tyres let go: the car slides out, whatever the wheel
-  // and the edge of the road do. Drifting it holds a little more.
-  const load=air||d.glued?0:d.speed/bendPace(k,d.car,road.tilt,d.slide),skid=d.skid=Math.max(0,load-1);
+  // and the edge of the road do. Not in a drift, nor on the nitro of one.
+  const held=Math.max(d.slide,unit(d.boost/.4));
+  const load=air||d.glued?0:d.speed/bendPace(k,d.car,road.tilt)*(1-.85*held),skid=d.skid=Math.max(0,load-1);
   // The assist keeps the car in the same share of the road at any width.
   const assist=air?0:((input===0?1.42:.78)+edge*3.4*(1-unit(skid/.1)))*(7/half);
   // A bend pushes the car out. A road that leans into it takes some of that
@@ -140,7 +140,7 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false,ground,road=plainRoad
     if(skid>.05&&d.offset*k<0){
       d.speed=d.lateral=d.steer=d.boost=d.pad=d.hold=d.slide=d.charge=d.chain=0;d.drifting=d.ready=false;d.spoiled=true;
       d.impact=1;d.contact=true;d.wreck=WRECK;d.safe=WRECK+1.5;d.wrecks++;d.miss='';d.time+=dt;
-      miss('TOO FAST');
+      miss('DRIFT THROUGH BENDS');
       return;
     }
     if(!d.contact&&!air){d.speed*=.91;d.impact=1;d.contact=true;d.time+=.5;hit=true}
@@ -194,7 +194,7 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false,ground,road=plainRoad
   // do too, and wheels on a soft shoulder.
   const wide=unit(-Math.sign(k)*d.offset-half/2);
   const soft=shoulder>0?unit(Math.abs(d.offset)+.95-half):0,pull=9.81*road.slope;
-  const target=car.top+power*car.nitro-d.slide*(car.scrub+excess*12)-wide*12-soft*car.soft-road.slope*35;
+  const target=car.top+power*car.nitro-d.slide*car.scrub-wide*12-soft*car.soft-road.slope*35;
   // No throttle means rolling resistance, even when steering assist
   // straightens the car. Only active nitro can drive it on its own.
   const coast=-(2.4+.00165*d.speed*d.speed+1.6*d.slide+car.soft/3.5*soft);

@@ -147,24 +147,41 @@ function testDrift() {
       }
       check(!harsh&&!d.wrecks&&d.speed<=held.speed&&d.speed>.8*pace-12,'running wide costs mild speed '+curve+' '+steer+': '+d.speed.toFixed(1)+' of '+pace.toFixed(1));
     }
-    // Too fast for a bend is a crash against the outer wall, whatever the wheel does.
+    // Too fast for a bend without a drift is a crash against the outer wall, whatever the wheel does.
     // The clock runs on, and the car is back in its lane at that place, at a standstill.
     for(const [curve,steer] of [[.3,1],[-.3,-1],[.48,1],[-.25,-1],[.25,0]]){
-      const d={...createDrive(),speed:1.45*bendPace(curve),drifting:true,boost:1};
+      const d={...createDrive(),speed:1.45*bendPace(curve),drifting:true};
       let steps=0;while(!d.wreck&&steps<3*hz){driveStep(d,dt,steer,false,false,curve,1e9,true);steps++}
-      check(d.wrecks===1&&d.offset*curve<0&&!d.speed&&!d.boost&&d.feedback==='TOO FAST','too fast for bend '+curve+' '+steer);
+      check(d.wrecks===1&&d.offset*curve<0&&!d.speed&&!d.boost&&d.feedback==='DRIFT THROUGH BENDS','too fast for bend '+curve+' '+steer);
       check(Math.abs(d.time-steps*dt)<1e-9,'a crash takes no penalty time besides');
       const s=d.s;let still=0;while(d.wreck&&still<3*hz){driveStep(d,dt,steer,false,true,curve,1e9,true);still++}
       check(Math.abs(still*dt-WRECK)<=dt+1e-9&&d.s===s&&!d.speed&&Math.abs(d.offset-2.15)<1e-9,'back on the road after '+(still*dt).toFixed(2)+' s');
       for(let i=0;i<2*hz;i++)driveStep(d,dt,steer,false,false,curve*.2,1e9,true);
       check(d.speed>25&&d.wrecks===1,'drives on after a crash: '+d.speed.toFixed(1));
     }
-    // Who brakes in time gets through, and who drifts holds the bend a little faster.
+    // Whoever drifts never has to brake: held or let go for nitro, any car takes any bend
+    // at any speed.
     {
-      const bend=s=>s>150&&s<290?.3*Math.sin(Math.PI*(s-150)/140):0;
-      const ride=brakes=>{const d={...createDrive(),speed:top};while(d.s<400&&d.time<20){const k=bend(d.s),hot=brakes&&d.s>90&&d.s<220&&d.speed>.95*bendPace(.3);driveStep(d,dt,k>.1?1:0,hot,false,k,1e9,!hot)}return d};
-      check(!ride(true).wrecks&&ride(false).wrecks===1&&ride(true).time<ride(false).time-1,'braking for a bend pays: '+ride(true).time.toFixed(2)+' and '+ride(false).time.toFixed(2)+' s');
-      check(bendPace(.3,'coupe',0,1)>bendPace(.3)&&bendPace(.3,'coupe',.15)>bendPace(.3)&&bendPace(.3,'coupe',-.15)<bendPace(.3)&&bendPace(-.3,'coupe',-.15)>bendPace(.3),'a drift and a road that leans in take more');
+      for(const [car,h] of Object.entries(handling))for(const curve of [.25,-.36,.5]){
+        const d={...createDrive(car),speed:h.top+h.nitro},side=Math.sign(curve);
+        for(let i=0;i<4*hz;i++)driveStep(d,dt,d.offset*side<1.5?side:0,false,true,curve,1e9,true);
+        check(!d.wrecks&&d.speed>h.top-8,car+' drifts through bend '+curve+': '+d.wrecks+' crashes, '+d.speed.toFixed(1)+' m/s');
+      }
+      const bend=s=>s>150&&s<330?.33*Math.sin(Math.PI*(s-150)/180):0;
+      const ride=(drifts,late=0)=>{
+        const d={...createDrive(),speed:top};let hold=0,done=false;
+        while(d.s<500&&d.time<20){
+          const k=bend(d.s),into=k>.1?1:0;
+          if(d.ready&&(k<.6*d.peak||d.hold>1.25))done=true;
+          hold=into&&drifts&&!done?hold+dt:0;
+          driveStep(d,dt,into&&d.offset<1.5?1:0,false,hold>late,k,1e9,true);
+        }
+        return d;
+      };
+      const good=ride(true),slow=ride(true,.45),none=ride(false);
+      check(!good.wrecks&&good.boosts===1&&!slow.wrecks,'a drift at full gas, also a late one: '+good.wrecks+' and '+slow.wrecks+' crashes, '+good.boosts+' nitro');
+      check(none.wrecks===1&&good.time<none.time-3,'without a drift it is the wall: '+good.time.toFixed(2)+' and '+none.time.toFixed(2)+' s');
+      check(bendPace(.3,'coupe',.15)>bendPace(.3)&&bendPace(.3,'coupe',-.15)<bendPace(.3)&&bendPace(-.3,'coupe',-.15)>bendPace(.3),'a road that leans in takes more');
     }
     {
       const d={...createDrive(),speed:top,boost:1.65,boostLength:1.65};
@@ -344,21 +361,21 @@ function testDrift() {
       return {d,slowest,fair,hits:Math.round((d.time-begun-Math.round(seconds*rate)/rate)*2)};
     }
     const at=extra=>({...createDrive(),speed:top,...extra});
-    // The coupé drives as it did when it first had to brake for bends. These places,
+    // The coupé drives as it did when bends first asked for a drift. These places,
     // speeds and times come from that version: a minute of bends with drifts and their
-    // boosts, coasting, braking, the rail, a crash and ramps, at the game's own 100 Hz.
+    // boosts, coasting, braking, the rail, a crash without a drift and ramps, at the game's own 100 Hz.
     if(hz===100){
       const d=createDrive(),went=[];let held=0;
       for(let i=1;i<=6000;i++){
-        const t=i/100,k=.24*Math.sin(t*.9),steer=t%13>11?1:Math.abs(k)>.1?Math.sign(k):0;
+        const t=i/100,k=.3*Math.sin(t*.9),steer=t%13>11?1:Math.abs(k)>.1?Math.sign(k):0;
         held=Math.abs(k)>.1?held+.01:0;
-        driveStep(d,.01,steer,t%17>16.5,held>0&&held<1.1,k,1e9,t%11<9.5,s=>s%600>585?(s%600-585)/12:0);
+        driveStep(d,.01,steer,t%17>16.5,held>0&&held<1.1&&t<42,k,1e9,t%11<9.5,s=>s%600>585?(s%600-585)/12:0);
         if(i%1000===0)went.push(d.s,d.speed,d.time,d.offset,d.lateral);
       }
-      const before=[467.339303,58.974984,10,-2.321075,2.511405,1007.403634,55.683683,20.5,-0.295392,-0.654082,
-        1387.621114,39.141276,30.5,4.038558,1.319512,1885.091988,57.707747,40.5,3.137221,-3.271562,
-        2473.40787,62.582967,50.5,2.250046,-0.095381,3059.990592,62.649379,60.5,-1.155826,-0.393929];
-      check(d.boosts===12&&d.wrecks===1&&d.airTime>.8&&went.every((v,i)=>Math.abs(v-before[i])<2e-6),'the coupé drives as before: '+went.map(v=>v.toFixed(6)));
+      const before=[551.392572,78.549601,10,0.863974,-6.138263,952.391234,73.263934,20,-1.491079,-1.63275,
+        1446.222471,33.81698,30.5,3.226197,0.8335,2005.885255,67.978386,40.5,1.53438,-4.250858,
+        2291.951747,54.769538,50.5,-1.331441,-0.446191,2794.13795,58.760041,60.5,-0.684723,-0.267921];
+      check(d.boosts===6&&d.wrecks===3&&d.airTime>.7&&went.every((v,i)=>Math.abs(v-before[i])<2e-6),'the coupé drives as before: '+went.map(v=>v.toFixed(6)));
     }
     // And that is what a plain road is, given or not.
     {
