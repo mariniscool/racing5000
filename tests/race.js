@@ -51,8 +51,27 @@ soraTest('nobody gets stuck in a hundred races, and steering and braking win on 
    // Who was still on the road has a time too: they drove on to the line.
    const times=race.order().map(r=>r?race.times[r.i]:time);
    check(times.every((t,i)=>t>0&&t<max(time,total/36+60)&&(!i||t>=times[i-1])),label+': '+times);
+   check(rivals.field.every(r=>!r.d.wrecks),label+': a rival crashed');
    if(level===1&&races===50)check(place===1,label+': without a drift came '+place)
   }
+ })
+});
+soraTest('the others drift through bends and never brake for one',({check})=>{
+ if(practice)return;
+ inRace(()=>{
+  race.choose(3);reset();change('ready');toggle();
+  let drifts=0,hot=0;
+  // All alone, each far from the next, so nobody brakes for a car.
+  rivals.field.forEach((r,i)=>{r.d.s=200*i;r.go=0;r.bends.forEach(b=>b.fault='')});
+  for(let i=0;i<9000;i++){
+   rivals.step(.01,i/100,null);
+   for(const r of rivals.field)if(r.d.s<total){
+    const near=rivals.field.some(o=>o!==r&&abs(o.d.s-r.d.s)<95);
+    check(near||!r.braking,r.name+' brakes at '+Math.round(r.d.s));
+    drifts+=r.d.drifting;hot=max(hot,r.d.speed/bendPace(turn(r.d.s)))
+   }
+  }
+  check(total<3000||drifts>500&&hot>1.1,drifts+' steps of drift, '+hot.toFixed(2)+' of the pace')
  })
 });
 soraTest('a race counts down, shows places and saves nothing',({check})=>{

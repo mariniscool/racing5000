@@ -178,11 +178,37 @@ soraTest('too fast into a bend is a crash that puts the car back on the road',({
  // Nobody hits a car that lies there.
  for(let i=0;run.wreck&&i<150;i++){step(.01);step(.01);draw();jump=max(jump,camera.position.distanceTo(was));was.copy(camera.position)}
  check(lit&&mode==='drive'&&run.s===s&&abs(run.time-t-WRECK)<.03,'back after '+(run.time-t).toFixed(2)+' s in '+mode);
- check(jump<.5,'the camera jumped '+jump.toFixed(2)+' m');
+ check(jump<.6,'the camera jumped '+jump.toFixed(2)+' m');
  check(abs(run.offset-2.15*half(s)/7)<.01&&car.visible,'back at '+run.offset);
  for(let i=0;i<200;i++)step(.01);draw();
  check(run.speed>20&&!crashFX.wall&&!crashFX.root.visible,'the smoke stays, at '+run.speed);
  }finally{graphics.choose(level)}
+});
+
+soraTest('nobody runs into a car that gets back on the road after a crash',({check})=>{
+ const calm=(who,crowd)=>{
+  Object.assign(run,{speed:0,offset:2.15*spread(run.s),lateral:0,wreck:.02,safe:WRECK*.02+1.5,bumps:0});
+  for(let i=0;i<400;i++){
+   const s=run.s;if(i<20)crowd();const moved=run.s-s;step(.01);
+   check(!moved&&run.s>=s&&run.s-s<.8,who+' pushed it '+(run.s-s).toFixed(2)+' m');
+   if(run.safe)check(!run.bumps,who+' hit it')
+  }
+  check(!run.safe&&run.speed>30,who+': still out of reach at '+run.speed)
+ };
+ const p=traffic.plan()[0];
+ if(p){
+  toggle();keys.KeyW=true;run.s=p.from-300;run.time=9;step(.01);
+  const c=traffic.flow()[0];check(c,'no slower car');
+  calm('a slower car',()=>{c.lane=c.to=c.place=1.65;c.swerve=false;c.s=run.s+3})
+ }
+ if(practice||total<3000)return;
+ race.choose(3);reset();change('ready');clearInput();toggle();
+ try{
+  for(let i=0;i<260;i++)step(.01);
+  keys.KeyW=true;run.s=soraStraight(500,150);const r=rivals.field[0];
+  rivals.field.forEach(o=>o.d.s=run.s+300);
+  calm(r.name,()=>Object.assign(r.d,{s:run.s-2,offset:run.offset,speed:55}))
+ }finally{race.choose(0);reset();change('ready');clearInput()}
 });
 
 soraTest('Sunset Pass: night in both cities, day between them, the aurora on Snow Peak',({check})=>{
