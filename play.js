@@ -77,7 +77,7 @@ function toggle(){
 function clearInput(){keys={}}
 // A recorded engine, wind, tyre wash and an optional original ambient loop.
 let filter,finishBus,gear=0,shiftEnd=0,layers=[],busEngine,busLoop;
-let audio,engine,hiss,wind,roar,roarBand,musicGain,echo,sea,nextBeat=0,beat=0,nextCall=0;
+let audio,engine,hiss,wind,musicGain,echo,sea,nextBeat=0,beat=0,nextCall=0;
 function sound(){
  if(!window.AudioContext)return;
  if(!audio){
@@ -99,9 +99,6 @@ function sound(){
   let n=a.createBufferSource();wind=a.createBiquadFilter();wind.type='lowpass';
   initFX(a,noise);
   n.buffer=noise;n.loop=true;n.connect(wind).connect(hiss);n.start();
-  // The roar of a boost, through a band that climbs as it pulls.
-  roar=a.createGain();roar.gain.value=0;roarBand=a.createBiquadFilter();roarBand.type='bandpass';roarBand.Q.value=.8;
-  n.connect(roarBand).connect(roar).connect(fxBus);
   // The bus's recorded engine, by how near it is.
   busEngine=a.createGain();busEngine.gain.value=0;busEngine.connect(fxBus);
   recording(a,recordings.bus,b=>{const s=busLoop=a.createBufferSource();s.buffer=b;s.loop=true;s.connect(busEngine);s.start()});
@@ -166,8 +163,7 @@ function volume(){
  if(!audio)return;
  const t=audio.currentTime,active=mode==='drive'&&!muted,d=run;
  fxBus.gain.setTargetAtTime(active?1:0,t,.017);
- skidBus.gain.setTargetAtTime(max(d.drifting?clamp(abs(d.slip)*.3,0,.19):0,d.wreck?0:min(.19,1.6*d.skid)),t,.044);
- squeal?.playbackRate.setTargetAtTime(.9+abs(d.slip)*.3,t,.05);
+ tyreSound(d,t);boostSound(d,nitroPull,t);
  // Off the ground the wheels spin free and the engine flares under throttle.
  const pitch=enginePitch(d.speed),gas=pressed('KeyW')||pressed('ArrowUp'),rpm=pitch.rpm*(1+nitroPull*.1+(d.air&&gas?.12:0));
  if(active&&pitch.gear>gear)shiftEnd=t+.07;
@@ -185,9 +181,8 @@ function volume(){
  busLoop?.playbackRate.setTargetAtTime(.8+.2*(bus?bus.v:BUS)/BUS,t,.1);
  finishBus.gain.setTargetAtTime(mode==='finish'&&!muted?1:0,t,.01);
  wind.frequency.setTargetAtTime(480+d.speed*12+900*rushing(d)+abs(d.slip)*1850,t,.1);
- hiss.gain.setTargetAtTime(active?nitroPull*.084+d.speed*.00073+.055*rushing(d)+abs(d.slip)*.24+d.impact*.14:0,t,.09);
+ hiss.gain.setTargetAtTime(active?nitroPull*.084+d.speed*.00073+.055*rushing(d)+abs(d.slip)*.1+d.impact*.14:0,t,.09);
  race.sound(t,active);passBy(d,active);
- roar.gain.setTargetAtTime(.34*nitroPull,t,.05);roarBand.frequency.setTargetAtTime(420+1300*nitroPull,t,.12);
  echo.gain.setTargetAtTime(active&&tunnel(d.s)?.38*gloom(d.s):0,t,.14);
  sea.gain.setTargetAtTime(.24*shore(d.s),t,.7);gulls(t);
  musicGain.gain.setTargetAtTime(active&&music?1:0,t,.12);score()
@@ -452,7 +447,7 @@ function step(dt){
  // neither counts as a drift boost nor spoils a drift.
  const padded=!run.air&&run.y<.5&&onPad(run.s,run.offset)&&!onPad(s0,o0);
  if(padded)run.pad=padTime;
- if(run.boosts>boosts||run.pad>pad){kick=1;pose.pitchRate+=.35;effectSound(true)}
+ if(run.boosts>boosts||run.pad>pad){kick=1;pose.pitchRate+=.35;effectSound(true,run.boosts===boosts)}
  if(run.bumps>bumps){run.chain=0;bump()}
  else if(run.impact===1){burst(false);bonk(.12)}
  else if(run.feedbackTime>feedback)bonk();
