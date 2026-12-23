@@ -132,7 +132,10 @@ function bush(p,k){for(let i=0;i<3;i++)p.put('bud',.8*cos(i*2.2+k),.4,.8*sin(i*2
 function boulder(p,k){for(let i=0;i<2+k%2;i++)p.put('bud',1.6*i*cos(k*2+i),.5-.2*i,1.6*i*sin(k*2+i),1.8-.5*i,1.3-.3*i,1.6-.4*i,red[(k*3+i)%red.length],surface.rock,k+i)}
 // A pillar of soft rock under a hard cap.
 function hoodoo(p,k){
- let y=-1;const n=7+k%3;for(let i=0;i<n;i++){const h=1.3+1.5*dice(k,i),r=(i===n-1?2.8:2.3+.3*sin(i*2.1+k))*(1-.045*i);p.put('drum',.25*sin(i+k),y+h/2,.25*cos(i*1.7+k),r,h,r*(.85+.3*dice(k,i+9)),red[(i+k*2)%red.length],surface.rock,i);y+=h}
+ const n=8,rings=[[-2,3.4],[1,2.7],[2.4,2.5],[4.2,1.9],[5.6,2.1],[7.4,1.5],[8.8,1.15],[9.3,2.5],[10.8,2.7],[11.8,1.6]],lean=dice(k,3)-.5;
+ const at=(i,j)=>{const [y,r]=rings[i],a=2*PI*j/n,w=r*(.84+.32*dice(k*3+(i>>1),j%n));return [w*cos(a)+lean*y*.12,y,w*sin(a)]};
+ for(let i=0;i<rings.length-1;i++)for(let j=0;j<n;j++)p.face(at(i,j),at(i,j+1),at(i+1,j+1),at(i+1,j),[0xb4552f,0xc0603a,0xcf7a4c,0xc0603a,0xd58a5a,0xcf7a4c,0x9c4229,0x9c4229,0xa9482c][i],surface.rock);
+ const [,r]=rings.at(-1);p.put('bud',lean*1.4,11.8,0,r,.7,r,0xb24d2e,surface.rock)
 }
 // A telegraph pole; its wires run to the next one, `to` metres on along x.
 function pole(p){p.put('post',0,3.6,0,.16,8,.16,0x6f5238,surface.wood);for(const y of [6.9,6])p.box(0,y,0,.16,.16,2.2,0x6f5238,surface.wood),[-.9,.9].forEach(z=>p.put('dot',0,y+.2,z,.1,.16,.1,0xbfe0dc))}

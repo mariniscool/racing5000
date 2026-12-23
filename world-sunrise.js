@@ -173,7 +173,7 @@ const desert=(a,b)=>()=>{
  const {stand,plant}=azure,lists={cactus:[],agave:[],bush:[],boulder:[],hoodoo:[]};
  for(let s=a,k=a+30;s<b;s+=7)for(const d of [-1,1]){
   k++;const near=dice(k,1)<.6,l=d*(11.5+out(clamp(s,0,total),d)+(near?13:60)*dice(k,2)),e=s+7*dice(k,3),y=groundAt(max(e,-40),l),slope=abs(groundAt(max(e,-40),l+d*2)-y);
-  if(slope>1.3||abs(e-1500)<14)continue;
+  if(slope>1.3||abs(e-1500)<14||within([[1935,2085],[2205,2305]],e)&&abs(l)<48)continue;
   const kind=dice(k,4),name=kind<.2?'cactus':kind<.42?'agave':kind<.72?'bush':kind<.94?'boulder':'hoodoo';if(name==='hoodoo'&&(near||e>1900)||e>2050&&kind<.42)continue;
   lists[name].push([stand(max(e,-40),l,y-.2,6*dice(k,5),(name==='boulder'?.5:.75)+.6*dice(k,6)),k%3])
  }

@@ -51,8 +51,10 @@ Reading, editing, building and running the tests need no go-ahead, so carry the 
 | `worlds.js` | What a world is: every field with its default, and which world a link opens |
 | `world-sunset.js` | Sunset Pass: route, scenery, land, light and colours |
 | `world-test.js` | A bare 500 m at `?world=test`, on no menu |
-| `world-sunrise.js` | Sunrise Pass: route, land, light and colours, and where everything of Azure Coast stands. Red Canyon and Mist Valley are still simple shapes |
+| `world-sunrise.js` | Sunrise Pass: route, land, light and colours, and where everything of its three areas stands |
 | `props-azure.js` | The models of the coast of Sunrise Pass: village, viaduct, ship and sea arch, terraces, Azure City, the cape. Made in code with a pen; `plant()` draws one that stands in many places once |
+| `props-canyon.js` | The models of Red Canyon: stepped cliffs along any land (`cliffs`), arch, railway with its train, ghost town, bones, desert plants |
+| `props-mist.js` | The models of Mist Valley and the ridge: giant trees, waterfall, red bridge, temple, wind turbines |
 | `world-roads.js` | Every road shape in turn at `?world=roads`, on no menu: 9 to 18 m wide, banked hairpins, climbs, walls, gravel shoulders, a tunnel open to the sea |
 | `game.js` | Renderer, camera and small helpers |
 | `sky.js` | The light of every world: sky, sun, moon, clouds, haze and sea from the world's `light`, and the shared GLSL (`#include <air>`) for sun shadow, lamps and haze in every material |
@@ -91,7 +93,7 @@ Light and materials work by themselves, on every level:
 - Own materials: three's lit ones get sun shadow, lamps and haze as they are. In a `ShaderMaterial`, `#include <air>` gives `lightOn(ray,normal)` and `haze(colour,ray)`, with `ray` from the camera to the surface. Write linear light and end with `#include <tonemapping_fragment>` and `#include <colorspace_fragment>`.
 - What shines on the road is a list, so say where it stands: `lamp` and `neon` in the world object.
 
-What players drive toward has to show long before they get there. Build it in `landmarks()` with `landmark(name, make)`, as sections only exist 400 m ahead, and list it in `sights`: a test checks that it is 50 pixels tall, in the picture and at least half free of hills. Haze hides things too: `skies.noon` leaves little at 800 m.
+What players drive toward has to show long before they get there. Build it in `landmarks()` with `landmark(name, make)`, as sections only exist 400 m ahead, and list it in `sights`: a test checks that it is 50 pixels tall, in the picture and at least half free of hills. What mountains hide for good need not be drawn: `landmark(name, make, [from, to])` shows it only from there to there, and a test checks that nobody sees it come or go. Haze hides things too: `skies.noon` leaves little at 800 m.
 
 Read the route from `world` or from the globals `road.js` makes of it, never by testing which world it is: only a world's own file knows its places. The road is as wide and as banked as the world says: place things from `half(s)` and `out(s,side)`, lanes with `spread(s)`, and take heights from `at()`, never from 7 m or the centre line's y. Its records are kept under `board`, the id unless it says otherwise; an id with a dash needs a `board` of its own.
 
