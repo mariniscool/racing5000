@@ -48,7 +48,8 @@ soraTest('every landmark stands on the ground',({check})=>{
    if(name==='Laser'||name==='Lanterns')continue;   // light, and what floats
    const {marks,things}=sightsFrom(place),mark=marks.find(m=>m.name===name),lands=things.filter(o=>o.material===terrain.landMat),sides={};
    if(name==='Waterfall')check(new T.Box3().setFromObject(mark).min.y<=-8,'the waterfall stops above the sea');
-   for(const mesh of mark.children){
+   // Copies in a list are what moves: spray, sails, lifts.
+   for(const mesh of mark.children)if(!mesh.isInstancedMesh&&mesh.matrixAutoUpdate){
     const a=mesh.geometry.attributes.position;
     for(let i=0;i<a.count;i++){const p=V().fromBufferAttribute(a,i);(sides[Math.sign(toRoad(p,place,v).y)]??=[]).push(p)}
    }
@@ -61,4 +62,25 @@ soraTest('every landmark stands on the ground',({check})=>{
    }
   }
  }finally{reset();draw()}
+});
+// The ships of the bay swing and sail in deep water. A material of `plant()` carries the
+// name of its movement; boats under sail go 26 m to either side.
+soraTest('every boat floats in the sea',({check})=>{
+ if(!sunset)return;
+ const m=new T.Matrix4(),p=V(),q=V(),ray=new T.Raycaster(),solid=landmarks.flatMap(g=>g.children).filter(o=>o.isMesh&&!o.isInstancedMesh);let boats=0;
+ scene.updateMatrixWorld(true);
+ for(const g of landmarks)for(const o of g.children){
+  const moves=o.isInstancedMesh&&o.material.customProgramCacheKey().match(/swell|race/)?.[0];if(!moves)continue;
+  o.geometry.computeBoundingBox();const {min:a,max:b}=o.geometry.boundingBox,far=moves==='race'?26:0;
+  for(let i=0;i<o.count;i++){
+   o.getMatrixAt(i,m);boats++;check(abs(p.setFromMatrixPosition(m).y+8)<.6,g.name+' has a boat at '+p.y.toFixed(1)+' m');
+   // Nothing stands in the way of those that sail to and fro.
+   if(far){ray.set(p.set(0,1.2,-far-5).applyMatrix4(m),q.set(0,1.2,far+5).applyMatrix4(m).sub(p).normalize());ray.far=2*(far+5)*o.userData.grown;const hit=ray.intersectObjects(solid,false)[0];check(!hit,g.name+' has a boat that sails into '+hit?.object.parent.name+' at '+hit?.point.toArray().map(floor))}
+   for(const x of [a.x,0,b.x])for(const z of [a.z-far,0,b.z+far]){
+    p.set(.9*x,0,.9*z).applyMatrix4(m);const land=terrain.ground(p.x,p.z,{}).y;
+    check(land<-8.3,g.name+' has a boat on land of '+land.toFixed(1)+' m at '+p.toArray().map(floor))
+   }
+  }
+ }
+ check(boats>99,'only '+boats+' boats')
 });

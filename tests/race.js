@@ -139,7 +139,7 @@ soraTest('in every car the others drive the same one, and EASY can be won by ste
   check(end==='finish'&&place>1,id+': HARD by steering alone ended in '+end+', place '+place);
   // The fullest frames of a race (the test above).
   reset();change('ready');toggle();for(let i=0;i<300;i++)step(.01);
-  for(const s of world.id==='sunrise'?[7040,7280,7520]:[2480,4400,6800]){
+  for(const s of world.id==='sunrise'?[7040,7280,7520]:[2480,4400,6310]){
    run.s=s;rivals.field.forEach((r,i)=>Object.assign(r.d,{s:s+8+i*14,offset:i%2?3:-3,y:0,air:false}));
    const {calls,triangles}=frameCost();
    check(calls<=350&&triangles<=8e5,id+': '+calls+' draw calls and '+triangles+' triangles at '+s)

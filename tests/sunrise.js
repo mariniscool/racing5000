@@ -46,22 +46,41 @@ soraTest('gas alone, but for going round walkers, reaches the finish of a full w
  check(hits<=2,hits+' rail hits');
  reset();change('ready');clearInput()
 });
-soraTest('Sunrise Pass stays within the budget of a frame',({check})=>{
- if(!sunrise)return;
+soraTest('a full world stays within the budget of a frame',({check})=>{
+ if(!sunrise&&!sunset||practice)return;
  const was=graphics.chosen,{info}=renderer,detail=landmarks.flatMap(g=>g.children).filter(o=>o.userData.detail);
  try{
   info.autoReset=false;
-  for(const s of [250,950,1450,1780,2200,2450,2706,2900,3170,3440,3780,4100,4330,4760,5100,5250,5545,5640,6530,6830,6880,7260,7480,7800]){
+  for(const s of sunset?[10,250,810,1130,1420,2700,3720,4000,4320,4480,5700,5990,6190,6310,6590,7310,7710,8310,8760]:[250,950,1450,1780,2200,2450,2706,2900,3170,3440,3780,4100,4330,4760,5100,5250,5545,5640,6530,6830,6880,7260,7480,7800]){
    run.s=s;draw();info.reset();draw();const {calls,triangles}=info.render;
    check(graphics.level!==1||calls<=350&&triangles<=8e5,calls+' draws and '+triangles+' triangles at '+s)
+  }
+  // The first moments of a crash, where the most is drawn already.
+  if(sunset){
+   graphics.choose(1);run.s=6190;draw();crashFX.begin('car',40);crashing=true;mode='crash';crashFX.advance(.5);draw();info.reset();draw();
+   check(info.render.calls<=350,'a crash takes '+info.render.calls+' draws');crashFX.stop();crashing=false;mode='ready'
   }
   graphics.choose(0);draw();check(detail.length>9&&detail.every(o=>!o.visible),'small things show on LOW')
  }finally{graphics.choose(was);info.autoReset=true;reset();draw()}
 });
 // Landmarks that are out of sight are not drawn (`seen` in landmark()): where they
 // come and go, the picture must be the same with and without them.
+soraTest('what is left out behind the car is out of the picture',({check})=>{
+ if(!sunset||practice)return;
+ const {aspect}=camera,{render}=graphics,m=new T.Matrix4(),view=new T.Frustum(),ball=new T.Sphere(V(),6);
+ const groves=landmarks.flatMap(g=>g.children).filter(o=>o.userData.left);let gone=0;
+ try{
+  // From both edges of the road on a wide screen; only the camera counts, so nothing is drawn.
+  camera.aspect=2.37;graphics.render=()=>{};
+  for(let s=100;s<total-5;s+=10)for(const side of [-1,1]){
+   run.s=s;run.offset=3.6*side;run.follow=2.4*side;run.surge=1;draw();camera.updateMatrixWorld();view.setFromProjectionMatrix(m.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+   for(const o of groves)if(o.parent.visible)for(let i=o.userData.left();i<o.instanceMatrix.count;i++){o.getMatrixAt(i,m);ball.center.setFromMatrixPosition(m).y+=6;gone++;check(!view.intersectsSphere(ball),o.parent.name+' lacks something in sight at '+s)}
+  }
+  check(gone>1e4,'only '+gone+' left out')
+ }finally{camera.aspect=aspect;graphics.render=render;reset();draw()}
+});
 soraTest('no landmark comes or goes in sight',({check})=>{
- if(!sunrise)return;
+ if(!sunrise&&!sunset||practice)return;
  const flat=document.createElement('canvas'),c=flat.getContext('2d',{willReadFrequently:true}),w=flat.width=480,h=flat.height=270;
  const picture=()=>{draw();c.drawImage(renderer.domElement,0,0,w,h);return c.getImageData(0,0,w,h).data};
  try{
