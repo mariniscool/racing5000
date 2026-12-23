@@ -141,7 +141,7 @@ const crashFX=(()=>{
   for(const o of embers){o.count=0;o.visible=blast&&t<1.38;o.instanceMatrix.needsUpdate=true}
   if(blast&&t<1.38)bits.forEach(({x,y,z},i)=>{
    const h=.68+y*t-8.6*t*t,o=embers[i%3];if(h<=0)return;
-   bit.position.set(x*t,h,z*t);bit.lookAt(V(x,y-17*t,z).add(bit.position));bit.scale.z=.66*clamp(1.38-t);bit.updateMatrix();
+   bit.position.set(x*t,h,z*t);bit.lookAt(V(x,y-17*t,z).add(bit.position));bit.scale.set(1,1,.66*clamp(1.38-t));bit.updateMatrix();
    o.setMatrixAt(o.count++,bit.matrix)
   });
   for(const o of stars){o.visible=t<1.95;o.instanceMatrix.needsUpdate=true}
