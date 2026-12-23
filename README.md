@@ -4,7 +4,9 @@ Open index.html in a browser with WebGL. Or open Sora.html to play the game as a
 
 ## Driving
 
-Hold W or ↑ to accelerate. Let go to coast. The clock starts when you pull away. The standard steering assist stays on. Steer with A and D or the arrow keys. While turning in, hold Space until it turns green, then let go for a boost. Hold the down arrow or S to stop.
+Hold W or ↑ to accelerate. Let go to coast. The clock starts when you pull away. The standard steering assist stays on. Steer with A and D or the arrow keys. While turning in, hold Space until it turns green, then let go for a boost. Hold the down arrow or S to brake.
+
+Brake before a sharp bend. A little too fast and the tyres smoke and the car runs wide; much too fast and you crash into the wall. Then you start again from a standstill at that spot, and the clock runs on. A drift holds the bend a little faster than steering alone.
 
 P pauses, R restarts, M toggles the sound and N controls the optional music.
 
@@ -20,7 +22,7 @@ Choose Car for one of five: the coupé, a hatchback that turns in at once and ha
 
 ## Race
 
-Choose Race for a race against five drivers over the whole ride, on a road closed to other traffic. They drive the same car as you, whichever you chose, overtake and make mistakes. On EASY, steering alone can win; on MEDIUM you need a drift now and then; on HARD every boost counts. Your place and the gaps to the cars ahead and behind are at the bottom left. Touching another car costs a little speed, nothing else. Restarting gives you the same race again; after a finish the next one is different. Races don't count for the leaderboard.
+Choose Race for a race against five drivers over the whole ride, on a road closed to other traffic. They drive the same car as you, whichever you chose, overtake and make mistakes. On EASY you win by steering and braking well; on MEDIUM you need a drift now and then; on HARD every boost counts. Your place and the gaps to the cars ahead and behind are at the bottom left. Touching another car costs a little speed, nothing else. Restarting gives you the same race again; after a finish the next one is different. Races don't count for the leaderboard.
 
 ## Project
 
@@ -36,7 +38,7 @@ The engine, the tyre squeal and the bus are real recordings. `python3 tools/soun
 
 ## Traffic
 
-Sunset Pass (8.8 km) follows the bay into Harbor City and under its ferris wheel, crosses Star Bridge past a waterfall, runs down the cliffs into Light City at night and climbs Snow Peak to the observatory at the finish. Keep right for oncoming cars. Slower cars, taxis, vans and trucks share your two lanes; some signal and change lanes as you close in. Bumping one costs 0.5 seconds but never ends the ride. Watch for crosswalks. A pedestrian, marked by a yellow arrow, walks across in one go and takes no notice of you. Steer round them; there is room at any speed, so you never have to brake. After a crash with an oncoming car or a pedestrian you have to start again. The ride then doesn't count for the leaderboard, but the sectors you completed still do for your ideal ride and the daily goal.
+Sunset Pass (8.8 km) follows the bay into Harbor City and under its ferris wheel, crosses Star Bridge past a waterfall, runs down the cliffs into Light City at night and climbs Snow Peak to the observatory at the finish. Keep right for oncoming cars. Slower cars, taxis, vans and trucks share your two lanes; some signal and change lanes as you close in. Bumping one costs 0.5 seconds but never ends the ride. Watch for crosswalks. A pedestrian, marked by a yellow arrow, walks across in one go and takes no notice of you. Steer round them; there is room at any speed, so you never have to brake for one. After a crash with an oncoming car or a pedestrian you have to start the ride again. The ride then doesn't count for the leaderboard, but the sectors you completed still do for your ideal ride and the daily goal.
 
 ## Ramps, boost pads and the bus
 
@@ -44,7 +46,7 @@ Boost pads on the road give a short boost. Ramps launch the car. On a full ride 
 
 ## Drifting and boost
 
-Drive at least 69 km/h, steer into a bend and hold Space until it turns green. Once the meter is full, the sparks and the meter turn green and you hear two tones. Then let go for nitro. The car speeds up even without gas. The sharper the bend and the higher your speed, the faster the meter fills. If you let go as the bend opens up, the nitro lasts up to 2 seconds; in the middle of the bend, 1.2 seconds. The inside of a bend is shorter than the outside. Every tap against the guardrail costs 0.5 seconds. Every boost shows: long exhaust flames that light up the road, wind streaking past, a slightly wider view and a low roar. There's nothing to set for it. Letting go too early, holding too long, steering the wrong way, braking or hitting the guardrail costs you the boost. You can't build a new drift during nitro. M also turns the effects off.
+Drive at least 69 km/h, steer into a bend and hold Space until it turns green. Once the meter is full, the sparks and the meter turn green and you hear two tones. Then let go for nitro. The car speeds up even without gas. The sharper the bend and the higher your speed, the faster the meter fills. If you let go as the bend opens up, the nitro lasts up to 2 seconds; in the middle of the bend, 1.2 seconds. The inside of a bend is shorter than the outside. Brake before you press Space, not during the drift. Every tap against the guardrail costs 0.5 seconds. Every boost shows: long exhaust flames that light up the road, wind streaking past, a slightly wider view and a low roar. There's nothing to set for it. Letting go too early, holding too long, steering the wrong way, braking or hitting the guardrail costs you the boost. You can't build a new drift during nitro. M also turns the effects off.
 
 ## Leaderboard
 
@@ -60,7 +62,7 @@ Build first with `python3 build.py`. Then run `python3 integration.test.py` with
 
 In Driving aids, turn on the personal best line to see the path of your fastest full ride and a live gap in seconds. A minus sign means you are ahead. Gold arrows mark where you released a charged drift during your record ride. Each route needs a new personal best recorded with this build before a line appears. Practice ignores the line. The line follows jumps but has no collisions, steering or effect on times.
 
-During a charged drift, RELEASE previews the reward if you let go now. GOOD starts at 1.2 seconds, GREAT at 1.6 and PERFECT at 2. Wait for the bend to open without holding past the countdown. Chain GREAT and PERFECT exits together. A weaker exit, failed drift, rail hit or bump breaks the chain. Your best chain and perfect exits appear with the result.
+During a charged drift, RELEASE previews the reward if you let go now. GOOD starts at 1.2 seconds, GREAT at 1.6 and PERFECT at 2. Wait for the bend to open without holding past the countdown. Chain GREAT and PERFECT exits together. A weaker exit, failed drift, crash, rail hit or bump breaks the chain. Your best chain and perfect exits appear with the result.
 
 Light City has rain and tyre spray on MEDIUM and HIGH. After a temporary graphics downgrade the game retries the chosen quality once the frame rate has been stable at full resolution.
 

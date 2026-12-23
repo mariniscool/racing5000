@@ -74,7 +74,7 @@ function soraKeys({drift=false,care=.97,brakes=true,dodge=soraDodge()}={}){
  if(soraDrift===1&&(run.ready&&abs(k)<.62*abs(run.peak)||run.hold>1.25||run.spoiled))soraDrift=2;
  if(drift&&!soraDrift&&!hot&&!run.boost&&abs(k)>.12&&run.speed>22)soraDrift=1;
  const slides=drift&&soraDrift===1,into=abs(k)>.1&&run.offset*side<half(run.s)-(slides?4:3);
- Object.assign(keys,{KeyW:!hot&&!(slides&&tooFast(run,care+.04,3)),KeyS:hot&&!slides,Space:slides,
+ Object.assign(keys,{KeyW:!hot&&!(slides&&tooFast(run,care,3)),KeyS:hot&&!slides,Space:slides,
   KeyD:dodge?dodge.KeyD:into&&k>0,KeyA:dodge?dodge.KeyA:into&&k<0})
 }
 </script>
@@ -131,7 +131,7 @@ function testSession(){
   const t=run.time;
   // The bot drives the same ride every time. Another time means the driving
   // changed: see RANKED_VERSION in AGENTS.md.
-  const botTime={sunset:120.76,test:8.76,roads:42.50,sunrise:122.82}[world.id];
+  const botTime={sunset:148.84,test:10.56,roads:51.32,sunrise:136.13}[world.id];
   check(abs(t-botTime)<.005,'bot time '+t.toFixed(2)+' instead of '+botTime);
   check(soraBoard.best()===Math.round(t*100)/100&&$('notice').querySelectorAll('.sectors span').length===sectorStarts.length,'result and splits');
   toggle();drive();

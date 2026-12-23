@@ -116,6 +116,11 @@ soraTest('input and HUD writes',({check})=>{
  check(!writes.length,'unchanged frame wrote '+writes.map(r=>(r.target.id||r.target.parentNode?.id)+':'+(r.attributeName||r.type)));
 });
 
+// The first place from s on with a straight road for `length` m, clear of pads and ramps.
+const soraStraight=(s,length=260)=>{
+ for(let k=s;k<s+length&&s<total;k+=5)if(abs(turn(k))>.05||[...pads,...ramps].some(([p])=>abs(p-k)<20)){s=k+5;k=s-5}
+ return s
+};
 // The camera only follows: whatever happens to the car, it stays level, and from
 // one frame to the next it moves as evenly as the car does.
 soraTest('the camera is calm, with no setting for it',({check})=>{
@@ -126,11 +131,11 @@ soraTest('the camera is calm, with no setting for it',({check})=>{
  // On LOW: the camera is the same on every level, and this draws 260 frames.
  const was=graphics.chosen;graphics.choose(0);
  try{
- toggle();run.s=practiceStart+60;run.speed=65;run.surge=.93;keys.KeyW=true;for(let i=0;i<50;i++)step(.01);
+ toggle();const straight=soraStraight(practiceStart,40);run.s=straight;run.speed=65;run.surge=.93;keys.KeyW=true;for(let i=0;i<50;i++){step(.01);run.s=straight}
  for(const [name,happens] of [['a rail hit',()=>{run.impact=1}],['a landing',()=>{run.landing=1}],['a bump',()=>{pose.rollRate+=.8;pose.heaveRate-=.6}],['a boost',()=>{run.boost=run.boostLength=1.6;run.boosts++;kick=1}]]){
   draw();let was=place();happens();
   for(let i=0;i<60;i++){
-   step(.01);draw();const now=place();
+   step(.01);run.s=straight;draw();const now=place();
    check(level(),'tilted after '+name);
    check(now.every((v,j)=>abs(v-was[j])<[.12,.06,.6][j]),name+' moved the camera from '+was.map(v=>v.toFixed(2))+' to '+now.map(v=>v.toFixed(2)));
    was=now
@@ -142,9 +147,8 @@ soraTest('the camera is calm, with no setting for it',({check})=>{
  for(let i=0;i<20;i++){crashFX.advance(.1);draw();check(camera.position.distanceTo(p)<.02&&camera.quaternion.angleTo(q)<.01&&camera.fov===fov,'the crash moved the camera')}
  }finally{crashFX.stop();crashing=false;graphics.choose(was)}
 });
-soraTest('a boost shows and sounds without any setting',({check,sim})=>{
- // Clear of pads, whose own boost would follow on this one, and of ramps.
- let s=practiceStart+60;while([...pads,...ramps].some(([p])=>p>s-20&&p<s+260))s+=20;
+soraTest('a boost shows and sounds without any setting',({check})=>{
+ const s=soraStraight(practiceStart,40),sim=t=>{for(let i=0;i<t*100;i++){step(.01);run.s=s}};
  toggle();run.s=s;run.speed=70;run.surge=1;keys.KeyW=true;sim(.3);draw();
  const calm=camera.fov;
  const wind=gust.material.uniforms.amount;
@@ -159,6 +163,26 @@ soraTest('a boost shows and sounds without any setting',({check,sim})=>{
  check(power>8&&b>g&&g>r&&power!==lamps[3],'the flames light nothing: '+power);
  sim(1.6);check(popLight>0||popEnd>run.time-.4,'no pops as the boost ends');
  sim(1);draw();check(wind.value<.3&&!boostPool.visible&&abs(camera.fov-calm)<.6,'the boost goes on, view '+camera.fov.toFixed(1)+' from '+calm.toFixed(1));
+});
+
+soraTest('too fast into a bend is a crash that puts the car back on the road',({check})=>{
+ const bend=bends.map(([s,len])=>s+.45*len).find(s=>s>practiceStart+70&&s<practiceEnd-60&&abs(turn(s))>.18);
+ if(!bend)return;
+ const side=-Math.sign(turn(bend)),s0=bend-60,level=graphics.chosen;
+ graphics.choose(0);try{
+ toggle();run.s=s0;run.speed=85;run.offset=0;run.time=9;run.surge=1;keys.KeyW=true;traffic.reset(s0);
+ for(let i=0;i<300&&!run.wreck;i++)step(.01);
+ check(run.wrecks===1&&mode==='drive'&&crashFX.wall&&crashFX.root.visible===true,'no crash at '+run.s+' in '+mode);
+ check(run.offset*side>3&&!run.speed&&run.feedback==='TOO FAST','the wrong wall: '+run.offset);
+ draw();const lit=crashFX.root.visible,s=run.s,t=run.time;let was=camera.position.clone(),jump=0;
+ // Nobody hits a car that lies there.
+ for(let i=0;run.wreck&&i<150;i++){step(.01);step(.01);draw();jump=max(jump,camera.position.distanceTo(was));was.copy(camera.position)}
+ check(lit&&mode==='drive'&&run.s===s&&abs(run.time-t-WRECK)<.03,'back after '+(run.time-t).toFixed(2)+' s in '+mode);
+ check(jump<.5,'the camera jumped '+jump.toFixed(2)+' m');
+ check(abs(run.offset-2.15*half(s)/7)<.01&&car.visible,'back at '+run.offset);
+ for(let i=0;i<200;i++)step(.01);draw();
+ check(run.speed>20&&!crashFX.wall&&!crashFX.root.visible,'the smoke stays, at '+run.speed);
+ }finally{graphics.choose(level)}
 });
 
 soraTest('Sunset Pass: night in both cities, day between them, the aurora on Snow Peak',({check})=>{

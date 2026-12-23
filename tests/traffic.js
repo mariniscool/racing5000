@@ -1,7 +1,7 @@
 // Traffic regression checks (audit critical 1 and 2, medium practice).
 // Drives with the bend-following bot of the core session, in its simplest
-// form, which never brakes and so crashes in bends: steer when turn(s) passes thr, hold the drift button for `hold` s, and go round
-// cars and walkers.
+// form, which never brakes and so crashes in bends: steer when turn(s) passes thr, hold
+// the drift button for `hold` s, and go round cars and walkers.
 function trafficRide({thr=.1,hold=.75,until=practiceEnd,each=()=>{}}={}){
  // Finishing would store a ranked result: stub it out for these rides.
  const save=saveResult;saveResult=()=>{};

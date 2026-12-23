@@ -87,8 +87,9 @@ const plainWorld={
  // [start, length, turn]. Together they stay within 1.4 of straight ahead
  // (-z), as the land looks up the road by its z. A fourth number banks the
  // road into the bend, in radians at its middle, up to .2: a banked bend pushes
- // the car out less, so it can be sharper. By steering in, the car holds its
- // top speed where 49*turn/length stays below .55, or .85 with .2 of bank.
+ // the car out less, so it can be sharper. The pace of a bend is 24 m/s over the
+ // root of 49*turn/length, a bit more when banked (bendPace in drive.js): above
+ // .12 the coupé has to brake for it from its top speed, or it hits the wall.
  // Above .7 the inside is too tight for the default side(), 43 m wide.
  bends:[],
  // The road's y at s, from -45 to length + 660, climbing up to .2 a metre. Unless
