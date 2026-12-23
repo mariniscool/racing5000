@@ -1,6 +1,6 @@
 # SORA — Sunset Pass
 
-Open index.html in a browser with WebGL. Or open Sora.html to play the game as a single file. The game works offline. At the top, choose the short ride (2.6 km) or the long ride (11.0 km). Your best time is saved per distance in your browser when local storage is available.
+Open index.html in a browser with WebGL. Or open Sora.html to play the game as a single file. The game works offline. At the top, switch between the rides. Your best time is saved per ride in your browser when local storage is available.
 
 ## Driving
 
@@ -10,7 +10,7 @@ P pauses, R restarts, M toggles the sound and N controls the optional music.
 
 ## Practice and settings
 
-Choose Practice and pick Sun Pass, Harbor City, Mountain Road, Light City or, on the long ride, Summit Road. Only that sector is driven. Practice rides have changing traffic and don't count for the leaderboard. On a full ride the traffic pattern is fixed per distance. After the finish you see your sector times.
+Choose Practice and pick Sun Pass, Harbor City, Mountain Road, Light City or Snow Peak on Sunset Pass. Only that sector is driven. Practice rides have changing traffic and don't count for the leaderboard. On a full ride the traffic pattern is the same every time. After the finish you see your sector times.
 
 In the settings you can adjust the camera motion and the graphics quality, and read how drifting works. LOW draws the same world in the same light, without sun shadows. MEDIUM adds shadows near the car, bloom, light shafts and reflections on the car; HIGH shows shadows far into the distance and mirrors the world in the sea and on wet roads.
 
@@ -28,7 +28,7 @@ The engine, the tyre squeal and the bus are real recordings. `python3 tools/soun
 
 ## Traffic
 
-Both rides go from the mountains through the first city, back into the mountains, and into the second city. The short ride ends there; the long ride crosses the bay at night on the Aurora Freeway and climbs Snow Peak to the finish. Keep right for oncoming cars. Slower cars, taxis, vans and trucks share your two lanes; some signal and change lanes as you close in. Bumping one costs 0.5 seconds but never ends the ride. Watch for crosswalks. When a pedestrian is crossing, brake below 90 km/h with the down arrow and they wait for you. Keep your speed and they step into your lane. After a crash with an oncoming car or a pedestrian you have to start again. The ride then doesn't count for the leaderboard, but the sectors you completed still do for your ideal ride and the daily goal.
+Sunset Pass (8.8 km) follows the bay into Harbor City and under its ferris wheel, crosses Star Bridge past a waterfall, runs down the cliffs into Light City at night and climbs Snow Peak to the observatory at the finish. Keep right for oncoming cars. Slower cars, taxis, vans and trucks share your two lanes; some signal and change lanes as you close in. Bumping one costs 0.5 seconds but never ends the ride. Watch for crosswalks. When a pedestrian is crossing, brake below 90 km/h with the down arrow and they wait for you. Keep your speed and they step into your lane. After a crash with an oncoming car or a pedestrian you have to start again. The ride then doesn't count for the leaderboard, but the sectors you completed still do for your ideal ride and the daily goal.
 
 ## Ramps, boost pads and the bus
 
@@ -40,13 +40,13 @@ Drive at least 69 km/h, steer into a bend and hold Space until it turns green. O
 
 ## Leaderboard
 
-Open the trophy at the top right to choose a name and see the ten fastest times per distance. After the finish you can change the name for that ride. The result stays on screen until you start again. The ideal ride adds up your fastest time in every sector; the daily goal is 98% of your best in one of them. The leaderboard stays in this browser. If local storage isn't available, the times are only kept for this session.
+Open the trophy at the top right to choose a name and see the ten fastest times per ride. After the finish you can change the name for that ride. The result stays on screen until you start again. The ideal ride adds up your fastest time in every sector; the daily goal is 98% of your best in one of them. The leaderboard stays in this browser. If local storage isn't available, the times are only kept for this session.
 
 ## Tests
 
 With Node.js on Linux or macOS, run the checks with `cat drive.js drift.test.js | node`. It then prints the number of passed checks. If a check fails, it prints the name of the scenario.
 
-Build first with `python3 build.py`. Then run `python3 integration.test.py` with Edge, Chrome or Chromium installed. The test uses a temporary browser profile and checks both distances, crashes, restarting, pausing, times and practice sectors.
+Build first with `python3 build.py`. Then run `python3 integration.test.py` with Edge, Chrome or Chromium installed. The test uses a temporary browser profile and checks every ride, crashes, restarting, pausing, times and practice sectors.
 
 ## Personal best line and drift chains
 
@@ -58,4 +58,4 @@ Light City has rain and tyre spray on MEDIUM and HIGH. After a temporary graphic
 
 ## Snow Peak and suspension
 
-On the long route a working cableway crosses Snow Peak, with six timber lodges further uphill. Set camera motion to zero to freeze the gondolas. The four tyres now follow the ramp surface individually and the nose levels out before landing. These are visual changes only. Ranked timing, traffic and collisions still use the same rules.
+A working cableway crosses the village on Snow Peak. Set camera motion to zero to freeze the gondolas. The four tyres now follow the ramp surface individually and the nose levels out before landing. These are visual changes only. Ranked timing, traffic and collisions still use the same rules.
