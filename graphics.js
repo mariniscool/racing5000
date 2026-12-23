@@ -55,7 +55,7 @@ const graphics=(()=>{
  // flat onto the map's near side instead of cut off.
  T.ShaderLib.depth.vertexShader=T.ShaderLib.depth.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\ngl_Position.z=max(gl_Position.z,-gl_Position.w);');
  const shade=(()=>{
-  const plans=[null,{size:2048,ranges:[[58,42,190]]},{size:2048,ranges:[[13,3,420],[54,40,420],[200,160,420]]}];
+  const plans=[null,{size:4096,ranges:[[90,83,190]]},{size:2048,ranges:[[16,8,420],[54,40,420],[200,160,420]]}];
   // A camera for each range: three sends a camera's projection to a shader only when
   // the camera is another one than before, so a shared one drew the far maps partly
   // with the projection of the nearest.
@@ -63,6 +63,15 @@ const graphics=(()=>{
   const half=new T.Matrix4().set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1),none=new T.DepthTexture(1,1);
   none.compareFunction=T.LessEqualCompare;none.needsUpdate=true;air.shadeMap.value=none;
   let plan=null;
+  // What stands along the road is long and thin: a sphere round it is in every map, the
+  // box of its own points only where it belongs.
+  const boxes=new WeakMap(),still=new T.Matrix4();
+  frustum.intersectsObject=o=>{
+   if(!T.Frustum.prototype.intersectsObject.call(frustum,o))return false;
+   if(o.geometry.isInstancedBufferGeometry||!o.matrixWorld.equals(still))return true;
+   if(!boxes.has(o)){const from=o.isInstancedMesh?o:o.geometry;if(!from.boundingBox)from.computeBoundingBox();boxes.set(o,from.boundingBox)}
+   return frustum.intersectsBox(boxes.get(o))
+  };
   shadow.getViewportCount=()=>plan.ranges.length;
   shadow.getViewport=i=>shadow._viewports[i];
   shadow._viewports=[0,1,2].map(i=>new T.Vector4(i,0,1,1));
@@ -82,6 +91,7 @@ const graphics=(()=>{
   function use(level){
    if(shadow.map){shadow.map.dispose();shadow.map=null}
    plan=plans[level];air.shadeMap.value=none;air.shadeInfo.value.set(0,1,0,0);
+   air.shadeFar.value.fromArray([0,1,2].map(i=>plan?.ranges[i]?.96*(plan.ranges[i][0]+plan.ranges[i][1]):1));
    if(!plan)return;
    const n=plan.ranges.length;plan.size=min(plan.size,floor(renderer.capabilities.maxTextureSize/n));
    const map=shadow.map=new T.WebGLRenderTarget(n*plan.size,plan.size,{format:T.RedFormat,minFilter:T.NearestFilter,magFilter:T.NearestFilter});
