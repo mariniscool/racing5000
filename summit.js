@@ -54,8 +54,8 @@ const summit=(()=>{
   wild.spruce(p,k,true);for(let i=0;i<54;i++){const t=(i+.5)/54,a=i*.72+k,r=2.75*(1-t)**.85+.25;p.put('dot',r*cos(a),1.9+9.6*t,r*sin(a),.16,.16,.16,[0xffd890,0xff6a5a,0x7ae0ff,0xffd890,0x8aff9a][i%5],lit)}star(p,0,12.3,0,.95)
  }
  // A rock with a cap of snow, a bank of snow, and who stands in it.
- function rock(p,k){wild.lump(p,0,.5,0,1.8,1.7,k,[0x7a7686,0x6a6878][k%2],surface.rock,.4,1.5);wild.lump(p,.05,1.35,0,1.45,.9,k+3,snow,surface.snow,.3,1.2);wild.lump(p,2,0,.5,.9,.8,k+9,0x6e6a7a,surface.rock,.4,.8,0);wild.lump(p,2,.45,.5,.75,.5,k+11,snow,surface.snow,.3,.65,0)}
- const bank=(p,k)=>{wild.lump(p,0,0,0,2.7,.95,k,snow,surface.snow,.3,1.1);wild.lump(p,2.2,-.1,.4,1.7,.7,k+5,0xe4eaf6,surface.snow,.3,.9,0)};
+ function rock(p,k){wild.lump(p,0,.5,0,1.8,1.7,k,[0x7a7686,0x6a6878][k%2],surface.rock,.4,1.5,1,0);wild.lump(p,.05,1.35,0,1.45,.9,k+3,snow,surface.snow,.3,1.2,1,1.05);wild.lump(p,2,0,.5,.9,.8,k+9,0x6e6a7a,surface.rock,.4,.8,0,0);wild.lump(p,2,.45,.5,.75,.5,k+11,snow,surface.snow,.3,.65,0,.35)}
+ const bank=(p,k)=>{wild.lump(p,0,0,0,2.7,.95,k,snow,surface.snow,.3,1.1,1,0);wild.lump(p,2.2,-.1,.4,1.7,.7,k+5,0xe4eaf6,surface.snow,.3,.9,0,0)};
  function snowman(p,k){
   for(const [y,r] of [[.55,.72],[1.5,.52],[2.2,.36]])p.put('ball',0,y,0,r,r,r,snow,surface.snow);p.put('cone',0,2.2,-.5,.07,.5,.07,0xf08030,surface.plain,0,-PI/2);p.put('drum',0,1.86,0,.4,.16,.4,[0xd8403a,0x3a80c0][k%2]);p.put('drum',0,2.55,0,.42,.05,.42,0x22202c);p.put('drum',0,2.76,0,.27,.42,.27,0x22202c);
   for(const s of [-1,1]){p.put('dot',s*.12,2.3,-.33,.05,.05,.05,0x181820);wild.limb(p,[[s*.4,1.6,0,.04],[s*1.1,2+.2*(k%2),0,.02]],0x4a3428,3)}for(const y of [1.3,1.6])p.put('dot',0,y,-.52,.05,.05,.05,0x181820)

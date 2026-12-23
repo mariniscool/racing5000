@@ -4,14 +4,16 @@
 const wild=(()=>{
 const {dice,pick}=azure;
 // A lump of leaves or stone: a ball with dents, r wide and h high, lighter on top.
-// With a rough one of twenty facets for what stands further off.
+// With a rough one of twenty facets for what stands further off. What lies wholly
+// under `floor` is in the ground and left out.
 let balls;
-function lump(p,x,y,z,r,h,k,col,made=surface.leaf,rough=.34,d=r,fine=1){
+function lump(p,x,y,z,r,h,k,col,made=surface.leaf,rough=.34,d=r,fine=1,floor=-1e9){
  const ball=(balls??=[0,1].map(n=>new T.IcosahedronGeometry(1,n)))[fine],a=ball.attributes.position,c=new T.Color(col),tint=new T.Color(),v=[V(),V(),V()];
  bulk=bulkOf(ball,r,h,d);
  for(let i=0;i<a.count;i+=3){
-  let up=0;
-  for(const j of [0,1,2]){const q=v[j].fromBufferAttribute(a,i+j),f=1-rough*dice(Math.round(q.x*40)+k*3.7,Math.round(q.y*40)*1.3+Math.round(q.z*40)*2.1);up+=q.y/3;q.set(x+r*q.x*f,y+h*q.y*f,z+d*q.z*f).applyMatrix4(p.m)}
+  let up=0,sunk=true;
+  for(const j of [0,1,2]){const q=v[j].fromBufferAttribute(a,i+j),f=1-rough*dice(Math.round(q.x*40)+k*3.7,Math.round(q.y*40)*1.3+Math.round(q.z*40)*2.1);up+=q.y/3;q.set(x+r*q.x*f,y+h*q.y*f,z+d*q.z*f);sunk&&=q.y<floor;q.applyMatrix4(p.m)}
+  if(sunk)continue;
   tint.copy(c).multiplyScalar(.86+.3*up+.16*(dice(i,k)-.5));for(const q of v)emit(made,q,tint)
  }
  bulk=1/0
@@ -63,13 +65,13 @@ function spruce(p,k,white,tiers=8,n=9){
  bulk=1/0
 }
 // A low shrub, and a tuft of dry grass.
-function shrub(p,k){for(let i=0;i<6;i++){const a=i*1.3+k,o=i?.85:0,r=.55+.3*dice(k,i);lump(p,o*cos(a),(i?.25:.6)+.2*dice(k,i+3),o*sin(a),r,r*.8,k*5+i,pale[(i+k)%4],surface.leaf,.34,r,0)}}
+function shrub(p,k){for(let i=0;i<6;i++){const a=i*1.3+k,o=i?.85:0,r=.55+.3*dice(k,i);lump(p,o*cos(a),(i?.25:.6)+.2*dice(k,i+3),o*sin(a),r,r*.8,k*5+i,pale[(i+k)%4],surface.leaf,.34,r,0,.05)}}
 function tuft(p,k){
  for(let i=0;i<14;i++){const a=i*2.4+k,h=.3+.3*dice(k,i),o=.3*sqrt(i/3),x=o*cos(a),z=o*sin(a),w=.03,b=.45*h;tri(p,[x-w*sin(a),0,z+w*cos(a)],[x+w*sin(a),0,z-w*cos(a)],[x+b*cos(a),h,z+b*sin(a)],[0xc8a45a,0xdabb70,0xa88a48][i%3],surface.plain)}
 }
 // Loose rock: one large and some small ones round it.
 function boulder(p,k){
- lump(p,0,.35,0,1.5,1.15,k,0xffffff,surface.rock,.42,1.25);lump(p,1.5,.1,.5*dice(k)-.2,.7,.55,k+9,0xeee6da,surface.rock,.45,.7,0);lump(p,-1.2,.1,.7,.55,.45,k+17,0xe6ddd0,surface.rock,.45,.5,0)
+ lump(p,0,.35,0,1.5,1.15,k,0xffffff,surface.rock,.42,1.25,1,-.1);lump(p,1.5,.1,.5*dice(k)-.2,.7,.55,k+9,0xeee6da,surface.rock,.45,.7,0);lump(p,-1.2,.1,.7,.55,.45,k+17,0xe6ddd0,surface.rock,.45,.5,0)
 }
 // An island of rock in the sea with a pine or two that the wind has bent; the
 // waterline is y=0.

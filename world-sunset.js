@@ -264,17 +264,17 @@ if(onBridge(s))span(s)
 }
 // What the road was laid out for, in sight from far away.
 function landmarks(){
- for(const [a,b] of [[-45,290],[410,780],[780,1140],[1140,1500],[3400,3740],[4060,4400],[4400,4700],[4700,5050],[5050,5400]])landmark('Woods '+a,woods(a,b),[a<cityIn?-1e9:a<4100?2900:3980,b+130]);
+ for(const [a,b] of [[-45,290],[410,780],[780,1140],[1140,1500],[3400,3740],[4060,4400],[4400,4700],[4700,5050],[5050,5400]])landmark('Woods '+a,woods(a,b),[a<cityIn?-1e9:a<4100?2900:a<4600?3980:4060,b+130]);
  const sun=(name,make)=>landmark(name,make,[-1e9,cityOut]);sun('Bay',bay);sun('Start',startLine);sun('Balloons',balloons);
  for(const [a,b] of [[1500,1820],[1820,2140],[2140,2460],[2460,2780],[2780,3096]])landmark('Harbour '+a,harbour(a,b),[a<2000?-1e9:a<2300?1300:1500,cityOut]);
  sun('Terraces',terraces); sun('Moorings',moorings);sun('Funfair',funfair);sun('Ferris wheel',bigWheel);sun('Clock tower',()=>metro.clockTower(azure.pen(clock())));
- landmark('Star Bridge',()=>{cables();for(const s of pylons)metro.pylon(azure.pen(azure.stand(s,0,0,-PI/2)),-34-at(s).y)},[2900,1e9]);landmark('Fjord',fjord,[2900,5600]);landmark('Meadows',meadows,[3300,5500]);
- landmark('Fjord wall',gorge,[2900,4100]);landmark('Waterfall',()=>pour([0]),[2900,4100]);
+ landmark('Star Bridge',()=>{cables();for(const s of pylons)metro.pylon(azure.pen(azure.stand(s,0,0,-PI/2)),-34-at(s).y)},[2900,1e9]);landmark('Fjord',fjord,[2900,5600]);landmark('Meadows',meadows,[4060,5500]);
+ landmark('Fjord wall',gorge,[2900,4060]);landmark('Waterfall',()=>pour([0]),[2900,4060]);
  landmark('Lighthouse',()=>lighthouse(lighthouseAt));
- for(const [a,b] of [[5418,5710],[5710,6010],[6010,6310],[6310,6620],[6620,6944]])landmark('Neon '+a,neonCity(a,b),[a<6300?3980:finalCity,cityEnd+700]);
+ for(const [a,b,from] of [[5418,5710,4060],[5710,6010,4030],[6010,6310,4060],[6310,6620,finalCity],[6620,6944,finalCity]])landmark('Neon '+a,neonCity(a,b),[from,b+60]);
  landmark('Light City',lightCity);landmark('Skytrain',skytrain,[3980,cityEnd+700]);landmark('Promenade',lightBay,[finalCity,cityEnd+900]);
  landmark('Observatory',()=>observatory(observatoryAt));
- for(const [a,b] of [[cityEnd+14,7400],[7400,7850],[7850,8300],[8300,8900]])landmark('Taiga '+a,taiga(a,b),[6200,1e9]);landmark('Village',village,[6200,1e9]);landmark('Ski slope',skiSlope,[6700,1e9]);
+ for(const [a,b,from] of [[cityEnd+14,7400,6310],[7400,7850,6250],[7850,8300,6310],[8300,8900,6250]])landmark('Taiga '+a,taiga(a,b),[from,1e9]);landmark('Village',village,[6250,1e9]);landmark('Ski slope',skiSlope,[6700,1e9]);
  landmark('Laser',laser);landmark('Lanterns',lanternsAloft,[6480,1e9])
 }
 // The observatory's laser, straight up out of the slit of its dome. The mountain hides
@@ -407,13 +407,15 @@ function gorge(){
   if(kind<.8)lists[kind<.2?'spruce':kind<.36?'birch':'crown'].push([here(x+2*dice(k,2),y-.3,z+w*(.35+.3*dice(k,3)),6*dice(k,4),size),kind<.2?0xe8e0c8:tint]);
   if(dice(k,8)<.6)lists.shrub.push([here(x-2*dice(k,9),y-.15,z+.8,k,.6+.5*dice(k,6)),dice(k,10)<.5?tint:0x94b45a])
  });
+ // The road is straight here: what grows on the wall is out of sight 25 m on.
+ const back=m.clone().invert(),along=at=>bridgeOut+V().setFromMatrixPosition(at).applyMatrix4(back).z+PASSED-25;
  // The ravines, with trees leaning over the water.
  const {soil}=colorsAt(bridgeOut).land;
  brooks.list.forEach(({w,bed},n)=>{
   wild.ravine(p,w,bed,uncut,soil);
   bed.forEach(([x,z,,ax,az],i)=>{for(const s of [-1,1])if(i>1&&dice(i,s+n*7)<.42){const v=s*(w/2+9+9*dice(i,s+2)),kind=dice(i,s+4),X=x+ax*v,Z=z+az*v;lists[kind<.35?'spruce':kind<.5?'birch':'crown'].push([here(X,uncut(X,Z)-.4,Z,i,.8+.5*dice(i,s+6)),kind<.35?0xe8e0c8:autumn[floor(dice(i,s+8)*autumn.length)]])}})
  });
- for(const name in lists)if(lists[name].length)grove(wild[name],3,lists[name],{detail:name==='shrub'});
+ for(const name in lists)if(lists[name].length)grove(wild[name],3,lists[name].map(([at,tint])=>[at,tint,along(at)]),{detail:name==='shrub'});
  falls.forEach((f,n)=>wild.rims(p,flow(n)));
  pour([1,2]);
  const arc=mist.rainbow(31);arc.matrixAutoUpdate=false;arc.matrix.copy(m).multiply(new T.Matrix4().makeTranslation(74,49,-90));arc.castShadow=false;arc.renderOrder=3;group.add(arc)
@@ -472,16 +474,24 @@ function slopes(s,d){
   quad(steep?surface.rock:surface.grass,p,q,r,t,new T.Color(steep?rock[(i+(dice(s,i)<.3))%2]:soil[(i>4)*1]).multiplyScalar(.9+.2*dice(s,i+20)))
  }
 }
-// Trees and stones as [matrix, colour], drawn once for all.
+// Trees and stones as [matrix, colour, how far along the road], drawn once for all.
+// The last ones come first: what lies well behind the car is left out.
+const PASSED=130;
 function grove(make,k,list,o){
+ list.sort((a,b)=>b[2]-a[2]);
  const from=group.children.length,c=new T.Color();azure.plant(make,list.map(x=>x[0]),{k,...o});
- for(const mesh of group.children.slice(from))list.forEach(([,tint],i)=>mesh.setColorAt(i,c.set(tint)))
+ for(const mesh of group.children.slice(from)){
+  list.forEach(([,tint],i)=>mesh.setColorAt(i,c.set(tint)));
+  // Shrubs, stones and banks of snow may go at two pixels, trees at one.
+  if(o?.detail)mesh.userData.grown/=2;
+  mesh.onBeforeRender=mesh.onBeforeShadow=()=>{let a=0,b=list.length;while(a<b){const m=(a+b)>>1;if(list[m][2]>run.s-PASSED)a=m+1;else b=m}mesh.count=a}
+ }
 }
 const autumn=[0xd8482c,0xe8743a,0xf0a03c,0xb83430,0xe25a34,0xa8a040,0xf2b84c],fresh=[0x6a9a44,0x7fae4c,0x568a40,0x94b45a],heath=[0xc85a34,0xa8783c,0x8a8a44,0xb84a3c];
 // What grows beside the open road from a to b.
 const woods=(a,b)=>()=>{
  const {dice,pick,stand}=azure,lists={maple:[[],[]],crown:[[]],birch:[[]],spruce:[[],[]],shrub:[[]],tuft:[[]],boulder:[[]]};
- const probe={},valley=inValley(a),put=(name,k,s,d,l,y,size,tint)=>{if(d<0&&(l>43&&s<bridgeOut+90&&s>=bridgeOut&&(p=>dug(p.x,p.z,0)<-.5)(at(s,-l))||inField(s,l)||[4962,5228,4690].some(x=>abs(x-s)<16&&l>22)))return;const all=lists[name];all[k%all.length].push([azure.stand(s,d*(l+out(s,d)),y,6*dice(k,91),size),tint])};
+ const probe={},valley=inValley(a),put=(name,k,s,d,l,y,size,tint)=>{if(d<0&&(l>43&&s<bridgeOut+90&&s>=bridgeOut&&(p=>dug(p.x,p.z,0)<-.5)(at(s,-l))||inField(s,l)||[4962,5228,4690].some(x=>abs(x-s)<16&&l>22)))return;const all=lists[name];all[k%all.length].push([azure.stand(s,d*(l+out(s,d)),y,6*dice(k,91),size),tint,s])};
  const leaves=k=>valley?pick(fresh,k,5):pick(autumn,k,5),needles=k=>pick([0xffffff,0xd8e4d0,0xe8e0c8],k,6),granite=s=>colorsAt(s).land.rock[0];
  for(let s=a+3,k=(a+50)*7;s<b-3;s+=4.5){
   const meadow=inMeadows(s-20);
@@ -550,7 +560,7 @@ function meadows(){
   for(let s=a;s<b;s+=6){
    const e=s+6,f=(s,x,h)=>at(s,-(l+x+out(s,-1)),bank(s,-1,l+x)+h),h=high(s),g=high(e);
    quad(surface.leaf,f(s,-.75,-.1),f(s,-.45,h),f(e,-.45,g),f(e,-.75,-.1),0x4a6a34);quad(surface.leaf,f(s,.75,-.1),f(s,.45,h),f(e,.45,g),f(e,.75,-.1),0x4a6a34);quad(surface.leaf,f(s,-.45,h),f(s,.45,h),f(e,.45,g),f(e,-.45,g),tint);
-   if(r<3)for(const x of [1.5,4.5])near.push([stand(s+x,-(l+out(s,-1)),bank(s+x,-1,l)-.12,0,1),tint])
+   if(r<3)for(const x of [1.5,4.5])near.push([stand(s+x,-(l+out(s,-1)),bank(s+x,-1,l)-.12,0,1),tint,s])
   }
  }
  grove(wild.blooms,1,near,{detail:true});
@@ -589,7 +599,7 @@ function hillside(s,d){
 // What grows and lies on the slopes of Snow Peak from a to b.
 const taiga=(a,b)=>()=>{
  const {dice,stand}=azure,lists={spruce:[[],[]],white:[[],[]],far:[[]],wood:[[]],rock:[[]],bank:[[]],shrub:[[]]},probe={};
- const put=(name,k,s,l,y,size,tint=0xffffff)=>{const all=lists[name];all[k%all.length].push([stand(s,l,y,6*dice(k,91),size),tint])};
+ const put=(name,k,s,l,y,size,tint=0xffffff)=>{const all=lists[name];all[k%all.length].push([stand(s,l,y,6*dice(k,91),size),tint,s])};
  for(let s=a+2,k=a*7;s<b;s+=5)for(const d of [-1,1]){
   const edge=9.5+out(s,d);
   if(!(d>0&&onRight(s))&&s<8690)for(let r=0;r<6;r++){
