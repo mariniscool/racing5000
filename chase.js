@@ -6,11 +6,11 @@
 // is ranked or saved but money. At level 0 it does nothing.
 const chase=(()=>{
  const menu=$('chaseMenu'),label=$('sectorLabel'),lamps=[0,1,2,3,4].map(()=>$('heat').appendChild(document.createElement('i')));
- let level=0,now=0,heat=1,over=false,cars=null,arrest=0,downs=0,passed=0,top=0,note='',noteTime=0,noteHue='',tapped=null,shown=0,gapShown=0;
+ let level=0,now=0,heat=1,over=false,cars=null,arrest=0,downs=0,passed=0,top=0,note='',noteTime=0,noteHue='',tapped=null,gapShown=0;
  function choose(n){
   if(n&&!practice&&race.level)race.choose(0);
   level=practice?0:n;heat=1;over=false;
-  document.body.dataset.race=level||race.level;document.body.dataset.chase=level;
+  document.body.dataset.race=level||race.level;
   for(const b of $('chaseLevels').children)b.setAttribute('aria-pressed',String(+b.dataset.level===level));
   if(level||!race.level)$('switch').href=world.next[0]+(level?'&chase='+level:'');
   $('chaseTrial').hidden=!level
@@ -18,7 +18,7 @@ const chase=(()=>{
  // After an escape or an arrest comes another chase, after a restart the same one again.
  function restart(){
   if(over){heat++;over=false}
-  now=arrest=downs=passed=top=noteTime=shown=0;note='';tapped=null;
+  now=arrest=downs=passed=top=noteTime=0;note='';tapped=null;
   cars?.root.removeFromParent();
   if(!level)return;
   cars??=policeCars();scene.add(cars.root);
@@ -88,9 +88,9 @@ const chase=(()=>{
   const heat=police.heatAt(run.s),caught=police.caught,near=police.units.filter(u=>u.state==='hunt').map(u=>run.s-u.d.s),gap=near.length?min(...near.map(abs)):0;
   lamps.forEach((e,i)=>{const on=i<heat;if(e.className!==(on?'on':''))e.className=on?'on':''});
   if(abs(gap-gapShown)>.9||!gap)gapShown=gap;
-  hud('copGap','text',seen&&near.length?Math.round(gapShown)+' m':'—');hud('downs','text',String(downs));
+  $('heat').ariaLabel='Heat '+heat+' of 5';hud('copGap','text',seen&&near.length?Math.round(gapShown)+' m':'—');hud('downs','text',String(downs));
   hud('bust','opacity',caught>.02?1:0);hud('bustFill','width',Math.round(caught*200)/2+'%');
-  hud('mirror','borderColor',caught>.02?'rgb('+Math.round(mix(255,255,caught))+','+Math.round(mix(230,40,min(1,caught*1.4)))+','+Math.round(mix(240,70,min(1,caught*1.4)))+')':'');
+  hud('mirror','borderColor',caught>.02?'rgb(255,'+Math.round(mix(230,40,min(1,caught*1.4)))+','+Math.round(mix(240,70,min(1,caught*1.4)))+')':'');
   if(noteTime>0){hud('chaseNote','text',note);hud('chaseNote','color',noteHue)}
  }
  // Sirens of the two nearest cars, the helicopter, and metal on metal, all made here.

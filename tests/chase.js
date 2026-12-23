@@ -83,6 +83,23 @@ soraTest('who stands still is busted, keeps the money and can go again',({check}
   $('start').click();check(mode!=='crash'&&!police.held&&police.caught===0,'no new chase')
  })
 });
+soraTest('an arrest never runs over the line, and one tap of gas leaves its result standing',({check})=>{
+ if(practice||total<3000)return;
+ inChase(()=>{
+  // Slow on the last metres with the police beside: that is still an escape.
+  chase.choose(3);reset();change('ready');toggle();keys.KeyW=true;for(let i=0;i<700;i++)step(.01);
+  Object.assign(run,{s:total-120,offset:0,y:0,air:false,safe:0});
+  police.units.forEach(u=>{if(u.d){u.d.s=run.s-12;u.state='hunt'}});
+  for(let i=0;i<3000&&mode==='drive';i++){run.speed=min(run.speed,9);step(.01)}
+  const text=$('notice').textContent,won=purse.lines.some(([what])=>what==='ESCAPED');
+  check(won===text.startsWith('ESCAPED')&&won===(mode==='finish'),mode+', paid '+won+': '+text);
+  // Caught halfway.
+  reset();change('ready');toggle();keys.KeyW=true;for(let i=0;i<900;i++)step(.01);clearInput();
+  for(let i=0;i<6000&&mode==='drive';i++){run.speed=min(run.speed,3);step(.01)}
+  check(mode==='crash'&&chase.held,'not caught');
+  dispatchEvent(new KeyboardEvent('keydown',{code:'KeyW'}));check(mode==='crash','one tap wiped the result')
+ })
+});
 soraTest('on nitro a police car goes flying, without it a push costs little',({check})=>{
  if(practice)return;
  inChase(()=>{

@@ -32,7 +32,7 @@ Choose Race for a race against five drivers over the whole ride, on a road close
 
 ## Chase
 
-Choose Chase to outrun the police over the whole ride. The further you get, the more of them come: patrol cars, heavy cars that ram, roadblocks and a helicopter that throws spikes. Every roadblock leaves a gap, or stands behind a ramp you can jump. On nitro you knock police cars off the road. Drive slowly with police beside you and the bar under the mirror fills; when it is full you are busted. Reach the finish and you have escaped. Takedowns, roadblocks and the escape all pay, and what you earned stays yours when you are caught. EASY, MEDIUM and HARD differ in how many come, how fast they are and how long they wait. Restarting gives you the same chase again; after a finish the next one is different.
+Choose Chase to outrun the police over the whole ride. The further you get, the more of them come: patrol cars, heavy cars that ram, roadblocks and a helicopter that throws spikes. Every roadblock leaves a gap, or stands behind a ramp you can jump. On nitro you knock police cars off the road. Drive slowly with police beside you and the bar under the mirror fills; when it is full you are busted. Reach the finish and you have escaped. Takedowns, roadblocks and the escape all pay, and what you earned stays yours when you are caught. EASY, MEDIUM and HARD differ in how many come, how fast they are and how long they wait. Restarting gives you the same chase again; after an escape or an arrest the next one is different.
 
 ## Project
 

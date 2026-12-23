@@ -89,6 +89,7 @@ const police=(()=>{
   flip(d,u.kind,d.speed*.75+p.speed*.2,side,3.6+2.2*rand());u.state='away';u.d=null;wait=max(wait,level.back);
   say('takedown',d.s,d.offset,{why,side})
  }
+ function crashed(p){wreck(p);p.y=p.vy=0;p.air=false;say('crash',p.s,p.offset)}
  // Where a hunter wants to be and how fast, by what it is up to.
  function plan(u,p,dt){
   const d=u.d,gap=p.s-d.s,over=p.s>=total,fresh=u.met?9*clamp(1.4-(u.since-u.met)/level.stay):20*clamp((gap-6)/40)*clamp(2-u.since/14),pace=(level.pace+u.i*.35+fresh)*scale;
@@ -226,7 +227,7 @@ const police=(()=>{
   if(!level.drops||leave)return;
   h.drop-=dt;h.dive+=((h.drop<1.6?1:0)-h.dive)*min(1,2.4*dt);
   const s=p.s+max(150,p.speed*2.5);
-  if(h.drop<=0&&s<total-60&&p.speed>30&&!dark(s-90,s+20)&&clear(s,60,40)&&!blocks.some(b=>abs(b.s-s)<130)&&!spikes.some(x=>abs(x.s-s)<150)&&[-120,-80,-40,0].every(q=>abs(turn(max(0,s+q)))<.3)){
+  if(h.drop<=0&&s<total-60&&p.speed>30&&half(s)>=5.4&&!dark(s-90,s+20)&&clear(s,60,40)&&!blocks.some(b=>abs(b.s-s)<130)&&!spikes.some(x=>abs(x.s-s)<150)&&[-120,-80,-40,0].every(q=>abs(turn(max(0,s+q)))<.3)){
    // Over the half of the road the player is on.
    const wide=2.3,to=clamp(p.offset,-room(s,-1)+wide-1,room(s,1)-wide+1);
    spikes.push({s,offset:to,half:wide,age:0,used:false,from:{s:h.s,l:h.l,h:h.h}});h.drop=level.drops*(.8+.5*rand());say('drop',s,to)
@@ -247,7 +248,7 @@ const police=(()=>{
  function step(dt,p,s0){
   now+=dt;tapped=null;hunting=!held&&p.s<total;
   const crash=p.wreck||held?(obstacles({...p,safe:1,wreck:1,tune:own},s0,dt),false):obstacles(p,s0,dt);
-  if(crash){wreck(p);say('crash',p.s,p.offset)}
+  if(crash){crashed(p)}
   if(flat>0){flat=max(0,flat-dt);if(!flat)p.tune=own}
   for(const u of units){
    if(u.state==='away')continue;
@@ -274,7 +275,7 @@ const police=(()=>{
    const x=d.offset-p.offset,ahead=d.s-p.s,behind=ahead<-2&&abs(x)<1.3;
    // On nitro nothing holds the player.
    if(boosted(p)&&!behind){takedown(u,p,'nitro');p.speed*=.985;continue}
-   if(ahead>2&&abs(x)<1.3&&p.speed-d.speed>30){takedown(u,p,'crash');wreck(p);say('crash',p.s,p.offset);break}
+   if(ahead>2&&abs(x)<1.3&&p.speed-d.speed>30){takedown(u,p,'crash');crashed(p);break}
    const hit=meet(d,p,dt);
    if(hit>1&&!u.touch){
     if(!tap||hit>tap.hit)tap={hit,u};
@@ -300,8 +301,9 @@ const police=(()=>{
   }
   wrecks=wrecks.filter(w=>w.s>p.s-120);
   if(!held&&p.s<total){send(p,dt);fly(dt,p)}else fly(dt,p);
-  // Slow with the police beside it: it is over soon.
-  const near=units.some(u=>u.state==='hunt'&&abs(u.d.s-p.s)<CLOSE);
+  // Slow with the police beside it: it is over soon. Not on the last metres, where the car
+  // would brake across the line.
+  const near=p.s<total-40&&units.some(u=>u.state==='hunt'&&abs(u.d.s-p.s)<CLOSE);
   if(p.s<total&&!held)caught=clamp(caught+dt*(p.speed<SLOW&&near?(p.speed<14?1:.65)/level.patience:p.speed<SLOW?-.04:-.22));
   if(caught>=1&&!held){held=true;say('busted',p.s,p.offset)}
   return tapped
@@ -387,7 +389,7 @@ if(${is('blue')}){vColor.rgb=vec3(.02,.1,1.);look.w=.12+12.*siren.y;}`);
  };
  // How bright the red and the blue side are now. Slow enough for every eye, and steady
  // for who asked the system for less motion.
- const flash=phase=>{if(reduceMotion)return [.45,.45];const t=(police.clock*1.45+phase)%1,on=x=>smoothstep(0,.07,x)*(1-smoothstep(.36,.46,x))*(.72+.28*cos(x*42));return [on(t),on((t+.5)%1)]};
+ const flash=phase=>{if(reduceMotion)return [.45,.45];const t=(police.clock*1.45+phase)%1,on=x=>smoothstep(0,.07,x)*(1-smoothstep(.36,.46,x))*.88;return [on(t),on((t+.5)%1)]};
  // In `lists` 0 is the camera's, 1 the mirror's.
  function put(kind,lists,{s,offset,y=0,yaw=0,roll=0,pitch=0,heave=0,steer=0,spin=0,stop=false,siren=null,phase=0,droop=0,air=0}){
   const k=kinds[kind],into=k.lists.filter((o,i)=>lists.includes(i)&&o.n<N);if(!into.length)return null;
@@ -432,8 +434,8 @@ if(${is('blue')}){vColor.rgb=vec3(.02,.1,1.);look.w=.12+12.*siren.y;}`);
   for(const w of police.wrecks)if(abs(w.s-run.s)<170&&w.age<9){puff(w.s,w.offset,.7+w.y,w.vs*.6,1.6,1.5+min(1.3,w.age*.3),.5);if(w.y<.05&&w.vs>6)puff(w.s,w.offset,.2,w.vs*.4,.5,1.8,.4)}
   if(police.flat>0)puff(run.s-1.4,run.offset+.7*(Math.random()<.5?-1:1),.2,run.speed*.7,.4,1.1,.34)
  }
- // The mirror has cars of its own, and no helicopter.
- function mirrored(on){for(const k of kinds)k.lists.forEach((o,i)=>{o.bodies.count=o.n;o.rims.count=4*o.wheeled;o.bodies.visible=o.rims.visible=o.n>0&&i===+on});copter.visible=rotor.visible=copter.count>0&&!on}
+ // The mirror has cars of its own, and nothing that is only ahead or above.
+ function mirrored(on){for(const k of kinds)k.lists.forEach((o,i)=>{o.bodies.count=o.n;o.rims.count=4*o.wheeled;o.bodies.visible=o.rims.visible=o.n>0&&i===+on});for(const o of [copter,rotor,discs,beam,blocks,strips])o.visible=o.count>0&&!on}
  function draw(){
   const far=air.airState.value.y*.9,inSight=(s,back=150)=>s>run.s-back&&s<run.s+far;
   nGlow=nPool=nShade=nBlock=0;for(const k of kinds)for(const o of k.lists)o.n=o.wheeled=0;for(const l of lights)l.power=0;

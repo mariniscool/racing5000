@@ -634,7 +634,7 @@ function draw(){
  const tilt=Math.atan(slope)-PI/2,fade=1/(1+.3*lift);
  const {contact}=graphics.shade;
  contact.position.y=.05-lift;contact.rotation.set(tilt,0,-yaw);contact.scale.setScalar(1-.35*(1-fade));contact.material.uniforms.core.value=fade;
- const braking=pressed('ArrowDown')||pressed('KeyS');
+ const braking=chase.held||pressed('ArrowDown')||pressed('KeyS');
  for(let f of tail)f.material.opacity=braking?1:.76;
  red.color.set(braking?0xff555a:0xff114c);
  // A calm chase camera that looks down the route. With speed it widens and comes

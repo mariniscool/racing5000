@@ -352,12 +352,12 @@ const graphics=(()=>{
    if(!level)return;
    const box=glass.getBoundingClientRect(),ratio=renderer.getPixelRatio(),w=floor(box.width*ratio),h=floor(box.height*ratio);if(w<8||h<4)return;
    if(target.width!==w||target.height!==h)target.setSize(w,h);
-   // The road of four sections back, and what stands along it for 5,000 triangles.
+   // The road of four sections back, and what stands along the first two for 5,000 triangles.
    const s=seen.s,was=[],near=new Map();let spent=0;
    for(const o of parts.filter(o=>o.userData.s>s-200&&o.userData.s<s+4).sort((a,b)=>b.userData.s-a.userData.s)){
     const bare=o.children.filter(m=>m.isMesh&&!m.isInstancedMesh&&m.material!==pavement);
     spent+=bare.reduce((n,m)=>n+(m.geometry.index||m.geometry.attributes.position).count/3,0);
-    near.set(o,[...o.userData.detail||[],...spent>5e3?bare:[]])
+    near.set(o,[...o.userData.detail||[],...spent>5e3||near.size>1?bare:[]])
    }
    const sees=new Set([group,sky,sun,scene.children.find(o=>o.isAmbientLight||o.isHemisphereLight),plume]);
    for(const o of scene.children){
