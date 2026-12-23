@@ -51,7 +51,8 @@ Reading, editing, building and running the tests need no go-ahead, so carry the 
 | `worlds.js` | What a world is: every field with its default, and which world a link opens |
 | `world-sunset.js` | Sunset Pass: route, scenery, land, light and colours |
 | `world-test.js` | A bare 500 m at `?world=test`, on no menu |
-| `world-sunrise.js` | Sunrise Pass: route, land, simple shapes for its highlights, light and colours |
+| `world-sunrise.js` | Sunrise Pass: route, land, light and colours, and where everything of Azure Coast stands. Red Canyon and Mist Valley are still simple shapes |
+| `props-azure.js` | The models of the coast of Sunrise Pass: village, viaduct, ship and sea arch, terraces, Azure City, the cape. Made in code with a pen; `plant()` draws one that stands in many places once |
 | `world-roads.js` | Every road shape in turn at `?world=roads`, on no menu: 9 to 18 m wide, banked hairpins, climbs, walls, gravel shoulders, a tunnel open to the sea |
 | `game.js` | Renderer, camera and small helpers |
 | `sky.js` | The light of every world: sky, sun, moon, clouds, haze and sea from the world's `light`, and the shared GLSL (`#include <air>`) for sun shadow, lamps and haze in every material |
