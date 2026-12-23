@@ -46,7 +46,7 @@ const showerFX=(()=>{
  rain.visible=false;rain.frustumCulled=false;rain.renderOrder=2;scene.add(rain);
  function frame(s,d){
   let wet=0;for(const [a,b] of world.rain)wet+=smoothstep(a-20,a+90,s)*(1-smoothstep(b-90,b+20,s));
-  u.amount.value=graphics.level?motionLevel*wet:0;
+  u.amount.value=graphics.level?wet:0;
   u.speed.value=d.air||d.y>.2?0:clamp((d.speed-8)/42);
   rain.visible=u.amount.value>0;
   geo.setDrawRange(0,2*(drops+(u.speed.value?spray:0)))

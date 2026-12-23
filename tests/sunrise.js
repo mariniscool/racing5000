@@ -36,11 +36,11 @@ soraTest('the road of a full world is free, over its land',({check})=>{
   }
  }finally{reset();draw()}
 });
-soraTest('gas alone reaches the finish of a full world',({check})=>{
+soraTest('gas alone, but for going round walkers, reaches the finish of a full world',({check})=>{
  if(!sunrise&&!sunset||practice)return;
  const save=saveResult;saveResult=()=>{};let hits=0,contact=false;
  toggle();
- for(let i=0;i<30000&&mode==='drive';i++){keys.KeyS=traffic.crossS()!==null&&!traffic.calm();keys.KeyW=!keys.KeyS;step(.01);hits+=run.contact&&!contact;contact=run.contact}
+ for(let i=0;i<30000&&mode==='drive';i++){Object.assign(keys,{KeyW:true,KeyA:false,KeyD:false},soraPassWalker());step(.01);hits+=run.contact&&!contact;contact=run.contact}
  saveResult=save;
  check(mode==='finish','ended at '+run.s.toFixed(0)+' '+crashReason);
  check(hits<=2,hits+' rail hits');
