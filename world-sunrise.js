@@ -479,7 +479,7 @@ addWorld('sunrise',{name:'Sunrise Pass',length:9000,board:'sunrise2',
  light:[[0,0,{...day(-2.2),sky:[0xf0dcbc,0x8cbfe2,0x2a6cbe,0x9a8a68]}],[1850,400,{...skies.sandstorm,sun:[-2.2,.8,0xffd9a0,1.5],light:[-2.2,.8,0xffc888,2]}],
   [2520,110,{...skies.mist,sun:[-.5,.3,0xfff0cc,7],light:[-.6,.5,0xffe6b4,3.4],...flat}],[4200,500,day(-1.9)],
   [5850,600,{...skies.sunset,sun:[-.75,.1,0xffc070,10],light:[-1,.4,0xff9a58,3.7],haze:[.0007,160],...flat}],
-  [6600,450,{...skies.night,sun:[-.75,-.16,0xff9a58,0],haze:[.0007,160],...flat}],[8330,140,{...skies.sunrise,haze:[.0005,160],...flat}]],
+  [6600,450,{...skies.night,sun:[-.75,-.16,0xff9a58,0],light:[-.75,.8,...skies.night.light.slice(2)],haze:[.0007,160],...flat}],[8330,140,{...skies.sunrise,haze:[.0005,160],...flat}]],
  areas:[
   // Mist Valley.
   [2520,160,{slope:0x55733c,portal:[0x6e7468,0x7a8072,0xb8b8a8,0xa4a694,0xffd8a0],sea:[0x0e4a4a,0x4f9a86],

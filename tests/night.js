@@ -87,7 +87,7 @@ soraTest('every sky lights a world its own way',({check})=>{
  const flat=Object.entries(skies).map(([name,o])=>[name,flatSky(o)]),way=o=>toward(...o.beam.way);
  for(const [name,o] of flat){
   check(way(o).y>=sin(.35),name+': the light is so low that everything stands in shadow');
-  check(Object.values({...o,...o.beam}).flat().every(v=>typeof v!=='number'||Number.isFinite(v)),name+': a value is missing');
+  check(Object.values({...o,beam:[],...o.beam}).flat().every(v=>typeof v==='boolean'||Number.isFinite(v)),name+': a value is missing');
   for(const [other,p] of flat)if(other<name)check(way(o).distanceTo(way(p))+V(...o.mid).distanceTo(V(...p.mid))>.3,name+' looks like '+other)
  }
  const asked=pickLight(new URLSearchParams('light=morning'),[]),none=pickLight(new URLSearchParams('light=constructor'),world.light);

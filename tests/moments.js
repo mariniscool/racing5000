@@ -1,7 +1,7 @@
 // The light and the colours that change along the way (`light` and `areas` in worlds.js).
-// Where a leap may stand: deep enough in a closed tunnel that neither mouth shows it.
+// Where a leap may stand: inside a closed tunnel, away from its mouths.
 const hidden=(w,from,to)=>w.tunnels.some(([a,b,,,open])=>!open&&from>=a+10&&to<=b-20);
-soraTest('every world changes its light slowly, or out of sight in a tunnel',({check})=>{
+soraTest('every world changes its light slowly, or inside a tunnel',({check})=>{
  for(const w of Object.values(worlds)){
   check(w.light.length&&w.light[0][0]===0&&w.light.every(([,,o])=>Object.keys(skies.noon).every(k=>o[k]!==undefined)),w.id+': an incomplete sky');
   for(const list of [w.light,[[0,0],...w.areas]])for(let i=1;i<list.length;i++){

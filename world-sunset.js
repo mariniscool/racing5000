@@ -675,7 +675,7 @@ addWorld('sunset',{
  streets:[[cityIn,cityOut],[finalCity,cityEnd]],
  rain:[[finalCity,snowIn]],neon,
  snow:[[snowIn,1e5]],
- leaves:s=>!town(s)&&!onBridge(s)&&!onPeak(s),
+ leaves:s=>!town(s)&&!inValley(s)&&!onBridge(s)&&!onPeak(s),
  // The open bay, a calm harbour, none by the lake, in the streets or on the mountain.
  surf:s=>quay(s)?.4:town(s)||inValley(s)||onPeak(s)?0:onBridge(s)?.3:1,
  rail:(s,d)=>!town(s)&&(d>0&&s>=bridgeOut&&s<finalCity?'wall':true),
