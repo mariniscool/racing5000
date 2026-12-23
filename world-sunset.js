@@ -688,7 +688,7 @@ addWorld('sunset',{
  district,
  // The first mountain is a headland, falling to the sea on the right.
  tunnels:[[290,410,48,.7],[cityOut,valley,64,.45]],
- crossings:[{at:[2620],side:-1,lead:168},{at:[6190],side:-1,lead:200}],
+ crossings:[{at:[2620],side:-1,lead:214},{at:[6190],side:-1,lead:255}],
  pads:[[220,1.65],[640,1.65],[1570,1.65],[1840,4.7],[2490,1.65],[3730,4.7],[4840,1.65],[5430,4.7],[5990,4.7],[6480,1.65],[7790,1.65],[8520,4.7]],
  ramps:[[1090,1.65],[3900,4.7],[8630,1.65]],
  busJump:6690,

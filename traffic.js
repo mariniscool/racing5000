@@ -195,7 +195,7 @@ const traffic=(()=>{
     .flatMap(o=>pick(o.map(n=>n+(random?Math.random()*70-35:0)),n=>n>=start&&n+190<=end));
   walks=world.crossings
     .flatMap(({at,side,lead})=>pick(at,s=>s-start>=145&&s<end,true)
-    .map(s=>({s,side:choose(side,-side),lead:random?155+Math.random()*160:lead})));
+    .map(s=>({s,side:choose(side,-side),lead:random?200+Math.random()*200:lead})));
   lay(random,start,end);cars=[];pace=0;contact=null;
   busDue=busJump>=start&&busJump+250<=end;aim=false;
   for(const m of [...fleet.flat(),coach])m.visible=false;

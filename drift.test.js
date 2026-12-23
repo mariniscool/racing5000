@@ -338,7 +338,7 @@ function testDrift() {
       const before=[584.994531,78.922931,10,3.003383,2.089092,1274.53234,68.068171,20.5,-1.433243,-1.69575,
         1946.822134,81.505082,30.5,1.889284,1.263909,2649.690225,64.098084,40.5,1.383992,-4.168778,
         3394.485804,74.760742,50.5,-0.623108,3.002488,4091.844631,75.582898,60.5,3.709498,-2.04573];
-      check(d.boosts===10&&d.airTime>.5&&went.every((v,i)=>Math.abs(v-before[i])<2e-6),'the coupé drives as before: '+went.map(v=>v.toFixed(6)));
+      check(d.boosts===10&&d.airTime>.9&&went.every((v,i)=>Math.abs(v-before[i])<2e-6),'the coupé drives as before: '+went.map(v=>v.toFixed(6)));
     }
     // And that is what a plain road is, given or not.
     {
@@ -383,7 +383,7 @@ function testDrift() {
     // braking car stays put. Lifting never beats the throttle.
     {
       const [down,flat,up]=[-.2,0,.2].map(slope=>go(at(),6,lies({slope})).d.speed);
-      check(up>top-13&&up<top-6&&flat===top&&down>top+4&&down<top+10,'top speed up '+up.toFixed(1)+', down '+down.toFixed(1));
+      check(up>top-10&&up<top-6&&flat===top&&down>top+6&&down<top+10,'top speed up '+up.toFixed(1)+', down '+down.toFixed(1));
       check(go(createDrive(),5,lies({slope:.2})).d.speed>40,'pulls away uphill');
       for(const slope of [-.2,.2]){
         const r=lies({slope});
@@ -399,7 +399,7 @@ function testDrift() {
       const r=lies({right:3}),on=go(at({offset:7.6}),1,r,0,1);
       check(!on.hits&&on.d.speed<top-6&&on.d.speed>top-20,'gravel slows: '+on.d.speed.toFixed(1)+' m/s');
       check(go(at({offset:7.6}),1,lies({half:10}),0,1).d.speed===top,'asphalt there does not');
-      check(go(at({offset:7.6}),4,r).d.speed>top-3,'back on the road by itself');
+      check(go(at({offset:7.6}),4,r).d.speed>top-2,'back on the road by itself');
       const far=go(at({offset:8,lateral:14}),.5,r,0,1),near=go(at({offset:-5,lateral:-14}),.5,r,0,-1);
       check(far.hits===1&&far.fair&&near.hits===1&&near.fair,'a rail behind the gravel, and on the other side at the road');
     }

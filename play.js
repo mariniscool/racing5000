@@ -507,7 +507,7 @@ function touchdown(){
   u.look.setXYZ(i,1.8+1.2*f(),.5*k,slope)
  }
 }
-// Sample the rendered frame only during nitro. The HUD stays in the DOM.
+// Blur the edges of the rendered frame: a little at speed, more during nitro. The HUD stays in the DOM.
 // The centre of the road and the projected car have separate sharp zones.
 const rushPass=(()=>{
  const layer=new T.Scene(),lens=new T.OrthographicCamera(-1,1,1,-1,0,1);
