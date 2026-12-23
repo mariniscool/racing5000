@@ -46,8 +46,10 @@ const wallet=(()=>{
   const kept=stored(),other=clean(kept);
   if(!memory)return other;
   // What another tab could store meanwhile stays earned, spent and bought.
-  const s=clean(memory);s.money=Math.max(0,s.money+other.money-base);
-  if(kept)for(const k of ['cars','paint','rims','neon'])s[k]=list([...s[k],...other[k]]);
+  const s=clean(memory);
+  if(!kept)return s;
+  s.money=Math.max(0,s.money+other.money-base);
+  for(const k of ['cars','paint','rims','neon'])s[k]=list([...s[k],...other[k]]);
   for(const car of Object.keys(shop.cars))for(const {id} of shop.parts){
    const n=level(other,car,id);if(n>level(s,car,id))s.parts[car]={...plain(s.parts[car]),[id]:n}
   }

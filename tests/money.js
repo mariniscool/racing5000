@@ -73,7 +73,10 @@ soraTest('what was earned or bought stays, whatever comes after',({check})=>{
   try{Storage.prototype.setItem=()=>{throw Error('full')};wallet.earn(100)}finally{Storage.prototype.setItem=real}
   $('garageBtn').click();check($('garageHint').textContent.includes('saves nothing'),'says nothing about it: '+$('garageHint').textContent);shutGarage();
   localStorage.setItem(PURSE,'{"money":0,"cars":["rally"],"parts":{"rally":{"nitro":2}}}');
-  wallet.earn(1);check(wallet.owns('rally')&&wallet.level('rally','nitro')===2&&wallet.money===101&&wallet.saved,'the other tab lost its car, or got its money back: '+wallet.money)
+  wallet.earn(1);check(wallet.owns('rally')&&wallet.level('rally','nitro')===2&&wallet.money===101&&wallet.saved,'the other tab lost its car, or got its money back: '+wallet.money);
+  // Cleared by the player to make room: this tab still has it all.
+  try{Storage.prototype.setItem=()=>{throw Error('full')};wallet.earn(50)}finally{Storage.prototype.setItem=real}
+  localStorage.removeItem(PURSE);check(wallet.money===151&&wallet.owns('rally'),'lost with the storage: '+wallet.money);wallet.earn(1);check(wallet.money===152&&wallet.saved,'stored again: '+wallet.money)
  })
 });
 soraTest('the garage opens after a crash, in a test drive and from the keyboard',({check})=>inGarage({money:2000,cars:['hatch']},()=>{
