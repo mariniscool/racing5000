@@ -47,20 +47,17 @@ function birch(p,k){
  for(let i=0;i<15;i++){const t=i/14,a=i*2.4+k,y=2.7+5.2*t,o=1.25*sin(PI*min(1,.18+.8*t))*(.75+.4*dice(k,i)),r=.95-.35*t;lump(p,lean*y*.12+o*cos(a),y,o*sin(a),r*1.1,r*.85,k*7+i,pale[(i+k)%4],surface.leaf,.36,r,0)}
 }
 // A spruce in tiers of drooping branches, 12 m high; `white` lays snow on them.
-function spruce(p,k,white){
- const tiers=8,n=9,greens=[0x2c4a38,0x35583f,0x27422f];
- limb(p,[[0,-1.5,0,.42],[0,3,0,.3]],0x4a342a,5);
+function spruce(p,k,white,tiers=8,n=9){
+ const greens=[0x2c4a38,0x35583f,0x27422f],snow=new T.Color(0xf2f6ff);
+ limb(p,[[0,-1.5,0,.42],[0,3,0,.3]],0x4a342a,n>6?5:3);
  for(let i=0;i<tiers;i++){
-  const t=i/tiers,y=1.7+9.1*t,r=2.9*(1-t)**.85+.25,h=2.5-1.1*t,turn=i*.9+k;
+  const t=i/tiers,y=1.7+9.1*t,r=2.9*(1-t)**.85+.25,h=(2.5-1.1*t)*(n>6?1:1.35),turn=i*.9+k;
   const rim=j=>{const a=turn+PI*j/n,q=r*(j%2?.6:1)*(.86+.28*dice(k*9+i,j%(2*n)));return [q*cos(a),y-(j%2?.12:.5+.25*dice(k+i,j%(2*n)))*(1-.5*t),q*sin(a)]};
   bulk=r;
   for(let j=0;j<2*n;j++){
-   const [a,b]=[rim(j),rim(j+1)],top=[0,y+h,0],c=new T.Color(greens[(i+j)%3]).multiplyScalar(.9+.25*t);
-   tri(p,a,b,top,c,surface.leaf);
-   if(!white)continue;
-   // Snow lies on the upper side of every other branch, short of its tip.
-   const up=([x,y0,z],f)=>[x*f,mix(y+h,y0,f)+.1,z*f],m=j%2?[.3,.98]:[.98,.3];
-   if(dice(k+i,j>>1)<.9)p.face(up(a,.2),up(a,m[0]*.94),up(b,m[1]*.94),up(b,.2),j%3?0xf2f5fb:0xe2e8f4,surface.snow)
+   const c=new T.Color(greens[(i+j)%3]).multiplyScalar(.9+.25*t);if(!white){tri(p,rim(j),rim(j+1),[0,y+h,0],c,surface.leaf);continue}
+   // Snow weighs down the tips; under the next tier the green shows.
+   const f=.45+.5*dice(k+i,j>>1),tips=[rim(j),rim(j+1)];tips.forEach((q,s)=>emit(surface.snow,p.q(...q),c.clone().lerp(snow,(j+s)%2?f*.55:f)));emit(surface.snow,p.q(0,y+h,0),c)
   }
  }
  bulk=1/0

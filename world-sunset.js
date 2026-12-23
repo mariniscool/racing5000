@@ -10,8 +10,8 @@ const cityIn=1500,quayEnd=2350,cityOut=3100,valley=3400,bridgeIn=3740,bridgeOut=
 // The landmarks the road was laid out for: each comes into view from far away.
 const wheel=2000,pylons=[3820,3980],lighthouseAt=4500,gate=5400,spires=[5880,6870],observatoryAt=total+90;
 const inValley=s=>s>=valley&&s<bridgeIn,onBridge=s=>s>=bridgeIn&&s<bridgeOut,onPeak=s=>s>=cityEnd;
-// A city street with the water on its right, and the pines of the mountains.
-const quay=s=>s>=cityIn&&s<quayEnd||s>=promenade&&s<cityEnd,pines=s=>inValley(s)||s>=bridgeOut&&s<bridgeOut+240||onPeak(s);
+// A city street with the water on its right.
+const quay=s=>s>=cityIn&&s<quayEnd||s>=promenade&&s<cityEnd;
 // From lowIn on the cliffs make way for low meadows, with Light City behind them.
 const inMeadows=s=>s>=lowIn&&s<finalCity;
 // Where the view on the right is what counts, and no trees stand along the drop.
@@ -39,22 +39,6 @@ const ease=(s,a,b)=>{const t=clamp((s-a)/(b-a));return t*t*(3-2*t)};
 // 14 m: these take the metres to the side on a 14 m road.
 const kerb=(s,l)=>l+Math.sign(l)*out(s,Math.sign(l));
 const boxOut=(s,l,...args)=>box(s,kerb(s,l),...args),atOut=(s,l,h)=>at(s,kerb(s,l),h);
-function tree(s,l,y,r,root=0){
-const tall=pines(s)||rnd()<.17;
-if(tall){
- shape(trunk,s,l,y+2*r-root/2,.24*r,5.3*r+root,.24*r,0x4a342c);
- let w=1.5+rnd()*.9;
- for(let j=0;j<4;j++){
-  const radius=(w-j*.3)*r;
-  shape(pine,s,l,y+(3.6+j*1.51)*r,radius,4.7*r,radius,(snowy(s)?[0x1c2c28,0x2a3e36,0x6a7a80,0xdde2f0]:[0x1f3329,0x2a4434,0x385840,0x4d6e4a])[j],solid,rnd()*2);
- }
- return;
-}
-r*=.83+.33*rnd();
-shape(trunk,s,l,y+2.6*r-root/2,.22*r,5.6*r+root,.22*r,0x54392e,solid,0,rnd()*.23-.11);
-let colors=[[0x7c2c34,0xb8463c,0xe8794e],[0x6a2a3c,0x9c3a48,0xd0604e],[0xa85a34,0xdc8a48,0xffc070],[0x3e4a2c,0x5e6a34,0x8a8a44]][floor(rnd()*4)];
-for(let j=0;j<6;j++){
-let k=2.1*r*(.72+rnd()*.36);shape(leaf,s+r*cos(j*2.4),l+r*sin(j*2.4),y+(4.2+j*.45)*r,k,k*.93,k,colors[floor(j/2)],solid,rnd()*4,rnd()*2)}}
 // Harbor City's freeway on piers over the bay, from lateral offset m at s to n at
 // e, deck height y: just below the road, so its traffic shows over the low
 // barrier. It swings out across the water at both ends. Light ribbons (`trails`)
@@ -202,18 +186,7 @@ function lightBay(){
 // band of warm windows under a snowy dome with its slit turned to the sky, a
 // smaller dome, and a red beacon on a mast.
 const nearObservatory=s=>abs(s-observatoryAt)<66;
-function observatory(s){
- const l=-66,y=20,k=1.5;
- // The knoll it stands on.
- for(const [ds,dl,w,h] of [[0,0,46,24],[-30,6,30,15],[28,8,32,17],[4,24,30,13]])shape(stone,s+ds,l+dl,-3,w,h,w,0xcfd8f2,surface.snow,ds);
- box(s,l,y-9,52,18,52,0x4b4366);
- shape(drum,s,l,y+9*k,15*k,18*k,15*k,0xc9c2e0);
- for(const [h,t] of [[4.5,.8],[11,1.8]])shape(drum,s,l,y+h*k,15.2*k,t*k,15.2*k,0xffc98a,lit);
- shape(dome,s,l,y+18*k,16*k,16*k,16*k,0xf2eef9);shape(dome,s,l,y+18*k,3*k,16.4*k,16.4*k,0x2a2142,solid,-.5);
- shape(drum,s-19,l+17,y+4,8,10,8,0xb8b0d4);shape(dome,s-19,l+17,y+9,8.6,8.6,8.6,0xe8e3f4);
- box(s+20,l-18,y+32,.9,64,.9,0x2a1b37);flare(group,at(s+20,l-18,y+65),14,0xff2448,.95);
- flare(group,at(s,l+24,y+16),44,0xffb070,.5)
-}
+const observatory=s=>summit.observatory(azure.pen(azure.stand(s,-66,2)));
 // `sides` has [side, metres from the road to the first tower, how much deeper the
 // city is, and to where along the road].
 function skyline(from,to,sides){
@@ -286,7 +259,7 @@ const e=s+2,city=town(s);
 if(onPeak(s))summit.build(s);
 if(s>=cityIn&&s<quayEnd)freeway(s,e,bayway(s),bayway(e),-1.2);
 if(overpasses.includes(s))overpass(s);
-if((onMarket(s)&&s%12===0||s>quayEnd&&s<cityOut-30&&s%48===0)&&!nearZebra(s))lanterns(s);
+if((onMarket(s)&&s%12===0||inVillage(s)&&s%24===8||s>quayEnd&&s<cityOut-30&&s%48===0)&&!nearZebra(s))lanterns(s);
 if(onBridge(s))span(s)
 }
 // What the road was laid out for, in sight from far away.
@@ -301,6 +274,7 @@ function landmarks(){
  for(const [a,b] of [[5418,5710],[5710,6010],[6010,6310],[6310,6620],[6620,6944]])landmark('Neon '+a,neonCity(a,b),[cityOut,cityEnd+700]);
  landmark('Light City',lightCity);landmark('Skytrain',skytrain,[cityOut,cityEnd+700]);landmark('Promenade',lightBay,[cityOut,cityEnd+900]);
  landmark('Observatory',()=>observatory(observatoryAt));
+ for(const [a,b] of [[cityEnd+14,7400],[7400,7850],[7850,8300],[8300,8900]])landmark('Taiga '+a,taiga(a,b),[6200,1e9]);landmark('Village',village,[6200,1e9]);landmark('Ski slope',skiSlope,[6200,1e9]);
  landmark('Laser',laser);landmark('Lanterns',lanternsAloft)
 }
 // The observatory's laser, straight up out of the slit of its dome. The mountain hides
@@ -559,21 +533,77 @@ function peakHeight(z,near){
 }
 // How far that ground lies above the road's own level, l metres to the side.
 const rise=(s,l)=>{const p=at(s,l);return peakHeight(p.z,s)-p.y};
+// The snow lies in waves, as high as the road at its edge.
+const wave=(s,l)=>abs(l)<14?0:sin(PI*clamp((abs(l)-14)/29))*(2.6*drift(s,19,l<0?71:72)-.5),snowAt=(s,l)=>rise(s,l)+wave(s,l);
+const shelves=[14,18.5,23,29,36,43];
 function hillside(s,d){
- const e=s+2,ice=snowy(s),o=9.5+out(s,d),o2=9.5+out(e,d),ground=(s,a,first)=>at(s,d*a,first?.2:rise(s,d*a)),up=rise(s,d*14);
- for(const [a,b,c,a2=a] of [[o,14,up>2?ice?0x6a6876:0x7a5a4c:ice?0xdfe2f2:0x5e5632,o2],[14,26,ice?0xd4d8ea:0x57542f],[26,43,ice?0xe2e5f4:0x645a36]])
-  quad(bandOf(s,b-a,abs(rise(s,d*b)-(a===o?0:rise(s,d*a))),new T.Color(c)),ground(s,a,a===o),ground(s,b),ground(e,b),ground(e,a2,a===o),c);
- if(nearObservatory(s)&&d<0||onRight(s)&&d>0)return;
- // Trees above the road; below it only where their tops leave the view free.
- const high=rise(s,d*22)>-2,thin=s>8300;
- if(s%(thin?18:8)===0){
-  const l=d*(high?17+rnd()*6:36+rnd()*6);tree(s,l,rise(s,l)-.4,.7+rnd()*.5)
- }
- if(s%12===4){
-  const l=d*(12+rnd()*3),h=1.4+rnd()*2.4;shape(stone,s,l,rise(s,l)+h*.2,h*1.2,h,h*1.4,ice?0x6a6876:0x8d6a58,solid,rnd()*3,.1)
- }
- if(ice&&s%4===0)shape(leaf,s,d*(o-.2),.3,.85,.4+rnd(),1.7,rnd()>.5?0xdcdff0:0x9a9cb0,solid,rnd(),.15)
+ const e=s+2,ice=snowy(s),o=9.5+out(s,d),o2=9.5+out(e,d),ground=(s,a,first)=>at(s,d*a,first?.2:snowAt(s,d*a)),{dice}=azure;
+ [o,...shelves].forEach((a,i,all)=>{
+  if(i===all.length-1)return;const b=all[i+1],a2=i?a:o2,high=snowAt(s,d*b)-(i?snowAt(s,d*a):0),steep=abs(high)>.9*(b-a),c=new T.Color(steep?ice?0x76748a:0x7a5a4c:ice?[0xe2e5f4,0xd4d8ea][i%2]:[0x5e5632,0x57542f][i%2]).multiplyScalar(.95+.1*dice(s,i));
+  quad(steep?surface.rock:ice?surface.snow:surface.grass,ground(s,a,!i),ground(s,b),ground(e,b),ground(e,a2,!i),c)
+ })
 }
+// What grows and lies on the slopes of Snow Peak from a to b.
+const taiga=(a,b)=>()=>{
+ const {dice,stand}=azure,lists={spruce:[[],[]],white:[[],[]],far:[[]],wood:[[]],rock:[[]],bank:[[]],shrub:[[]]},probe={};
+ const put=(name,k,s,l,y,size,tint=0xffffff)=>{const all=lists[name];all[k%all.length].push([stand(s,l,y,6*dice(k,91),size),tint])};
+ for(let s=a+2,k=a*7;s<b;s+=5)for(const d of [-1,1]){
+  const edge=9.5+out(s,d);
+  if(!(d>0&&onRight(s))&&s<8690)for(let r=0;r<6;r++){
+   k++;const e=min(b-1,s+5*dice(k,1)),l=d*[17+4*dice(k,2),24+6*dice(k,2),34+8*dice(k,2),48+16*dice(k,2),70+22*dice(k,2),98+30*dice(k,2)][r];
+   if(dice(k,3)>(s>8300?.28:.42)||onPiste(e,l)||d<0&&(nearObservatory(e)||inVillage(e)&&r<3)||nearArch(e)&&r<2)continue;
+   const p=at(e,l);if(!roadClear(p,e,r<3?15:18))continue;
+   const y=r<3?snowAt(e,l):terrain.ground(p.x,p.z,probe).y-p.y;let size=(.7+.6*dice(k,7))*(r<3?1:1.25);
+   // Below the road only tops that leave the view free.
+   if(y<-1.5&&r<4){if(y+11*size>3)size=(3-y)/11;if(size<.45)continue}
+   put(r>2?snowy(e)?'far':'wood':snowy(e)?'white':'spruce',k,e,l,y-.5,size,[0xffffff,0xe8f0ff,0xdce6f4][k%3])
+  }
+  k++;const e=s+4*dice(k,1);if(d>0&&onRight(e)||abs(e-total)<9)continue;
+  if(snowy(e)){if(dice(k,3)<.72)put('bank',k,e,d*(edge+.9+1.2*dice(k,2)),.05,.55+.5*dice(k,4))}else if(dice(k,3)<.5)put('shrub',k,e,d*(edge+1.4),.1,.6+.4*dice(k,4),fresh[k%4]);
+  if(dice(k,5)<.22&&!(d<0&&inVillage(e))){const l=d*(13+9*dice(k,6));put('rock',k,e,l,snowAt(e,l)-.4,.6+.9*dice(k,8))}
+ }
+ lists.spruce.forEach((list,k)=>grove(wild.spruce,k+1,list));lists.white.forEach((list,k)=>grove((p,k)=>wild.spruce(p,k,true),k+1,list));
+ grove((p,k)=>wild.spruce(p,k,true,5,5),3,lists.far[0]);grove((p,k)=>wild.spruce(p,k,false,5,5),3,lists.wood[0]);
+ grove(summit.rock,1,lists.rock[0]);grove(summit.bank,2,lists.bank[0],{detail:true});grove(wild.shrub,2,lists.shrub[0],{detail:true})
+};
+// The village: chalets on both sides of the road, a market, trees full of lights and a
+// chapel on the hill; and the arch of ice above it.
+const inVillage=s=>s>7728&&s<7934,archAt=8336,nearArch=s=>abs(s-archAt)<20,onPiste=(s,l)=>l<-40&&s>7575&&s<7705;
+function village(){
+ const {pen,stand,plant,dice}=azure,trees=[[],[]],hill=(s,l)=>{const p=at(s,l);return abs(l)<43?snowAt(s,l):terrain.ground(p.x,p.z,{}).y-p.y};
+ for(const [s,k] of summit.lodges)summit.chalet(pen(stand(s,13.2+out(s,1),.1)),k,-34);
+ [7744,7765,7787,7809,7874,7895,7917].forEach((s,i)=>{const l=-(17+5*dice(i,3)+out(s,-1));summit.chalet(pen(stand(s,l,max(.2,hill(s,l)-1.2),.12-.24*dice(i,4))),i+1,-9)});
+ [[7756,-52],[7800,-58],[7890,-50],[7930,-56]].forEach(([s,l],i)=>summit.chalet(pen(stand(s,l,hill(s,l)-.8,.3-.6*dice(i,8))),i+2,-9));summit.chapel(pen(stand(7826,-64,hill(7826,-64)+1,.35,1.3)));
+ for(let s=7732,k=0;s<7934;s+=11,k++)for(const d of [-1,1])if(abs(s-summit.lift)>9&&!(d>0&&onRight(s)))trees[k%2].push(stand(s,d*(12+out(s,d)),.1,k,.55+.15*dice(k,d)));
+ for(let i=0;i<46;i++){const s=7730+206*dice(i,1),d=dice(i,2)<.65?-1:1,m=pen(stand(s,d*(10.4+out(s,d)+1.4*dice(i,3)),.2,1.6*dice(i,4)-.8));i%4===1?summit.snowman(m,i):i%4===2?summit.skier(m,i):azure.person(m,i)}
+ for(const [s,d] of [[7754,-1],[7776,-1],[7798,-1],[7884,-1],[7906,-1]])metro.stall(pen(stand(s,d*(11.4+out(s,d)),.2)),s);
+ // The finish: trees with lights, bowls of fire, flags and everyone who came to see it.
+ for(const d of [-1,1]){
+  for(let s=8700,k=0;s<8864;s+=18,k++)trees[k%2].push(stand(s,d*(15.5+out(s,d)),snowAt(s,d*15.5)-.2,k,.85));
+  for(let s=8694,k=0;s<8850;s+=9,k++)if(k%2&&abs(s-total)>8)azure.flag(pen(stand(s,d*(9.6+out(s,d)),.1,PI/2)),k);
+  for(let s=8716,k=0;s<8838;s+=1.25,k++)if(abs(s-total)>5&&dice(k,d+3)<.8){const u=.7+2.6*dice(k,d+5);(k%6?azure.person:summit.skier)(pen(stand(s,d*(9.5+out(s,d)+u),.2,.6*dice(k,d+7)-.3)),3*k+d)}
+ }
+ trees.forEach((list,k)=>plant(summit.feast,list,{k}));
+ const fires=[];for(let s=8698;s<8860;s+=18)for(const d of [-1,1])if(abs(s-total)>8)fires.push(stand(s,d*(10+out(s,d)),.2));for(const s of [7740,7820,7930])fires.push(stand(s,-10-out(s,-1),.2));
+ plant(summit.bowl,fires);for(const k of [0])plant(summit.flame,fires,{key:'fire',code:summit.flicker});
+ summit.iceArch(pen(stand(archAt,0,0,-PI/2)));azure.fireworks(stand(9080,0,20,-PI/2))
+}
+// The slope on the hill outside the hairpin, lit for the night: lamps, skiers with
+// torches and a chairlift.
+function skiSlope(){
+ const {pen,plant,dice}=azure,o=at(7640),a=angles[7640],place=(out,along,up=0)=>{const x=o.x-cos(a)*out+sin(a)*along,z=o.z-sin(a)*out-cos(a)*along;return V(x,terrain.ground(x,z,{}).y+up,z)},way=t=>34*sin(t*8.4)*(1-.35*t),p=pen(new T.Matrix4()),torches=[];
+ const n=62,far=t=>62+318*t,edge=(i,side,up)=>{const t=i/n;return place(far(t),way(t)+side*(8.5-2*t),up)};
+ for(let i=0;i<n;i++){
+  for(const [u,v] of [[-1,-.33],[-.33,.33],[.33,1]])quad(lit,edge(i,u,.7),edge(i,v,.9),edge(i+1,v,.9),edge(i+1,u,.7),i%2?0x5a6c9c:0x62749f);
+  for(const s of [-1,1])if((i+(s>0)*3)%6===0){const q=edge(i,s*1.16,0);p.put('stem',q.x,q.y+3.6,q.z,.12,8,.12,iron);p.put('ball',q.x,q.y+7.8,q.z,.5,.5,.5,0xffe0a8,lit);flare(group,V(q.x,q.y+7.8,q.z),9,0xffc890,.55)}
+  if(i%2){const q=edge(i+dice(i),1.1*sin(i*1.9)*.6,1.6),m=new T.Matrix4().setPosition(q);torches.push(m)}
+ }
+ plant((p,k)=>{p.put('dot',0,0,0,.45,.7,.45,0xff9a40,lit);p.box(0,-.6,0,.4,1.2,.3,0x2a3050)},torches,{key:'torch',code:'transformed*=.85+.25*sin(t*7.);transformed.x+=2.*sin(t*.5);'});
+ // The lift, beside it.
+ const line=t=>place(56+330*t,-58,0),tops=[];for(let i=0;i<=8;i++){const q=line(i/8);p.put('post',q.x,q.y+5,q.z,.35,13,.35,0x5a5870);p.box(q.x,q.y+11.4,q.z,.5,.4,5,0x5a5870,surface.plain,-a+PI/2);tops.push(q.clone().add(V(0,11,0)))}
+ for(let i=0;i<8;i++)for(const d of [-2.2,2.2]){const u=V(sin(a),0,-cos(a)).multiplyScalar(d),[q,r]=[tops[i].clone().add(u),tops[i+1].clone().add(u)];wild.limb(p,[[q.x,q.y,q.z,.09],[r.x,r.y,r.z,.09]],iron,3);for(const t of [.25,.75]){const c=q.clone().lerp(r,t);p.box(c.x,c.y-1.6,c.z,.1,3,.1,iron);p.box(c.x,c.y-3.1,c.z,1.8,.8,.6,0xd8504a,surface.plain,-a);p.box(c.x,c.y-2.2,c.z,.3,.3,.3,0xffd08a,lit)}}
+}
+const iron=0x2a2438;
 // The village stands right of the road, over the drop.
 const onRight=s=>abs(s-summit.lift)<14||[...summit.lodges.keys()].some(x=>abs(x-s)<12);
 function detail(start,{put,light,add}){
@@ -588,14 +618,6 @@ function detail(start,{put,light,add}){
     // promenade lamps between the street lights.
     if(s%8===2&&!sign&&!(railing&&d>0))put('bollard',s%16===10?1:2,s,kerb(s,d*7.5),.2,1,1,1,dr()*PI);
     if(s%32===16&&!sign)put('lamp',1,s,kerb(s,d*7.95),.2,1)
-   }
-   continue
-  }
-  // Snow Peak: more pines on the slopes above the road.
-  if(onPeak(s)){
-   if(s%6===0&&s<8450)for(const d of [-1,1]){
-    const l=d*(26+dr()*16),y=rise(s,l),k=.9+dr()*.7;
-    if(y>-2&&!(d>0&&onRight(s)))put('pine',dr()<.5?1:2,s,l,y-.4*k,k,k*(.9+dr()*.3),k,dr()*6,dr()*.06-.03)
    }
    continue
   }
@@ -685,7 +707,7 @@ function peak(x,z,sz,d,M){
  return max(-34,y,horn.y+105-1.05*Math.hypot(x-horn.x,z-horn.z)+90*(M-.5))
 }
 // Trees stay out of the cities, off the water and below the top.
-const forest=(s,side)=>s<8450&&(side<0?terrain.ramp(s,cityIn,cityOut,60):0)+terrain.ramp(s,quayEnd,cityOut,60)*(side>0)+terrain.ramp(s,finalCity,cityEnd,60)<.3;
+const forest=(s,side)=>s<8450&&!onPiste(s,43*side)&&(side<0?terrain.ramp(s,cityIn,cityOut,60):0)+terrain.ramp(s,quayEnd,cityOut,60)*(side>0)+terrain.ramp(s,finalCity,cityEnd,60)<.3;
 const sunset={...skies.sunset,haze:[.0009,160]},night={...skies.night,haze:[.0011,140]};
 addWorld('sunset',{
  name:'Sunset Pass',length:total,
