@@ -35,8 +35,12 @@ soraTest('nobody gets stuck in a hundred races, and steering alone wins on EASY'
   for(let n=0;n<races;n++){
    const level=1+n%3,kind=floor(n/3)%3,label=rivals.levels[level].name+' race '+(n+1);
    let was=null;
+   let last=[];
    const parks=()=>kind===2&&run.s>total*.2&&run.time<total*.2/40+60,crawls=()=>kind===1&&run.s%900<200&&run.speed>12;
    const {mode:end,place,time}=raced({level,heat:n+1,slowly:()=>level>1&&(parks()||crawls()),each:i=>{
+    // A tap or a landing on another car never throws anyone back.
+    const at=[run,...rivals.field.map(r=>r.d)].map(d=>d.s);
+    check(at.every((s,j)=>!i||s>last[j]-.3),label+': thrown back at '+Math.round(run.s));last=at;
     if(level>1&&parks()&&run.speed<12)run.speed=run.offset=0;
     if(i%400)return;
     const now=rivals.field.map(r=>r.d.s);
@@ -82,6 +86,21 @@ soraTest('a tap in a race costs a little speed and never ends the ride',({check}
   check(run.time===race.clock,'penalty time in a race')
  })
 });
+soraTest('who crosses the line first has won, also within one step',({check})=>{
+ if(practice)return;
+ for(const [mine,theirs,place] of [[.05,.3,1],[.3,.05,2]])inRace(()=>{
+  race.choose(2);reset();change('ready');toggle();for(let i=0;i<400;i++)step(.01);
+  rivals.field.forEach((r,i)=>Object.assign(r.d,{s:i?total/2-20*i:total-theirs,offset:-3,speed:50,y:0,air:false}));
+  Object.assign(run,{s:total-mine,offset:3,speed:50,y:0,air:false});step(.01);
+  const at=race.order().indexOf(null)+1;
+  check(mode==='finish'&&at===place,mine+' m before the line against '+theirs+' m came '+at)
+ })
+});
+soraTest('Enter starts a race that was just chosen',({check})=>{
+ if(practice)return;
+ inRace(()=>{$('raceBtn').focus();$('raceBtn').click();$('raceLevels').children[1].click();
+  check(race.level===2&&!$('raceMenu').open&&document.activeElement===$('start'),'focus on '+document.activeElement.id)})
+});
 soraTest('the time trial is what it was after a race',({check})=>{
  const ride=()=>{reset();change('ready');clearInput();toggle();keys.KeyW=true;const path=[];for(let i=0;i<900;i++){keys.KeyD=turn(run.s)>.1;keys.KeyA=turn(run.s)<-.1;step(.01);if(i%100===0)path.push(run.s,run.offset,run.time,traffic.flow().map(c=>c.s))}return JSON.stringify(path)};
  const before=ride();
@@ -98,7 +117,7 @@ soraTest('a race on MEDIUM stays within 350 draw calls and 800,000 triangles',({
  try{inRace(()=>{
   graphics.choose(1);
   race.choose(2);reset();change('ready');toggle();for(let i=0;i<300;i++)step(.01);
-  for(let s=100;s<total;s+=total>4000?240:100){
+  for(let s=80;s<total;s+=total>4000?240:100){
    // All five close ahead: no frame of a race holds more.
    run.s=s;rivals.field.forEach((r,i)=>Object.assign(r.d,{s:s+8+i*14,offset:i%2?3:-3,y:0,air:false}));
    const {calls,triangles}=frameCost();

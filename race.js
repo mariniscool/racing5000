@@ -11,7 +11,7 @@ const race=(()=>{
  let level=0,now=0,wait=0,lamp=0,heat=1,over=false,times=null,tapped=null,cars=null;
  // All six from first to last, the player as null.
  function order(){
-  const time=r=>r?times?times[r.i]:r.time||1e9:times?now:1e9,s=r=>r?r.d.s:run.s;
+  const time=r=>r?times?times[r.i]:r.time||1e9:times?run.time:1e9,s=r=>r?r.d.s:run.s;
   return [null,...rivals.field].sort((a,b)=>time(a)-time(b)||s(b)-s(a))
  }
  function choose(n){
@@ -50,8 +50,9 @@ const race=(()=>{
   if(tapped&&d===run)run.bumps++
  }
  // The player's clock is the race's, without the penalties of a time trial.
- function keepTime(d,dt){
-  now+=dt;d.time=now;
+ // At the line it stops at the moment of crossing, like the others' do.
+ function keepTime(d,dt,from){
+  now+=dt;d.time=now-(d.s<total?0:max(0,from+d.speed*dt-total)/max(d.speed,1));
   if(d.feedback==='RAIL +0.5')d.feedback='RAIL'
  }
  // While the player rolls out behind the line, s metres on, the others drive on.
@@ -96,7 +97,7 @@ const race=(()=>{
   b.onclick=()=>go(n);$('raceLevels').append(b)
  });
  $('timeTrial').onclick=()=>go(0);
- function go(n){menu.close();choose(n);reset();change('ready');window.draw()}
+ function go(n){menu.close();choose(n);reset();change('ready');window.draw();$('start').focus()}
  return {choose,restart,started,tick,keepTime,rollOut,state,finish,summary,draw,order,
   sound:(t,active)=>cars?.sound(t,active&&level>0),bumped:()=>tapped&&{s:(tapped.r.d.s+run.s)/2,offset:(tapped.r.d.offset+run.offset)/2,side:Math.sign(tapped.r.d.offset-run.offset)||1},
   get level(){return level},get times(){return times},get clock(){return now},set heat(n){heat=n;over=false}}

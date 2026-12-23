@@ -100,8 +100,8 @@ const rivals=(()=>{
   if(from<.1||from>.95)r.drifted=false;
   if(hand&&input*side<.5)input=side*(d.offset*side>3.6?.36:.55);
   // The speed they want, and never into the car in front.
-  let cruise=over?26:r.cruise-(ahead===null?0:level.wait*clamp((s-ahead)/250,-1,1));
-  let brake=r.fault==='brake'&&from>-.05&&from<.22&&v>34;
+  let cruise=over?clamp((total+380-s)*.4,0,26):r.cruise-(ahead===null?0:level.wait*clamp((s-ahead)/250,-1,1));
+  let brake=over?v>cruise+2:r.fault==='brake'&&from>-.05&&from<.22&&v>34;
   for(const c of cars){
    const gap=c.s-s;
    if(c===d||gap<=0||gap>90||abs(c.offset-d.offset)>2.15+.8*abs(c.slip)||abs(c.y-d.y)>1.5)continue;
@@ -134,7 +134,8 @@ const rivals=(()=>{
   const x=b.offset-a.offset;
   if(abs(x)<1.3){
    const [rear,front]=a.s<b.s?[a,b]:[b,a],closing=rear.speed-front.speed;
-   rear.s=min(rear.s,front.s-LENGTH-.02);
+   // Bit by bit: after a jump one can land on top of the other.
+   rear.s=min(rear.s,max(front.s-LENGTH-.02,rear.s-12*dt));
    // It slips off to the side it is on, or two slow cars would stay stuck.
    const side=rear.offset<front.offset?-1:1;
    rear.offset+=(abs(rear.offset+side)<5.3+out(rear.s,side)?side:-side)*1.2*dt;

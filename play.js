@@ -426,7 +426,7 @@ function step(dt){
  if(run.air&&!air)takeoff();else if(air&&!run.air)touchdown();
  // The clock starts when the car leaves its start, also for later sectors.
  if(parked&&run.s===practiceStart&&!run.speed)run.time=0;
- if(race.level)race.keepTime(run,dt);
+ if(race.level)race.keepTime(run,dt,s0);
  for(let w of wheels)w.rotation.x=(w.rotation.x-run.speed*dt/.36)%(2*PI);
  settle(dt,run,turn(run.s));
  const collision=race.level?race.tick(run,dt):traffic.tick(run,dt);
