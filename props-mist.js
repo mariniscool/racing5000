@@ -26,7 +26,7 @@ function shrooms(p,k){for(let i=0;i<4;i++){const x=.8*cos(i*1.9+k),z=.7*sin(i*1.
 function meadow(p,k){const c=[[0x8a62c8,0xa27ad8],[0xe2453a,0xf0643c],[0xf4c63a,0xfff2d0]][k%3];for(let i=0;i<7;i++){const a=i*2.4,r=.45*sqrt(i);p.put('dot',r*cos(a)*1.5,.42+.2*dice(k,i),r*sin(a)*1.5,.17,k%3?.14:.4,.17,c[i%2],surface.plain)}p.put('bud',0,.08,0,1.7,.24,1.7,0x6f9440,surface.leaf)}
 // A giant that fell across the road, from x0 to x1 with its middle at height y.
 function fallen(p,x0,x1,y0,y1,r=2.7){
- const n=12,m=9,at=(i,j)=>{const t=i/n,a=2*PI*j/m,q=r*(1-.28*t)*(j%2?.93:1.06);return [mix(x0,x1,t),mix(y0,y1,t)+q*sin(a)-1.2*sin(PI*t)*-1,q*cos(a)+1.4*sin(t*4)]};
+ const n=12,m=9,at=(i,j)=>{const t=i/n,a=2*PI*j/m,q=r*(1-.28*t)*(j%2?.93:1.06);return [mix(x0,x1,t),mix(y0,y1,t)+q*sin(a)+1.2*sin(PI*t),q*cos(a)+1.4*sin(t*4)]};
  for(let i=0;i<n;i++)for(let j=0;j<m;j++){const up=j>=1&&j<4;p.face(at(i,j),at(i,j+1),at(i+1,j+1),at(i+1,j),up?moss[(i+j)%3]:[0x7a4a32,0x8a563a,0x6c4430][(i+j)%3],up?surface.grass:surface.wood)}
  for(let i=1;i<n;i++){const [x,y,z]=at(i,2);if(i%2)fernAt(p,x,y,z,i);if(i%3===1)for(let j=0;j<4;j++){const l=2+2.6*dice(i,j),[u,,w]=at(i,j%2?4:0);p.face([u+j*.5,y-r,w],[u+j*.5+.28,y-r,w],[u+j*.5+.18,y-r-l*.55,w],[u+j*.5+.1,y-r-l*.55,w],moss[j%3],surface.leaf)}}
 }
@@ -41,8 +41,8 @@ function gate(p,w,h){
  // The top beam curves up toward its ends.
  for(let i=-4;i<4;i++){const f=x=>h+.0085*(x*8/w)**2*w/3,a=i*(w+2.6)/4,b=(i+1)*(w+2.6)/4;for(const [y,t,z,c] of [[-1.2,1.3,.8,vermilion],[.1,.55,1.25,dark]]){const q=(x,u,v)=>[x,f(x)+y+u*t,v*z];p.face(q(a,0,-1),q(b,0,-1),q(b,1,-1),q(a,1,-1),c,surface.plain);p.face(q(a,0,1),q(b,0,1),q(b,1,1),q(a,1,1),c,surface.plain);p.face(q(a,1,-1),q(b,1,-1),q(b,1,1),q(a,1,1),c,surface.plain);p.face(q(a,0,-1),q(b,0,-1),q(b,0,1),q(a,0,1),c,surface.plain)}}
 }
-// A stone tower of the temple, in tiers that shrink, some 24 m high; a gate has
-// a passage of 2w through it. Every side has a calm face near the top.
+// A stone tower of the temple, in tiers that shrink, some 24 m high.
+// Every side has a calm face near the top.
 function prasat(p,k,w=7,y0=0,tiers=6){
  let y=y0;
  for(let i=0;i<tiers;i++){
@@ -63,7 +63,7 @@ function roots(p,x,y,z,k,n=6){
  for(let i=0;i<n;i++){let a=[x+(i-n/2)*.9,y,z];for(let j=0;j<6;j++){const b=[a[0]+1.5*dice(k+i,j)-.75+(i-n/2)*.16,a[1]-y*.18,a[2]+(j===5?.4:-.05)],w=.34-.04*j;p.face([a[0]-w,a[1],a[2]],[a[0]+w,a[1],a[2]],[b[0]+w,b[1],b[2]],[b[0]-w,b[1],b[2]],0x8c7a58,surface.wood);p.face([a[0]-w,a[1],a[2]],[a[0],a[1],a[2]-w],[b[0],b[1],b[2]-w],[b[0]-w,b[1],b[2]],0x75644a,surface.wood);p.face([a[0]+w,a[1],a[2]],[a[0],a[1],a[2]-w],[b[0],b[1],b[2]-w],[b[0]+w,b[1],b[2]],0x9c8a66,surface.wood);a=b}}
 }
 function column(p,k){const h=3+6*dice(k,1);p.box(0,.3,0,2,1.4,2,stones[k%4],surface.rock);p.put('tube',0,h/2,0,.72,h,.72,stones[(k+1)%4],surface.rock);if(k%2)p.box(0,h+.3,0,2,.7,2,stones[(k+2)%4],surface.rock);p.put('bud',.3,h+(k%2?.7:.1),0,.9,.4,.9,moss[k%3],surface.leaf);if(k%3===0){p.put('tube',2.6,.5,1,.7,3.6,.7,stones[k%4],surface.rock,.4,PI/2)}}
-// A stone lantern, and a gate that stands in the lake.
+// A stone lantern.
 function lantern(p){p.box(0,.2,0,1.1,.6,1.1,stones[1],surface.rock);p.box(0,1.1,0,.42,1.5,.42,stones[3],surface.rock);p.box(0,2,0,.95,.2,.95,stones[1],surface.rock);p.box(0,2.45,0,.62,.7,.62,0xffce7e,lit);for(const x of [-1,1])for(const z of [-1,1])p.box(x*.33,2.45,z*.33,.12,.72,.12,stones[0],surface.rock);p.put('cone',0,3.1,0,.95,.65,.95,stones[2],surface.rock)}
 // Falling water: one streak in a frame as high as its fall, and foam below.
 const streak=(p,k)=>p.put('bud',0,-.06,0,.34+.16*(k%2),.1,.2,[0xffffff,0xdff0f6][k%2],lit);

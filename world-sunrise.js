@@ -186,7 +186,7 @@ function poles(){
  poles.forEach(([s,l],i)=>{const next=poles[i+1];if(!next||next[0]-s>80)return;for(const w of [-.9,.9])for(const h of [7.1,6.2]){const f=t=>at(mix(s,next[0],t),mix(l,next[1],t)+w,mix(groundAt(s,l),groundAt(...next),t)+h-1.4*(1-(2*t-1)**2));for(let j=0;j<5;j++){const p=f(j/5),q=f((j+1)/5);quad(solid,p,q,q.clone().add(V(0,.07,0)),p.clone().add(V(0,.07,0)),0x3a3230)}}});
  for(const [s,l,y] of [[1420,-34,.4],[1880,38,-.5],[2230,-36,.6]]){const m=stand(s,l,groundAt(s,l),y);canyon.windpump(pen(m));plant(canyon.vanes,[m.clone().multiply(new T.Matrix4().makeTranslation(0,canyon.pumpTop,-.8))],{key:'vanes',code:'transformed.xy=rot(1.3*t)*transformed.xy;'})}
  for(const [s,l,y] of [[1340,30,.5],[2090,-29,-.4]])canyon.cart(pen(stand(s,l,groundAt(s,l)-.35,y)));
- plant(canyon.eagle,[[180,-90,34],[420,-60,52],[760,40,74],[980,-10,84],[1180,30,60]].map(([s,l,y],i)=>stand(s,l,y,i,1.6)),{key:'eagle',reach:40,code:'transformed.y+=abs(transformed.x)*.35*sin(t*5.)*smoothstep(.2,.7,sin(t*.5));transformed=orbit(transformed,26.,t*.22,.35);'})
+ plant(canyon.eagle,[[180,-90,34],[420,-60,52],[760,40,74],[980,-10,84],[1180,30,60]].map(([s,l,y],i)=>stand(s,l,y,i,1.6)),{key:'eagle',reach:46,code:'transformed.y+=abs(transformed.x)*.35*sin(t*5.)*smoothstep(.2,.7,sin(t*.5));transformed=orbit(transformed,26.,t*.22,.35);'})
 }
 // What people and beasts left on the plain of the sandstorm: a ghost town with its
 // mine, and bones that bend over the road.
@@ -196,8 +196,8 @@ function plain(){
  canyon.tank(pen(there(2050,27)));canyon.tank(pen(there(1950,-31,.4,.8)));canyon.headframe(pen(there(2064,-38,.3,1.1)));
  canyon.ribs(pen(stand(2236,0,0,-PI/2)),15.5,17);canyon.skull(pen(there(2222,25,-PI/2+.5,1.25,.6)));
  // Tumbleweeds hop beside the road, along with the wind.
- plant(canyon.tumbleweed,Array.from({length:26},(_,i)=>{const d=i%2?1:-1,s=1720+28*i;return there(s,d*(19+out(s,d)+22*dice(i,1)),0,.8+.5*dice(i,2),-.9)}),{key:'weed',reach:26,
-  code:'transformed.yz=rot(-3.*t)*transformed.yz;transformed.y+=.8*abs(sin(t*2.3));transformed.z+=22.*sin(t*.11);'})
+ plant(canyon.tumbleweed,Array.from({length:26},(_,i)=>{const d=i%2?1:-1,s=1720+28*i;return there(s,d*(19+out(s,d)+22*dice(i,1)),0,.8+.5*dice(i,2),-.9)}),{key:'weed',reach:32,
+  code:'transformed.yz=rot(-3.*t)*transformed.yz;transformed.y+=.8*abs(sin(t*2.3));transformed.x+=22.*sin(t*.11);'})
 }
 // Mist Valley. Its waterfall comes down from the cliff in three steps between
 // pillars of basalt: [how far from the road, height above the sea].
@@ -226,16 +226,19 @@ function hangingBridge([a,b]){
  const lamps=[];
  for(const d of [-1,1])for(let s=a-32,i=0;s<b+32;s+=5,i++){
   const f=(s,h=0)=>at(s,d*L,line(s)+h),e=s+5;
-  for(const [w,h] of [[.22,.44]]){const side=at(s,d*(L+w)).sub(at(s,d*L));for(const v of [side,side.clone().negate()])quad(solid,f(s).add(v),f(e).add(v),f(e,h).add(v),f(s,h).add(v),0x8a2c20);quad(solid,f(s,h).sub(side),f(s,h).add(side),f(e,h).add(side),f(e,h).sub(side),0xa83a28)}
+  {const w=.22,h=.44,side=at(s,d*(L+w)).sub(at(s,d*L));for(const v of [side,side.clone().negate()])quad(solid,f(s).add(v),f(e).add(v),f(e,h).add(v),f(s,h).add(v),0x8a2c20);quad(solid,f(s,h).sub(side),f(s,h).add(side),f(e,h).add(side),f(e,h).sub(side),0xa83a28)}
   if(s>a+6&&s<b-6){box(s,d*L,line(s)/2-.6,.13,line(s)+1.2,.13,0x8a2c20);if(i%2)lamps.push(stand(s+2.5,d*L,line(s+2.5)-1,0,1))}
  }
  plant(p=>{p.box(0,.55,0,.05,.6,.05,0x3a2622);p.put('drum',0,0,0,.42,.62,.42,0xffb45e,lit);for(const y of [-.36,.36])p.put('drum',0,y,0,.3,.12,.3,0x3a2622)},lamps,{key:'lantern',code:'transformed.xy=rot(.12*sin(t*1.7))*transformed.xy;'});
- // A railing of red beams between the ropes.
+ // Stone blocks hold the ends of the cables, and a railing of red beams runs
+ // between the ropes.
+ for(const s of [a-32,b+32])for(const d of [-1,1]){const y=groundAt(s,d*L)-3,top=line(s)+1.6;box(s,d*L,(y+top)/2,2.6,top-y,4.6,mist.stones[1],surface.rock);box(s,d*L,top+.2,3.2,.5,5.2,mist.stones[3],surface.rock)}
+
  for(let s=a+6;s<b-6;s+=6)for(const d of [-1,1]){box(s,d*L,.9,.3,2,.3,mist.vermilion);for(const y of [.8,1.7]){const p=at(s,d*L,y),q=at(s+6,d*L,y),h=V(0,.16,0);quad(solid,p,q,q.clone().add(h),p.clone().add(h),mist.vermilion)}}
 }
 // Where trees would hide what the road leads to: from, to, metres to the side and
 // how wide the view must stay.
-const views=[[2690,3215,-62,20],[3050,3215,0,12],[3490,3800,0,16],[3500,3690,150,16]];
+const views=[[2690,3215,-62,20],[3050,3215,0,12],[3490,3800,0,16],[3320,3500,205,16]];
 const inView=(s,p)=>views.some(([from,to,l,wide])=>{
  if(s<from-20||s>to+30)return false;const a=at(from),b=at(to,l).sub(a),q=p.clone().sub(a),t=(q.x*b.x+q.z*b.z)/(b.x*b.x+b.z*b.z);
  return t>-.05&&t<1.05&&abs(q.x*b.z-q.z*b.x)/Math.hypot(b.x,b.z)<6+wide*max(0,t)
@@ -276,13 +279,13 @@ function temple(s){
  g.box(0,12.7,0,38.6,2.4,9.8,0x8f917e,rock);g.box(0,14.1,0,39.6,.6,10.6,0xa8a894,rock);
  mist.prasat(g,11,8.2,14.2,6);
  mist.roots(g,13,12.6,-5.3,3);mist.roots(g,-15.5,12.6,-5.3,9,5);
- for(const v of [0,1,2,3])plant(mist.column,[...Array(16).keys()].filter(i=>i%4===v).map(i=>{const d=i%2?1:-1,e=s-20-9*(i>>1),l=d*(12.6+out(e,d));return stand(e,l,groundAt(e,l)-.4,i,1)}),{k:v});
+ for(const v of [0,1,2,3])plant(mist.column,[...Array(16).keys()].filter(i=>i%4===v).map(i=>{const d=i%2?1:-1,e=s-20-9*(i>>1),l=d*(14+out(e,d));return stand(e,l,groundAt(e,l)-.4,i,1)}),{k:v});
  plant(mist.lantern,[...Array(12).keys()].map(i=>{const d=i%2?1:-1,e=s+16-18*(i>>1),l=d*(10.8+out(e,d));return stand(e,l,groundAt(e,l)-.1)}))
 }
 // A red gate and lilies in the lake beside the road.
 function lake(){
- const {pen,stand,plant}=azure,[s,l]=[3690,150],o=stand(s,l,-8-centers[s].y,-.5,1);mist.gate(pen(o),8,18);
- const list=[];for(let k=0;k<150;k++){const e=3470+330*dice(k,1),m=96+190*dice(k,2);if(!wet(e,m)||groundAt(e,m)+centers[floor(e)].y>-8.6)continue;list.push(stand(e,m,-7.95-centers[floor(e)].y,6*dice(k,3),1.2+1.2*dice(k,4)))}
+ const {pen,stand,plant}=azure,[s,l]=[3500,205],o=stand(s,l,-8-centers[s].y,-.8,1.3);mist.gate(pen(o),8,18);
+ const list=[];for(let k=0;k<150;k++){const e=3420+200*dice(k,1),m=130+170*dice(k,2);if(!wet(e,m)||groundAt(e,m)+centers[floor(e)].y>-8.6)continue;list.push(stand(e,m,-7.95-centers[floor(e)].y,6*dice(k,3),1.2+1.2*dice(k,4)))}
  for(const v of [0,1])plant(mist.lily,list.filter((_,i)=>i%2===v),{k:v,detail:true})
 }
 // Flowers and stone pines on the way up the ridge, from a to b.
@@ -302,7 +305,7 @@ function turbines(){
  plant(mist.mast,list);plant(mist.rotor,list.map(m=>m.clone().multiply(new T.Matrix4().makeTranslation(0,mist.hub,-3.4))),{key:'rotor',code:'transformed.xy=rot(.8*t)*transformed.xy;'})
 }
 // Walls of mossy basalt behind the woods.
-const slate=[0x8f9484,0x7a8276,0xa2a390,0x868b78,0xb0ae9a],mistWalls=(a,b,sides)=>()=>canyon.cliffs(a,b,{reach:230,land:reliefAt,sides,walls:slate,ledge:[0x5f8a3a,0x6f9a44,0x4d7734],cell:11});
+const slate=[0x8f9484,0x7a8276,0xa2a390,0x868b78,0xb0ae9a],mistWalls=(a,b,sides)=>()=>canyon.cliffs(a,b,{reach:230,land:reliefAt,sides,walls:slate,ledge:[0x5f8a3a,0x6f9a44,0x4d7734],cell:11,thick:7});
 // The frame of something far off the road, k times as big: x runs across the view
 // from s, or turned from that, z away from it and y up from the sea. Places along
 // the road would spread it out in a bend.
@@ -512,7 +515,7 @@ function landmarks(){
  green('waterfall',()=>waterfall(3215));green('bridge',()=>hangingBridge(bridges[0]));
  for(const [a,b] of [[2706,3000],[3000,3400],[3400,3820],[3820,4290]])landmark('jungle '+a,jungle(a,b),[a<3400?1600:2590,5060]);
  // Small things come in while they are smaller than a pixel.
- for(let a=2706;a<4290;a+=264)landmark('undergrowth '+a,undergrowth(a,a+264),[a-640,a+330]);
+ for(let a=2706;a<4290;a+=264)landmark('undergrowth '+a,undergrowth(a,a+264),[a-640,a+540]);
  green('mist walls',mistWalls(2706,3160,[-1]));green('mist walls 2',mistWalls(3270,3950,[-1]));green('fallen giant',()=>fallenGiant(3400));landmark('temple',()=>temple(3806),[2590,5060]);landmark('lake',lake,[2706,4000]);
  landmark('ridge',ridge(4290,4600),[3500,4700]);landmark('ridge top',ridge(4600,4890),[3700,5060]);green('turbines',turbines);
  blue('village',village);blue('harbour',harbour);blue('sea arch',seaRocks);blue('ship',()=>azure.clipper(azure.pen(afar(5740,-.93,400,1.35,PI/2+.75))));blue('terraces',terraces);blue('pines',pines);

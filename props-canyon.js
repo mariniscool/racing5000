@@ -14,14 +14,13 @@ const hue=(y,list=red)=>list[layer(y)%list.length];
 // land beside the road from a to b, up to `reach` metres away, so bends don't
 // matter. land(x,z) is the height there; rocks are [x, z, radius, height] of what
 // stands loose on it.
-function cliffs(a,b,{reach,land,rocks=[],sides=[-1,1],walls=red,ledge,cell=9}){
+function cliffs(a,b,{reach,land,rocks=[],sides=[-1,1],walls=red,ledge,cell=9,thick=2}){
  let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;
  for(let s=a;s<=b;s+=20){const c=centers[s];x0=min(x0,c.x);x1=max(x1,c.x);z0=min(z0,c.z);z1=max(z1,c.z)}
  const [i0,i1,j0,j1]=[x0-reach,x1+reach,z0-reach,z1+reach].map(v=>floor(v/cell)),seen=new Map();
- const near=(x,z)=>{const p=terrain.nearest(x,z);return {s:p.s,d:p.d,side:p.side}};
  const spot=(i,j)=>{
   const k=i*1e4+j;let v=seen.get(k);if(v)return v;
-  const x=i*cell+3*dice(i,j)-1.5,z=j*cell+3*dice(j,i+7)-1.5,p=near(x,z);v={x,z,...p,far:p.d>reach+20||p.d<9.5};seen.set(k,v);
+  const x=i*cell+3*dice(i,j)-1.5,z=j*cell+3*dice(j,i+7)-1.5,p=terrain.nearest(x,z);v={...p,x,z,far:p.d>reach+20||p.d<9.5};seen.set(k,v);
   if(v.far)return v;
   v.y=land(x,z);v.loose=0;
   for(const [rx,rz,r,h] of rocks){
@@ -34,20 +33,26 @@ function cliffs(a,b,{reach,land,rocks=[],sides=[-1,1],walls=red,ledge,cell=9}){
   const v=spot(i,j);if(v.top!==undefined)return v.top;
   if(v.far)return v.top=-99;
   const [e,w,n,s]=[spot(i+1,j),spot(i-1,j),spot(i,j+1),spot(i,j-1)],dy=(p,q)=>p.far||q.far?0:(p.y-q.y)/(2*cell),steep=terrain.smooth(.34,.75,Math.hypot(dy(e,w),dy(n,s)));
-  const edge=9.5+out(clamp(v.s,0,total),v.side)+5,bulge=2.5+2.5*sin(v.x*.05+2*sin(v.z*.031))+2.5*dice(i,j+3);
+  const edge=9.5+out(clamp(v.s,0,total),v.side)+5,bulge=thick+2.5*sin(v.x*.05+2*sin(v.z*.031))+2.5*dice(i,j+3);
   return v.top=v.loose?v.y+v.loose+.4*bulge:mix(v.y-14,v.y+bulge,steep*terrain.smooth(edge,edge+6,v.d))
+ };
+ // Whether a corner reaches y, as more than a thin pillar.
+ const reaches=(i,j,y)=>{
+  if(high(i,j)<y)return false;let n=0;
+  for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)n+=high(i+a,j+b)>=y;
+  return n>4
  };
  const tint=new T.Color();
  for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){
   const q=[[i,j],[i+1,j],[i+1,j+1],[i,j+1]].map(([i,j])=>spot(i,j));if(q.some(v=>v.far)||q[0].s<a||q[0].s>=b||!sides.includes(q[0].side))continue;
-  const h=[high(i,j),high(i+1,j),high(i+1,j+1),high(i,j+1)],low=min(...h),top=max(...h),floorY=min(...q.map(v=>v.y));
+  const at=[[i,j],[i+1,j],[i+1,j+1],[i,j+1]],h=at.map(([i,j])=>high(i,j)),low=min(...h),top=max(...h),floorY=min(...q.map(v=>v.y));
   for(let k=layer(max(low,-16));k<levels.length-1&&levels[k]<=top;k++){
    const y=levels[k],y2=levels[k+1];if(y2<floorY-1||low>=y2&&k<layer(low))continue;
    // The part of this cell that is at least y high, and the line where it begins.
-   const part=[],line=[];
+   const part=[],line=[],up=at.map(([i,j])=>reaches(i,j,y));
    for(let n=0;n<4;n++){
-    const m=(n+1)%4,p=q[n],r=q[m],inside=h[n]>=y;if(inside)part.push([p.x,p.z]);
-    if(inside!==h[m]>=y){const t=(y-h[n])/(h[m]-h[n]),c=[mix(p.x,r.x,t),mix(p.z,r.z,t)];part.push(c);line.push(c)}
+    const m=(n+1)%4,p=q[n],r=q[m],inside=up[n];if(inside)part.push([p.x,p.z]);
+    if(inside!==up[m]){const t=h[n]>=y===h[m]>=y?.5:(y-h[n])/(h[m]-h[n]),c=[mix(p.x,r.x,t),mix(p.z,r.z,t)];part.push(c);line.push(c)}
    }
    if(part.length<3)continue;
    const glow=.93+.14*dice(i+k,j);
@@ -150,7 +155,7 @@ function windpump(p){
 function vanes(p){for(let i=0;i<14;i++){const a=2*PI*i/14,b=a+.3,f=(r,a,z)=>[r*cos(a),r*sin(a),z];p.face(f(.5,a,0),f(.5,b,.15),f(2.4,b,.3),f(2.4,a,0),i%7?0xe8e0d4:0xa83a2c,surface.plain)}}
 // An eagle, wings spread along x, nose toward -z.
 function eagle(p){p.put('bud',0,0,0,.28,.24,.9,0x4a3022);p.put('dot',0,.08,-.95,.17,.17,.3,0xf4ead8);for(const x of [-1,1]){p.face([0,.05,-.4],[x*2.3,.45,-.5],[x*2.6,.5,.15],[0,.05,.45],0x3c281e,surface.plain);p.face([0,0,.7],[x*.45,0,1.4],[0,0,1.5],[0,0,1.5],0xf4ead8,surface.plain)}}
-// A wagon of settlers left in the sand, and a skull of a longhorn on a sign post.
+// A wagon of settlers left in the sand.
 function cart(p){
  p.box(0,1.1,0,5,.9,2.2,0x8a6242,surface.wood);for(const x of [-1.7,1.7])for(const z of [-1.3,1.3]){for(let i=0;i<4;i++)p.box(x,.75,z,1.9,.12,.1,0x6a4830,surface.wood,0,0,i*PI/4);p.put('tube',x,.75,z,1,.14,1,0x6a4830,surface.wood,0,PI/2)}
  for(let i=0;i<4;i++)for(let j=0;j<6;j++){const f=(i,j)=>{const a=PI*j/6;return [-2.6+1.3*i,1.5+1.9*sin(a),1.2*cos(a)]};p.face(f(i,j),f(i+1,j),f(i+1,j+1),f(i,j+1),(i+j)%5?0xf0e6d2:0xe2d4ba,surface.plain)}
@@ -195,6 +200,6 @@ function headframe(p){
  p.box(9,2.2,3,9,6,8,0x9a7650,surface.wood);p.box(9,5.7,3,10,.4,9,0x8c4a34,surface.roof,0,0,.12);p.box(4.6,1.4,-1.05,2.6,3,.2,0x33261e)
 }
 // A ball of dry twigs that rolls with the wind.
-function tumbleweed(p,k){for(let i=0;i<9;i++){const a=i*.7+k,b=i*1.3,f=(t,w)=>[.85*cos(t)*cos(a)-w*sin(a),.85*sin(t)*cos(w)+.0,.85*cos(t)*sin(a)*cos(b)+.85*sin(t)*sin(b)*.4+w*cos(a)];for(let j=0;j<5;j++)p.face(f(j*1.26,-.04),f(j*1.26,.04),f(j*1.26+1.26,.04),f(j*1.26+1.26,-.04),[0xa8854e,0x8f6f42,0xbf9c62][i%3],surface.plain)}}
-return {ribs,skull,saloon,tank,headframe,tumbleweed,levels,red,layer,hue,cliffs,arch,trestle,wagon,puff,cactus,agave,bush,boulder,hoodoo,pole,windpump,pumpTop,vanes,eagle,cart}
+function tumbleweed(p,k){for(let i=0;i<9;i++){const a=i*.7+k,b=i*1.3,f=(t,w)=>[.85*cos(t)*cos(a)-w*sin(a),.85*sin(t)*cos(w),.85*cos(t)*sin(a)*cos(b)+.85*sin(t)*sin(b)*.4+w*cos(a)];for(let j=0;j<5;j++)p.face(f(j*1.26,-.04),f(j*1.26,.04),f(j*1.26+1.26,.04),f(j*1.26+1.26,-.04),[0xa8854e,0x8f6f42,0xbf9c62][i%3],surface.plain)}}
+return {ribs,skull,saloon,tank,headframe,tumbleweed,cliffs,arch,trestle,wagon,puff,cactus,agave,bush,boulder,hoodoo,pole,windpump,pumpTop,vanes,eagle,cart}
 })();
