@@ -102,7 +102,7 @@ check = r"""
  run.s=rivals.field[2].d.s+4;draw();items('race');
  run.s=practiceEnd-1;run.speed=50;step(.05);draw();settle();items('race finish');
  $('garageBtn').click();
- for(const id of ['coupe','rally']){showroom.choose(id);settle();garageItems(id)}
+ for(const id of ['coupe','hyper']){showroom.choose(id);settle();garageItems(id)}
  $('garage').close();
  console.log('SORA_LAYOUT '+JSON.stringify({size:W+'x'+H,mode:finished,problems}))
 })()

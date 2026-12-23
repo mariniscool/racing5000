@@ -25,7 +25,9 @@ soraTest('the garage survives whatever is stored, and a full or forbidden storag
  // From when every amount was ten times as small: grows along, once.
  inGarage('{"money":2600,"cars":["hatch"]}',()=>{
   check(wallet.money===26000&&wallet.owns('hatch'),'the first garage: '+wallet.money);
-  wallet.earn(1);wallet.earn(1);check(wallet.money===26002,'grew twice: '+wallet.money)
+  const real=Storage.prototype.setItem;
+  try{Storage.prototype.setItem=()=>{throw Error('full')};wallet.earn(1);check(wallet.money===26001,'with a full storage: '+wallet.money)}finally{Storage.prototype.setItem=real}
+  wallet.earn(1);wallet.earn(1);check(wallet.money===26003,'grew twice: '+wallet.money)
  })
 });
 soraTest('money only buys what it can pay, once',({check})=>inGarage({money:28000},()=>{
@@ -38,7 +40,7 @@ soraTest('money only buys what it can pay, once',({check})=>inGarage({money:2800
  check(wallet.parts('hatch').tyres===3&&wallet.parts('coupe')===null,'the parts are in another car');
  wallet.tune('hatch',false);check(wallet.parts('hatch')===null&&wallet.level('hatch','tyres')===3,'parts off');
  // Another tab spent it meanwhile.
- wallet.earn(700);localStorage.setItem(PURSE,JSON.stringify({...JSON.parse(localStorage.getItem(PURSE)),money:10}));check(!wallet.buy('paint','sun','hatch')&&wallet.money===10,'spent money of another tab');
+ wallet.earn(2700);localStorage.setItem(PURSE,JSON.stringify({...JSON.parse(localStorage.getItem(PURSE)),money:10}));check(!wallet.buy('paint','sun','hatch')&&wallet.money===10,'spent money of another tab');
  check(Object.keys(shop.cars).join()===garage.map(c=>c.id).join()&&shop.parts.length===4,'a car without a price')
 }));
 soraTest('a drift pays for its length and its end, at once, and practice pays nothing',({check})=>inGarage({money:0},()=>{
