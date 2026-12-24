@@ -34,7 +34,11 @@ check = r"""
   for(const tile of e.querySelectorAll('.sectors span'))rects.push(tile.getBoundingClientRect());
   return rects
  }
- const box=e=>[e.getBoundingClientRect()];
+ // A leaning button is as wide as halfway up it: beside one that leans as much its corners fit.
+ const box=e=>{
+  const r=e.getBoundingClientRect(),lean=Math.abs(new DOMMatrix(getComputedStyle(e).transform).c)*r.height/2;
+  return [new DOMRect(r.x+lean,r.y,r.width-2*lean,r.height)]
+ };
  const hit=(a,b,gap)=>a.left<b.right+gap&&b.left<a.right+gap&&a.top<b.bottom+gap&&b.top<a.bottom+gap;
  function items(state){
   const list=[];
@@ -42,7 +46,7 @@ check = r"""
   add('brand',$('brand'),textRects);add('route',$('route'),textRects);
   for(const b of document.querySelectorAll('nav button'))add('#'+b.id,b);
   add('km',$('km').parentElement,e=>[...textRects($('km')),...textRects($('length'))]);
-  add('track',$('track'));add('switch',$('switch'));add('practiceBtn',$('practiceBtn'));add('raceBtn',$('raceBtn'));add('chaseBtn',$('chaseBtn'));add('cupBtn',$('cupBtn'));add('garageBtn',$('garageBtn'));
+  add('track',$('track'));add('switch',$('switch'));add('practiceBtn',$('practiceBtn'));add('trialBtn',$('trialBtn'));add('raceBtn',$('raceBtn'));add('chaseBtn',$('chaseBtn'));add('cupBtn',$('cupBtn'));add('garageBtn',$('garageBtn'));
   add('sectorLabel',$('sectorLabel'),textRects);
   add('clock',$('clock'),textRects);add('count',$('count'),textRects);
   add('dial',$('dial'));
@@ -62,6 +66,15 @@ check = r"""
   }
   for(const [name,rects] of list)for(const r of rects)
    if(r.left<-.5||r.top<-.5||r.right>W+.5||r.bottom>H+.5)problems.push(state+': '+name+' off screen');
+ }
+ // The windows: nothing in them wider than the slab they stand on, and all to be reached.
+ function windowItems(){
+  for(const w of document.querySelectorAll('.window')){
+   w.showModal();settle();const list=[],room=w.clientWidth-parseFloat(getComputedStyle(w).paddingRight);
+   for(const e of w.querySelectorAll('button,a,h2,p,li,label,input,summary,small,em,th,td')){if(shown(e)&&!e.contains(w.querySelector('.close')))for(const r of textRects(e))if(r.right>room+12)problems.push(w.id+': '+e.textContent+' runs off the slab')}
+   for(const e of w.querySelectorAll('.close,h2'))list.push([w.id+' '+e.localName,textRects(e)]);
+   compare('window',list);w.close()
+  }
  }
  // The garage on every shelf, with a car of the player's own and one that isn't.
  function garageItems(id){
@@ -100,6 +113,7 @@ check = r"""
  const lesson=$('firstLesson');if(lesson)lesson.hidden=false;
  reset();change('ready');draw();settle();items('ready');
  if(lesson)lesson.hidden=true;
+ windowItems();
  toggle();draw();items('start');
  run.time=1;run.feedback='STEER INTO THE BEND';run.feedbackTime=1;draw();
  $('drift').style.transition='none';

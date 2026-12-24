@@ -1,7 +1,7 @@
 'use strict';
 const T=THREE,$=s=>document.getElementById(s),{PI,sin,cos,abs,min,max,sqrt,exp,floor}=Math;
-document.title='Sora — '+world.name;$('route').textContent=$('worldName').textContent=world.name;
-$('loader').textContent=(world.round?world.round.cup.name+' · ROUND '+(world.round.index+1):world.name.toUpperCase())+'　 /　LOADING …';
+document.title='Sora — '+world.name;$('route').textContent=world.name;
+$('loader').textContent=world.round?world.round.cup.name+' · ROUND '+(world.round.index+1):world.name;
 // A mirrored world is drawn as ever and turned over on the page (index.html), which goes for
 // letters too: their pictures are turned beforehand, so they read as they should.
 if(world.mirrored)document.body.dataset.mirrored='';

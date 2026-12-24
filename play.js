@@ -62,6 +62,12 @@ function change(m){
  $('pause').ariaLabel=m==='drive'?'Pause':'Drive';
  if(m!=='drive'){clearInput();hud('drift','opacity',0)}
  soraBoard.state(m);race.state(m);chase.state(m);cup.state(m);volume();
+ // The way to play that is on, and its level.
+ const now=practice?'practiceBtn':cup.title?'cupBtn':chase.level?'chaseBtn':race.level?'raceBtn':'trialBtn';
+ for(const b of $('modes').querySelectorAll('button:not(#garageBtn)')){
+  b.toggleAttribute('aria-current',b.id===now);
+  b.lastElementChild.textContent=b.id!==now?'':practice?'Sector '+(practiceIndex+1):cup.title?'Round '+(world.round.index+1):chase.level?police.levels[chase.level].name:race.level?rivals.levels[race.level].name:''
+ }
  // Not made yet when the game starts.
  if(m!=='drive'&&typeof showroom==='object')showroom.refresh()
 }

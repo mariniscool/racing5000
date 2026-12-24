@@ -60,7 +60,7 @@ const podium=(()=>{
   o.rotation.y=id==='sora'?-.3:.5;corner.add(o);corner.environment=studioLight();corner.fog=null;
   lens.position.set(0,.78,2.95);lens.lookAt(0,.52,0);
   const seen=air.airState.value.clone(),shades=air.shadeInfo.value.x,lamp=air.lampAt.value[3],beam=air.beamAt.value.w;air.airState.value.x=0;air.shadeInfo.value.x=0;air.lampAt.value[3]=0;air.beamAt.value.w=0;
-  renderer.setPixelRatio(1);renderer.setSize(480,480,false);renderer.setClearColor(0x2a1d3d,1);const exposure=renderer.toneMappingExposure;renderer.toneMappingExposure=1;renderer.render(corner,lens);renderer.toneMappingExposure=exposure;
+  renderer.setPixelRatio(1);renderer.setSize(480,480,false);renderer.setClearColor(0x170c26,1);const exposure=renderer.toneMappingExposure;renderer.toneMappingExposure=1;renderer.render(corner,lens);renderer.toneMappingExposure=exposure;
   const {canvas}=texture(480,480,g=>g.drawImage(renderer.domElement,0,0)).source.data.getContext('2d');
   renderer.setClearColor(clear);renderer.setPixelRatio(ratio);renderer.setSize(size.x,size.y);
   air.airState.value.copy(seen);air.shadeInfo.value.x=shades;air.lampAt.value[3]=lamp;air.beamAt.value.w=beam;corner.remove(o);o.traverse(m=>m.geometry?.dispose());

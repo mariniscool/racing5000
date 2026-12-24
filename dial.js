@@ -2,7 +2,8 @@
 // The speedometer: a bend of a mountain pass, open to the edge of the screen,
 // with the speed inside it. Three stripes in the colours of the sky (worlds.js)
 // drive round it with the engine's revs, so they fall back at every gear as the
-// sound does. A boost turns them ice blue and sends them off the screen.
+// sound does. A boost turns them ice blue and sends them off the screen. The menus
+// (index.html) wear the same colours.
 const drawDial=(()=>{
  // The figures are the game's own: centre lines in a box of 28 by 46.
  const figures=['M11 0H17Q28 0 28 11V35Q28 46 17 46H11Q0 46 0 35V11Q0 0 11 0Z','M5 9L17 0V51.5',
@@ -34,6 +35,6 @@ const drawDial=(()=>{
   // Idle just enters the bend, the cruise leaves it and 7000 rpm comes near the edge.
   set('revs',boosting?700:Math.round(14+enginePitch(d.speed).rpm*.0795),length=>$('revs').setAttribute('stroke-dasharray',length+' 999'));
   set('boost',boosting,on=>dial.classList.toggle('boost',on));
-  stripes.forEach((_,i)=>set('hue'+i,hue.fromArray(skyNow.stripes,3*i).getStyle(),colour=>dial.style.setProperty('--stripe'+i,colour)))
+  stripes.forEach((_,i)=>set('hue'+i,hue.fromArray(skyNow.stripes,3*i).getStyle(),colour=>document.documentElement.style.setProperty('--stripe'+i,colour)))
  }
 })();
