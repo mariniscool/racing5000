@@ -21,7 +21,7 @@ const chase=(()=>{
   now=arrest=downs=passed=top=noteTime=0;note='';tapped=null;
   cars?.root.removeFromParent();
   if(!level)return;
-  cars??=policeCars();scene.add(cars.root);
+  cars??=policeCars();scene.add(cars.root);graphics.compile(cars.root);
   police.reset(level,heat,run);cars.reset()
  }
  // The clock starts with the first gas, as in a time trial.

@@ -321,7 +321,7 @@ function lanterns(s){
 const neon=(s,d)=>town(s)&&(d<0||!quay(s)&&!(s>cityOut-150&&s<cityOut))?[s<finalCity?0x84fbe7:sin(.19*s+d*1.7)>0?0x47d5fd:0xfe4379,kerb(s,d*8.03),4.2]:null;
 // One side of a city street: the harbour's railing, or shops, neon and wires.
 function street(s,d){
-const e=s+2,neonCity=s>=finalCity,clear=!nearZebra(s),band=(l,r,...args)=>strip(s,e,kerb(s,l),kerb(s,r),...args,undefined,kerb(e,l),kerb(e,r));
+const e=s+2,neonCity=s>=finalCity,clear=!nearZebra(s),band=(l,r,y,col,h)=>strip(s,e,kerb(s,l),kerb(s,r),y,col,h,undefined,kerb(e,l),kerb(e,r));
 if(quay(s)&&d>0){
  band(9.5,9.6,.19,0x39293e,-30);
  if(clear){
@@ -333,7 +333,7 @@ if(quay(s)&&d>0){
  }else band(9.5,9.5,.2,0x39304e,2.9)
  return
 }
-band(9.5,15,.2,neonCity?0x4a4460:0x6a5a62);
+band(d*9.5,d*15,.2,neonCity?0x4a4460:0x6a5a62);
 if(neonCity&&clear&&s%32===8){
  boxOut(s,d*7.9,1.75,.11,3.5,.11,0x2a1325);
  boxOut(s,d*7.9,2.86,.8,1.79,.16,0x291937);

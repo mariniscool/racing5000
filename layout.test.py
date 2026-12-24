@@ -57,7 +57,13 @@ check = r"""
   add('mirror',$('mirror'));add('bust',$('bust'),e=>[...box(e),...textRects(e)]);add('heat',$('heat'));
   add('chaseNote',$('chaseNote'),textRects);add('held',$('held'),textRects);
   add('driftNote',$('driftNote'),textRects);add('chain',$('chain'),e=>[...textRects(e),...box($('chainTimes')),...box($('chainLeft').parentElement)]);
-  compare(state,list)
+  compare(state,list);
+  // Nothing lies over a button and takes its click, also not what can't be seen.
+  for(const e of document.querySelectorAll('nav button,#modes>*,#menu>*,#fastRetry')){
+   if(!shown(e))continue;
+   const r=e.getBoundingClientRect(),over=[.15,.5,.85].map(x=>document.elementFromPoint(r.x+x*r.width,r.y+r.height/2)).find(top=>!e.contains(top));
+   if(over)problems.push(state+': '+(over.id||over.localName)+' takes the click of '+(e.id||e.textContent))
+  }
  }
  function compare(state,list){
   for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){

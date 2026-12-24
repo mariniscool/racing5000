@@ -33,6 +33,24 @@ soraTest('held key after pause',({check})=>{
  keyUp('KeyW');
 });
 
+soraTest('held key after a restart',({check})=>{
+ keyDown('KeyW');keyDown('Space');step(.01);
+ // Another key ends the repeats of one that stays down.
+ keyDown('KeyR');check(mode==='ready'&&!keys.KeyW,'R did not restart');
+ keyDown('Enter');for(let i=0;i<100;i++)step(.01);
+ check(mode==='drive'&&run.speed>5,'held W stood still after a restart');
+ check(!keys.Space,'a held Space drifted without a fresh press');
+ keyUp('KeyW');keyUp('Space');check(!keys.KeyW,'W release')
+});
+
+soraTest('a held Enter presses one button',({check})=>{
+ const press=repeat=>!$('start').dispatchEvent(new KeyboardEvent('keydown',{code:'Enter',key:'Enter',bubbles:true,cancelable:true,repeat}));
+ check(!press(false)&&press(true),'the repeat presses the button that has the focus next');
+ $('raceMenu').showModal();
+ check(!$('raceMenu').querySelector('.close').dispatchEvent(new KeyboardEvent('keydown',{code:'NumpadEnter',key:'Enter',bubbles:true,cancelable:true,repeat:true})),'the same in a window');
+ $('raceMenu').close()
+});
+
 soraTest('sound settings saved',({check})=>{
  const before=localStorage.getItem('sora-sound'),wasMusic=music;
  try{

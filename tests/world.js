@@ -4,7 +4,7 @@ const hasDetail=Array.from({length:Math.ceil(total/64)},(_,j)=>detailItems(j*64+
 function worldLevel(q){graphics.choose(q);worldDetail(q)}
 // The props along the road; landmarks stand all ride and bring models of their own, and
 // so do the secret places, the effects of a crash and the wheels of the ghost.
-function worldMeshes(){const own=[...landmarks,...secrets.places.flatMap(p=>p.groups)],out=[];scene.traverse(o=>{if(o.isInstancedMesh&&!own.includes(o.parent)&&o.parent!==crashFX.root&&o.parent.name!=='ghost')out.push(o)});return out}
+function worldMeshes(){const own=new Set([...landmarks,...secrets.places.flatMap(p=>p.groups),crashFX.root]),out=[],look=o=>{if(own.has(o)||o.name==='ghost')return;if(o.isInstancedMesh)out.push(o);o.children.forEach(look)};look(scene);return out}
 function worldFrames(n){for(let i=0;i<n;i++)draw()}
 
 soraTest('LOW builds no instanced detail',({check})=>{

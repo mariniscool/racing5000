@@ -285,7 +285,7 @@ function makeVehicle(type,variant=0){
     b(ink,0,.36,0,W-.12,.3,L-.3);
     b(paint,0,.78,0,W,.66,L);
     b(glass,0,1.86,0,W-.04,1.5,L-.02);
-    b(trim,0,2.905,0,W,.59,L);
+    b(trim,0,2.8975,0,W,.575,L);
     for(const z of [-5.93,-4.6,-3.1,-1.59,-.09,1.42,2.92,4.42,5.93])pair(trim,W/2-.012,1.86,z,.03,1.5,.14);
     // Doors on the kerb side, a sunset stripe under the roof.
     for(const z of [-5.27,.66]){b(glass,W/2+.006,1.54,z,.012,2.08,1.3);b(ink,W/2+.01,1.54,z,.012,2.08,.04)}
@@ -302,6 +302,11 @@ function makeVehicle(type,variant=0){
     for(const y of [.66,.78,.9])b(ink,0,y,rear+.006,1.3,.05,.012);
     lit(red,W/2-.13,1.2,rear+.016,.18,.5,.02);pair(lens,W/2-.13,1.55,rear+.016,.18,.14,.02);
     b(ink,0,.42,rear-.06,W+.02,.24,.16);b(plate,0,.42,rear+.026,.5,.13,.012);
+    // The roof is a road for a while: arrows in the colours of a sunset between ribs and
+    // marker lights, the highest of them as high as the wheels ride.
+    b(paint,0,3.1845,0,W-.24,.012,L-.24);
+    for(let z=-4.2;z<4.3;z+=1.2){b(trim,0,3.1895,z,W-.24,.012,.06);lit(amber,W/2-.13,3.23,z+.6,.09,.05,.24)}
+    for(const [z,c] of [[-2.4,0x9b5de5],[-.6,0xff5f7e],[1.2,0xffb347],[3,0xffe08a]])for(const s of [-1,1])box(root,c,s*.4,3.1945,z,1.02,.012,.3,0,-s*.7);
     // Low roof units at the ends leave the middle clear to land on.
     b(steel,0,3.27,-5.05,1.5,.14,1.3);b(steel,0,3.25,5,1.1,.1,1.1);
     wheels(.5,W/2-.14,[-3.4,2.6]);

@@ -1,6 +1,6 @@
 """Compare what the game draws with an earlier version.
 
-    python3 tools/shots.py                       this working tree against origin/overhaul
+    python3 tools/shots.py                       this working tree against origin/main
     python3 tools/shots.py --base HEAD --same    fail if anything at all looks different
     python3 tools/shots.py --route "?world=azure" --level HIGH
 
@@ -40,7 +40,7 @@ PLACES = {
 }
 # The car and its effects in action, on this route only.
 MOMENTS = '?lang'
-# The overhaul plan's limits per frame on MEDIUM: draw calls and triangles.
+# The limits per frame on MEDIUM: draw calls and triangles.
 BUDGET = (350, 800_000)
 
 # Runs before the game: the same view, settings and dice on every load, and no
@@ -184,7 +184,7 @@ def git(*args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--base', default='origin/overhaul',
+    parser.add_argument('--base', default='origin/main',
                         help='compare with the commit where this branch left BASE (default: %(default)s)')
     parser.add_argument('--same', action='store_true', help='fail if a pixel, draw call or triangle differs')
     parser.add_argument('--route', action='append', help='query of a route, repeatable (default: the ones listed)')

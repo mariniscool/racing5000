@@ -92,6 +92,8 @@
   b.addEventListener('click',e=>{if(e.detail!==0)b.blur()})
  }
  window.addEventListener('keydown',e=>{
+  // A held Enter would press one button after the other.
+  if(e.repeat&&e.key==='Enter'){e.preventDefault();return}
   if(modalOpen()||e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return;
   if(e.target.closest?.('input,textarea,select,[contenteditable]'))return;
   if(['Enter','Space'].includes(e.code)&&e.target.closest?.('button,a,summary'))return;

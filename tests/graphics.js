@@ -38,6 +38,25 @@ soraTest('LOW draws straight to the screen, in the same light',({check})=>{
  }finally{graphics.choose(was)}
 });
 
+soraTest('LOW asks for no shadow map, also not after a frame that was never drawn',({check})=>{
+ const was=graphics.chosen;
+ try{
+  // As a lost graphics card leaves it: the shadow pass that switches this off never ran.
+  graphics.choose(1);draw();sun.castShadow=renderer.shadowMap.enabled=true;
+  graphics.choose(0);check(!sun.castShadow&&!renderer.shadowMap.enabled,'shadows left on');draw()
+ }finally{graphics.choose(was)}
+});
+
+soraTest('no landmark waits for its shaders until it shows',({check})=>{
+ const was=graphics.chosen;
+ try{
+  for(const q of [1,2]){
+   graphics.choose(q);draw();
+   for(const g of landmarks)g.traverse(o=>{for(const m of [o.material||[]].flat())check(renderer.properties.get(m).programs?.size,'level '+q+': '+g.name)})
+  }
+ }finally{graphics.choose(was)}
+});
+
 soraTest('render targets and env map are reused',({check})=>{
  const was=graphics.chosen;
  try{

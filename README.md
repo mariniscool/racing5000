@@ -1,6 +1,12 @@
-# SORA — Sunset Pass
+# SORA
 
-Open index.html in a browser with WebGL. Or open Sora.html to play the game as a single file. The game works offline. At the top, switch between the rides. Your best time is saved per ride and car in your browser when local storage is available.
+A racing game for the browser: two roads by the sea, five cars, and drifting instead of braking.
+
+![Six places on Sunset Pass and Sunrise Pass](sora.jpg)
+
+Download Sora.html and open it: that one file is the whole game, and it works offline. Or open index.html from this folder. You need a keyboard and a browser with WebGL 2, such as Chrome, Edge or Firefox on a computer.
+
+The menu holds every way to play, and above them the other road: Sunset Pass or Sunrise Pass. Your best time is saved per road and car in your browser when local storage is available.
 
 ## Driving
 
@@ -12,7 +18,7 @@ P pauses, R restarts, M toggles the sound and N controls the optional music.
 
 ## Practice and settings
 
-Choose Practice and pick Sun Pass, Harbor City, Mountain Road, Light City or Snow Peak on Sunset Pass. Only that sector is driven. Practice rides have changing traffic and don't count for the leaderboard. On a full ride the traffic pattern is the same every time. After the finish you see your sector times.
+Choose Practice and pick one of the five sectors of the road, such as Harbor City on Sunset Pass or Red Canyon on Sunrise Pass. Only that sector is driven. Practice rides have changing traffic and don't count for the leaderboard. On a full ride the traffic pattern is the same every time. After the finish you see your sector times.
 
 In the settings you can choose the graphics quality and read how drifting works. LOW draws the same world in the same light, without sun shadows. MEDIUM adds shadows near the car, bloom, light shafts and reflections on the car; HIGH shows shadows far into the distance and mirrors the world in the sea and on wet roads.
 
@@ -87,9 +93,15 @@ The cars, the tyres, the boost, the weather and what you hear beside the road ar
 - Cheering at the finish: "cheering and clapping crowd 2" by AlaskaRobotics, freesound.org sound 221567, CC0.
 - Crash: "Car Crash (with Glass)" by magnuswaker, freesound.org sound 592388, CC0.
 
+## The two roads
+
+Sunset Pass (8.8 km) follows the bay into Harbor City and under its ferris wheel, crosses Star Bridge past a waterfall, runs down the cliffs into Light City at night and climbs Snow Peak to the observatory at the finish.
+
+Sunrise Pass (9.0 km) starts between the giant trees and red gates of Mist Valley, runs through Red Canyon with its stone kings, a city carved in the rock and a sandstorm, follows the Azure Coast into Azure City by night and ends at the lighthouse on Sunrise Cape as the sun comes up.
+
 ## Traffic
 
-Sunset Pass (8.8 km) follows the bay into Harbor City and under its ferris wheel, crosses Star Bridge past a waterfall, runs down the cliffs into Light City at night and climbs Snow Peak to the observatory at the finish. Keep right for oncoming cars. Slower cars, taxis, vans and trucks share your two lanes; some signal and change lanes as you close in. Bumping one costs 0.5 seconds but never ends the ride. Watch for crosswalks. A pedestrian, marked by a yellow arrow, walks across in one go and takes no notice of you. Steer round them; there is room at any speed, so you never have to brake for one. After a crash with an oncoming car or a pedestrian you have to start the ride again. The ride then doesn't count for the leaderboard, but the sectors you completed still do for your ideal ride and the daily goal.
+Keep right for oncoming cars. Slower cars, taxis, vans and trucks share your two lanes; some signal and change lanes as you close in. Bumping one costs 0.5 seconds but never ends the ride. Watch for crosswalks. A pedestrian, marked by a yellow arrow, walks across in one go and takes no notice of you. Steer round them; there is room at any speed, so you never have to brake for one. After a crash with an oncoming car or a pedestrian you have to start the ride again. The ride then doesn't count for the leaderboard, but the sectors you completed still do for your ideal ride and the daily goal.
 
 ## Ramps, boost pads and the bus
 
@@ -111,7 +123,7 @@ Build first with `python3 build.py`. Then run `python3 integration.test.py` with
 
 ## Personal best line and drift chains
 
-In Driving aids, turn on the personal best line to see the path of your fastest full ride and a live gap in seconds. A minus sign means you are ahead. Gold arrows mark where you released a charged drift during your record ride. Each route needs a new personal best recorded with this build before a line appears. Practice ignores the line. The line follows jumps but has no collisions, steering or effect on times.
+In the settings, turn on the line of your best ride to see the path of your fastest full ride and a live gap in seconds. A minus sign means you are ahead. Gold arrows mark where you released a charged drift during your record ride. A road shows a line once you have set a time on it in that car. Practice ignores the line. The line follows jumps but has no collisions, steering or effect on times.
 
 During a charged drift, RELEASE previews the reward if you let go now. GOOD starts at 1.2 seconds, GREAT at 1.6 and PERFECT at 2. Wait for the bend to open without holding past the countdown. Chain GREAT and PERFECT exits together. A weaker exit, failed drift, crash, rail hit or bump breaks the chain. Your best chain and perfect exits appear with the result.
 

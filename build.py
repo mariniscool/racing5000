@@ -26,7 +26,7 @@ def embed(match):
 standalone = pattern.sub(embed, page)
 if not scripts or re.search(r'<script\b[^>]*\bsrc\s*=', standalone, re.I):
     raise ValueError('Unresolved script dependencies in offline build')
-files = ['index.html', *scripts, 'THREE-LICENSE.txt', 'README.md', 'build.py',
+files = ['index.html', *scripts, 'THREE-LICENSE.txt', 'README.md', 'sora.jpg', 'build.py',
          'drift.test.js', 'integration.test.py', 'layout.test.py', 'tests/README.md', 'tools/browsers.py', 'tools/props.blender.py', 'tools/car_kit.py',
          *sorted(p.relative_to(ROOT).as_posix() for d, kind in (('tests', '*.js'), ('tools', 'car-*.py')) for p in (ROOT / d).glob(kind))]
 with ZipFile(ROOT / 'Sora-source.zip', 'w', ZIP_DEFLATED) as archive:

@@ -4,21 +4,9 @@ Instructions for coding agents (Codex, Claude Code and others) working in this r
 
 ## What this is
 
-SORA — Sunset Pass is a browser racing game built with plain JavaScript and Three.js r160 (WebGL). There's no framework, no bundler and no npm.
+SORA is a browser racing game over two roads, Sunset Pass and Sunrise Pass, built with plain JavaScript and Three.js r160 (WebGL). There's no framework, no bundler and no npm.
 
 All scripts share one global scope and load in the order `index.html` lists them, so later files use globals defined by earlier ones. Keep that order in mind when moving code, and don't add `import`/`export` or modules.
-
-## The overhaul
-
-SORA is being rebuilt in work packages: more worlds, new light and materials, new cars and races. The plan isn't in this repo: whoever gives you a package passes on its text. For a package, these rules replace the ones they contradict below:
-
-- Big changes are fine inside a package, also visible ones. "Small, focused changes" and "ship the simple version" don't apply to what the package asks for. The rest of How to work does.
-- Branch from `overhaul` and open the pull request against `overhaul`. `main` stays the playable game of today and only moves when the owner approves.
-- Only touch the files your package names, plus your own `tests/*.js` and the `<script>` line of a new file. Need something elsewhere? Ask the coordinator instead of changing it. Changed driving always includes its scenario in `drift.test.js`. Ranked times only change after the owner's go-ahead; Conventions says what then happens to the saved ones.
-- Build locally to test, but don't commit `Sora.html` or `Sora-source.zip`: every pull request would conflict. The coordinator builds them on `overhaul` after merging.
-- Put the summary from `tools/shots.py` in the pull request and show its sheets to the reviewer (see Compare images). On MEDIUM a frame stays within 350 draw calls and 800,000 triangles.
-- The other model (Claude or Astra) reviews the pull request and runs the tests again.
-- The time trial doesn't get harder. Times from before the overhaul were tests and may go (the owner's choice); from its release on, saved times stay.
 
 ## How to work
 
@@ -140,7 +128,7 @@ A car has its own times on every road, stored under the world's `board` with `-<
 python3 build.py
 ```
 
-This creates `Sora.html` (the whole game as one offline file) and `Sora-source.zip` from the scripts `index.html` loads. Both are build outputs: never edit them by hand. They're committed for the playable download even though `.gitignore` lists them, so outside the overhaul, rebuild and commit them together with any change to game code.
+This creates `Sora.html` (the whole game as one offline file) and `Sora-source.zip` from the scripts `index.html` loads. Both are build outputs: never edit them by hand. They're committed for the playable download even though `.gitignore` lists them, so rebuild and commit them together with any change to game code. When two branches both did, merge the source and build again.
 
 When you add a new `.js` file, add a `<script src="...">` tag to `index.html`, and `build.py` will pick it up.
 
@@ -158,12 +146,12 @@ python3 layout.test.py                            # HUD layout at desktop sizes
 - Headless browsers draw on the processor and once froze the owner's PC. The scripts run two at a time at the lowest priority. `SORA_JOBS=4` runs four, for a cloud container; Windows never runs more than two, nor two scripts at once. Prefer the cloud, run only what your change touches and one script at a time. Start browsers through `tools/browsers.py` only; after changing it, run `python3 tools/browsers.py`, which needs no browser.
 - If you change behavior in `drive.js`, add or update a scenario in `drift.test.js`. Don't loosen a check to make it pass.
 - The integration test runs `?lang`, two practice modes, `?world=test`, `?world=roads`, `?world=sunrise` and `?cup=sora` (the last round of a cup, only the tests whose name starts with "cup"), each headless in a temporary profile, in about twenty minutes with `SORA_JOBS=4` on four cores. A browser gets 30 minutes: on a slow machine leave it at two and draw nothing else meanwhile. A bot drives the four rides in exactly 120.37 s, 9.08 s, 41.80 s and 120.82 s, drifting through the bends at full gas (`soraKeys`); another time means the driving or the traffic changed. It also loads every `tests/*.js` file; add regressions for anything outside `drive.js` there (see `tests/README.md`). If no browser is available, say so instead of skipping silently.
-- The layout test loads the built game at desktop sizes (760×480 up to 1280×720) and fails on overlapping HUD text or buttons or anything off screen. SORA is desktop only: there are no touch controls. Run it after any change to `index.html` CSS or markup.
+- The layout test loads the built game at desktop sizes (760×480 up to 1280×720) and fails on overlapping HUD text or buttons, anything off screen, or a button that something else keeps from being clicked. SORA is desktop only: there are no touch controls. Run it after any change to `index.html` CSS or markup.
 
 ## Compare images
 
 ```bash
-python3 tools/shots.py          # this working tree against origin/overhaul
+python3 tools/shots.py          # this working tree against origin/main
 python3 tools/shots.py --same   # for a change that must not show: fails on any difference
 ```
 
@@ -173,13 +161,15 @@ It draws both versions at fixed places on both rides, plus a drift, a jump, a cr
 - `--route "?world=test&light=night"` shows one time of day.
 - The script drives the game through its globals (`run`, `step`, `draw`, `reset`, `traffic` and others) and runs on the old version too. If you rename one, keep both working.
 - The images leave out the HUD; the layout test covers that. Frame rate needs a real graphics card, so measure it on a PC.
+- On MEDIUM a frame stays within 350 draw calls and 800,000 triangles.
+- Shaders are made ahead: `graphics.compile(o)` does it beside the game, for all that is there when a level starts and for each new section. What comes into the scene later, like the police, needs that call too, or the first frame that shows it hangs.
 
 ## Conventions
 
 - **Player-facing text is English** (`README.md`, on-screen messages like `RELEASED TOO EARLY`, `AT LEAST 69 KM/H`). Keep new UI text in the same short, uppercase style, with decimal points (`8.8 km`). The `?kort` and `?lang` URL parameters both open Sunset Pass, so old links keep working.
 - The screens have two edges: menus stand on an ink slab that comes in from the left (`#slab`, and every `dialog.window`), the speedometer on one from the right, both with the three stripes of the sky. All that leans leans 11 degrees. Text is in `Pass`, which has capitals only; sentences are in `--text`. What stands on a button that leans (`skewX(-11deg)`) is upright, all else italic. The button that goes on wears `--stripe0`, any other ink. No rounded corners, glows or blur behind text. A new way to play is a button in `#modes`, with its line in `change()` for `aria-current`, and a `dialog.window` with `[data-level]` buttons.
 - Keep physics frame-rate independent: everything takes `dt`, and the tests run at 30–240 Hz.
-- Times only compare on the same road under the same rules, and there is no archive. A change to one world's road or traffic gives that world a new `board` name, so the other worlds keep their times. A change to the driving bumps `RANKED_VERSION` in `drive.js`, which empties every leaderboard, also when it is one car's line in `handling`. Recalibrate the `medals` either way.
+- Times only compare on the same road under the same rules, and there is no archive. A change to one world's road or traffic gives that world a new `board` name, so the other worlds keep their times. A change to the driving bumps `RANKED_VERSION` in `drive.js`, which empties every leaderboard, also when it is one car's line in `handling`. Recalibrate the `medals` either way. Since the release of the rebuilt game (December 2026) players keep their times, so ask the owner before a change that makes them go.
 - Ranked runs must stay deterministic (fixed traffic per distance, replays must match). Practice runs may use random traffic and must never write to the ranking.
 - Money: drifts pay at once, a finish pays by medal, record, daily goal or place in the race. Practice and hidden worlds pay nothing, and in practice any car can be tried for free. Prices look like real ones (hatchback $28,000, hypercar $250,000) and a ride pays some $18,000 to $33,000, a won race on HARD $50,000: one or two rides for the cheapest car, about ten for the dearest (the owner found it too slow before). `scale` in the wallet marks these amounts; money saved without it is from the first garage and grows ten times, once.
 - Parts (`tuned` in `drive.js`) make a car some 5% faster. A car without them, or with PARTS OFF, drives the very line in `handling`, so its times and its races stay as they are; one with parts has a board of its own, `-tuned` behind that of the car. The others in a race never have parts: with all of them the player wins HARD by as much as MEDIUM without. Another number in `tuned` only makes times with parts incomparable: give those boards another suffix instead of bumping `RANKED_VERSION`.
@@ -197,7 +187,7 @@ It draws both versions at fixed places on both rides, plus a drift, a jump, a cr
 - No text warns of what's coming: the player sees it. A pedestrian crosses in one go, never minds the car and leaves room to steer round at any speed, so nobody has to brake for one (the owner's choice).
 - Nobody ever has to brake: a drift holds any bend at any speed, and one that earns nitro also the rest of that bend and whatever comes until just after the nitro (the owner's choice, it belongs to the style). Without one a bend holds up to `bendPace()` in `drive.js`; much faster is a crash against the outer wall, which costs a few seconds and puts the car back on the road at that spot. `GRIP` turns which bends need a drift. Until it is up to speed again nobody runs into a crashed car (`safe`). Speeding up is quick to 100 km/h and slowest above 200.
 - Keep the relaxed feel: the steering assist and soft rail are for beginners, so don't make the game harder without being asked.
-- Small, focused changes, except for what an overhaul package asks for. Match the existing compact code style and don't reformat whole files.
+- Small, focused changes. Match the existing compact code style and don't reformat whole files.
 
 ## Reviews
 
@@ -205,4 +195,4 @@ It draws both versions at fixed places on both rides, plus a drift, a jump, a cr
 
 ## Working alongside other agents
 
-Several agents work in this repo. Each task gets its own branch and pull request, and you shouldn't push straight to `main`. Before starting, pull the latest `main` (`overhaul` for a package) so you don't redo or overwrite work from another agent.
+Several agents work in this repo. Each task gets its own branch and pull request, and you shouldn't push straight to `main`. Before starting, pull the latest `main` so you don't redo or overwrite work from another agent.

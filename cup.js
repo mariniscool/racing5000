@@ -121,8 +121,6 @@ const cup=(()=>{
  function shut(){timers.forEach(clearTimeout);timers=[];if(page==='podium')podium.leave();page='';delete document.body.dataset.cup;body.replaceChildren()}
  panel.addEventListener('close',()=>{if(page&&!panel.open){shut();$('start').focus()}});
  goButton.onclick=()=>next();
- // A held Enter would press one button after the other.
- panel.addEventListener('keydown',e=>{if(e.repeat&&e.key==='Enter')e.preventDefault()});
  const close=()=>{shut();panel.close();$('start').focus()};
  $('cupClose').onclick=close;
  $('cupGarage').onclick=()=>{shut();panel.close();$('garageBtn').click()};

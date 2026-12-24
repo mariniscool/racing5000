@@ -45,8 +45,8 @@ function change(m){
   run.drifting=run.ready=run.handDown=false;run.charge=run.hold=run.slide=0;
   run.feedbackTime=0;accumulator=0
  }
- // Keys still held through a pause drive on; a drift needs a fresh press.
- if(m==='drive'&&mode==='pause')for(const k in held)if(held[k]&&k!=='Space')keys[k]=true;
+ // Keys still held through a pause or a restart drive on; a drift needs a fresh press.
+ if(m==='drive')for(const k in held)if(held[k]&&k!=='Space')keys[k]=true;
  mode=m;frames=budget=0;graphics.settled();
  $('notice').hidden=m==='crash'&&crashing;
  document.body.dataset.state=m;

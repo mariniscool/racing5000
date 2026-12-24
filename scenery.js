@@ -309,7 +309,7 @@ function stream(distance){
  function prepare(){
   if(lastSection!==built||upcoming>total+500||parts.some(g=>g.userData.s===upcoming))return;
   along(null,()=>makeSection(upcoming));
-  group.visible=false
+  group.visible=false;graphics.compile(group)
  }
  if(typeof requestIdleCallback==='function')requestIdleCallback(prepare,{timeout:350});
  else setTimeout(prepare,25)

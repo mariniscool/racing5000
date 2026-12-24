@@ -150,7 +150,7 @@ function testSession(){
  const time=run.time;
  for(const [name,fn] of soraTests){
   if(world.round&&!name.startsWith('cup'))continue;
-  reset();change('ready');clearInput();muted=true;
+  reset();change('ready');clearInput();held={};muted=true;
   fn({check:(ok,label)=>check(ok,name+': '+label),sim});
  }
  check(!renderer.getContext().getError(),'WebGL');

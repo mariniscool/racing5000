@@ -42,8 +42,10 @@ const graphics=(()=>{
   for(const m of shiny)m.envMap=level?null:env.texture
  }
 
- // A lost and restored graphics card takes the picture of the sky with it.
- renderer.domElement.addEventListener('webglcontextrestored',()=>{views=[];requestAnimationFrame(draw)});
+ // A lost and restored graphics card takes the picture of the sky with it. Nobody drives on
+ // while there is nothing to see, and the shaders are made again.
+ renderer.domElement.addEventListener('webglcontextlost',()=>{if(mode==='drive')change('pause')});
+ renderer.domElement.addEventListener('webglcontextrestored',()=>{views=[];cold=true;sun.castShadow=renderer.shadowMap.enabled=false;requestAnimationFrame(draw)});
 
  // Sun shadows. Three's own shadow pass draws one map per range, side by side;
  // the surfaces read them with sunShade (sky.js). Every range has a fixed size
@@ -92,7 +94,7 @@ const graphics=(()=>{
    if(shadow.map){shadow.map.dispose();shadow.map=null}
    plan=plans[level];air.shadeMap.value=none;air.shadeInfo.value.set(0,1,0,0);
    air.shadeFar.value.fromArray([0,1,2].map(i=>plan?.ranges[i]?.96*(plan.ranges[i][0]+plan.ranges[i][1]):1));
-   if(!plan)return;
+   if(!plan){sun.castShadow=renderer.shadowMap.enabled=false;return}
    const n=plan.ranges.length;plan.size=min(plan.size,floor(renderer.capabilities.maxTextureSize/n));
    const map=shadow.map=new T.WebGLRenderTarget(n*plan.size,plan.size,{format:T.RedFormat,minFilter:T.NearestFilter,magFilter:T.NearestFilter});
    const depth=map.depthTexture=new T.DepthTexture(n*plan.size,plan.size,T.UnsignedIntType);
@@ -424,9 +426,9 @@ const graphics=(()=>{
   beam.x+=air.beamWay.value.x*2.3;beam.y+=2.3*sin(car.rotation.x);beam.z+=air.beamWay.value.z*2.3
  }
 
- let warmCrash;
+ let cold;
  function apply(){
-  warmCrash=true;changed=true;
+  cold=true;changed=true;
   if(!level)post.release();
   if(level<2)mirror.release();
   shade.use(level);
@@ -443,15 +445,12 @@ const graphics=(()=>{
   findLamps(s);placeLights(camera.position);
   const lamps=skyNow.dark[2];
   for(const o of tailGlow)o.material.opacity*=.25+.75*lamps;
-  // Compile hidden effects and car sprites once the level's environment is ready.
-  if(warmCrash){
-   post.begin();
-   renderer.compile(crashFX.root,camera,scene);
-   renderer.compile(car,camera,scene);
-   renderer.setRenderTarget(null);
-   warmCrash=false
-  }
+  // Once the level's environment is ready.
+  if(cold){cold=false;compile(scene)}
  }
+ // Has the shaders of all in o made beforehand, also of what is hidden or out of sight: the
+ // browser does that beside the game, but a frame that needs one at once waits for it.
+ function compile(o){if(renderer.getContext().isContextLost())return;post.begin();renderer.compile(o,camera,scene);renderer.setRenderTarget(null)}
  // What stands hidden in group o, drawn once out of sight, so that no frame of a ride waits
  // for its shaders and buffers. At LOW there is no frame of its own to draw it in.
  function warm(o){
@@ -479,7 +478,7 @@ const graphics=(()=>{
  apply();
  // The light and exposure of a room of its own, off the road (showroom.js).
  function indoors(sky){seen.s=seen.inside=0;mixSky(sky,sky,1);renderer.toneMappingExposure=skyNow.look[0];water.material.uniforms.mirrored.value=0}
- return {indoors,warm,set onLevel(f){onLevel=f},tune,choose,lower,restore,lighting,render,rear,settled,stats,names,shade,post,places,
+ return {indoors,warm,compile,set onLevel(f){onLevel=f},tune,choose,lower,restore,lighting,render,rear,settled,stats,names,shade,post,places,
   // crash.js: the paint of a car part, and how much brighter than white fire is.
   carMaterial:m=>m,look:{get fire(){return level?4:1}},
   get level(){return level},get chosen(){return chosen},get env(){return env},get envMap(){return env&&env.texture}}
