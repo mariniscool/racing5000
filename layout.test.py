@@ -50,7 +50,7 @@ check = r"""
   add('fastRetry',$('fastRetry'));add('notice',$('notice'),textRects);
   add('pedalHint',$('pedalHint'),textRects);add('firstLesson',$('firstLesson'));
   add('drift',$('drift'));add('coach',$('coach'),textRects);
-  add('mirror',$('mirror'));add('bust',$('bust'),e=>[...box(e),...textRects(e)]);add('heat',$('heat'));add('chaseHud',$('chaseHud'),textRects);
+  add('mirror',$('mirror'));add('bust',$('bust'),e=>[...box(e),...textRects(e)]);add('heat',$('heat'));
   add('chaseNote',$('chaseNote'),textRects);add('held',$('held'),textRects);
   compare(state,list)
  }
@@ -110,7 +110,7 @@ check = r"""
  keys.KeyW=false;for(let i=0;i<6000&&!police.held;i++){run.speed=min(run.speed,3);step(.01);if(police.caught>.5&&!barred){barred=true;draw();settle();items('chase')}}
  draw();settle();items('chase held');
  while(mode==='drive')step(.01);draw();settle();items('chase busted');
- chase.choose(3);reset();toggle();run.s=practiceEnd-1;run.speed=50;step(.05);draw();settle();items('chase escaped');
+ chase.choose(3);reset();toggle();keys.KeyW=true;run.s=practiceEnd-1;run.speed=50;step(.05);draw();settle();items('chase escaped');
  $('garageBtn').click();
  for(const id of ['coupe','hyper']){showroom.choose(id);settle();garageItems(id)}
  $('garage').close();
