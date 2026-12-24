@@ -17,9 +17,9 @@ const police=(()=>{
  // player before it falls back, windup: seconds beside them before each, bite: the share
  // of the speed one costs.
  const levels=[null,
-  {name:'EASY',about:'Two cars, later three',pace:64,stay:9,units:[1,2,2,3,3],every:4,back:8,patience:5,boxed:18,apart:1150,gap:5,drops:0,brave:190,crew:1,blows:1,windup:.7,bite:.05},
-  {name:'MEDIUM',about:'They ram and box you in',pace:70,stay:14,units:[2,3,3,4,5],every:2,back:4.5,patience:3,boxed:12,apart:820,gap:4.4,drops:11,brave:110,crew:2,blows:2,windup:.4,bite:.08},
-  {name:'HARD',about:'They all come for you',pace:75,stay:20,units:[3,4,5,5,5],every:1,back:3,patience:2.4,boxed:14,apart:640,gap:4,drops:7.5,brave:75,crew:2,blows:3,windup:.28,bite:.11}];
+  {name:'EASY',about:'Two cars, later three',pace:64,stay:9,units:[1,2,2,3,3],every:4,back:8,patience:5,boxed:12,apart:1150,gap:5,drops:0,brave:190,crew:1,blows:1,windup:.7,bite:.05},
+  {name:'MEDIUM',about:'They ram and box you in',pace:70,stay:14,units:[2,3,3,4,5],every:2,back:4.5,patience:4.5,boxed:7,apart:820,gap:4.4,drops:11,brave:110,crew:2,blows:2,windup:.4,bite:.08},
+  {name:'HARD',about:'They all come for you',pace:75,stay:20,units:[3,4,5,5,5],every:1,back:3,patience:3.7,boxed:6.5,apart:640,gap:4,drops:7.5,brave:75,crew:2,blows:3,windup:.28,bite:.11}];
  // Heat goes up along the way, wherever the player is by then.
  const steps=[0,.14,.34,.56,.78],heatAt=s=>steps.findLastIndex(x=>s>=x*total)+1;
  // Below this speed (m/s) the police can box somebody in, and from this far (m).
@@ -36,6 +36,12 @@ const police=(()=>{
   for(let q=max(0,s-190);ok&&q<=s+20;q+=5)ok=abs(turn(q))<.13;
   if(ok)spots.push(s)
  }
+ // Where bends give nitro. Between two that lie far apart nobody can break out, so
+ // there the bar of an arrest fills slower.
+ const chances=[0];
+ for(let s=0;s<total;s+=5)if(abs(turn(s))>.14)chances.push(s);
+ chances.push(total);
+ const ease=s=>{const i=max(1,chances.findIndex(x=>x>s));return min(1,220/(chances[i]-chances[i-1]))};
  // What stands across the road at s, from the left: cars, fences and one open gap. A
  // fence breaks, a car doesn't.
  function makeBlock(s,i,heavy){
@@ -94,10 +100,13 @@ const police=(()=>{
   say('takedown',d.s,d.offset,{why,side})
  }
  function crashed(p){wreck(p);p.y=p.vy=0;p.air=false;say('crash',p.s,p.offset)}
+ // Lets go and falls in behind.
+ const letGo=(u,wait)=>{u.act='tail';u.t=u.hit=u.blows=0;u.swung=false;if(wait)u.wait=wait};
  // Where a hunter wants to be and how fast, by what it is up to.
  function plan(u,p,dt){
   const d=u.d,gap=p.s-d.s,over=p.s>=total,fresh=u.met?9*clamp(1.4-(u.since-u.met)/level.stay):20*clamp((gap-6)/40)*clamp(2-u.since/14),pace=(level.pace+u.i*.35+fresh)*scale;
   if(gap<17)u.met||=u.since;
+  if((over||held||p.speed<14)&&u.act!=='tail')letGo(u);
   const beside=(side,by)=>clamp(p.offset+side*by,-room(p.s,-1),room(p.s,1));
   if(over||held&&gap>-6){
    // Round a car that is caught, where the camera looks past them, or before the line
@@ -116,7 +125,7 @@ const police=(()=>{
   const calm=p.safe>0||p.wreck>0||p.air,busy=blocks.some(b=>!b.done&&b.s>p.s-5&&b.s-p.s<level.brave)||!hunting;
   u.t+=dt;
   // Whoever is attacking lets go before a roadblock, or it would stand in the only gap.
-  if((calm||busy)&&u.act!=='tail'){u.act='tail';u.t=0}
+  if((calm||busy)&&u.act!=='tail')letGo(u);
   if(u.act==='tail'){
    u.wait-=dt;
    const at=hunters().filter(o=>o.act!=='tail').length;
@@ -129,11 +138,12 @@ const police=(()=>{
    const want=11+7.5*hunters().filter(o=>o!==u&&o.d.s>d.s&&o.d.s<p.s).length;
    return {to:gap<60?beside(u.i%2?-1:1,.9+.3*u.i):null,v:gap<55?min(pace+7*scale,p.speed+.55*(gap-want)):pace}
   }
-  const done=()=>{u.act='tail';u.t=0;u.wait=level.every*(.7+.7*rand())};
+  const done=()=>letGo(u,level.every*(.7+.7*rand()));
   if(u.act==='ram'){if(u.t>4||gap<-2)done();return {to:p.offset,v:min(pace+13*scale,p.speed+9),into:true}}
   if(u.act==='side'){
-   if(u.t>5+2*level.blows)done();
-   const next=abs(gap)<2.2;if(next&&!u.hit)u.hit=u.t;
+   if(u.t>5+2*level.blows){done();return {to:beside(u.side,3.1),v:p.speed-4}}
+   // Beside means on the side it chose, or it would throw the player toward itself.
+   const next=abs(gap)<2.2&&(d.offset-p.offset)*u.side>.8;if(next&&!u.hit)u.hit=u.t;
    if(u.hit&&u.t-u.hit>level.windup){
     // A swing: right through where the player is, and again until it has had its turns.
     if(!u.swung){u.swung=true;d.lateral=-u.side*8}
@@ -145,7 +155,7 @@ const police=(()=>{
   // Past the player, and then in the way.
   if(gap>-15&&!u.hit){if(u.t>7)done();return {to:beside(u.side,3.2),v:min(pace+15*scale,p.speed+10)}}
   u.hit||=u.t;
-  if(u.t-u.hit>3.4||gap>4){u.hit=0;done()}
+  if(u.t-u.hit>3.4||gap>4)done();
   return {to:p.offset,v:max(30,p.speed-7),into:true}
  }
  let hunting=true;
@@ -286,9 +296,9 @@ const police=(()=>{
    if(hit>1&&!u.touch){
     if(!tap||hit>tap.hit)tap={hit,u};
     // A push from behind throws the car a little sideways, a heavy one more.
-    if(behind){p.lateral+=(Math.sign(p.offset-d.offset)||1)*(u.kind?5.6:4);p.speed*=1-.6*level.bite;u.hit=0;u.act='tail';u.t=0;u.wait=level.every*(.7+.6*rand())}
+    if(behind){p.lateral+=(Math.sign(p.offset-d.offset)||1)*(u.kind?5.6:4);p.speed*=1-.6*level.bite;letGo(u,level.every*(.7+.6*rand()))}
     // A swing throws it across the road and takes speed.
-    else if(u.swung){p.lateral+=-u.side*(u.kind?8:6);p.speed*=1-level.bite*(u.kind?1.4:1)}
+    else if(u.swung&&!held){p.lateral-=(Math.sign(x)||u.side)*(u.kind?8:6);p.speed*=1-level.bite*(u.kind?1.4:1)}
     else if(!u.kind){d.lateral*=1.1}
     u.hurt+=hit*(u.kind?.5:1)
    }
@@ -310,11 +320,14 @@ const police=(()=>{
   wrecks=wrecks.filter(w=>w.s>p.s-120);
   if(!held&&p.s<total){send(p,dt);fly(dt,p)}else fly(dt,p);
   // Slow with the police beside it: it is over soon. At speed they have to box it in, and
-  // nitro breaks out. Not on the last metres, where the car would brake across the line.
-  if(p.s<total-40-2.2*p.speed&&!held){
-   const slow=p.speed<SLOW,beside=units.filter(u=>u.state==='hunt'&&abs(u.d.s-p.s)<(slow?CLOSE:9)).length;
-   caught=clamp(caught+dt*(boosted(p)?-.3:slow?beside?(p.speed<14?1:.65)/level.patience:-.04:beside&&!p.safe?(.5+.5*beside)/level.boxed:-.12))
-  }else if(!held)caught=clamp(caught-.12*dt);
+  // nitro breaks out. Not while it stands there crashed. An arrest waits where the car
+  // would brake across the line, or through a roadblock.
+  if(!held){
+   const slow=p.speed<SLOW,beside=p.wreck?0:units.filter(u=>u.state==='hunt'&&abs(u.d.s-p.s)<(slow?CLOSE:9)).length;
+   const ends=p.s>total-40-3*p.speed,wait=p.air||ends||blocks.some(b=>!b.done&&b.s>p.s-6&&b.s-p.s<p.speed**2/40+14);
+   caught=clamp(caught+dt*(boosted(p)?-.15:ends?-.12:slow?beside?(p.speed<14?1:.65)/level.patience:p.wreck?0:-.04:beside&&!p.safe?ease(p.s)*(.5+.5*beside)/level.boxed:-.12));
+   if(wait)caught=min(caught,.99)
+  }
   if(caught>=1&&!held){held=true;p.glued=true;say('busted',p.s,p.offset)}
   return tapped
  }
