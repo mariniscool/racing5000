@@ -1,10 +1,11 @@
 'use strict';
 // A single encounter at a time. Spawn locations are spaced away from crossings.
-// Below this speed (m/s, 90 km/h) a car has heeded a crossing warning.
-const HEED=25;
+// A walker's pace (m/s). They set out when the car is their crossing's lead away
+// and cross in one go, whatever the car does.
+const WALK=1.65;
 // The bus at the bus jump: its pace (m/s), how long a car rides it (s) and
 // the height of its roof (m).
-const BUS=34,RIDE=3,ROOF=vehicleSizes.bus[2];
+const BUS=43,RIDE=2.4,ROOF=vehicleSizes.bus[2];
 const traffic=(()=>{
  const other=makeOncoming(),walker=makeWalker(),lane=-3.52;
  scene.add(other,walker);
@@ -16,9 +17,12 @@ const traffic=(()=>{
  });
  const marker=new T.Sprite(new T.SpriteMaterial({map:icon,transparent:true,depthWrite:false}));
  walker.add(marker);
- const warning=$('hazard');
  let passes,walks,carAt=null,road=null,side=1,across=0;
- let warned=false,passed=false,calm=false,last=0;
+ // Lanes are named by their place on a 14 m road: 1.65, 4.7 and the oncoming
+ // car's. Everyone drives where that lane runs on the road they are on, and a
+ // walker crosses it from kerb to kerb.
+ const oncomingX=()=>lane*spread(carAt),kerb=()=>half(road)-7;
+ let passed=false;
  // Same-direction traffic: a few cars, vans and trucks in the player's two
  // lanes, slower than the player. Each shows up 320 m ahead on road it never
  // leaves, clear of crossings and the bus jump; past a ramp it keeps to the
@@ -26,23 +30,24 @@ const traffic=(()=>{
  // signal and change lanes as the player closes in, and a car followed
  // closely for a while moves over. Below twice their speed they ease off to
  // half the player's pace, so a slow player still meets them on that clear
- // road. None drives into the back of another. Ranked rides use one plan per
+ // road. None appears where the road has one lane each way. None drives into
+ // the back of another. Ranked rides use one plan per
  // route, practice a new one each ride.
  const kinds=['hatch','sedan','taxi','van','pickup','truck','sports'],AHEAD=320;
  const fleet=kinds.map((kind,i)=>[0,1].map(v=>{const m=makeVehicle(kind,i+3*v);m.visible=false;scene.add(m);return m}));
  const swap=lane=>lane<3?4.7:1.65;
  let plan=[],cars=[],pace=0,contact=null;
  // The bus jump, on rides and sectors it fits in. The bus shows up 320 m ahead
- // in the outer lane where a car at 198 km/h meets it at the ramp, and keeps
- // to where a car at the player's speed (151 km/h or more) would find it at
+ // in the outer lane where a car at its top speed meets it at the ramp, and keeps
+ // to where a car at the player's speed (169 km/h or more) would find it at
  // take-off. Off the ramp
  // that fast play.js aims it: at the speed that has it under the landing, it
  // pulls in under the car while the car is above its roof. A car that lands
- // on the roof rides the bus for 3 s as it speeds up toward 180 km/h, then is
+ // on the roof rides the bus for 2.4 s as it speeds up toward 230 km/h, then is
  // let go 12 m/s faster with a pad's boost and drives off its nose. After the
  // ride the bus falls back like the rest; after a jump too slow for its roof
  // it drives on.
- const coach=makeVehicle('bus',shortRide?0:1),lip=stunt(busJump,1.3),slope=lip-stunt(busJump-1,1.3);
+ const coach=makeVehicle('bus',world.traffic.bus),lip=stunt(busJump,1.3),slope=lip-stunt(busJump-1,1.3);
  coach.visible=false;scene.add(coach);
  let busDue=false,aim=false;
  // How far past the lip the bus is to be at take-off: the car's lead over
@@ -53,16 +58,16 @@ const traffic=(()=>{
  }
  // At least 16 m, so a car off the ramp's right side is above the roof by
  // the time it reaches the bus.
- const busMark=d=>{const u=max(42,d.speed);return busJump+max(16,reach(u))-(busJump-d.s)*BUS/u};
+ const busMark=d=>{const u=max(47,d.speed);return busJump+max(16,reach(u))-(busJump-d.s)*BUS/u};
  function busSpeed(c,d,dt){
   const ease=v=>c.v+(v-c.v)*min(1,dt);
   // Off the ramp with the bus not aimed, a bus ahead drives on out of the way.
   if(c.ride<0&&!aim&&d.air&&d.s>busJump&&d.s<busJump+9)c.gone=true;
-  if(c.gone&&c.s>d.s)return ease(55);
+  if(c.gone&&c.s>d.s)return ease(70);
   if(c.ride>=RIDE||c.ride<0&&!aim&&d.s>busJump)return ease(min(BUS,pace/2));
-  if(c.ride>=0)return c.v+(50-c.v)*min(1,dt/2);
+  if(c.ride>=0)return c.v+(64-c.v)*min(1,dt/1.5);
   if(aim)return c.v;
-  return clamp(BUS+(busMark(d)-c.s)*.6,12,55)
+  return clamp(BUS+(busMark(d)-c.s)*.6,15,70)
  }
  // The bus pulls in on a critically damped spring. On its roof the car goes
  // with it, sliding up to 1 m ahead of its middle, as it eases into a lane.
@@ -72,7 +77,7 @@ const traffic=(()=>{
   if(aim&&!d.air)aim=false;
   if(c.ride<0&&!d.air&&d.y>ROOF-.1&&roof(d.s,d.offset)){c.ride=0;c.rel=d.s-c.s;c.shove=1}
   if(c.ride>=0&&c.ride<RIDE)c.to+=((c.to<3.2?1.65:4.7)-c.to)*min(1,dt);
-  c.lat+=(36*(c.to-c.offset)-12*c.lat)*dt;c.offset+=c.lat*dt;
+  c.lat+=(36*(c.to-c.place)-12*c.lat)*dt;c.place+=c.lat*dt;c.offset=c.place*spread(c.s);
   if(c.move)c.move+=dt;
   if(c.ride<0)return;
   if(c.ride<RIDE){
@@ -85,15 +90,19 @@ const traffic=(()=>{
  // The roof as ground for drive.js: its height over the 12 m bus less 0.4 m
  // at each end, within 1.2 m of its middle.
  function roof(s,o){const c=cars.find(c=>c.bus);return c&&abs(s-c.s)<5.6&&abs(o-c.offset)<1.2?ROOF:0}
+ const narrow=[];
+ for(let s=0;s<total;s+=2)if(half(s)<5.5){if(narrow.at(-1)?.[1]===s)narrow.at(-1)[1]=s+2;else narrow.push([s,s+2])}
  function lay(random,start,end){
-  let seed=shortRide?7:11;
+  let seed=world.traffic.seed;
   const rand=random?Math.random:()=>(seed=seed*16807%2147483647)/2147483647,order=[0,1,2,3,4,5,6];
   for(let i=6;i>0;i--){const j=floor(rand()*(i+1));[order[i],order[j]]=[order[j],order[i]]}
-  const busy=[...crossings.map(c=>[c-95,c+60]),[busJump-90,busJump+260]];
+  const busy=[...crossings.map(c=>[c-95,c+60]),[busJump-90,busJump+260],...narrow];
   plan=[];
   for(let from=start+380,next=from;from+420<=end-150;from+=10){
    if(from<next||busy.some(([a,b])=>from+420>=a&&from<=b))continue;
-   const ramp=ramps.find(([lip])=>lip>from-20&&lip<from+440),pad=pads.find(([spot])=>spot>from+180&&spot<from+440);
+   const [ramp,...more]=ramps.filter(([lip])=>lip>from-20&&lip<from+440),pad=pads.find(([spot])=>spot>from+180&&spot<from+440);
+   // With ramps in both lanes there is none left for a car.
+   if(more.some(([,lane])=>lane!==ramp[1]))continue;
    let lane=rand()<.5?1.65:4.7,swerve=rand()<.45;
    if(ramp){lane=swap(ramp[1]);swerve=false;if(pad&&pad[1]===lane)continue}
    else if(pad)lane=swerve?pad[1]:swap(pad[1]);
@@ -104,9 +113,9 @@ const traffic=(()=>{
  // Lane changes: signal for 1.1 s, then move over in 1.6 s. Never into a
  // ramp's lane short of it, nor next to another car.
  function laneChange(c){
-  const to=swap(c.lane);
+  const to=swap(c.lane),x=to*spread(c.s);
   if(ramps.some(([lip,lane])=>lane===to&&lip>c.s-30&&lip<c.s+150)||
-   cars.some(o=>o!==c&&abs(o.s-c.s)<25&&abs(o.offset-to)<1.6))return;
+   cars.some(o=>o!==c&&abs(o.s-c.s)<25&&abs(o.offset-x)<1.6))return;
   c.swerve=false;c.move=1e-6;c.to=to;c.behind=0
  }
  function flow(d,dt){
@@ -115,11 +124,13 @@ const traffic=(()=>{
   if(!cars.some(c=>c.touch))pace+=(d.speed-pace)*min(1,dt/1.5);
   while(plan.length&&d.s>=plan[0].from-AHEAD){
    const p=plan.shift(),mesh=fleet[p.kind].find(m=>!cars.some(c=>c.mesh===m));
-   if(mesh&&d.s<p.from-AHEAD+50)cars.push({...p,s:p.from,offset:p.lane,mesh,to:p.lane,move:0,behind:0,shove:0,yaw:0,gap:AHEAD,touch:false,v:p.speed});
+   if(mesh&&d.s<p.from-AHEAD+50)cars.push({...p,s:p.from,place:p.lane,offset:p.lane*spread(p.from),mesh,to:p.lane,move:0,behind:0,shove:0,yaw:0,gap:AHEAD,touch:false,v:p.speed});
   }
   if(busDue&&busJump-d.s<=765){
    busDue=false;
-   cars.push({bus:true,s:max(d.s+150,busJump+reach(55)-(busJump-d.s)*BUS/55),offset:4.7,lane:4.7,to:4.7,lat:0,mesh:coach,move:0,shove:0,yaw:0,gap:AHEAD,touch:false,v:BUS,ride:-1,rel:0});
+   const {top}=handling[d.car];
+   const s=max(d.s+150,busJump+reach(top)-(busJump-d.s)*BUS/top);
+   cars.push({bus:true,s,place:4.7,offset:4.7*spread(s),lane:4.7,to:4.7,lat:0,mesh:coach,move:0,shove:0,yaw:0,gap:AHEAD,touch:false,v:BUS,ride:-1,rel:0});
   }
   for(const c of cars){
    const before=c.offset,[L,W,H]=vehicleSizes[c.mesh.userData.type];
@@ -133,9 +144,10 @@ const traffic=(()=>{
     if(c.swerve&&gap>0&&gap<max(40,(d.speed-c.v)*c.warn)||c.behind>1.2)laneChange(c);
    }else{
     c.move+=dt;const u=clamp((c.move-1.1)/1.6);
-    c.offset=mix(c.lane,c.to,u*u*(3-2*u));
+    c.place=mix(c.lane,c.to,u*u*(3-2*u));
     if(u===1){c.move=0;c.lane=c.to}
    }
+   if(!c.bus)c.offset=c.place*spread(c.s);
    c.yaw=Math.atan((c.offset-before)/max(.01,c.v*dt));
    // A bump costs half a second like the rail, once until they are clear of
    // each other. Nose to tail the player can't pass through; side by side
@@ -158,12 +170,12 @@ const traffic=(()=>{
   }
   cars=cars.filter(c=>c.s-d.s>-90&&c.s-d.s<480);
  }
- function drawFlow(){
+ function drawFlow(from){
   for(const m of [...fleet.flat(),coach])m.visible=false;
   for(const c of cars){
    const m=c.mesh,blink=c.move>0&&c.move<2.7&&c.move*2.8%1<.55;
-   m.visible=true;m.position.copy(at(c.s,c.offset,.028));
-   m.rotation.set(Math.atan((at(c.s+1).y-at(c.s-1).y)/2),-heading(c.s)-c.yaw+.06*c.shove*sin(c.shove*19),0,'YXZ');
+   m.visible=c.s>=from;m.position.copy(at(c.s,c.offset,.028));
+   m.rotation.set(Math.atan((at(c.s+1,c.offset).y-at(c.s-1,c.offset).y)/2),-heading(c.s)-c.yaw+.06*c.shove*sin(c.shove*19),-lean(c.s),'YXZ');
    m.userData.lights(c.shove>.1,blink&&c.to<c.lane,blink&&c.to>c.lane,night.value);
   }
  }
@@ -174,20 +186,20 @@ const traffic=(()=>{
   const choose=(a,b)=>random&&Math.random()<.5?b:a,end=random?practiceEnd:total;
   // Ranked uses the first pass and every crossing. Practice picks at random among the
   // options met before the sector ends (an oncoming car is met within
-  // 180 m of its pass), so no warning leads to an event never reached.
+  // 190 m of its pass), so no warning leads to an event never reached.
   const pick=(options,ok,all=false)=>{
    if(!random)return (all?options:options.slice(0,1)).filter(ok);
    const c=options.filter(ok);return c.length?[c[floor(Math.random()*c.length)]]:[]
   };
-  passes=(shortRide?[[400,1200]]:[[338],[3450],[4910],[8420]])
-    .flatMap(o=>pick(o.map(n=>n+(random?Math.random()*70-35:0)),n=>n>=start&&n+180<=end));
-  walks=(shortRide?[[0,1,-1,168]]:[[0,1,-1,168],[2,3,1,310]])
-    .flatMap(([i,j,side,lead])=>pick([crossings[i],crossings[j]],s=>s-start>=145&&s<end,true)
-    .map(s=>({s,side:choose(side,-side),lead:random?155+Math.random()*160:lead})));
-  warned=false;lay(random,start,end);cars=[];pace=0;contact=null;
+  passes=world.traffic.oncoming
+    .flatMap(o=>pick(o.map(n=>n+(random?Math.random()*70-35:0)),n=>n>=start&&n+190<=end));
+  walks=world.crossings
+    .flatMap(({at,side,lead})=>pick(at,s=>s-start>=145&&s<end,true)
+    .map(s=>({s,side:choose(side,-side),lead:random?200+Math.random()*200:lead})));
+  lay(random,start,end);cars=[];pace=0;contact=null;
   busDue=busJump>=start&&busJump+250<=end;aim=false;
   for(const m of [...fleet.flat(),coach])m.visible=false;
-  carAt=road=null;walker.rotation.set(0,0,0);marker.visible=true;other.visible=walker.visible=false;warning.hidden=true;
+  carAt=road=null;walker.rotation.set(0,0,0);marker.visible=true;other.visible=walker.visible=false;
  }
  // Project both vehicle footprints on the road and car axes.
  function overlap(d,x,z,w,l){
@@ -216,69 +228,56 @@ const traffic=(()=>{
   if(carAt!==null){
    carAt-=16*dt;
    const gap=carAt-d.s;
-   if(overlap(d,lane-d.offset,gap,.96,2.1))return 'car';
-   if(!passed&&gap<9){passed=true;whoosh()}
+   if(overlap(d,oncomingX()-d.offset,gap,.96,2.1))return 'car';
+   if(!passed&&gap<9){passed=true;whoosh();if(abs(oncomingX()-d.offset)<2.9)ambience.honk(oncomingX()<d.offset?-.6:.6)}
    if(gap< -16)carAt=null;
   }
   if(road===null&&walks.length&&walks[0].s-d.s<=walks[0].lead){
    const event=walks.shift();
-   road=event.s;side=event.side;across=-7.55;calm=false;last=d.offset;
+   road=event.s;side=event.side;across=-7.55-kerb();
   }
-  warned=(carAt!==null&&carAt>d.s&&carAt-d.s<200)||
-    (road!==null&&road>d.s&&across<7.7);
   if(road===null)return;
   const gap=road-d.s;
-  // Until the car has slowed below 90 km/h the walker steps into its lane and
-  // stays there. After that they yield to it for good and run clear of
-  // its path: before its centre line back to their own kerb, past it on to
-  // the far one, faster than the assist swings the car after them. A car
-  // standing still 6 m or more back lets them cross. Depends only on the
-  // car's state, so ranked runs stay deterministic.
-  if(gap>-3&&d.speed<HEED)calm=true;
-  // Judge the car's line half a second ahead, so a swerving car isn't chased.
-  const ahead=across-side*(d.offset+(d.offset-last)/max(dt,.001)*.5);last=d.offset;
-  const yieldTo=gap>-3&&calm&&(d.speed>0||gap<6);
-  across=yieldTo?(ahead<0?max(-7.55,across-6*dt):across+6*dt):
-   calm||gap<=-3?across+1.65*dt:clamp(side*d.offset,across-2.5*dt,across+2.5*dt);
+  // The car can drive into them, but they never walk into the car: while it
+  // stands or passes right in front of their feet, they wait there. Until they
+  // are past its middle they leave a slow car room to swing out as it drives off.
   if(overlap(d,side*across-d.offset,gap,.29,.29))return 'walker';
-  if(gap< -14||across>7.7)road=null;
+  const next=min(across+WALK*dt,7.7+kerb()),room=d.speed<15&&across<side*d.offset?.35:0;
+  if(!overlap(d,side*next-d.offset,gap,.29+room,.29))across=next;
+  if(gap< -14)road=null;
  }
- function draw(d){
-  let label='',distance=0,shout=false;
-  drawFlow();
-  other.visible=carAt!==null;walker.visible=road!==null;
+ // Who drives or walks before `from` is out of sight (secrets.js).
+ function draw(d,from=-1e9){
+  drawFlow(from);
+  other.visible=carAt!==null&&carAt>=from;walker.visible=road!==null&&road>=from;
   if(other.visible){
-   other.position.copy(at(carAt,lane,.028));
-   other.rotation.set(Math.atan((at(carAt+1).y-at(carAt-1).y)/2),-heading(carAt),0,'YXZ');
-   distance=carAt-d.s;
-   // Shout when the player is left of the centre line.
-   if(distance>0&&distance<200){shout=d.offset< -.3;label=shout?'Oncoming car · KEEP RIGHT':'Oncoming car · keep right'}
+   other.position.copy(at(carAt,oncomingX(),.028));
+   other.rotation.set(Math.atan((at(carAt+1,oncomingX()).y-at(carAt-1,oncomingX()).y)/2),-heading(carAt),-lean(carAt),'YXZ');
   }
   if(walker.visible){
-   walker.position.copy(at(road,side*across,abs(across)>7.13?.24:.034));
+   walker.position.copy(at(road,side*across,abs(across)>7.13+kerb()?.24:.034));
    marker.visible=mode!=='crash';
    walker.rotation.set(0,-heading(road)+(side<0?PI:0),0,'YXZ');
    for(const part of walker.children)if(part.isMesh&&part.material.transparent)part.visible=true;
-   walker.userData.walk(across*5.2);
+   walker.userData.walk(across*5.2,across===7.7+kerb());
+   // They show up walking: the marker fades in over their first steps and is
+   // gone once they are across.
    const size=clamp((road-d.s)*.033,.68,3.8);
+   marker.material.opacity=clamp(min(across+7.55+kerb(),7.7+kerb()-across)/1.2);
    marker.scale.setScalar(size);
    marker.position.y=2.04+size*.5;
-   distance=road-d.s;
-   if(distance>0)label=(side>0?'Crossing right →':'← Crossing left')+(calm?' · they wait':' · brake below 90');
-  }
-  warning.hidden=!label||mode!=='drive';
-  if(!warning.hidden){
-   warning.textContent=label+'　'+Math.ceil(distance)+' m';
-   warning.classList.toggle('urgent',walker.visible||shout)
   }
  }
  reset();
- return {tick,draw,reset,flow:()=>cars,plan:()=>plan,bumped:()=>contact,roof,bus:()=>cars.find(c=>c.bus),
+ // Is the car in or right beside someone?
+ const near=d=>cars.some(c=>{const [L,W]=vehicleSizes[c.mesh.userData.type];return overlap(d,c.offset-d.offset,c.s-d.s,W/2+.5,L/2+1)})||
+  carAt!==null&&overlap(d,oncomingX()-d.offset,carAt-d.s,1.5,3)||road!==null&&overlap(d,side*across-d.offset,road-d.s,1,1);
+ return {tick,draw,reset,near,flow:()=>cars,plan:()=>plan,bumped:()=>contact,roof,bus:()=>cars.find(c=>c.bus),
   // Aim the bus at a landing on its roof at land (s), time (s) from now, if
   // it can get there; false if not.
   aim(land,time){
    const c=cars.find(c=>c.bus),need=c&&(land+1.2-c.s)/time;
-   if(!(c?.ride<0&&need>12&&need<60))return false;
+   if(!(c?.ride<0&&need>15&&need<76))return false;
    aim=true;c.v=need;c.move=1e-6;return true
-  },hazard:()=>warned,calm:()=>calm,walker,other,crossX:()=>side*across,crossS:()=>road,direction:()=>side}
+  },walker,other,crossX:()=>side*across,crossS:()=>road,direction:()=>side}
 })();

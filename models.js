@@ -1,7 +1,9 @@
 // Low-poly traffic. Bake solid parts into a single draw per moving joint.
+// The soft dark under all traffic (graphics.js sets how dark).
+const underShade=new T.MeshBasicMaterial({map:spriteTex,color:0x05030a,transparent:true,depthWrite:false});
 function trafficParts(){
   const cube=new T.BoxGeometry(),sphere=new T.SphereGeometry(1,14,10);
-  const shaded=new T.MeshPhongMaterial({vertexColors:true,flatShading:true,shininess:14,specular:0x49364a});
+  const shaded=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.42,metalness:.05});
   const bright=new T.MeshBasicMaterial({vertexColors:true});
   const groups=new Map();
   function add(parent,geo,col,x,y,z,w,h,d,rx=0,ry=0,rz=0,lit=false){
@@ -21,13 +23,11 @@ function trafficParts(){
       g.setAttribute('position',new T.InterleavedBufferAttribute(data,3,0));
       g.setAttribute('color',new T.InterleavedBufferAttribute(data,3,3));
       g.computeVertexNormals();
-      parent.add(new T.Mesh(g,i?bright:shaded))
+      const m=new T.Mesh(g,i?bright:shaded);m.castShadow=!i;parent.add(m)
     })
   }
   function shadow(root,w,d){
-    const spot=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshBasicMaterial({
-      map:spriteTex,color:0x10051b,transparent:true,opacity:.88,depthWrite:false
-    }));
+    const spot=new T.Mesh(new T.PlaneGeometry(w,d),underShade);
     spot.rotation.x=-Math.PI/2;spot.position.y=.045;root.add(spot)
   }
   return {add,finish,shadow,box:(...a)=>add(a.shift(),cube,...a),oval:(...a)=>add(a.shift(),sphere,...a)}
@@ -108,14 +108,15 @@ function makeWalker(){
     }
   }
   finish();
-  root.userData.walk=phase=>{
-    const swing=Math.sin(phase);
+  // The stride at a phase, or standing with both feet on the ground.
+  root.userData.walk=(phase,still=false)=>{
+    const swing=still?0:Math.sin(phase),lift=still?0:.079*Math.cos(phase);
     torso.position.y=.024*Math.abs(swing);
     torso.rotation.y=.095*swing;
     for(let i=0;i<2;i++){
       const leg=legs[i],stride=swing*(i?-1:1);
       leg.rotation.z=.51*stride;
-      leg.position.y=.066+.544*Math.cos(leg.rotation.z)-.047*Math.sin(leg.rotation.z)+.079*Math.max(0,Math.cos(phase)*(i?-1:1));
+      leg.position.y=.066+.544*Math.cos(leg.rotation.z)-.047*Math.sin(leg.rotation.z)+Math.max(0,lift*(i?-1:1));
       arms[i].rotation.z=-.42*stride+.06
     }
   };
@@ -284,7 +285,7 @@ function makeVehicle(type,variant=0){
     b(ink,0,.36,0,W-.12,.3,L-.3);
     b(paint,0,.78,0,W,.66,L);
     b(glass,0,1.86,0,W-.04,1.5,L-.02);
-    b(trim,0,2.905,0,W,.59,L);
+    b(trim,0,2.8975,0,W,.575,L);
     for(const z of [-5.93,-4.6,-3.1,-1.59,-.09,1.42,2.92,4.42,5.93])pair(trim,W/2-.012,1.86,z,.03,1.5,.14);
     // Doors on the kerb side, a sunset stripe under the roof.
     for(const z of [-5.27,.66]){b(glass,W/2+.006,1.54,z,.012,2.08,1.3);b(ink,W/2+.01,1.54,z,.012,2.08,.04)}
@@ -301,6 +302,11 @@ function makeVehicle(type,variant=0){
     for(const y of [.66,.78,.9])b(ink,0,y,rear+.006,1.3,.05,.012);
     lit(red,W/2-.13,1.2,rear+.016,.18,.5,.02);pair(lens,W/2-.13,1.55,rear+.016,.18,.14,.02);
     b(ink,0,.42,rear-.06,W+.02,.24,.16);b(plate,0,.42,rear+.026,.5,.13,.012);
+    // The roof is a road for a while: arrows in the colours of a sunset between ribs and
+    // marker lights, the highest of them as high as the wheels ride.
+    b(paint,0,3.1845,0,W-.24,.012,L-.24);
+    for(let z=-4.2;z<4.3;z+=1.2){b(trim,0,3.1895,z,W-.24,.012,.06);lit(amber,W/2-.13,3.23,z+.6,.09,.05,.24)}
+    for(const [z,c] of [[-2.4,0x9b5de5],[-.6,0xff5f7e],[1.2,0xffb347],[3,0xffe08a]])for(const s of [-1,1])box(root,c,s*.4,3.1945,z,1.02,.012,.3,0,-s*.7);
     // Low roof units at the ends leave the middle clear to land on.
     b(steel,0,3.27,-5.05,1.5,.14,1.3);b(steel,0,3.25,5,1.1,.1,1.1);
     wheels(.5,W/2-.14,[-3.4,2.6]);

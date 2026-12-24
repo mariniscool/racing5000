@@ -2,17 +2,21 @@
 // tick() is driven with synthetic timestamps; requestAnimationFrame is
 // stubbed meanwhile so the real loop is not scheduled twice.
 function gameloopFrames(times){
- const raf=window.requestAnimationFrame;window.requestAnimationFrame=()=>0;
- try{for(const t of times)tick(t)}finally{window.requestAnimationFrame=raf}
+ // These tests are about time, so the frames aren't drawn: on a processor that
+ // would take minutes.
+ const raf=window.requestAnimationFrame,{render}=graphics;window.requestAnimationFrame=()=>0;graphics.render=()=>{};
+ try{for(const t of times)tick(t)}finally{window.requestAnimationFrame=raf;graphics.render=render}
 }
 const gameloopSteady=(from,count,ms)=>Array.from({length:count},(_,i)=>from+(i+1)*ms);
-// A minimal stand-in for the Web Audio graph that records oscillators.
+// A minimal stand-in for the Web Audio graph that records oscillators, and counts the
+// recordings that start (`played`).
 function gameloopFakeAudio(fn){
- const saved=[audio,muted],tones=[],param=()=>({value:0,setValueAtTime(v){this.value=v},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){},setTargetAtTime(){}});
+ const saved=[audio,muted],tones=Object.assign([],{played:0}),param=()=>({value:0,setValueAtTime(v){this.value=v},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){},setTargetAtTime(v){this.target=v}});
  audio={currentTime:0,
   createOscillator:()=>{const o={type:'sine',frequency:param(),connect:x=>x,start(){},stop(){}};tones.push(o);return o},
   createGain:()=>({gain:param(),connect:x=>x}),
   createBiquadFilter:()=>({frequency:param(),Q:param(),connect:x=>x}),
+  createBufferSource:()=>({playbackRate:param(),connect:x=>x,start(){tones.played++},stop(){}}),
   createStereoPanner:()=>({pan:param(),connect:x=>x})};
  muted=false;
  try{fn()}finally{[audio,muted]=saved}
@@ -83,45 +87,23 @@ soraTest('misses look and sound different from prompts',({check})=>{
  check(run.feedbackTime>0&&!tones.length,'bonk while muted');
 });
 
-soraTest('hazard cue differs from the drift chime',({check})=>{
- const tones=gameloopFakeAudio(()=>warnDriver());
- check(tones.length===2&&tones.every(o=>o.type==='square'&&o.frequency.value<500),
-  'hazard cue: '+tones.map(o=>o.type+' '+o.frequency.value));
- check(!gameloopFakeAudio(()=>{muted=true;warnDriver()}).length,'hazard cue while muted');
-});
-
 soraTest('surf follows the shore, gulls call only where gulls fly',({check})=>{
- check(shore(100)===1&&shore(tunnelRanges[0][0]+50)===0&&shore(cityOut+20)===0&&shore(cityIn+40)===.4&&shore(finalCity+40)===0,'shore levels');
+ if(sunset)check(shore(100)===1&&shore(tunnelRanges[0][0]+50)===0&&shore(valley+20)===0&&shore(cityIn+40)===.4&&shore(finalCity+40)===0,'shore levels');
  let s=null;
  for(let j=floor((practiceStart+32)/64);j*64-32<practiceEnd&&s===null;j++)if(detailItems(j*64-32).gull)s=j*64;
- if(s===null)return;
- const calls=()=>gameloopFakeAudio(()=>{nextCall=0;gulls(1)}).filter(o=>o.type==='sawtooth');
+ if(s===null)return check(practice||!sunset,'no gulls');
+ const calls=(quiet=false)=>gameloopFakeAudio(()=>{muted=quiet;ambience.gulls(1,{duration:1})}).played;
  // The flock's detail at HIGH and at LOW without a level change: a change
  // rebuilds the sky on the next frame, and the frame loop excuses that frame
  // from pausing, which would leak into the next test.
  try{
   toggle();run.s=s;draw();worldDetail(2);
-  const cry=calls();
-  check(cry.length>=1&&cry.length<=4&&cry.every(o=>o.frequency.value>500&&o.frequency.value<1100),'gull call: '+cry.map(o=>o.frequency.value));
-  check(!gameloopFakeAudio(()=>{muted=true;nextCall=0;gulls(1)}).length,'gulls while muted');
+  const cries=calls();check(cries===1,cries+' gulls called');
+  check(!calls(true),'gulls while muted');
   // LOW shows no gulls, so none call.
   worldDetail(0);
-  check(!calls().length,'gulls at LOW');
- }finally{nextCall=0;worldDetail(graphics.level);reset();draw();graphics.settled()}
-});
-
-soraTest('hazard banner hidden outside driving',({check})=>{
- if(practice)return;
- toggle();
- run.s=crossings[0]-140;run.speed=45;run.time=1;
- for(let i=0;i<100;i++)traffic.tick(run,.01);
- draw();
- const shown=()=>getComputedStyle($('hazard')).display!=='none';
- check(shown(),'banner not shown while driving');
- last=1000;gameloopFrames([2500]);
- check(mode==='pause'&&!shown(),'banner shown after screen hidden');
- toggle();last=3000;gameloopFrames([3010]);check(shown(),'banner back after resume');
- change('pause');check(!shown(),'banner shown during pause');
+  check(!calls(),'gulls at LOW');
+ }finally{worldDetail(graphics.level);reset();draw();graphics.settled()}
 });
 
 soraTest('input and HUD writes',({check})=>{
@@ -130,33 +112,138 @@ soraTest('input and HUD writes',({check})=>{
  const watch=new MutationObserver(()=>{});
  watch.observe(document.body,{subtree:true,childList:true,attributes:true,characterData:true});
  draw();
- // #hazard is written by traffic.draw (traffic.js), not by play.js.
- const writes=watch.takeRecords().filter(r=>!(r.target instanceof HTMLCanvasElement)&&r.target.id!=='hazard');watch.disconnect();
+ const writes=watch.takeRecords().filter(r=>!(r.target instanceof HTMLCanvasElement));watch.disconnect();
  check(!writes.length,'unchanged frame wrote '+writes.map(r=>(r.target.id||r.target.parentNode?.id)+':'+(r.attributeName||r.type)));
 });
 
-soraTest('crash camera scales with motion setting',({check})=>{
- const saved=[motionLevel,reduceMotion];
- const move=level=>{
-  motionLevel=level;reduceMotion=level===0;
-  reset();change('ready');run.s=300;run.speed=40;run.offset=-2;draw();
-  const p=camera.position.clone(),fov=camera.fov;
-  crashFX.begin('car',40);crashing=true;mode='crash';crashFX.advance(.3);draw();
-  const d=camera.position.distanceTo(p)+abs(camera.fov-fov);
-  crashFX.stop();crashing=false;mode='ready';return d
- };
+// The first place from s on with a straight road for `length` m, clear of pads and ramps.
+const soraStraight=(s,length=260)=>{
+ for(let k=s;k<s+length&&s<total;k+=5)if(abs(turn(k))>.05||[...pads,...ramps].some(([p])=>abs(p-k)<20)){s=k+5;k=s-5}
+ return s
+};
+// The camera only follows: whatever happens to the car, it stays level, and from
+// one frame to the next it moves as evenly as the car does.
+soraTest('the camera is calm, with no setting for it',({check})=>{
+ check(!$('motion')&&localStorage.getItem('sora-motion')===null,'the camera motion setting is still there');
+ const up=V(),level=()=>{up.set(1,0,0).applyQuaternion(camera.quaternion);return abs(up.y)<1e-9};
+ // Behind the car, in metres along the road, across it and above it.
+ const place=()=>[camera.position.distanceTo(car.position),camera.position.y-at(run.s-8,0).y,camera.fov];
+ // On LOW: the camera is the same on every level, and this draws 260 frames.
+ const was=graphics.chosen;graphics.choose(0);
  try{
-  const full=move(1),low=move(.05),none=move(0);
-  check(full>.1&&none<1e-6,'full '+full+' none '+none);
-  check(low<full*.15,'5% moved '+(low/full*100).toFixed(0)+'% of full');
- }finally{[motionLevel,reduceMotion]=saved;reset();change('ready')}
+ toggle();const straight=soraStraight(practiceStart,40);run.s=straight;run.speed=65;run.surge=.93;keys.KeyW=true;for(let i=0;i<50;i++){step(.01);run.s=straight}
+ for(const [name,happens] of [['a rail hit',()=>{run.impact=1}],['a landing',()=>{run.landing=1}],['a bump',()=>{pose.rollRate+=.8;pose.heaveRate-=.6}],['a boost',()=>{run.boost=run.boostLength=1.6;run.boosts++;kick=1}]]){
+  draw();let was=place();happens();
+  for(let i=0;i<60;i++){
+   step(.01);run.s=straight;draw();const now=place();
+   check(level(),'tilted after '+name);
+   check(now.every((v,j)=>abs(v-was[j])<[.12,.06,.6][j]),name+' moved the camera from '+was.map(v=>v.toFixed(2))+' to '+now.map(v=>v.toFixed(2)));
+   was=now
+  }
+ }
+ // A crash leaves it where it was.
+ const p=camera.position.clone(),q=camera.quaternion.clone(),fov=camera.fov;
+ crashFX.begin('car',40);crashing=true;mode='crash';
+ for(let i=0;i<20;i++){crashFX.advance(.1);draw();check(camera.position.distanceTo(p)<.02&&camera.quaternion.angleTo(q)<.01&&camera.fov===fov,'the crash moved the camera')}
+ }finally{crashFX.stop();crashing=false;graphics.choose(was)}
+});
+soraTest('a boost shows and sounds without any setting',({check})=>{
+ const s=soraStraight(practiceStart,40),sim=t=>{for(let i=0;i<t*100;i++){step(.01);run.s=s}};
+ toggle();run.s=s;run.speed=70;run.surge=1;keys.KeyW=true;sim(.3);draw();
+ const calm=camera.fov;
+ const wind=gust.material.uniforms.amount;
+ check(wind.value<.3&&!boostPool.visible&&jets.every(j=>!j.jet.visible),'a boost before the boost');
+ const lamps=[...air.lampAt.value.slice(0,4)];
+ const tones=gameloopFakeAudio(()=>{run.pad=0;effectSound(true)});
+ check(tones.length===1&&tones[0].frequency.value===110,'no low hit in '+tones.map(o=>o.frequency.value));
+ run.boost=run.boostLength=1.6;run.boosts++;kick=1;sim(.5);draw();
+ check(gust.visible&&gust.material.uniforms.amount.value>.8&&boostPool.visible&&jets.every(j=>j.jet.visible&&j.hot.visible),'no wind, light or flames');
+ check(camera.fov>calm+4&&camera.fov<calm+7,'the view widened '+(camera.fov-calm).toFixed(1)+' degrees');
+ const [,,,power]=air.lampAt.value,[r,g,b]=air.lampHue.value;
+ check(power>8&&b>g&&g>r&&power!==lamps[3],'the flames light nothing: '+power);
+ sim(1.6);check(popLight>0||popEnd>run.time-.4,'no pops as the boost ends');
+ sim(1);draw();check(wind.value<.3&&!boostPool.visible&&abs(camera.fov-calm)<.6,'the boost goes on, view '+camera.fov.toFixed(1)+' from '+calm.toFixed(1));
 });
 
-soraTest('night arrives on both routes, the aurora on the long one',({check})=>{
- run.s=practiceEnd-60;draw();
- if(practiceEnd===total)check(night.value>.8&&aurora.value===(shortRide?0:1),'night at the finish '+night.value+' aurora '+aurora.value);
- if(!shortRide){run.s=3000;draw();check(night.value===0&&aurora.value===0,'long route dusk moved')}
- run.s=practiceStart;draw();
+soraTest('the tyres howl through a drift and the boost sounds as long as it pulls',({check})=>{
+ const saved=[squealBus,scrubBus,tyreBus,spool,squeals,rocketBus,rocket,puff,shot,slid,bite,turbo,haul];
+ const param=()=>({value:0,setTargetAtTime(v){this.value=v}}),node=()=>({gain:param(),pan:param(),playbackRate:param(),frequency:param()});
+ try{
+  squealBus=node();scrubBus=node();tyreBus=node();rocketBus=node();rocket=node();spool={whistle:node(),gain:node()};turbo={whistle:node(),gain:node()};haul=node();
+  squeals=[1,.8].map(rate=>({rate,loop:node()}));slid=false;bite=0;
+  const drift=(slip,more)=>({drifting:true,slip,skid:0,speed:50,charge:.5,boost:0,pad:0,...more});
+  tyreSound(drift(.6),5);const first=squealBus.gain.value,low=spool.whistle.frequency.value;
+  tyreSound(drift(.6,{charge:1}),6);
+  check(squealBus.gain.value>.4&&first>squealBus.gain.value,'no bite, or no howl: '+[first,squealBus.gain.value]);
+  check(tyreBus.pan.value<0&&spool.gain.gain.value>0&&spool.whistle.frequency.value>low,'no turbo spooling up');
+  tyreSound(drift(0,{drifting:false,charge:0}),7);
+  check(!squealBus.gain.value&&!scrubBus.gain.value&&!spool.gain.gain.value,'tyres howl on a straight road');
+  tyreSound(drift(0,{drifting:false,skid:.1}),8);check(squealBus.gain.value>0,'silent as the grip runs out');
+  puff={};
+  gameloopFakeAudio(()=>{
+   mode='drive';effectSound(true);
+   const drive=shot,level=drive.gain.target;boostSound(drift(0,{boost:1}),1,8);check(shot===drive&&haul.gain.value>0&&turbo.gain.gain.value>0&&rocketBus.gain.value>0,'the boost fell silent as it pulled');
+   effectSound(true,true);const pad=shot;check(pad!==drive&&pad.gain.target<level&&!drive.gain.target,'a pad is no lighter than a drift boost');
+   boostSound(drift(0),0,9);check(!shot&&!haul.gain.value&&!turbo.gain.gain.value&&!rocketBus.gain.value,'the sound outlives the boost')
+  })
+ }finally{mode='ready';[squealBus,scrubBus,tyreBus,spool,squeals,rocketBus,rocket,puff,shot,slid,bite,turbo,haul]=saved}
+});
+
+soraTest('too fast into a bend is a crash that puts the car back on the road',({check})=>{
+ const bend=bends.map(([s,len])=>s+.45*len).find(s=>s>practiceStart+70&&s<practiceEnd-60&&abs(turn(s))>.18);
+ if(!bend)return;
+ const side=-Math.sign(turn(bend)),s0=bend-60,level=graphics.chosen;
+ graphics.choose(0);try{
+ toggle();run.s=s0;run.speed=85;run.offset=0;run.time=9;run.surge=1;keys.KeyW=true;traffic.reset(s0);
+ for(let i=0;i<300&&!run.wreck;i++)step(.01);
+ check(run.wrecks===1&&mode==='drive'&&crashFX.wall&&crashFX.root.visible===true,'no crash at '+run.s+' in '+mode);
+ check(run.offset*side>3&&!run.speed&&run.feedback==='DRIFT THROUGH BENDS','the wrong wall: '+run.offset);
+ draw();const lit=crashFX.root.visible,s=run.s,t=run.time;let was=camera.position.clone(),jump=0;
+ // Nobody hits a car that lies there.
+ for(let i=0;run.wreck&&i<150;i++){step(.01);step(.01);draw();jump=max(jump,camera.position.distanceTo(was));was.copy(camera.position)}
+ check(lit&&mode==='drive'&&run.s===s&&abs(run.time-t-WRECK)<.03,'back after '+(run.time-t).toFixed(2)+' s in '+mode);
+ check(jump<.6,'the camera jumped '+jump.toFixed(2)+' m');
+ check(abs(run.offset-2.15*half(s)/7)<.01&&car.visible,'back at '+run.offset);
+ for(let i=0;i<200;i++)step(.01);draw();
+ check(run.speed>20&&!crashFX.wall&&!crashFX.root.visible,'the smoke stays, at '+run.speed);
+ }finally{graphics.choose(level)}
+});
+
+soraTest('nobody runs into a car that gets back on the road after a crash',({check})=>{
+ const calm=(who,crowd)=>{
+  Object.assign(run,{speed:0,offset:2.15*spread(run.s),lateral:0,wreck:.02,safe:WRECK*.02+1.5,bumps:0});
+  for(let i=0;i<400;i++){
+   const s=run.s;if(i<200)crowd();const moved=run.s-s;step(.01);
+   check(!moved&&run.s>=s&&run.s-s<.8,who+' pushed it '+(run.s-s).toFixed(2)+' m');
+   // Side by side for 2 s, longer than the crash protects by itself.
+   if(i<200)check(run.safe>0&&!run.bumps,who+' hit it after '+(i/100)+' s')
+  }
+  check(!run.safe&&run.speed>30,who+': still out of reach at '+run.speed)
+ };
+ const p=traffic.plan()[0];
+ if(p){
+  toggle();keys.KeyW=true;run.s=p.from-300;run.time=9;step(.01);
+  const c=traffic.flow()[0];check(c,'no slower car');
+  calm('a slower car',()=>{c.lane=c.to=c.place=1.65;c.swerve=false;c.s=run.s+3})
+ }
+ if(practice||total<3000)return;
+ race.choose(3);reset();change('ready');clearInput();toggle();
+ try{
+  for(let i=0;i<260;i++)step(.01);
+  keys.KeyW=true;run.s=soraStraight(500,150);const r=rivals.field[0];
+  rivals.field.forEach(o=>o.d.s=run.s+300);
+  calm(r.name,()=>Object.assign(r.d,{s:run.s-2,offset:run.offset,speed:55}))
+ }finally{race.choose(0);reset();change('ready');clearInput()}
+});
+
+soraTest('Sunset Pass: night in both cities, day between them, the aurora on Snow Peak',({check})=>{
+ if(!sunset)return;
+ const at=s=>{run.s=s;draw();return night.value+' '+aurora.value};
+ check(at(cityIn+10)==='1 0'&&at(3000)==='1 0','no night in Harbor City');
+ check(at(valley)==='0 0'&&at(3900)==='0 0','no day over Star Bridge');
+ check(at(finalCity+100)==='1 0','no night in Light City');
+ check(at(total-60)==='1 1','no aurora at the finish');
+ reset();draw()
 });
 
 soraTest('practice clock starts on departure',({check,sim})=>{
@@ -172,7 +259,7 @@ soraTest('rolling start for later practice sectors only',({check})=>{
  else check(v<1,'standing start '+v);
 });
 soraTest('engine gears and longer tyre trails',({check})=>{
- for(const threshold of [13,24,35,46]){
+ for(const threshold of [14,24,35,46,57]){
   const a=enginePitch(threshold-.1),b=enginePitch(threshold);
   check(b.gear===a.gear+1&&b.rpm<a.rpm&&enginePitch(threshold+1).rpm>b.rpm&&a.rpm<7100,'shift '+threshold)
  }
@@ -190,19 +277,12 @@ soraTest('exhaust pops when lifting at speed',({check})=>{
  draw();check(popLight>0&&pops.every(p=>p.visible),'no pops after lifting at '+run.speed.toFixed(1)+' m/s');
  reset();draw();check(!popLight&&!pops.some(p=>p.visible),'pops left after reset');
 });
-soraTest('kick, rail hit and finish effects',({check})=>{
- const motion=[motionLevel,reduceMotion];
- try{
-  toggle();motionLevel=1;reduceMotion=false;
-  kick=0;draw();const f=camera.fov;
-  kick=1;draw();check(camera.fov===f+5&&Number($('speed').style.scale)===1.18,'boost kick');
-  reduceMotion=true;draw();check(camera.fov===f,'reduced kick');
-  resetSparks();burst(false);check(particle===0,'reduced sparks');
-  reduceMotion=false;run.offset=5.6;keys.KeyW=true;step(.01);
-  check(particle===8&&run.impact===1,'rail burst');
-  check(gameloopFakeAudio(()=>bonk(.12)).length===1,'rail thud');
-  const tones=gameloopFakeAudio(()=>celebrate(true));
-  check(tones.length===5&&particle===56,'record arpeggio and sparks');
-  check(gameloopFakeAudio(()=>celebrate(false)).length===3,'finish arpeggio');
- }finally{[motionLevel,reduceMotion]=motion}
+soraTest('rail hit and finish effects',({check})=>{
+ toggle();
+ resetSparks();run.offset=5.6;keys.KeyW=true;step(.01);
+ check(particle===8&&run.impact===1,'rail burst');
+ check(gameloopFakeAudio(()=>bonk(.12)).length===1,'rail thud');
+ const tones=gameloopFakeAudio(()=>celebrate(true));
+ check(tones.length===5&&particle===56,'record arpeggio and sparks');
+ check(gameloopFakeAudio(()=>celebrate(false)).length===3,'finish arpeggio');
 });

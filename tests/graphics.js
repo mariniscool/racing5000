@@ -1,13 +1,11 @@
-// Graphics quality levels, bloom and car reflections (graphics.js).
+// Quality levels, sun shadows, mirrors and the picture at the end (graphics.js).
 const graphicsButton=q=>document.querySelector('#quality [data-quality="'+q+'"]');
 function graphicsFrames(n){for(let i=0;i<n;i++)draw()}
 
 soraTest('quality level saved and restored',({check})=>{
- // The queries share one browser profile, so the level the previous query
- // saved must come back on this page load.
- const probe=localStorage.getItem('sora-graphics-probe');
- if(probe!==null)check(graphicsLevel===+probe&&graphics.chosen===+probe,'restored '+graphicsLevel+' instead of '+probe);
- else check(graphicsLevel===2,'default level '+graphicsLevel);
+ // integration.test.py saves another level for each query before the game loads.
+ const saved=soraSavedLevel??2;
+ check(graphicsLevel===saved&&graphics.chosen===saved,'level '+graphicsLevel+' instead of '+saved);
  for(const q of [0,1,2]){
   graphicsButton(q).click();
   check(graphics.chosen===q&&graphics.level===q,'level '+q);
@@ -15,44 +13,108 @@ soraTest('quality level saved and restored',({check})=>{
   check(graphicsButton(q).getAttribute('aria-pressed')==='true'&&
    [0,1,2].every(o=>o===q||graphicsButton(o).getAttribute('aria-pressed')==='false'),'buttons '+q);
  }
- const next=((probe===null?2:+probe)+1)%3;
- graphics.choose(next);localStorage.setItem('sora-graphics-probe',String(next));
+ graphics.choose(saved);
 });
 
-soraTest('LOW keeps the original look',({check})=>{
- const was=graphics.chosen;
+// Draw calls and triangles of one whole frame, every pass included.
+function frameCost(){
+ draw();renderer.info.autoReset=false;renderer.info.reset();draw();
+ const {calls,triangles}=renderer.info.render;renderer.info.autoReset=true;return {calls,triangles}
+}
+
+soraTest('LOW draws straight to the screen, in the same light',({check})=>{
+ const was=graphics.chosen,light=()=>[...skyNow.skyLight,...skyNow.low,...air.sunTint.value.toArray()].join();
  try{
   graphics.choose(0);graphicsFrames(3);
-  const frames=graphics.stats.bloomFrames,body=car.children[0].children.filter(o=>o.isMesh);
+  const {postFrames,shadowFrames,mirrorFrames}=graphics.stats,low=light();
   graphicsFrames(5);
-  check(renderer.toneMapping===T.NoToneMapping&&renderer.toneMappingExposure===1,'tone mapping at LOW');
-  check(graphics.stats.bloomFrames===frames,'bloom ran at LOW');
-  check(grade.value===0&&!graphics.envMap,'sky grade or env map at LOW');
-  check(body.some(o=>o.material===teal)&&!body.some(o=>o.material.isMeshPhysicalMaterial),'car paint at LOW');
-  check(sun.intensity===2.15-night.value*.93&&scene.fog.density===.0042,'light values at LOW');
+  check(graphics.stats.postFrames===postFrames&&graphics.stats.shadowFrames===shadowFrames&&graphics.stats.mirrorFrames===mirrorFrames,'extra passes at LOW');
+  check(!scene.environment&&!air.shadeInfo.value.x&&!sun.castShadow&&!renderer.shadowMap.enabled,'reflections or shadows at LOW');
+  check(renderer.toneMapping===T.CustomToneMapping&&abs(renderer.toneMappingExposure-skyNow.look[0])<1e-6,'tone mapping at LOW');
   check(maxRatio===min(devicePixelRatio,1.5,1600/innerWidth)&&renderer.getPixelRatio()<=maxRatio,'render size cap at LOW');
   graphics.choose(2);graphicsFrames(2);
-  check(renderer.toneMapping===T.ACESFilmicToneMapping&&graphics.stats.bloomFrames===frames+2,'HIGH pipeline');
-  check(body.some(o=>o.material.isMeshPhysicalMaterial&&o.material.clearcoat>0&&o.material.envMap===graphics.envMap),'clearcoat paint with sky reflections');
+  check(graphics.stats.postFrames===postFrames+2&&scene.environment===graphics.envMap,'HIGH pipeline');
+  check(light()===low,'the light differs per level');
  }finally{graphics.choose(was)}
 });
 
-soraTest('bloom targets and env map are reused',({check})=>{
+soraTest('LOW asks for no shadow map, also not after a frame that was never drawn',({check})=>{
+ const was=graphics.chosen;
+ try{
+  // As a lost graphics card leaves it: the shadow pass that switches this off never ran.
+  graphics.choose(1);draw();sun.castShadow=renderer.shadowMap.enabled=true;
+  graphics.choose(0);check(!sun.castShadow&&!renderer.shadowMap.enabled,'shadows left on');draw()
+ }finally{graphics.choose(was)}
+});
+
+soraTest('no landmark waits for its shaders until it shows',({check})=>{
+ const was=graphics.chosen;
+ try{
+  for(const q of [1,2]){
+   graphics.choose(q);draw();
+   for(const g of landmarks)g.traverse(o=>{for(const m of [o.material||[]].flat())check(renderer.properties.get(m).programs?.size,'level '+q+': '+g.name)})
+  }
+ }finally{graphics.choose(was)}
+});
+
+soraTest('render targets and env map are reused',({check})=>{
  const was=graphics.chosen;
  try{
   for(const q of [2,1]){
    graphics.choose(q);graphicsFrames(3);
-   const targets=graphics.stats.bloomTargets,builds=graphics.stats.envBuilds;
-   graphicsFrames(20);
-   check(graphics.stats.bloomTargets===targets,'bloom targets reallocated at level '+q);
-   check(graphics.stats.envBuilds===builds,'env map rebuilt every frame at level '+q);
+   const {targets,envBuilds}=graphics.stats,map=sun.shadow.map;
+   graphicsFrames(6);
+   check(graphics.stats.targets===targets&&sun.shadow.map===map,'targets reallocated at level '+q);
+   check(graphics.stats.envBuilds===envBuilds,'env map rebuilt every frame at level '+q);
   }
-  // Along the whole route the sky only changes in a few dusk steps.
-  const builds=graphics.stats.envBuilds,targets=graphics.stats.bloomTargets;
-  for(let s=practiceStart;s<practiceEnd;s+=(practiceEnd-practiceStart)/60){run.s=s;draw()}
-  check(graphics.stats.envBuilds-builds<=9,(graphics.stats.envBuilds-builds)+' env builds along the route');
-  check(graphics.stats.bloomTargets===targets,'bloom targets reallocated along the route');
+  // However often the light changes along the route, the pictures of its skies
+  // were made at the start.
+  const {targets,envBuilds}=graphics.stats;
+  for(let s=practiceStart;s<practiceEnd;s+=(practiceEnd-practiceStart)/24){run.s=s;draw()}
+  check(graphics.stats.envBuilds===envBuilds&&envBuilds===moments.length+secrets.skies.length,(graphics.stats.envBuilds-envBuilds)+' env builds along the route');
+  check(graphics.stats.targets===targets,'targets reallocated along the route');
  }finally{graphics.choose(was);reset()}
+});
+
+soraTest('switching levels leaves nothing behind',({check})=>{
+ const was=graphics.chosen,{memory}=renderer.info;
+ try{
+  // Once round first: textures and shapes that load on first sight.
+  for(const q of [0,1,2,0]){graphics.choose(q);graphicsFrames(2)}
+  const seen={};
+  for(const q of [1,2,0,2,0,1]){
+   graphics.choose(q);graphicsFrames(2);
+   const now=memory.geometries+' geometries, '+memory.textures+' textures';
+   check((seen[q]??=now)===now,'level '+q+': '+now+' after '+seen[q]);
+   check(q===2||!renderer.properties.get(water.material.uniforms.mirror.value).__webglTexture,'the mirror stays behind at level '+q)
+  }
+ }finally{graphics.choose(was);reset()}
+});
+
+soraTest('a frame on MEDIUM stays within 350 draw calls and 800,000 triangles',({check})=>{
+ const was=graphics.chosen,length=practiceEnd-practiceStart;
+ try{
+  graphics.choose(1);
+  for(let i=0;i<9;i++){
+   run.s=practiceStart+length*(i+.5)/9;const {calls,triangles}=frameCost();
+   check(calls<=350&&triangles<=8e5,calls+' draw calls and '+triangles+' triangles at '+Math.round(run.s)+' m')
+  }
+ }finally{graphics.choose(was);reset()}
+});
+
+// A pixel that is not a number spreads into a black square in bloom and mirror.
+soraTest('every pixel of a frame is a number',({check})=>{
+ const was=graphics.chosen,gl=renderer.getContext(),w=240,h=136,to=new T.WebGLRenderTarget(w,h,{type:T.FloatType}),a=new Float32Array(4*w*h);
+ try{
+  graphics.choose(2);
+  for(let i=0;i<6;i++){
+   run.s=practiceStart+(practiceEnd-practiceStart)*(i+.5)/6;draw();
+   renderer.setRenderTarget(to);renderer.render(scene,camera);renderer.readRenderTargetPixels(to,0,0,w,h,a);renderer.setRenderTarget(null);
+   check(a.every(Number.isFinite),'not a number at '+Math.round(run.s)+' m')
+  }
+  // It came from faces seen exactly from their edge: see flatNormal in materials.js.
+  for(const p of renderer.info.programs)check(!/normalize\(\s*cross\(\s*(dFdx\([^)]*\),\s*dFdy\([^)]*\)|fdx, fdy)\s*\)\s*\)/.test(gl.getShaderSource(p.fragmentShader)),'a shader measures a flat normal without flatNormal')
+ }finally{renderer.setRenderTarget(null);to.dispose();graphics.choose(was);reset()}
 });
 
 soraTest('no WebGL errors at any level',({check})=>{
@@ -83,95 +145,90 @@ soraTest('slow frames drop one level before the pixel ratio',({check})=>{
  }finally{renderer.setPixelRatio(r0);maxRatio=m0;graphics.choose(was);reset()}
 });
 
-soraTest('sky reflection rebuild is not a hitch or a slow frame',({check})=>{
+soraTest('a new graphics level is not a hitch or a slow frame',({check})=>{
  if(practice)return;
  const was=graphics.chosen;
  try{
   graphics.choose(2);toggle();keys.KeyW=true;last=1000;
   gameloopFrames(gameloopSteady(1000,5,1000/60));
-  const builds=graphics.stats.envBuilds;
-  // Jump to dusk so the next frame rebuilds the env map, then a 400 ms gap.
-  run.s=dusk+700*nightSpan;gameloopFrames([last+16]);
-  check(graphics.stats.envBuilds===builds+1,'no env rebuild at dusk');
-  gameloopFrames([last+400]);
-  check(mode==='drive','env rebuild paused the ride');
+  graphics.choose(1);gameloopFrames([last+400]);
+  check(mode==='drive','the first frame of a level paused the ride');
   gameloopFrames([last+400]);
   check(mode==='pause','a real 400 ms gap no longer pauses');
  }finally{graphics.choose(was);reset()}
 });
 
-// Item 4: car shadow.
-function graphicsCalls(){renderer.render(scene,camera);return renderer.info.render.calls}
-soraTest('car shadow: none at LOW, contact on MEDIUM, shadow map on HIGH',({check})=>{
- const was=graphics.chosen,{catcher,contact}=graphics.shade;
+// Where a place in the world falls in a shadow map, in texels.
+function shadeTexel(p,i){
+ const e=air.shadeMatrix.value.slice(16*i,16*i+16),{x,y,z}=p.clone().sub(camera.position),n=air.shadeInfo.value.y;
+ return [0,1].map(k=>(e[k]*x+e[4+k]*y+e[8+k]*z+e[12+k])*n)
+}
+soraTest('sun shadows stand still while the car drives',({check})=>{
+ const was=graphics.chosen,ranges=[0,1,3],off=v=>abs(v-Math.round(v));
  try{
-  graphics.choose(0);graphicsFrames(2);
-  check(!renderer.shadowMap.enabled&&!sun.castShadow&&!catcher.visible&&!contact.visible&&shadow.visible&&low.visible,'shadow pieces at LOW');
-  check(sun.position.equals(V(5,6,-3))&&sun.target.position.equals(V(0,0,0)),'sun moved at LOW');
-  // The new pieces must not add a single draw call at LOW.
-  const calls=graphicsCalls();car.remove(catcher,contact);
-  check(graphicsCalls()===calls,'draw calls at LOW');car.add(catcher,contact);
-  graphics.choose(1);graphicsFrames(2);
-  check(!renderer.shadowMap.enabled&&contact.visible&&!catcher.visible&&!shadow.visible&&!low.visible,'contact shadow on MEDIUM');
-  check(contact.material.uniforms.lean.value.length()>.3,'contact shadow leans away from the sun');
-  graphics.choose(2);graphicsFrames(2);
-  check(renderer.shadowMap.enabled&&sun.castShadow&&catcher.visible&&sun.shadow.mapSize.x<=1024&&sun.shadow.mapSize.y<=1024,'shadow map on HIGH');
-  check(sun.target.position.distanceTo(car.position)<.01,'shadow camera follows the car');
-  const map=sun.shadow.map;graphicsFrames(20);
-  check(sun.shadow.map===map,'shadow map reallocated');
-  let casters=0;scene.traverse(o=>{if(o.isMesh&&o.castShadow&&o.visible){let c=o;while(c&&c!==car)c=c.parent;if(!c)casters++}});
-  check(!casters,casters+' casters outside the car');
-  // Measured by day, also for practice sectors that start at night.
-  run.s=min(practiceStart,dusk);draw();const open=catcher.material.opacity;
-  run.s=(tunnelRanges[0][0]+tunnelRanges[0][1])/2;draw();
-  check(catcher.material.opacity<open*.1&&!catcher.visible&&!renderer.shadowMap.autoUpdate,'shadow and its depth pass off in tunnels');
-  // Practice sectors that end before full night skip the night check.
-  run.s=practiceEnd-5;draw();
-  check(practiceEnd<dusk+2000*nightSpan||catcher.material.opacity<open*.5,'shadow fades at night');
+  for(const q of [0,1,2]){
+   graphics.choose(q);graphicsFrames(2);
+   if(!practice)check(air.shadeInfo.value.x===ranges[q],air.shadeInfo.value.x+' shadow ranges at level '+q);
+   check(!sun.castShadow&&!renderer.shadowMap.enabled,'three looks up the shadows itself at level '+q);
+  }
+  // The maps move over the ground in whole texels, whatever the car does, and
+  // the light keeps its direction until it has gone out.
+  const way=air.sunWay.value.clone();let first=null,seen=0;
+  for(let i=0;i<24&&run.s<practiceEnd-60;i++){
+   run.s+=1.37;run.offset=2*sin(i);draw();
+   if(!air.shadeInfo.value.x||air.sunWay.value.distanceTo(way)>1e-9)break;
+   const spot=at(practiceStart+30,3,0),now=graphics.shade.ranges.map((_,k)=>shadeTexel(spot,k));first??=now;seen++;
+   now.forEach(([x,y],k)=>check(off(x-first[k][0])<.05&&off(y-first[k][1])<.05,'range '+k+' slides at '+run.s.toFixed(1)+': '+off(x-first[k][0]).toFixed(3)+', '+off(y-first[k][1]).toFixed(3)));
+  }
+  check(practice||seen===24,'no shadows by day');
+  const dark=tunnelRanges.find(t=>!t[4]);if(!dark)return;
+  run.s=(dark[0]+dark[1])/2;graphicsFrames(1);
+  const {shadowFrames}=graphics.stats;graphicsFrames(2);
+  check(!air.shadeInfo.value.x&&graphics.stats.shadowFrames===shadowFrames,'shadow maps drawn deep in a tunnel');
  }finally{graphics.choose(was);reset()}
 });
 
-// Item 5: grade and vignette inside the bloom composite, and no film grain.
 soraTest('grade and vignette on MEDIUM and HIGH, no film grain',({check})=>{
- const was=graphics.chosen,m0=motionLevel,r0=reduceMotion,u=graphics.bloom.uniforms,{tune}=graphics;
+ const was=graphics.chosen,u=graphics.post.uniforms,{tune}=graphics;
  try{
-  graphics.choose(0);graphicsFrames(2);const frames=graphics.stats.bloomFrames;graphicsFrames(3);
-  check(graphics.stats.bloomFrames===frames,'composite ran at LOW');
-  graphics.choose(1);motionLevel=1;reduceMotion=false;run.s=practiceStart;graphicsFrames(2);
+  graphics.choose(1);run.s=practiceStart;graphicsFrames(2);
   check(u.vignette.value===tune.vignette&&u.vignette.value>0,'MEDIUM: vignette '+u.vignette.value);
-  check(u.lift.value.distanceTo(tune.lift[0].clone().lerp(tune.lift[1],night.value))<1e-6,'grade follows night');
   graphics.choose(2);graphicsFrames(2);
   check(!('grain' in u)&&!('grain' in tune),'no film grain on HIGH');
-  motionLevel=0;reduceMotion=true;graphicsFrames(1);
-  check(u.vignette.value===tune.vignette,'reduced motion keeps the vignette');
-  if(!practice&&!shortRide){
+  if(sunset&&!practice){
    run.s=practiceEnd-5;graphicsFrames(1);
-   check(night.value===1&&u.gain.value.distanceTo(tune.gain[1])<1e-9,'night grade at the end of the route');
+   check([...u.gain.value].every((v,i)=>abs(v-skies.night.gain[i])<1e-6),'night grade at the end of the route');
   }
- }finally{motionLevel=m0;reduceMotion=r0;graphics.choose(was);reset()}
+ }finally{graphics.choose(was);reset()}
 });
 
-// Item 8: light shafts, lens flare and heat haze, reusing the bloom targets.
-soraTest('shafts and heat haze: haze scaled by motion, HIGH only, none in tunnels',({check})=>{
- const was=graphics.chosen,m0=motionLevel,r0=reduceMotion,u=graphics.bloom.uniforms,{tune}=graphics;
+// Light shafts, lens flare and heat haze, reusing the bloom's targets.
+soraTest('shafts and heat haze: haze on HIGH only, none in tunnels',({check})=>{
+ const was=graphics.chosen,u=graphics.post.uniforms,{tune}=graphics;
  try{
-  // The first bend looks into the low sun on every route.
-  const view=()=>{run.s=95;graphicsFrames(1)};
-  graphics.choose(2);motionLevel=1;reduceMotion=false;view();
-  check(u.shafts.value>0&&u.flare.value.z>0,'HIGH shafts and flare toward the sun: '+u.shafts.value+', '+u.flare.value.z);
+  // Sunset Pass's first bend looks into the low sun; elsewhere the first place that does, by day and outside a tunnel.
+  let place=95;
+  const view=()=>{run.s=place;graphicsFrames(1)};
+  graphics.choose(2);view();
+  const facing=()=>u.shafts.value>0&&u.flare.value.z>0;
+  if(!sunset){
+   const clear=()=>facing()&&!night.value&&!tunnelRanges.some(([a,b])=>place>a-10&&place<b+10);
+   while(!clear()&&place<total-50){place+=50;view()}
+   if(!clear())return
+  }
+  check(facing(),'HIGH shafts and flare toward the sun: '+u.shafts.value+', '+u.flare.value.z);
   check(renderer.info.programs.every(p=>!p.diagnostics||p.diagnostics.runnable),'a shader failed to compile');
   check(u.haze.value.z===tune.haze,'HIGH haze '+u.haze.value.z);
-  motionLevel=.5;view();check(abs(u.haze.value.z-tune.haze*.5)<1e-9,'haze scales with motion: '+u.haze.value.z);
-  motionLevel=0;reduceMotion=true;view();check(u.haze.value.z===0&&u.shafts.value>0,'reduced motion: haze '+u.haze.value.z);
-  motionLevel=1;reduceMotion=false;
   graphics.choose(1);view();check(u.shafts.value>0&&u.haze.value.z===0,'MEDIUM: shafts only');
-  run.s=(tunnelRanges[0][0]+tunnelRanges[0][1])/2;graphicsFrames(1);check(u.shafts.value===0&&u.flare.value.z===0,'no sun shafts or flare in tunnels');
- }finally{motionLevel=m0;reduceMotion=r0;graphics.choose(was);reset()}
+  const dark=tunnelRanges.find(t=>!t[4]);if(!dark)return;
+  run.s=(dark[0]+dark[1])/2;graphicsFrames(1);check(u.shafts.value===0&&u.flare.value.z===0,'no sun shafts or flare in tunnels');
+ }finally{graphics.choose(was);reset()}
 });
 
 // The sea mirrors the world above it on HIGH, by the sea and outside tunnels,
 // with the screen's own shader programs.
 soraTest('sea mirror: HIGH only, by the sea, none in tunnels, no extra shaders',({check})=>{
+ if(!shore(95))return;
  const was=graphics.chosen,u=water.material.uniforms,program=()=>renderer.properties.get(terrain.landMat).currentProgram;
  try{
   run.s=95;graphics.choose(1);graphicsFrames(2);
@@ -180,9 +237,9 @@ soraTest('sea mirror: HIGH only, by the sea, none in tunnels, no extra shaders',
   const frames=graphics.stats.mirrorFrames,textures=renderer.info.memory.textures;graphicsFrames(3);
   check(u.mirrored.value===1&&graphics.stats.mirrorFrames===frames+3,'no mirror by the sea on HIGH');
   check(renderer.info.memory.textures===textures,'mirror allocates per frame');
-  renderer.render(scene,camera);const main=program();graphics.mirror();
-  check(main&&program()===main,'the mirror pass compiled its own shaders');
-  run.s=(tunnelRanges[0][0]+tunnelRanges[0][1])/2;graphicsFrames(2);
+  check(!renderer.info.programs.some(p=>p.diagnostics&&!p.diagnostics.runnable)&&program(),'a shader failed in the mirror');
+  const dark=tunnelRanges.find(t=>!t[4]);if(!dark)return;
+  run.s=(dark[0]+dark[1])/2;graphicsFrames(2);
   check(!u.mirrored.value,'mirror in a tunnel');
  }finally{graphics.choose(was);reset()}
 });
@@ -194,5 +251,53 @@ soraTest('wheel spokes blur at speed above LOW only',({check})=>{
   graphics.choose(2);run.speed=30;draw();check(!w.spokes.visible&&w.blur.visible,'spokes at speed on HIGH');
   run.speed=2;draw();check(w.spokes.visible&&!w.blur.visible,'blur when slow');
   graphics.choose(0);run.speed=30;draw();check(w.spokes.visible&&!w.blur.visible,'blur at LOW');
+ }finally{graphics.choose(was);reset()}
+});
+
+// How light a place in the world is on the screen, 0 to 1. Reads the last frame.
+function lightAt(p){
+ const gl=renderer.getContext(),v=p.clone().project(camera),c=new Uint8Array(4*9);
+ gl.readPixels(floor((.5+.5*v.x)*gl.drawingBufferWidth)-1,floor((.5+.5*v.y)*gl.drawingBufferHeight)-1,3,3,gl.RGBA,gl.UNSIGNED_BYTE,c);
+ return c.reduce((sum,x,i)=>i%4<3?sum+x:sum,0)/(255*27)
+}
+// The road lay in the plane of its own mirror and covered it one frame and not the next.
+soraTest('reflections in the wet road do not blink',({check})=>{
+ if(!sunset)return;
+ const was=graphics.chosen,gl=renderer.getContext(),w=gl.drawingBufferWidth,h=gl.drawingBufferHeight>>2;
+ try{
+  graphics.choose(2);let last=null,most=0;
+  // Five centimetres a frame through a bend of Light City: the picture hardly changes.
+  for(let i=0;i<8;i++){
+   run.s=6300+.05*i;draw();
+   const now=new Uint8Array(4*w*h);gl.readPixels(0,h>>1,w,h,gl.RGBA,gl.UNSIGNED_BYTE,now);
+   if(last){let sum=0;for(let k=0;k<now.length;k++)sum+=abs(now[k]-last[k]);most=max(most,sum/now.length)}
+   last=now
+  }
+  check(most<4,'the road changes by '+most.toFixed(1)+' of 255 between two frames')
+ }finally{graphics.choose(was);reset()}
+});
+// The far maps were drawn with the projection of the nearest: shadows came and went.
+soraTest('the shadow of the arch lies there before you reach it',({check})=>{
+ if(world.id!=='sunrise'||practice)return;
+ const was=graphics.chosen;
+ try{
+  for(const q of [1,2]){
+   graphics.choose(q);
+   const from=(s,place)=>{run.s=s;draw();return lightAt(at(place,-4.5,.03))},sunny=from(2482,2497);
+   for(const s of [2530,2550,2570])check(from(s,2600)<.7*sunny,'level '+q+': no shadow at 2600 m seen from '+s+' m: '+from(s,2600).toFixed(2)+' beside '+sunny.toFixed(2)+' in the sun')
+  }
+ }finally{graphics.choose(was);reset()}
+});
+// The boxes that pick what goes in a shadow map were made of what MEDIUM draws.
+soraTest('HIGH casts the shadows of what MEDIUM leaves out',({check})=>{
+ if(!sunset)return;
+ const was=graphics.chosen;let n=0;
+ try{
+  graphics.choose(1);for(const s of [4000,730]){run.s=s;draw()}graphics.choose(2);draw();
+  for(const part of parts)for(const o of part.userData.detail||[])if(o.castShadow&&o.visible&&o.boundingBox){
+   const had=o.boundingBox;n++;o.boundingBox=null;o.computeBoundingBox();
+   check(had.containsBox(o.boundingBox),'a box is too small at '+part.userData.s+' m')
+  }
+  check(n>9,'only '+n+' boxes')
  }finally{graphics.choose(was);reset()}
 });

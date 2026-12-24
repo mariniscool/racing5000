@@ -1,14 +1,14 @@
 'use strict';
 (()=>{
- const options=$('settings'),sectors=$('practiceMenu');
- const modalOpen=()=>boardOpen()||options.open||sectors.open;
+ const options=$('settings'),sectors=$('practiceMenu'),races=$('raceMenu'),chases=$('chaseMenu'),drifts=$('driftMenu'),hidden=$('secretMenu');
+ const modalOpen=()=>boardOpen()||options.open||sectors.open||races.open||chases.open||drifts.open||hidden.open||$('garage').open||$('cup').open;
  const drivingKeys=['ArrowLeft','ArrowRight','ArrowDown','ArrowUp','KeyA','KeyD','KeyS','KeyW','Space'];
  const startButton=$('start'),pauseButton=$('pause');
  const share=$('shareTime');
  share.hidden=practice;
  share.onclick=async()=>{
   if(practice||mode!=='finish')return;
-  const text='SORA · '+(total/1000).toFixed(1)+' KM · '+clock(run.time);
+  const text='SORA · '+world.label.toUpperCase()+' · '+model.name+(soraBoard.tuned?' TUNED':'')+' · '+clock(run.time);
   if(navigator.share){
    try{await navigator.share({text});return}catch(e){if(e.name==='AbortError')return}
   }
@@ -24,53 +24,41 @@
  }
  $('practiceBtn').onclick=()=>openPanel(sectors);
  $('options').onclick=()=>openPanel(options);
- for(const dialog of [sectors,options]){
+ $('raceBtn').onclick=()=>openPanel(races);
+ $('chaseBtn').onclick=()=>openPanel(chases);
+ $('driftBtn').onclick=()=>{driftRun.open();openPanel(drifts)};
+ $('secretBtn').onclick=()=>{secrets.list();openPanel(hidden)};
+ for(const dialog of [sectors,races,chases,drifts,hidden,options]){
   dialog.querySelector('.close').onclick=()=>dialog.close();
   dialog.addEventListener('click',e=>{
-   if(e.target!==dialog)return;
-   const box=dialog.getBoundingClientRect();
-   if(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)dialog.close()
+   if(beside(dialog,e))dialog.close()
   })
  }
- const query=shortRide?'?kort&':'?';
- $('tryDrift').href=query+'practice=1';
- $('backToRace').href=shortRide?'?kort':'?lang';
- sectorStarts.forEach((start,i)=>{
+ $('tryDrift').href=world.query+'&practice=1';
+ $('backToRace').href=world.query;
+ world.sectors.forEach(([start,name],i)=>{
   const link=document.createElement('a'),dist=document.createElement('small');
-  link.href=query+'practice='+(i+1);
-  link.textContent='0'+(i+1)+'　'+['Sun Pass','Harbor City','Mountain Road','Light City','Summit Road'][i];
+  link.href=world.query+'&practice='+(i+1);
+  link.textContent='0'+(i+1)+'　'+name;
   const length=(sectorStarts[i+1]??total)-start;
   dist.textContent=length.toLocaleString('en-US')+' m';link.append(dist);
   $('sectorLinks').append(link)
  });
- const slider=$('motion');
- function displayMotion(){
-  slider.value=String(motionLevel*100);
-  $('motionText').textContent=reduceMotion?'Steady':Math.round(motionLevel*100)+'%';
-  slider.setAttribute('aria-valuetext',$('motionText').textContent)
- }
  // The first visit shows the drift lesson on the start screen, once.
  const lesson=$('firstLesson');
  for(const part of $('lesson').querySelectorAll('ol,a')){const copy=part.cloneNode(true);copy.removeAttribute('id');lesson.append(copy)}
  lesson.querySelector('.close').onclick=()=>{lesson.hidden=true};
  try{if(!localStorage.getItem('sora-lesson')){localStorage.setItem('sora-lesson','1');lesson.hidden=false}}catch{}
- displayMotion();
- slider.oninput=()=>{
-  motionLevel=slider.valueAsNumber/100;
-  reduceMotion=motionLevel===0;
-  displayMotion();
-  try{localStorage.setItem('sora-motion',String(motionLevel))}catch{}
- };
  // Graphics quality, saved per browser.
  const qualityButtons=[...document.querySelectorAll('#quality button')];
  function showQuality(){
   qualityButtons.forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.quality===graphics.chosen)));
-  $('qualityText').textContent=['Classic','Glow','Full'][graphics.chosen]
+  $('qualityText').textContent=['Fast','Balanced','Full'][graphics.chosen]
  }
  qualityButtons.forEach(b=>b.onclick=()=>{graphics.choose(+b.dataset.quality);showQuality();draw()});
  showQuality();
  $('fastRetry').onclick=()=>{if(mode==='crash')toggle()};
- function restart(){reset();change('ready');draw()}
+ function restart(){if(cup.done){cup.advance();return}reset();change('ready');draw()}
  $('restart').onclick=()=>{if(mode==='pause')restart()};
  startButton.onclick=()=>{if(mode!=='drive')toggle()};
  pauseButton.onclick=()=>{if(mode==='drive'||mode==='pause')toggle()};
@@ -104,6 +92,8 @@
   b.addEventListener('click',e=>{if(e.detail!==0)b.blur()})
  }
  window.addEventListener('keydown',e=>{
+  // A held Enter would press one button after the other.
+  if(e.repeat&&e.key==='Enter'){e.preventDefault();return}
   if(modalOpen()||e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return;
   if(e.target.closest?.('input,textarea,select,[contenteditable]'))return;
   if(['Enter','Space'].includes(e.code)&&e.target.closest?.('button,a,summary'))return;
@@ -122,12 +112,13 @@
     if(mode!=='drive')toggle();
     return;
   }
-  const retry=mode==='finish'&&outro*2.19>=.3||mode==='crash'&&crashFX.age>=.3;
+  // The last tap on the gas must not wipe the result: that stands for 2.5 s first.
+  const retry=mode==='finish'&&soraBoard.shownFor()>2500||mode==='crash'&&(chase.held?soraBoard.shownFor()>1500:crashFX.age>=.3);
   if((mode==='ready'||retry)&&['ArrowUp','KeyW'].includes(e.code))toggle();
   if(mode==='drive'&&drivingKeys.includes(e.code))keys[e.code]=true
  });
  window.addEventListener('keyup',e=>{keys[e.code]=held[e.code]=false});
- function suspend(){held={};clearInput();pause()}
- window.addEventListener('blur',suspend);
+ function suspend(){held={};clearInput();pause();ambience.away=true}
+ window.addEventListener('blur',suspend);window.addEventListener('focus',()=>{ambience.away=false});
  document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend()});
 })();

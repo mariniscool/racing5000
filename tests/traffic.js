@@ -1,66 +1,98 @@
 // Traffic regression checks (audit critical 1 and 2, medium practice).
-// Drives with the bend-following bot of the core session: steer when
-// turn(s) passes thr, hold the drift button for `hold` s, and optionally
-// from `delay` s after each pedestrian warning brake until the walker yields
-// (below 90 km/h), unless `ignore`. react(t) may override the keys t s
-// after that warning while the walker is on the road.
-function trafficRide({thr=.1,hold=.75,delay=0,ignore=false,react=null,until=practiceEnd,each=()=>{}}={}){
+// Drives with the bend-following bot of the core session, in its simplest
+// form, which never brakes and so crashes in bends: steer when turn(s) passes thr, hold
+// the drift button for `hold` s, and go round cars and walkers.
+function trafficRide({thr=.1,hold=.75,until=practiceEnd,each=()=>{}}={}){
  // Finishing would store a ranked result: stub it out for these rides.
  const save=saveResult;saveResult=()=>{};
- reset();change('ready');clearInput();muted=true;toggle();
- let h=0,armed=true,since=0;
+ reset();change('ready');clearInput();muted=true;toggle();keys.KeyW=true;
+ let h=0;
  for(let i=0;i<30000&&mode==='drive'&&run.s<until;i++){
-  const k=turn(run.s),walker=traffic.crossS()!==null,dodge=soraDodge();
-  if(walker&&armed&&traffic.hazard()){armed=false;since=0}
-  if(!walker)armed=true;
-  keys.KeyD=dodge?dodge.KeyD:k>thr;keys.KeyA=dodge?dodge.KeyA:k<-thr;h=Math.abs(k)>thr?h+.01:0;
-  keys.Space=h>0&&h<hold;keys.KeyS=walker&&!ignore&&!traffic.calm()&&since>=delay;keys.KeyW=!keys.KeyS;
-  if(react&&!armed)react(since);since+=.01;
+  const k=turn(run.s);
+  Object.assign(keys,soraDodge()??{KeyD:k>thr,KeyA:k<-thr});h=Math.abs(k)>thr?h+.01:0;
+  keys.Space=h>0&&h<hold;
   step(.01);each();
  }
  const out={mode,s:run.s,why:crashReason};
  saveResult=save;reset();change('ready');clearInput();
  return out;
 }
-soraTest('braking below 90 for a walker is safe, ignoring them is not',({check})=>{
- for(let delay=0;delay<=1.001;delay+=.1)for(const hold of [0,.75]){
-  const r=trafficRide({delay,hold});
-  check(!(r.mode==='crash'&&r.why==='walker'),'walker hit braking after '+delay.toFixed(1)+' s at '+r.s.toFixed(1));
- }
+// Marin: the walker walks on in one go, never steps in front of the car on
+// purpose, and never makes anyone brake.
+soraTest('a walker crosses in one go, whatever the car does',({check})=>{
  if(practice)return;
- for(const hold of [0,.75]){
-  const r=trafficRide({hold,ignore:true});
-  check(r.mode==='crash'&&r.why==='walker','ignored walker not hit, ride ended at '+r.s.toFixed(1)+' '+r.why);
+ for(const {at:[c],side,lead} of world.crossings){
+  const walk=(speed,offset)=>{
+   traffic.reset(c-lead-50);Object.assign(run,{s:c-lead-20,speed,offset:offset(0)});
+   const path=[];
+   for(let t=0;run.s<c+12&&t<20;t+=.01){
+    run.s+=speed*.01;run.offset=offset(t);
+    // The places alone: the car goes through them here.
+    const hit=traffic.tick(run,.01);if(hit==='walker')break;
+    if(traffic.crossS()!==null)path.push(traffic.crossX()*side)
+   }
+   return path
+  };
+  const calm=walk(20,()=>2.15);
+  check(abs(calm[0]+half(c)+.55)<.05&&calm.length>700,'starts at '+calm[0]);
+  const slip=calm.findIndex((x,i)=>i&&abs(x-calm[i-1]-.0165)>1e-9&&abs(x-half(c)-.7)>1e-9);
+  check(slip<0,'not one pace at '+c+': from '+calm[slip-1]+' to '+calm[slip]);
+  for(const speed of [30,45,55,70,90,98])for(const offset of [()=>-4,()=>2.15,()=>5,t=>4*sin(4*t)]){
+   const path=walk(speed,offset);
+   check(path.length>100&&path.every((x,i)=>abs(x-calm[i])<1e-9),'the walker minds a car at '+speed+' m/s at '+c)
+  }
+ }
+ traffic.reset(practiceStart)
+});
+soraTest('at any speed there is a way round a walker, without the brake',({check})=>{
+ if(practice)return;
+ for(const {at:[c],lead} of world.crossings)for(const speed of [25,35,40,45,50,55,60,66,73,80,90,98])for(const from of [-2,2.15,4.7]){
+  const clear=[-1,1].some(way=>{
+   reset();change('ready');toggle();keys.KeyW=true;traffic.reset(c-lead-60);
+   Object.assign(run,{s:c-lead-40,offset:from});
+   while(mode==='drive'&&run.s<c+20){
+    run.speed=speed;
+    Object.assign(keys,{KeyD:run.offset<from-.3,KeyA:run.offset>from+.3},soraPassWalker(1.3,way));step(.01)
+   }
+   return mode==='drive'
+  });
+  check(clear,'no way round at '+c+' at '+speed+' m/s, from '+from+' in 1.3 s')
  }
 });
 soraTest('walker never walks into a stopped car',({check})=>{
- for(const c of crossings)for(const g of [.5,1,2,3,5,10,30,59]){
+ for(const c of crossings)for(const g of [0,.5,1,2,3,5,10,30,59]){
   traffic.reset(c-200);
   let hit=false;
   run.speed=0;run.offset=1.76;
   for(let i=0;i<2500&&!hit;i++){run.s=c-g;hit=traffic.tick(run,.01)}
   check(!hit,'stopped '+g+' m before '+c);
-  // Well back, they cross instead of waiting forever.
-  check(g<6||traffic.crossS()===null,'walker still waiting '+g+' m before '+c);
+  // Short of the crossing they walk on to the far kerb, on it they wait beside the car.
+  const across=traffic.crossX()*traffic.direction();
+  if(traffic.crossS()!==null)check(g<2.4?across<2.5:across>half(c),'walker at '+across+', car '+g+' m before '+c);
  }
  traffic.reset(practiceStart);
 });
-soraTest('walker steps back when the car drives off or swerves',({check})=>{
- // Audit H1 repros: stop after the warning (no keys or holding right),
- // then drive on.
- for(const [thr,hold,delay,right] of [[.04,0,.25,false],[.06,.75,1,true]]){
-  let stopped=false;
-  const r=trafficRide({thr,hold,react(t){
-   if(t<delay){stopped=false;return}
-   if(stopped)return;
-   keys.KeyS=true;keys.KeyW=keys.KeyA=false;keys.KeyD=right;stopped=run.speed===0;
-  }});
-  check(!(r.mode==='crash'&&r.why==='walker'),'stop and go '+thr+' hit at '+r.s.toFixed(1));
+soraTest('a car that stopped beside a walker can drive off',({check})=>{
+ // Audit H1: on gas alone the car swings a little toward them.
+ if(practice)return;
+ const hits=[];let beside=0;
+ for(const {at:places,lead} of world.crossings)for(const c of places)for(let g=-2;g<=2.4;g+=.4)for(const from of [-2,0,1.6,3.2,4.8]){
+  reset();change('ready');toggle();traffic.reset(c-lead-60);
+  Object.assign(run,{s:c-lead+1,offset:from,speed:0,follow:from});traffic.tick(run,.01);run.s=c-g;
+  let x;do{x=traffic.crossX();if(traffic.tick(run,.01))break}while(traffic.crossX()!==x);
+  beside+=abs(x-run.offset)<2;
+  keys.KeyW=true;for(let i=0;i<400&&mode==='drive'&&run.s<c+20;i++)step(.01);
+  if(mode==='crash')hits.push(c+' m, stopped '+g.toFixed(1)+' m before, at '+from)
  }
- // Slow down as asked, then swerve: they must not be chased into the car.
- for(const right of [true,false]){
-  const r=trafficRide({thr:.06,hold:0,react(){if(traffic.calm()){keys.KeyD=right;keys.KeyA=!right}}});
-  check(!(r.mode==='crash'&&r.why==='walker'),'swerve '+(right?'right':'left')+' hit at '+r.s.toFixed(1));
+ check(!crossings.length||beside>20,'only '+beside+' stops beside a walker');
+ check(!hits.length,hits.length+' hits on driving off: '+hits.slice(0,4).join('; '));
+ // One that stops just behind their back doesn't hold them up.
+ for(const {at:places,lead} of world.crossings)for(const c of places)for(const past of [.03,.1,.2,.3]){
+  traffic.reset(c-lead-60);Object.assign(run,{s:c-lead+1,offset:4,speed:0,slip:0});traffic.tick(run,.01);
+  const way=traffic.direction();while(traffic.crossX()*way<0)traffic.tick(run,.01);
+  const from=traffic.crossX();Object.assign(run,{s:c,offset:from-way*(1.29+past)});
+  for(let i=0;i<100;i++)traffic.tick(run,.01);
+  check(abs((traffic.crossX()-from)*way-WALK)<1e-6,'held up by a car behind them at '+c+', '+past+' m past it')
  }
 });
 soraTest('no head-on crash for any steer/drift style',({check})=>{
@@ -70,35 +102,26 @@ soraTest('no head-on crash for any steer/drift style',({check})=>{
   check(r.mode==='finish',thr+'/'+hold+' ended at '+r.s.toFixed(1)+' '+r.why);
  }
 });
-soraTest('oncoming car warns to keep right',({check})=>{
- toggle();
- traffic.reset(practiceStart);
- run.s=practiceStart+1;run.speed=40;
- // Spawn an oncoming car regardless of route by stepping to a pass.
- for(let s=run.s;s<practiceEnd&&traffic.other.visible===false;s+=5){
-  run.s=s;traffic.tick(run,.001);traffic.draw(run);
- }
- if(!traffic.other.visible||traffic.walker.visible)return;
- run.s+=60;run.offset=1;traffic.draw(run);
- check($('hazard').textContent.startsWith('Oncoming car · keep right')&&!$('hazard').classList.contains('urgent'),'calm label');
- run.offset=-1;traffic.draw(run);
- check($('hazard').textContent.startsWith('Oncoming car · KEEP RIGHT')&&$('hazard').classList.contains('urgent'),'left of centre urgent');
- change('ready');traffic.reset(practiceStart);
+soraTest('no text or beep warns of traffic',({check})=>{
+ if(!world.traffic.oncoming.length||practice)return;
+ toggle();run.s=world.traffic.oncoming[0][0];run.offset=2;traffic.tick(run,.01);draw();
+ const text=()=>[...document.body.childNodes].filter(e=>e.nodeType===1&&e.checkVisibility?.()&&!/SCRIPT|STYLE/.test(e.tagName)).map(e=>e.innerText).join(' ');
+ for(let i=0;i<30;i++){traffic.tick(run,.01);run.s+=.5}
+ draw();check(traffic.other.visible&&!/oncoming|keep right|crossing|brake below/i.test(text()),'a warning: '+text())
 });
-soraTest('practice only warns of events it reaches',({check})=>{
+soraTest('practice only sends out what it reaches',({check})=>{
  if(!practice)return;
  for(let n=0;n<40;n++){
   let car=false,met=false,road=null;
   const r=trafficRide({each(){
    traffic.draw(run);
-   if(traffic.other.visible&&!$('hazard').hidden&&$('hazard').textContent.startsWith('Oncoming car'))car=true;
+   if(traffic.other.visible)car=true;
    if(traffic.other.visible&&traffic.other.position.distanceTo(at(run.s))<6)met=true;
    if(traffic.crossS()!==null)road=traffic.crossS();
   }});
   check(r.mode==='finish','practice ride ended at '+r.s.toFixed(1)+' '+r.why);
-  check(!car||met,'oncoming car warned but never met');
-  // A yielding walker may clear the road first; the car must still get there.
-  check(road===null||r.s>=road,'walker at '+road+' warned but never reached');
+  check(!car||met,'oncoming car sent out but never met');
+  check(road===null||r.s>=road,'walker at '+road+' sent out but never reached');
  }
 });
 soraTest('every ranked crossing has a walker',({check})=>{
@@ -116,7 +139,7 @@ soraTest('every ranked crossing has a walker',({check})=>{
 });
 
 soraTest('one left whoosh per pass',({check})=>{
- if(practice)return;
+ if(practice||!world.traffic.oncoming.length)return;
  toggle();
  const saved=[audio,muted,fxNoise],tones=[],pan={},param={setValueAtTime:v=>tones.push(v),exponentialRampToValueAtTime:v=>tones.push(v)};
  let count=0;
@@ -127,7 +150,7 @@ soraTest('one left whoosh per pass',({check})=>{
    createGain:()=>({gain:{setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}},connect:x=>x}),
    createStereoPanner:()=>({pan,connect(){}})};
   for(const quiet of [true,false]){
-   muted=quiet;traffic.reset();run.s=shortRide?400:338;run.offset=2;
+   muted=quiet;traffic.reset();run.s=world.traffic.oncoming[0][0];run.offset=2;
    for(let i=0;i<400;i++){traffic.tick(run,.01);run.s+=.5}
    check(count===(quiet?0:1),'whoosh count '+count)
   }
@@ -141,7 +164,7 @@ soraTest('same-direction traffic plan',({check})=>{
  if(!practice){
   traffic.reset();
   check(JSON.stringify(traffic.plan())===JSON.stringify(plan),'ranked plan changes between rides');
-  check(count>=(shortRide?2:12)&&plan.some(p=>p.swerve),count+' cars, '+plan.filter(p=>p.swerve).length+' change lanes');
+  if(sunset)check(count>=10&&plan.some(p=>p.swerve),count+' cars, '+plan.filter(p=>p.swerve).length+' change lanes');
  }
  plan.forEach((p,i)=>{
   const end=p.from+420,label='car at '+p.from;
@@ -161,15 +184,18 @@ function flowCar(){
 }
 soraTest('bumping a car costs half a second, never the ride',({check})=>{
  const c=flowCar(),time=run.time;
- if(!c)return check(practice,'no car on a ranked ride');
+ if(!c)return check(practice||!sunset,'no car on a ranked ride');
  const v=c.v;run.s=c.s-12;run.speed=50;keys.KeyW=true;
  let bumped=0;
- for(let i=0;i<120&&mode==='drive';i++){step(.01);if(run.bumps)bumped++}
+ // Straight behind it, also where the road bends. Its outer lane is longer, so a few
+ // centimetres open there now and then, and the speed rises until they are closed.
+ for(let i=0;i<120&&mode==='drive';i++){run.offset=c.offset;run.lateral=0;step(.01);if(run.bumps)bumped++}
  check(mode==='drive'&&run.bumps===1,'bumps '+run.bumps+' mode '+mode);
  check(run.time-time>=.5+1.19&&run.time-time<.5+1.21,'clock '+(run.time-time).toFixed(2));
- check(run.speed<=c.v+.01&&c.s-run.s>=vehicleSizes[['hatch','sedan','taxi','van','pickup','truck','sports'][c.kind]][0]/2+2.14,'drove through the car');
- // Followed closely it moves over.
- for(let i=0;i<300&&!c.move;i++)step(.01);
+ check((run.speed<=c.v+.01||abs(turn(run.s))>.1&&run.speed<c.v+2)&&c.s-run.s>=vehicleSizes[['hatch','sedan','taxi','van','pickup','truck','sports'][c.kind]][0]/2+2.14,'drove through the car');
+ // Followed closely it moves over, once past a ramp in the other lane.
+ const held=()=>ramps.some(([lip,lane])=>lane!==c.lane&&lip>c.s-30&&lip<c.s+150);
+ for(let i=0,all=0;i<300&&all<3000&&!c.move;i+=!held(),all++)step(.01);
  check(c.move>0&&c.to!==c.lane,'car never moved over');
  // Held up behind it the whole time: one bump, and it never slowed down.
  check(run.bumps===1&&c.v>=v-.01,'bumps '+run.bumps+', car '+v.toFixed(1)+' to '+c.v.toFixed(1)+' m/s');
@@ -177,7 +203,7 @@ soraTest('bumping a car costs half a second, never the ride',({check})=>{
 });
 soraTest('cars signal and turn the way they change lanes',({check})=>{
  const c=flowCar();
- if(!c)return check(practice,'no car on a ranked ride');
+ if(!c)return check(practice||!sunset,'no car on a ranked ride');
  c.move=1e-6;c.to=c.lane<3?4.7:1.65;
  for(let i=0;i<190;i++){run.s=c.s-30;traffic.tick(run,.01)}
  traffic.draw(run);

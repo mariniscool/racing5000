@@ -6,12 +6,13 @@ is exact. Build the game first with python3 build.py.
 """
 from pathlib import Path
 import tempfile
-import subprocess
 import sys
 import shutil
 import json
 
 ROOT = Path(__file__).resolve().parent
+sys.path.append(str(ROOT/'tools'))
+from browsers import Browsers
 browser = sys.argv[1] if len(sys.argv)>1 else next(
     (p for p in ('chromium','google-chrome','microsoft-edge') if shutil.which(p)), None)
 if not browser:
@@ -33,7 +34,11 @@ check = r"""
   for(const tile of e.querySelectorAll('.sectors span'))rects.push(tile.getBoundingClientRect());
   return rects
  }
- const box=e=>[e.getBoundingClientRect()];
+ // A leaning button is as wide as halfway up it: beside one that leans as much its corners fit.
+ const box=e=>{
+  const r=e.getBoundingClientRect(),lean=Math.abs(new DOMMatrix(getComputedStyle(e).transform).c)*r.height/2;
+  return [new DOMRect(r.x+lean,r.y,r.width-2*lean,r.height)]
+ };
  const hit=(a,b,gap)=>a.left<b.right+gap&&b.left<a.right+gap&&a.top<b.bottom+gap&&b.top<a.bottom+gap;
  function items(state){
   const list=[];
@@ -41,15 +46,26 @@ check = r"""
   add('brand',$('brand'),textRects);add('route',$('route'),textRects);
   for(const b of document.querySelectorAll('nav button'))add('#'+b.id,b);
   add('km',$('km').parentElement,e=>[...textRects($('km')),...textRects($('length'))]);
-  add('track',$('track'));add('switch',$('switch'));add('practiceBtn',$('practiceBtn'));
+  add('track',$('track'));add('switch',$('switch'));add('practiceBtn',$('practiceBtn'));add('trialBtn',$('trialBtn'));add('raceBtn',$('raceBtn'));add('chaseBtn',$('chaseBtn'));add('driftBtn',$('driftBtn'));add('cupBtn',$('cupBtn'));add('secretBtn',$('secretBtn'));add('garageBtn',$('garageBtn'));
   add('sectorLabel',$('sectorLabel'),textRects);
-  add('clock',$('clock'),textRects);
-  // The speed ring (r=91 of 100) sits inside the square dial box.
-  add('dial',$('dial'),e=>{const r=e.getBoundingClientRect(),i=r.width*.045;return [new DOMRect(r.x+i,r.y+i,r.width-2*i,r.height-2*i)]});
+  add('clock',$('clock'),textRects);add('count',$('count'),textRects);
+  add('dial',$('dial'));
   add('start',$('start'));add('restart',$('restart'));add('share',$('shareTime'));add('help',$('help'),textRects);
   add('fastRetry',$('fastRetry'));add('notice',$('notice'),textRects);
-  add('hazard',$('hazard'));add('pedalHint',$('pedalHint'),textRects);add('firstLesson',$('firstLesson'));
+  add('pedalHint',$('pedalHint'),textRects);add('firstLesson',$('firstLesson'));
   add('drift',$('drift'));add('coach',$('coach'),textRects);
+  add('mirror',$('mirror'));add('bust',$('bust'),e=>[...box(e),...textRects(e)]);add('heat',$('heat'));
+  add('chaseNote',$('chaseNote'),textRects);add('held',$('held'),textRects);
+  add('driftNote',$('driftNote'),textRects);add('chain',$('chain'),e=>[...textRects(e),...box($('chainTimes')),...box($('chainLeft').parentElement)]);
+  compare(state,list);
+  // Nothing lies over a button and takes its click, also not what can't be seen.
+  for(const e of document.querySelectorAll('nav button,#modes>*,#menu>*,#fastRetry')){
+   if(!shown(e))continue;
+   const r=e.getBoundingClientRect(),over=[.15,.5,.85].map(x=>document.elementFromPoint(r.x+x*r.width,r.y+r.height/2)).find(top=>!e.contains(top));
+   if(over)problems.push(state+': '+(over.id||over.localName)+' takes the click of '+(e.id||e.textContent))
+  }
+ }
+ function compare(state,list){
   for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){
    const [a,ra]=list[i],[b,rb]=list[j];
    if(a==='drift'&&b==='coach')continue;
@@ -58,39 +74,109 @@ check = r"""
   for(const [name,rects] of list)for(const r of rects)
    if(r.left<-.5||r.top<-.5||r.right>W+.5||r.bottom>H+.5)problems.push(state+': '+name+' off screen');
  }
+ // The windows: nothing in them wider than the slab they stand on, and all to be reached.
+ function windowItems(){
+  for(const w of document.querySelectorAll('.window')){
+   w.showModal();settle();const list=[],room=w.clientWidth-parseFloat(getComputedStyle(w).paddingRight);
+   for(const e of w.querySelectorAll('button,a,h2,p,li,label,input,summary,small,em,th,td')){if(shown(e)&&!e.contains(w.querySelector('.close')))for(const r of textRects(e))if(r.right>room+12)problems.push(w.id+': '+e.textContent+' runs off the slab')}
+   for(const e of w.querySelectorAll('.close,h2'))list.push([w.id+' '+e.localName,textRects(e)]);
+   compare('window',list);w.close()
+  }
+ }
+ // The garage on every shelf, with a car of the player's own and one that isn't.
+ function garageItems(id){
+  for(const page of ['cars','paint','rims','neon','parts']){
+   showroom.turnTo(page);const list=[];
+   const add=(name,e,measure=box)=>{if(shown(e))list.push([name,measure(e).filter(r=>r.width&&r.height)])};
+   for(const part of ['State','Name','About','Bars','Money','Hint'])add(part,$('garage'+part),textRects);
+   for(const part of ['Close','Tabs','Tuning','Try','Go'])add(part,$('garage'+part));
+   [...$('garageShelf').children].forEach((e,i)=>add('shelf '+i,e));
+   compare('garage '+id+' '+page,list)
+  }
+ }
+ // A page of the cups: its head and foot, and what stands between them.
+ function cupItems(state){
+  const list=[],add=(name,e,measure=box)=>{if(shown(e))list.push([name,measure(e).filter(r=>r.width&&r.height)])};
+  for(const part of ['State','Title','Hint'])if(cup.page!=='podium'||part==='Hint')add(part,$('cup'+part),textRects);
+  for(const part of ['Close','Garage','Go'])add(part,$('cup'+part));
+  document.querySelectorAll('#cup :is(section>header img,h3,header small,section>p,.pair button,.round b,.round span,li,aside>small,aside .round,.trophy)').forEach((e,i)=>add(e.localName+' '+i+' '+e.textContent,e,/H3|SMALL|P|SPAN|B/.test(e.tagName)?textRects:box));
+  add('prize',$('cupPrize'),textRects);
+  // The text on the picture of the next round lies on it.
+  compare(state,list.filter(([name])=>!/^div /.test(name)));
+  for(const [name,rects] of list)if(/^(section|h3|p|button)/.test(name))for(const e of rects)if(e.right>W-8)problems.push(state+': '+name+' is cut off');
+  for(const e of document.querySelectorAll('#cup :is(.round,.cups section)'))if(e.scrollHeight>e.clientHeight+1||e.scrollWidth>e.clientWidth+1)problems.push(state+': '+e.textContent+' does not fit')
+ }
  const settle=()=>document.getAnimations().forEach(a=>a.finish());
  muted=true;
+ if(world.round){
+  if($('firstLesson'))$('firstLesson').hidden=true;
+  draw();settle();items('round ready');cup.show('menu');cupItems('cups with one on');$('cupClose').click();
+  toggle();for(let i=0;i<400;i++)step(.01);draw();items('round');
+  run.s=practiceEnd-1;run.speed=50;step(.05);draw();settle();items('round finish');
+  const finished=mode;
+  $('start').click();settle();cupItems('standings');$('cupGo').click();cupItems('prize-giving');$('cupGo').click();cupItems('cups');
+  console.log('SORA_LAYOUT '+JSON.stringify({size:W+'x'+H,mode:finished,problems}));return
+ }
  const lesson=$('firstLesson');if(lesson)lesson.hidden=false;
  reset();change('ready');draw();settle();items('ready');
  if(lesson)lesson.hidden=true;
+ windowItems();
  toggle();draw();items('start');
  run.time=1;run.feedback='STEER INTO THE BEND';run.feedbackTime=1;draw();
  $('drift').style.transition='none';
- $('hazard').hidden=false;$('hazard').textContent='← Crossing left · brake below 90　120 m';
  items('drift');
- $('hazard').hidden=true;
  run.feedbackTime=0;run.airTime=1.4;landedAt=run.time;draw();items('air');
  toggle();settle();items('pause');
+ let barred=false;
  crashing=true;change('crash');items('crash');crashing=false;
  const drive=()=>{
   reset();toggle();let h=0;
   for(let i=0;i<26000&&mode==='drive';i++){
    const k=turn(run.s);keys.KeyD=k>.1;keys.KeyA=k<-.1;keys.KeyW=true;
-   if(traffic.crossS()!==null&&!traffic.calm()){keys.KeyS=true;keys.KeyW=false}else keys.KeyS=false;
+   // Past a walker on the left.
+   const gap=traffic.crossS()-run.s;if(traffic.crossS()!==null&&gap>0&&gap<130){keys.KeyA=run.offset>-3;keys.KeyD=false}
    h=Math.abs(k)>.1?h+.01:0;keys.Space=h>0&&h<.75;step(.01)
   }
  };
  drive();drive();draw();settle();items('finish');
- console.log('SORA_LAYOUT '+JSON.stringify({size:W+'x'+H,mode,problems}))
+ const finished=mode;
+ race.choose(3);reset();change('ready');draw();settle();items('race ready');
+ toggle();step(.01);draw();items('race countdown');
+ for(let i=0;i<400;i++)step(.01);
+ // Between two others, so that both gaps show.
+ run.s=rivals.field[2].d.s+4;draw();items('race');
+ run.s=practiceEnd-1;run.speed=50;step(.05);draw();settle();items('race finish');
+ chase.choose(3);reset();change('ready');draw();settle();items('chase ready');
+ toggle();keys.KeyW=true;for(let i=0;i<900;i++)step(.01);
+ // Standing still fills the bar under the mirror, until the arrest.
+ keys.KeyW=false;for(let i=0;i<6000&&!police.held;i++){run.speed=min(run.speed,3);step(.01);if(police.caught>.5&&!barred){barred=true;draw();settle();items('chase')}}
+ draw();settle();items('chase held');
+ while(mode==='drive')step(.01);draw();settle();items('chase busted');
+ chase.choose(3);reset();toggle();keys.KeyW=true;run.s=practiceEnd-1;run.speed=50;step(.05);draw();settle();items('chase escaped');
+ driftRun.choose(1);reset();change('ready');draw();settle();items('drift ready');
+ toggle();keys.KeyW=true;for(let i=0;i<500;i++)step(.01);
+ // A long chain, with a note over the road.
+ Object.assign(run,{drifting:true,slip:.6});for(let i=0;i<2000;i++)judge.step(Object.assign(run,{impact:0,drifting:true,slip:.6}),.01,run.s-9);
+ run.feedbackTime=0;driftRun.tick(Object.assign(run,{boosts:run.boosts+1,grade:'PERFECT'}),.01,run.s);$('chain').style.transition='none';draw();settle();items('drift run');
+ run.s=practiceEnd-1;run.speed=50;step(.05);draw();settle();items('drift finish');driftRun.choose(0);reset();change('ready');
+ $('garageBtn').click();
+ for(const id of ['coupe','hyper']){showroom.choose(id);settle();garageItems(id)}
+ $('garage').close();
+ console.log('SORA_LAYOUT '+JSON.stringify({size:W+'x'+H,mode:finished,problems}))
 })()
 </script>
 """
-def run(sizes):
-    with tempfile.TemporaryDirectory() as work:
+# The last round of a cup. Frames without an origin keep nothing, so it is put there first.
+CUP="if(location.search==='?cup=sora'){const {number}=cups.start('sora');for(let i=0;i<3;i++)cups.record('sora',number,i,[2,3,4,5,6,1])}\n"
+hook='const routeParams='
+assert page.count(hook)==1
+page=page.replace(hook,CUP+hook)
+def run(sizes,query):
+    with tempfile.TemporaryDirectory() as work, Browsers() as pool:
         game=Path(work)/'game.html'
         game.write_text(page+check,encoding='utf-8')
         frames=''.join(f'<iframe sandbox="allow-scripts" width="{w}" height="{h}" style="border:0;display:block" '
-                       f'data-src="{game.as_uri()}?kort"></iframe>' for w,h in sizes)
+                       f'data-src="{game.as_uri()}{query}"></iframe>' for w,h in sizes)
         host=Path(work)/'host.html'
         # Chrome can start a file iframe at 0x0 before the host's first layout.
         start='<script>for(const f of document.querySelectorAll("iframe")){f.getBoundingClientRect();f.src=f.dataset.src}</script>'
@@ -99,7 +185,7 @@ def run(sizes):
               '--enable-logging=stderr','--user-data-dir='+work+'/profile',
               '--use-angle=swiftshader','--enable-unsafe-swiftshader',
               '--window-size=1300,900','--screenshot='+work+'/check.png']
-        result=subprocess.run(args+[host.as_uri()],capture_output=True,text=True,timeout=300)
+        result=pool.run(args+[host.as_uri()],300)
         reports={}
         for line in result.stderr.splitlines():
             if 'SORA_LAYOUT ' in line:
@@ -108,7 +194,7 @@ def run(sizes):
         failed=False
         for w,h in sizes:
             data=reports.get(f'{w}x{h}')
-            label=f'{w}x{h}'
+            label=f'{w}x{h} {query}'
             if not data:
                 raise SystemExit(label+' did not report\n'+result.stderr[-2000:])
             if data['mode']!='finish':
@@ -117,5 +203,5 @@ def run(sizes):
             for problem in data['problems']:
                 print('  '+problem);failed=True
         return failed
-if run(SIZES):
+if any([run(SIZES,query) for query in ('?kort','?cup=sora')]):
     raise SystemExit('Layout problems found')

@@ -1,34 +1,88 @@
 """Run with python3 integration.test.py [chromium-based-browser].
 
-Runs in a temporary browser profile without touching the player's records.
+Runs the modes in LEVELS, two at a time, each in a temporary browser profile,
+without touching the player's records. SORA_JOBS sets another number
+(tools/browsers.py).
 Build the game first with python3 build.py.
 """
 from pathlib import Path
 import tempfile
-import subprocess
 import sys
 import shutil
 
 ROOT = Path(__file__).resolve().parent
+sys.path.append(str(ROOT/'tools'))
+from browsers import Browsers
 browser = sys.argv[1] if len(sys.argv)>1 else next(
     (p for p in ('chromium','google-chrome','microsoft-edge') if shutil.which(p)), None)
 if not browser:
     raise SystemExit('Pass the path to a Chromium-based browser.')
 page=(ROOT/'Sora.html').read_text(encoding='utf-8')
 assert '<script src=' not in page
+# Each query starts with the graphics level an earlier visit saved, or none.
+LEVELS={'?lang':None,'?kort&practice=2':0,'?practice=5':2,'?world=test':2,'?world=roads':1,'?world=sunrise':1,'?cup=sora':1}
+# The last round of a cup that three wins have as good as decided. Only the tests whose
+# name starts with "cup" run there: the others know the road by its own light.
+CUP='{"on":{"sora":{"number":7,"results":[[2,3,4,5,6,1],[3,2,5,4,6,1],[4,5,2,3,6,1]]}},"best":{},"count":7}'
+visit = r"""<script>
+const soraSavedLevel=%s;
+if(soraSavedLevel!==null)localStorage.setItem('sora-quality',soraSavedLevel);
+if(location.search==='?cup=sora')localStorage.setItem('sora-cups',%s);
+// A setting that is gone (tests/gameloop.js), and times of earlier and later
+// versions (tests/leaderboard.js).
+localStorage.setItem('sora-motion','0');
+for(const k of ['top10-2600','v2-11000','ranked-v3-11000','ranked-v7-2600-sectors','ranked-v8-other','ranked-v9-later'])localStorage.setItem('sora-'+k,'[{"time":1}]');
+</script>"""
 prelude = r"""
 <script>
 // Area regression tests in tests/*.js call soraTest(name, fn). Each runs
 // after the core session from a fresh ready state, in every query below.
 const soraTests=[];
 function soraTest(name,fn){soraTests.push([name,fn])}
-// Bots keep clear of same-direction traffic: with a car under 70 m ahead they
-// steer for the other lane until past it. The steering keys to hold, or null.
+// Tests of Sunset Pass's own places check sunset first; the rest runs in every world.
+const sunset=world.id==='sunset';
+const [,cityIn,valley,finalCity]=sunset?sectorStarts:[];
+// A fingerprint of the roadside from tests/world.js. Separate loads of the
+// same world must agree; compared below.
+let soraDetail=0;
+// Bots never brake: they steer round a walker left (-1) or right (1), or else on
+// the side that was nearer `ahead` seconds before they meet, and stick to it. The
+// steering keys to hold, or null.
+let soraWay=0;
+function soraPassWalker(ahead=2.5,way=0){
+ const cross=traffic.crossS(),gap=cross-run.s;
+ if(cross===null||gap<-3||gap>ahead*run.speed){soraWay=0;return null}
+ // Where the walker is by then, and the room the rails leave.
+ const x=traffic.crossX()+traffic.direction()*WALK*max(0,gap)/max(run.speed,1);
+ soraWay=way||soraWay||[-1,1].filter(w=>w*x+2.3<4.9+out(cross,w)).sort((a,b)=>abs(x+2.5*a-run.offset)-abs(x+2.5*b-run.offset))[0];
+ const to=x+2.5*soraWay,soon=run.offset+.3*run.lateral;
+ if(soraWay<0?soon<to:soon>to)return null;
+ return {KeyD:soon<to,KeyA:soon>to}
+}
+// They keep clear of same-direction traffic too: with a car 1.5 s ahead they
+// steer for the other lane until past it.
 function soraDodge(){
- const c=traffic.flow().filter(c=>!c.bus&&c.s-run.s>-4&&c.s-run.s<70).sort((a,b)=>a.s-b.s)[0];
+ const walker=soraPassWalker();if(walker)return walker;
+ const c=traffic.flow().filter(c=>!c.bus&&c.s-run.s>-4&&c.s-run.s<max(70,1.5*run.speed)).sort((a,b)=>a.s-b.s)[0];
  if(!c)return null;
- const target=(c.move?c.to:c.offset)<3.2?4.7:1.65;
+ const wide=spread(run.s),target=((c.move?c.to:c.place)<3.2?4.7:1.65)*wide;
  return {KeyD:run.offset<target-.35,KeyA:run.offset>target+.35}
+}
+// A bot's keys for one step: gas all the way, a key toward the bend unless the car is
+// well inside it, and round what is ahead. It holds Space where steering alone won't do,
+// until the bend opens: that never earns nitro. nitro: it drifts through every bend, lets
+// go when that pays and only holds on where the car is still too fast.
+let soraDrift=0;
+function soraKeys({nitro=false,dodge=soraDodge()}={}){
+ const k=turn(run.s),side=Math.sign(k),pace=s=>bendPace(turn(min(s,total)),run.car,roadAt(min(s,total)).tilt);
+ const sharp=run.through<.5&&run.speed>.95*min(pace(run.s),pace(run.s+.2*run.speed));
+ if(abs(k)<.08)soraDrift=0;
+ if(soraDrift===1&&(run.ready&&abs(k)<.62*abs(run.peak)||run.hold>1.25||run.spoiled))soraDrift=2;
+ else if(nitro&&!soraDrift&&!run.boost&&abs(k)>.12&&run.speed>22)soraDrift=1;
+ else if(soraDrift===2&&!run.drifting&&sharp)soraDrift=3;
+ const slides=nitro?soraDrift%2===1:sharp||run.drifting&&abs(k)>.12;
+ const into=abs(k)>.1&&run.offset*side<half(run.s)-(slides?4:3);
+ Object.assign(keys,{KeyW:true,KeyS:false,Space:slides,KeyD:dodge?dodge.KeyD:into&&k>0,KeyA:dodge?dodge.KeyA:into&&k<0})
 }
 </script>
 """
@@ -44,27 +98,20 @@ function testSession(){
  function check(ok,label){if(!ok)throw Error(label);count++}
  const sim=duration=>{for(let i=0;i<Math.round(duration*100)&&mode==='drive';i++)step(.01)};
  const drive=()=>{
-  let h=0;
-  for(let i=0;i<26000&&mode==='drive';i++){
-   const k=turn(run.s),dodge=soraDodge();
-   keys.KeyD=dodge?dodge.KeyD:k>.1;keys.KeyA=dodge?dodge.KeyA:k<-.1;keys.KeyW=true;
-   // Brake for a walker until below 90 km/h, as the warning asks.
-   if(traffic.crossS()!==null&&!traffic.calm()){keys.KeyS=true;keys.KeyW=false}else keys.KeyS=false;
-   h=Math.abs(k)>.1?h+.01:0;
-   keys.Space=h>0&&h<.75;
-   step(.01)
-  }
+  for(let i=0;i<26000&&mode==='drive';i++){soraKeys({nitro:true});step(.01)}
  };
  muted=true;
- check(run.s===practiceStart&&mode==='ready','bad initial state');
+ check((world.round||run.s===practiceStart)&&mode==='ready','bad initial state');
  $('start').click();sim(.35);
  check(run.time===0&&run.speed===0,'clock ran before gas');
  $('mute').dispatchEvent(new KeyboardEvent('keydown',{code:'Space',bubbles:true}));
  check(!pressed('Space'),'focused button started a drift');
- if(practice){
-  const rankedBefore=localStorage.getItem(soraBoard.key(total));
+ if(world.round){
+  reset();
+ }else if(practice){
+  const ranked=()=>JSON.stringify(Object.entries(localStorage).filter(([k])=>k.startsWith('sora-ranked-')).sort()),rankedBefore=ranked();
   run.s=practiceEnd-1;run.speed=36;keys.KeyW=true;sim(.15);
-  check(mode==='finish'&&localStorage.getItem(soraBoard.key(total))===rankedBefore,'practice ranking');
+  check(mode==='finish'&&ranked()===rankedBefore,'practice ranking');
   reset();check(run.s===practiceStart,'practice reset');
  }else{
   check(!soraBoard.best(),'record carried over');
@@ -73,45 +120,64 @@ function testSession(){
   toggle();toggle();keys.KeyW=true;sim(.1);
   check(!run.boosts&&!run.ready,'pause granted a boost');
   reset();
-  run.s=shortRide?400:338;run.speed=40;run.offset=-3.52;
-  traffic.tick(run,.01);run.s+=211;keys.KeyW=true;step(.01);
-  check(mode==='crash'&&crashReason==='car'&&!soraBoard.best(),'car collision');
-  $('fastRetry').click();
-  check(mode==='drive'&&run.s===0&&car.visible,'fast retry');
-  run.s=crossings[0]-140;run.speed=45;
-  for(let i=0;i<455;i++)traffic.tick(run,.01);
-  run.s=crossings[0]-2;run.offset=traffic.crossX();keys.KeyW=true;step(.01);
-  check(mode==='crash'&&crashReason==='walker'&&!soraBoard.best(),'crossing collision');
-  toggle();drive();
+  const oncoming=world.traffic.oncoming[0]?.[0];
+  if(oncoming){
+   run.s=oncoming;run.speed=40;run.offset=-3.52;
+   traffic.tick(run,.01);run.s+=211;keys.KeyW=true;step(.01);
+   check(mode==='crash'&&crashReason==='car'&&!soraBoard.best(),'car collision');
+   $('fastRetry').click();
+   check(mode==='drive'&&run.s===0&&car.visible,'fast retry')
+  }
+  if(crossings.length){
+   run.s=crossings[0]-140;run.speed=45;traffic.reset(run.s-10);
+   for(let i=0;i<455;i++)traffic.tick(run,.01);
+   run.s=crossings[0]-2;run.offset=traffic.crossX();keys.KeyW=true;step(.01);
+   check(mode==='crash'&&crashReason==='walker'&&!soraBoard.best(),'crossing collision')
+  }
+  if(mode!=='drive')toggle();
+  drive();
   check(mode==='finish','ranked drive ended at '+run.s);
   const t=run.time;
-  check(soraBoard.best()===t&&$('notice').querySelectorAll('.sectors span').length===sectorStarts.length,'result and splits');
+  // The bot drives the same ride every time. Another time means the driving
+  // changed: see RANKED_VERSION in AGENTS.md.
+  const botTime={sunset:120.37,test:9.08,roads:41.8,sunrise:120.82}[world.id];
+  check(abs(t-botTime)<.005,'bot time '+t.toFixed(2)+' instead of '+botTime);
+  check(soraBoard.best()===Math.round(t*100)/100&&$('notice').querySelectorAll('.sectors span').length===sectorStarts.length,'result and splits');
   toggle();drive();
   check(mode==='finish'&&run.time===t,'ranked replay diverged');
   check($('notice').textContent.includes('matched'),'record comparison');
  }
  const time=run.time;
  for(const [name,fn] of soraTests){
-  reset();change('ready');clearInput();muted=true;
+  if(world.round&&!name.startsWith('cup'))continue;
+  reset();change('ready');clearInput();held={};muted=true;
   fn({check:(ok,label)=>check(ok,name+': '+label),sim});
  }
  check(!renderer.getContext().getError(),'WebGL');
- console.log('SORA_TEST_OK',count,total,practiceStart,time);
+ console.log('SORA_TEST_OK',count,world.round?'cup':world.id,practiceStart,time,soraDetail);
 }
 testSession()
 </script>
 """
-with tempfile.TemporaryDirectory() as work:
-    path=Path(work)/'test.html'
-    path.write_text(page+checks,encoding='utf-8')
-    for query in ('?kort','?lang','?kort&practice=2','?practice=5'):
+def session(pool,query):
+    # Chrome can still be writing its profile when it exits.
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as work:
+        path=Path(work)/'test.html'
+        saved='null' if LEVELS[query] is None else str(LEVELS[query])
+        path.write_text(page.replace('<head>','<head>'+visit%(saved,repr(CUP)),1)+checks,encoding='utf-8')
         args=[browser,'--headless','--disable-background-networking','--no-first-run',
               '--enable-logging=stderr','--user-data-dir='+work+'/profile',
               '--use-angle=swiftshader','--enable-unsafe-swiftshader',
               '--window-size=760,480','--screenshot='+work+'/check.png',
               path.as_uri()+query]
-        run=subprocess.run(args,capture_output=True,text=True,timeout=180)
-        output=[line for line in run.stderr.splitlines() if 'CONSOLE' in line]
-        if run.returncode or not any('SORA_TEST_OK' in line for line in output):
-            raise SystemExit(query+' failed\n'+run.stderr[-2000:])
-        print(query,next(line.split('SORA_TEST_OK')[1][:40] for line in output if 'SORA_TEST_OK' in line))
+        run=pool.run(args,1800)
+    output=[line for line in run.stderr.splitlines() if 'CONSOLE' in line and 'SORA_TEST_OK' in line]
+    if run.returncode or not output:
+        raise SystemExit(query+' failed\n'+run.stderr[-2000:])
+    return output[0].split('SORA_TEST_OK')[1].split('"')[0].split()
+details={}
+with Browsers() as pool:
+    for query,(count,world,start,time,detail) in zip(LEVELS,pool.map(lambda query:session(pool,query),LEVELS)):
+        print(query,count,world,start,f'{float(time):.2f}')
+        if details.setdefault(world,detail)!=detail:
+            raise SystemExit(query+' has other roadside detail than an earlier load of the same world')

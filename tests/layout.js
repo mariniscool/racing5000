@@ -33,6 +33,24 @@ soraTest('held key after pause',({check})=>{
  keyUp('KeyW');
 });
 
+soraTest('held key after a restart',({check})=>{
+ keyDown('KeyW');keyDown('Space');step(.01);
+ // Another key ends the repeats of one that stays down.
+ keyDown('KeyR');check(mode==='ready'&&!keys.KeyW,'R did not restart');
+ keyDown('Enter');for(let i=0;i<100;i++)step(.01);
+ check(mode==='drive'&&run.speed>5,'held W stood still after a restart');
+ check(!keys.Space,'a held Space drifted without a fresh press');
+ keyUp('KeyW');keyUp('Space');check(!keys.KeyW,'W release')
+});
+
+soraTest('a held Enter presses one button',({check})=>{
+ const press=repeat=>!$('start').dispatchEvent(new KeyboardEvent('keydown',{code:'Enter',key:'Enter',bubbles:true,cancelable:true,repeat}));
+ check(!press(false)&&press(true),'the repeat presses the button that has the focus next');
+ $('raceMenu').showModal();
+ check(!$('raceMenu').querySelector('.close').dispatchEvent(new KeyboardEvent('keydown',{code:'NumpadEnter',key:'Enter',bubbles:true,cancelable:true,repeat:true})),'the same in a window');
+ $('raceMenu').close()
+});
+
 soraTest('sound settings saved',({check})=>{
  const before=localStorage.getItem('sora-sound'),wasMusic=music;
  try{
@@ -74,7 +92,8 @@ soraTest('HUD text clears adjacent rows',({check})=>{
  const dial=$('dial').getBoundingClientRect(),coach=glyph('coach');
  check(coach.right<=dial.left||coach.top>=dial.bottom||coach.bottom<=dial.top,'coach overlaps speed');
 });
-soraTest('single key retry and ranked share',({check})=>{
+// Its result isn't driven: the board forgets it, so the ride before stays the best.
+soraTest('single key retry and ranked share',({check})=>keepStorage([boardKey(),boardKey()+'-daily',boardKey()+'-sectors'],()=>{
  toggle();run.time=50;change('finish');
  keyDown('KeyW');check(mode==='finish','skipped outro');
  check($('shareTime').checkVisibility()===!practice,'share eligibility');
@@ -85,10 +104,49 @@ soraTest('single key retry and ranked share',({check})=>{
   try{$('shareTime').click();check(sent.includes('00:50.00'),'shared time')}
   finally{if(before)Object.defineProperty(navigator,'share',before);else delete navigator.share}
  }
- outro=.2;keyDown('KeyW');
- check(mode==='drive'&&keys.KeyW&&run.time===0,'finish retry');keyUp('KeyW');
+ // A last tap on the gas leaves the result alone, also without the roll-out.
+ const start=performance.now(),later=ms=>{performance.now=()=>start+ms;keyDown('KeyW');keyUp('KeyW');delete performance.now};
+ outro=1;later(2000);check(mode==='finish','a tap on the gas wiped the result');
+ later(3000);check(mode==='drive'&&run.time===0,'finish retry');
  crashing=true;crashFX.begin('car',40);change('crash');
  keyDown('ArrowUp');check(mode==='crash','skipped crash');
  crashFX.advance(.31);keyDown('ArrowUp');
  check(mode==='drive'&&keys.ArrowUp&&!crashing,'crash retry');keyUp('ArrowUp')
+}));
+soraTest('speedometer',({check})=>{
+ const at=(kmh,boost=0)=>{run.speed=kmh/3.6;run.boost=boost;draw();return parseFloat($('revs').getAttribute('stroke-dasharray'))};
+ const figures=()=>[...$('dial').querySelectorAll('.figure')].map(f=>f.getAttribute('d')),dial=$('dial').classList;
+ toggle();
+ at(8);const [,,eight]=figures();check(eight&&!figures()[0]&&!figures()[1],'8 km/h needs one figure');
+ at(188);check(figures()[2]===eight&&figures()[1]===eight&&figures()[0]&&$('speed').textContent==='188 km/h','188 km/h');
+ // The stripes follow the revs: they fall back as the next gear comes in, and
+ // only a boost sends them past the edge of the screen.
+ check(at(50)>at(51)&&at(120)<at(125)&&at(260)<620,'stripes do not follow the gears');
+ check(!dial.contains('boost')&&at(200,1)>650&&dial.contains('boost'),'no boost on the speedometer');
+ change('pause');draw();check(!dial.contains('boost'),'boost runs on in the pause menu');
+ check(getComputedStyle($('dial')).getPropertyValue('--stripe0').startsWith('rgb'),'stripes have no colour')
+});
+soraTest('ways to play',({check})=>{
+ check(document.fonts.check('italic 900 20px Pass')&&document.fonts.check('500 20px Pass'),'the letters of the game are not there');
+ if(practice||world.round)return;
+ const on=()=>[...document.querySelectorAll('#modes [aria-current]')].map(b=>b.id).join(),back=()=>{$('trialBtn').click();return !race.level&&!chase.level&&!driftRun.level&&mode==='ready'&&on()==='trialBtn'};
+ try{
+  check(on()==='trialBtn','starts at '+on());
+  for(const [start,id] of [[()=>$('raceLevels').children[1].click(),'raceBtn'],[()=>$('chaseLevels').children[2].click(),'chaseBtn'],[()=>$('driftGo').click(),'driftBtn']]){start();check(on()===id&&back(),id+' and back: '+on())}
+  $('raceLevels').children[1].click();check($('raceBtn').textContent.endsWith(rivals.levels[2].name),'no level beside RACE: '+$('raceBtn').textContent)
+ }finally{back()}
+});
+soraTest('pictures',({check})=>{
+ for(const [name,src] of Object.entries(art))check(/^data:image\/(webp;base64|svg\+xml),/.test(src),name+' is no picture');
+ for(const {id} of shop.parts)check(art[id],'part without a picture: '+id);
+ for(const id of ['raceMenu','chaseMenu','driftMenu'])check($(id).querySelector('.art img')?.naturalWidth>0,'no picture in '+id)
+});
+soraTest('click beside a window',({check})=>{
+ for(const [open,id] of [['options','settings'],['podium','raceBoard']]){
+  const w=$(id),at=(x,y)=>w.dispatchEvent(new MouseEvent('click',{clientX:x,clientY:y,bubbles:true}));
+  try{
+   $(open).click();const r=w.getBoundingClientRect();
+   at(r.left+20,r.bottom-9);check(w.open,id+' closes by a click on it');at(r.right-20,r.bottom-9);check(!w.open,id+' stays open')
+  }finally{w.close()}
+ }
 });
