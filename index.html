@@ -78,6 +78,7 @@ body[data-state=ready] #record{margin:0;color:var(--soft)}body[data-state=ready]
 body:is([data-state=finish],[data-state=crash]) #modes{position:fixed;left:calc(var(--w) + 3.4vw);right:calc(clamp(150px,20.5vw,360px) + 1vw);bottom:4vh;flex-flow:row wrap;justify-content:center;gap:7px 8px}
 body:is([data-state=finish],[data-state=crash]) #modes>:nth-child(n){margin:0;padding:.7em .9em;background:#170c26d9;transform:skewX(-11deg);font:900 clamp(12px,1vw,17px)/1 Pass}
 body:is([data-state=finish],[data-state=crash]) #modes #switch{margin:0;font:900 clamp(12px,1vw,17px)/1 Pass}body:is([data-state=finish],[data-state=crash]) #modes>*:before{content:none}body:is([data-state=finish],[data-state=crash]) #modes>*:hover{background:var(--cream);color:var(--ink)}
+body:is([data-state=finish],[data-state=crash]) #modes>[aria-current]{box-shadow:inset 0 -4px var(--stripe0)}
 body:is([data-state=finish],[data-state=crash]) #modes>* span{font-size:.9em}
 #modes>*:hover span{color:inherit}
 /* The speedometer (dial.js) runs off the right edge of the screen. */
@@ -289,7 +290,7 @@ body[data-mirrored]>canvas{transform:scaleX(-1)}
 <dialog id="chaseMenu" class="window" aria-labelledby="chaseTitle">
 <button class="close" autofocus>← Back</button>
 <h2 id="chaseTitle">Outrun the police</h2>
-<p>Reach the finish and you have escaped. The further you get, the more of them come. Stay slow with police beside you and you are busted. On nitro you knock them off the road, and every one pays.</p>
+<p>Reach the finish and you have escaped. The further you get, the more of them come. Slow down with police beside you, or let them box you in, and you are busted. On nitro you break out and knock them off the road, and every one pays.</p>
 <div id="chaseLevels"></div>
 <button id="chaseTrial" hidden>Back to the time trial</button>
 </dialog>
