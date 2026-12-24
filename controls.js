@@ -1,7 +1,7 @@
 'use strict';
 (()=>{
  const options=$('settings'),sectors=$('practiceMenu'),races=$('raceMenu'),chases=$('chaseMenu'),drifts=$('driftMenu'),hidden=$('secretMenu');
- const modalOpen=()=>boardOpen()||options.open||sectors.open||races.open||chases.open||drifts.open||hidden.open||$('garage').open||$('cup').open;
+ const modalOpen=()=>!!document.querySelector('dialog[open]');
  const drivingKeys=['ArrowLeft','ArrowRight','ArrowDown','ArrowUp','KeyA','KeyD','KeyS','KeyW','Space'];
  const startButton=$('start'),pauseButton=$('pause');
  const share=$('shareTime');

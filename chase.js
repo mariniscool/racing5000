@@ -12,7 +12,6 @@ const chase=(()=>{
   level=practice?0:n;heat=1;over=false;
   document.body.dataset.race=level||race.level||driftRun.level;
   for(const b of $('chaseLevels').children)b.setAttribute('aria-pressed',String(+b.dataset.level===level));
-  if(level||!race.level&&!driftRun.level)$('switch').href=world.next[0]+(level?'&chase='+level:'');
   $('chaseTrial').hidden=!level
  }
  // After an escape or an arrest comes another chase, after a restart the same one again.

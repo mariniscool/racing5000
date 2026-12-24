@@ -167,8 +167,7 @@ const plainWorld={
  label:null,          // short name on the leaderboard's tabs; its name by default
  mirrored:false,      // left for right: the picture is turned over, and so are the steering keys
  round:null,          // the round of a cup this page drives (cups.js)
- hidden:false,        // left out of the leaderboard's tabs, except on its own page
- next:['?world=sunset','Sunset Pass　⇄'], // the link to another ride
+ hidden:false,        // left out of the choice of maps, and of the leaderboard's tabs except on its own page
  // Instanced props like props.js, each with the `surface` it is made of
  // (materials.js), and palettes by kind (scenery.js).
  props:{},tints:{},
