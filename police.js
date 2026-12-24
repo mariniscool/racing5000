@@ -331,7 +331,7 @@ if(${is('blue')}){vColor.rgb=vec3(.02,.1,1.);look.w=.12+12.*siren.y;}`);
   compile(s);s.fragmentShader='flat varying float veil;\n'+s.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
 if(veil>fract(52.9829*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.00584)))))discard;`)
  };
- const veiled=(s,l)=>{const ds=s-run.s;return mode!=='drive'||police.held?0:smoothstep(-3,-4.6,ds)*smoothstep(-15,-12.5,ds)*(1-smoothstep(1.8,2.7,abs(l-mix(run.offset,run.follow,clamp(-ds/9)))))};
+ const veiled=(s,l)=>{const ds=s-run.s;return mode!=='drive'&&mode!=='pause'||police.held?0:smoothstep(-3,-4.6,ds)*smoothstep(-15,-12.5,ds)*(1-smoothstep(1.8,2.7,abs(l-mix(run.offset,run.follow,clamp(-ds/9)))))};
  const kinds=['cruiser','heavy'].map(id=>{
   const data=policeCar[id],body=carShape(data.body),wheel=carShape(data.wheel);
   // Drawn from two lists: what the camera sees, and what the mirror sees.
@@ -346,7 +346,7 @@ if(veil>fract(52.9829*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.00584)))))di
  // Head lamps by night, and the red and blue of the bar on the asphalt.
  const pools=many(flat(1,1),new T.MeshBasicMaterial({map:spriteTex,...added}),6*N);
  const glow=glowPoints(170,2.6);root.add(glow);
- const lamps=glow.geometry,spots=[lamps.attributes.position,lamps.attributes.hue,lamps.attributes.size];
+ const lamps=glow.geometry,spots=[lamps.attributes.position,lamps.attributes.hue,lamps.attributes.size],whole=spots[2].clone();
  // Fences and spikes, from boxes [x, y, z, width, height, depth, colour].
  const boxes=list=>{
   const p=[],n=[],c=[],i=[],col=new T.Color();
@@ -391,7 +391,7 @@ if(veil>fract(52.9829*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.00584)))))di
  // Where the nearest red and blue lights are, for the lamps of the world (graphics.js).
  const lights=[0,1].map(()=>({p:V(),r:0,g:0,b:0,power:0}));
  let nGlow=0,nPool=0,nShade=0,nBlock=0,spin=0,smoky=0;
- const shine=(v,r,g,b,size)=>{if(nGlow>=170)return;spots[0].setXYZ(nGlow,v.x,v.y,v.z);spots[1].setXYZ(nGlow,r,g,b);spots[2].setX(nGlow++,size)};
+ const shine=(v,r,g,b,size,shown=1)=>{if(nGlow>=170)return;spots[0].setXYZ(nGlow,v.x,v.y,v.z);spots[1].setXYZ(nGlow,r,g,b);whole.setX(nGlow,size);spots[2].setX(nGlow++,size*shown)};
  const pool=(x,z,w,d,r,g,b)=>{
   if(nPool>=6*N)return;
   tail.position.set(x,.055,z);tail.rotation.set(0,0,0);tail.scale.set(w,1,d);tail.updateMatrixWorld();pools.setMatrixAt(nPool,tail.matrixWorld);pools.setColorAt(nPool++,tint.setRGB(r,g,b));tail.scale.setScalar(1)
@@ -426,7 +426,7 @@ if(veil>fract(52.9829*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.00584)))))di
   // are those of a car that has dissolved.
   for(const o of into){o.n++;if(o===k.lists[1]?s>run.s-16:s<run.s+120&&gone<.5)o.wheeled++}
   if(nShade<2*N){tail.position.set(0,.05,0);tail.rotation.set(0,-yaw,0);tail.scale.setScalar(1/(1+.3*y));tail.updateMatrixWorld();shades.setMatrixAt(nShade++,tail.matrixWorld);tail.scale.setScalar(1)}
-  const on=(x,y,z,r,g,b,size)=>{p.set(x,y,z).applyMatrix4(frame.matrixWorld);shine(p,r,g,b,size*(1-gone))},[lx,ly,lz]=k.tail,[bx,by,bz]=k.bar;
+  const on=(x,y,z,r,g,b,size)=>{p.set(x,y,z).applyMatrix4(frame.matrixWorld);shine(p,r,g,b,size,1-gone)},[lx,ly,lz]=k.tail,[bx,by,bz]=k.bar;
   if(abs(roll)<.3){
    for(const d of [-1,1]){tint.set(0xff1146).multiplyScalar(stop?1:.3+.4*dark);on(d*lx,ly,lz+.03,tint.r,tint.g,tint.b,stop?1.3:.85);on(d*lx,.68+.2*kind,-2.3,.8*(.2+dark),.7*(.2+dark),.5*(.2+dark),.7)}
    if(siren){
@@ -451,7 +451,7 @@ if(veil>fract(52.9829*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.00584)))))di
   if(police.flat>0)puff(run.s-1.4,run.offset+.7*(Math.random()<.5?-1:1),.2,run.speed*.7,.4,1.1,.34)
  }
  // The mirror has cars of its own, and nothing that is only ahead or above.
- function mirrored(on){for(const k of kinds)k.lists.forEach((o,i)=>{o.bodies.count=o.n;o.rims.count=4*o.wheeled;o.bodies.visible=o.rims.visible=o.n>0&&i===+on});for(const o of [copter,rotor,discs,beam,blocks,strips])o.visible=o.count>0&&!on}
+ function mirrored(on){lamps.setAttribute('size',on?whole:spots[2]);for(const k of kinds)k.lists.forEach((o,i)=>{o.bodies.count=o.n;o.rims.count=4*o.wheeled;o.bodies.visible=o.rims.visible=o.n>0&&i===+on});for(const o of [copter,rotor,discs,beam,blocks,strips])o.visible=o.count>0&&!on}
  function draw(){
   const far=air.airState.value.y*.9,inSight=(s,back=150)=>s>run.s-back&&s<run.s+far;
   nGlow=nPool=nShade=nBlock=0;for(const k of kinds)for(const o of k.lists)o.n=o.wheeled=0;for(const l of lights)l.power=0;
@@ -520,7 +520,7 @@ if(veil>fract(52.9829*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.00584)))))di
   for(const o of [blocks,shades,pools,fences,strips,discs,beam])o.visible=o.count>0;
   mirrored(false);
   if(pools.instanceColor)pools.instanceColor.needsUpdate=true;
-  lamps.setDrawRange(0,nGlow);for(const a of spots)a.needsUpdate=true
+  lamps.setDrawRange(0,nGlow);for(const a of [...spots,whole])a.needsUpdate=true
  }
  root.userData.mirrored=mirrored;return {root,reset,tick,draw,lights}
 }
