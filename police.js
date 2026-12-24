@@ -319,15 +319,24 @@ const police=(()=>{
 function policeCars(){
  const N=14,root=new T.Group(),many=manyIn(root),looks={red:[.15,0,1,1],blue:[.15,0,1,1]},is=p=>'own=='+policeCar.parts.indexOf(p);
  // A siren of 0 is dark; above it the two sides of the bar take turns.
- const skin=carSkin(policeCar.parts,looks,'attribute vec2 siren;\n',`
+ const skin=carSkin(policeCar.parts,looks,'attribute vec3 siren;flat varying float veil;\n',`
+veil=siren.z;
 if(${is('paint')})vColor.rgb=color*vec3(.0105,.0118,.021);
 if(${is('red')}){vColor.rgb=vec3(1.,.012,.03);look.w=.12+9.*siren.x;}
 if(${is('blue')}){vColor.rgb=vec3(.02,.1,1.);look.w=.12+12.*siren.y;}`);
+ // A car between the camera and the player dissolves, so that the road always shows. `veil`
+ // is how far it is gone: not in the mirror, nor at an arrest.
+ const compile=skin.onBeforeCompile;
+ skin.onBeforeCompile=s=>{
+  compile(s);s.fragmentShader='flat varying float veil;\n'+s.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
+if(veil>fract(52.9829*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.00584)))))discard;`)
+ };
+ const veiled=(s,l)=>{const ds=s-run.s;return mode!=='drive'||police.held?0:smoothstep(-3,-4.6,ds)*smoothstep(-15,-12.5,ds)*(1-smoothstep(1.8,2.7,abs(l-mix(run.offset,run.follow,clamp(-ds/9)))))};
  const kinds=['cruiser','heavy'].map(id=>{
   const data=policeCar[id],body=carShape(data.body),wheel=carShape(data.wheel);
   // Drawn from two lists: what the camera sees, and what the mirror sees.
   return {...data,lists:[0,1].map(()=>{
-   const own=new T.BufferGeometry().copy(body),braking=new T.InstancedBufferAttribute(new Float32Array(N),1),siren=new T.InstancedBufferAttribute(new Float32Array(2*N),2);
+   const own=new T.BufferGeometry().copy(body),braking=new T.InstancedBufferAttribute(new Float32Array(N),1),siren=new T.InstancedBufferAttribute(new Float32Array(3*N),3);
    own.setAttribute('braking',braking);own.setAttribute('siren',siren);
    return {braking,siren,bodies:many(own,skin,N),rims:many(wheel,skin,4*N),n:0,wheeled:0}
   })}
@@ -406,17 +415,18 @@ if(${is('blue')}){vColor.rgb=vec3(.02,.1,1.);look.w=.12+12.*siren.y;}`);
   frame.rotation.set(pitch+air,-yaw,roll);frame.position.set(0,heave,0);if(abs(roll)>.3){p.set(0,.72,0).applyEuler(frame.rotation);frame.position.set(-p.x,.72-p.y,-p.z)}
   spot.updateMatrixWorld(true);
   if(nBlock<N){flatly.copy(frame.matrixWorld);if(kind)flatly.scale(up.set(1.05,1.27,1));blocks.setMatrixAt(nBlock++,flatly);up.set(0,1,0)}
-  const [r,b]=siren?flash(phase):[0,0];
-  for(const o of into){o.bodies.setMatrixAt(o.n,frame.matrixWorld);o.braking.setX(o.n,+stop);o.siren.setXY(o.n,r,b)}
+  const [r,b]=siren?flash(phase):[0,0],gone=lists.includes(0)?veiled(s,offset):0;
+  for(const o of into){o.bodies.setMatrixAt(o.n,frame.matrixWorld);o.braking.setX(o.n,+stop);o.siren.setXYZ(o.n,r,b,o===k.lists[0]?gone:0)}
   [-1,1].forEach((side,j)=>axles.forEach((z,i)=>{
    wheel.position.set(side*track,radius-droop,z).applyEuler(frame.rotation).add(frame.position);
    wheel.quaternion.setFromEuler(frame.rotation).multiply(turnTo.setFromEuler(new T.Euler(-side*spin,-(i?0:steer)+(side<0?PI:0),0,'YXZ')));
    wheel.updateMatrixWorld();for(const o of into)o.rims.setMatrixAt(4*o.wheeled+2*j+i,wheel.matrixWorld)
   }));
-  // Wheels too small to see are left out: far ahead, and in the mirror from 16 m on.
-  for(const o of into){o.n++;if(o===k.lists[1]?s>run.s-16:s<run.s+120)o.wheeled++}
+  // Wheels too small to see are left out: far ahead, and in the mirror from 16 m on. So
+  // are those of a car that has dissolved.
+  for(const o of into){o.n++;if(o===k.lists[1]?s>run.s-16:s<run.s+120&&gone<.5)o.wheeled++}
   if(nShade<2*N){tail.position.set(0,.05,0);tail.rotation.set(0,-yaw,0);tail.scale.setScalar(1/(1+.3*y));tail.updateMatrixWorld();shades.setMatrixAt(nShade++,tail.matrixWorld);tail.scale.setScalar(1)}
-  const on=(x,y,z,...hue)=>shine(p.set(x,y,z).applyMatrix4(frame.matrixWorld),...hue),[lx,ly,lz]=k.tail,[bx,by,bz]=k.bar;
+  const on=(x,y,z,r,g,b,size)=>{p.set(x,y,z).applyMatrix4(frame.matrixWorld);shine(p,r,g,b,size*(1-gone))},[lx,ly,lz]=k.tail,[bx,by,bz]=k.bar;
   if(abs(roll)<.3){
    for(const d of [-1,1]){tint.set(0xff1146).multiplyScalar(stop?1:.3+.4*dark);on(d*lx,ly,lz+.03,tint.r,tint.g,tint.b,stop?1.3:.85);on(d*lx,.68+.2*kind,-2.3,.8*(.2+dark),.7*(.2+dark),.5*(.2+dark),.7)}
    if(siren){

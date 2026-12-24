@@ -116,6 +116,20 @@ soraTest('on nitro a police car goes flying, without it a push costs little',({c
   check(!slow.downs&&slow.speed>35&&!slow.wrecks&&slow.mode==='drive','without: '+JSON.stringify(slow))
  })
 });
+soraTest('a police car between the camera and the player never hides the road',({check})=>{
+ if(practice)return;
+ inChase(()=>{
+  chase.choose(3);reset();change('ready');toggle();keys.KeyW=true;for(let i=0;i<700;i++)step(.01);
+  const u=police.units.find(u=>u.d);if(!u)return;u.state='hunt';
+  // How much of it the camera's list leaves out, by where it is.
+  const veil=(ds,dl)=>{
+   Object.assign(u.d,{s:run.s+ds,offset:run.offset+dl,y:0});for(const o of police.units)if(o!==u){o.d=null;o.state='away'}draw();
+   return max(...chase.root.children.filter(o=>o.isInstancedMesh&&o.visible&&o.geometry.attributes.siren?.itemSize===3).map(o=>o.geometry.attributes.siren.getZ(0)))
+  };
+  check(veil(-6,.5)>.95&&veil(-9,-1)>.95,'it stands in the way');
+  check(!veil(-6,3.2)&&!veil(0,2.4)&&!veil(8,0),'a car beside or ahead dissolves')
+ })
+});
 soraTest('spikes make the car slower for a while and nothing more',({check})=>{
  if(practice||total<3000)return;
  inChase(()=>{
