@@ -121,7 +121,7 @@ const purse=(()=>{
    slid=0;drifts+=last;wallet.earn(last)
   },
   // Something earned on the way, such as the daily goal: the player's at once too.
-  bonus(what,n){if(!open)return;const line=lines.find(l=>l[0]===what);if(line)line[1]+=n;else lines.push([what,n]);wallet.earn(n)},
+  bonus(what,n){if(!open||!n)return;const line=lines.find(l=>l[0]===what);if(line)line[1]+=n;else lines.push([what,n]);wallet.earn(n)},
   // The end of a ride: [what for, how much] for each reward. A drift over the line, d
   // being the car, still counts for its length.
   finish(rewards,d){

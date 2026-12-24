@@ -33,6 +33,17 @@ soraTest('drifting through the bends earns silver in every car, the zones too SO
   takeCar('coupe')
  })
 });
+soraTest('holding one key all the way earns no medal',({check})=>{
+ if(practice||!realRide())return;
+ inDrift(()=>{
+  for(const {id} of garage)for(const key of ['KeyA','KeyD']){
+   takeCar(id);driftRun.choose(1);reset();change('ready');clearInput();toggle();
+   Object.assign(keys,{KeyW:true,Space:true,[key]:true});for(let i=0;i<40000&&mode==='drive';i++)step(.01);
+   check(mode==='finish'&&!medalOf(judge.score),id+' with '+key+': '+judge.score+' in '+mode)
+  }
+  takeCar('coupe')
+ })
+});
 soraTest('every zone lies on the road, clear of ramps, pads and crossings',({check})=>{
  if(practice)return;
  const {zones,wide}=judge;
@@ -51,13 +62,14 @@ soraTest('a chain is banked, cut short by the rail and lost in a crash',({check}
  if(practice||judge.corners.length<4)return;
  const [first,second]=judge.corners,car=createDrive();
  const go=(from,to,change)=>{for(let s=from;s<to;s+=.6){Object.assign(car,{s:s+.6,speed:60,impact:0,...change});judge.step(car,.01,s)}};
- const slide={drifting:true,slip:.5},straight={drifting:false,slip:0},stand=(seconds,change)=>{for(let t=0;t<seconds-1e-9;t+=.01){Object.assign(car,{impact:0,...straight,...change});judge.step(car,.01,car.s)}};
+ const slide=side=>({drifting:true,slip:.5*side}),straight={drifting:false,slip:0},stand=(seconds,change)=>{for(let t=0;t<seconds-1e-9;t+=.01){Object.assign(car,{impact:0,...straight,...change});judge.step(car,.01,car.s)}};
  // Outside every zone, so only bends count.
- const start=()=>{judge.reset(car);for(const z of judge.zones)z.done=true;go(first[0],first[1]-1,slide);go(second[0],second[1]-1,slide)};
+ const start=()=>{judge.reset(car);for(const z of judge.zones)z.done=true;go(first[0],first[1]-1,slide(way*first[2]));go(second[0],second[1]-1,slide(way*second[2]))};let way=1;
+ way=-1;start();check(judge.times===1,'sliding out of a bend counted');way=1;
  start();const pot=judge.pot;
- check(judge.times===2&&pot>1000&&judge.score===0,'two bends: '+judge.times+', '+pot);
+ check(judge.times===3&&pot>1000&&judge.score===0,'two bends: '+judge.times+', '+pot);
  stand(judge.LINK-.1);check(judge.score===0,'banked too early');
- stand(.2);check(abs(judge.score-2*pot)<=20&&!judge.pot&&judge.times===1,'banked '+judge.score+' of '+pot);
+ stand(.2);check(abs(judge.score-3*pot)<=30&&!judge.pot&&judge.times===1,'banked '+judge.score+' of '+pot);
  start();stand(5,{boost:1});check(judge.pot===pot,'nitro did not stop the countdown');
  stand(5,{boost:0,air:true});check(judge.pot===pot,'nor did a jump');car.air=false;
  start();stand(.01,{impact:1});check(abs(judge.score-pot)<=10,'the rail left '+judge.score+' of '+pot);
@@ -65,7 +77,7 @@ soraTest('a chain is banked, cut short by the rail and lost in a crash',({check}
  // Swinging over a plain straight keeps nothing alive.
  start();let side=1;
  for(let i=0;i<350;i++){if(i%60===0)side*=-1;Object.assign(car,{s:second[1]+20,drifting:true,slip:.4*side});judge.step(car,.01,car.s-.1)}
- check(judge.score>=2*pot-20,'a straight kept the chain');
+ check(judge.score>=3*pot-30,'a straight kept the chain');
  judge.reset(run)
 });
 soraTest('a drift run pays and keeps its score, and leaves times, race and time trial as they were',({check})=>{

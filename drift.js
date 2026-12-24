@@ -4,13 +4,13 @@
 // the mode, with the shape of `race` (race.js), so play.js talks to it as contest().
 //
 // Sliding earns points for every metre: more for a wide angle and for speed, less on
-// straight road. They go in a pot. Every bend and every zone drifted through raises the
+// straight road, and nothing after LONGEST metres to one side. They go in a pot. Every bend drifted into and every zone drifted through raises the
 // multiplier. The chain lives on while the next bend or zone comes within LINK seconds,
 // for which the time on nitro doesn't count: swinging over a straight won't do. Then the
 // pot times the multiplier is banked. A tap on the rail banks the pot without
 // its multiplier, a crash loses it. There are no dice: the same driving earns the same.
 const judge=(()=>{
- const LINK=3,MOST=10,ANGLE=.2,METRE=10,STRAIGHT=.4,ZONE=500,AIR=500,GRADES={GOOD:500,GREAT:900,PERFECT:1500};
+ const LINK=3,MOST=10,ANGLE=.2,METRE=10,STRAIGHT=.4,ZONE=500,AIR=500,GRADES={GOOD:1000,GREAT:1800,PERFECT:3000},LONGEST=250;
  // The bends as the car feels them, [from, to, side], and the straights between.
  const corners=[];
  for(let s=0,c=null;s<=total;s++){
@@ -38,7 +38,7 @@ const judge=(()=>{
  });
  zones.sort((a,b)=>a.from-b.from);
  let score=0,pot=0,links=0,left=0,slid=0,way=0,last=null,inBend=0,wrecks=0,boosts=0,air=false,sliding=false,events=[],stats;
- const times=()=>min(MOST,max(1,links)),tens=n=>10*round(n/10);
+ const times=()=>min(MOST,1+links),tens=n=>10*round(n/10);
  function reset(d){
   score=pot=links=left=slid=inBend=0;last=null;wrecks=d.wrecks;boosts=d.boosts;air=sliding=false;events=[];
   stats={best:0,links:0,longest:0,bends:0,zones:0,perfect:0};
@@ -59,12 +59,14 @@ const judge=(()=>{
   if(d.wrecks>wrecks){wrecks=d.wrecks;end('lost',0)}
   else if(d.impact===1)end('tap',1);
   const angle=abs(d.slip);sliding=d.drifting&&!d.air&&!d.wreck&&d.speed>=19&&angle>ANGLE;
-  // One drift is one way: swinging over to the other side begins the next.
+  // One drift is one way: swinging over to the other side begins the next. Who holds one
+  // key all the way earns nothing more.
   if(!d.drifting||sliding&&way!==Math.sign(d.slip)){slid=0;way=Math.sign(d.slip)}
+  if(sliding&&slid>LONGEST)sliding=false;
   const z=zones.find(z=>s>=z.from&&s<z.to),within=sliding&&z&&abs(d.offset-z.lane)<wide;
   let holds=within||d.air||d.boost>0;
   if(sliding){
-   const c=corners.find(([a,b])=>s>=a&&s<b);
+   const c=corners.find(([a,b,side])=>s>=a&&s<b&&side===way);
    if(!pot)left=LINK;
    pot+=metres*METRE*(c?1:STRAIGHT)*(.6+.9*min(1,(angle-ANGLE)/.45))*d.speed/60;
    slid+=metres;stats.longest=max(stats.longest,slid);
@@ -174,7 +176,7 @@ const driftRun=(()=>{
   const {stats:t}=judge,{score,before,medal}=result,next=toGo(score),tile=(what,value)=>'<span><i>'+what+'</i>'+value+'</span>';
   return (medal?medals[medal-1]:before&&score>before?'NEW BEST':'FINISH')+'<small><b>'+points(score)+'</b>'+
    (!before?'First run':score>before?'New best, +'+points(score-before):points(before-score)+' behind your best')+(next?' · '+next[0]+' '+points(next[1])+' TO GO':'')+'</small><div class="sectors">'+
-   tile('BEST CHAIN',points(t.best))+tile('MULTIPLIER','×'+min(judge.MOST,max(1,t.links)))+tile('ZONES',t.zones+' / '+judge.zones.length)+tile('BENDS',t.bends+' / '+judge.corners.length)+tile('LONGEST',Math.round(t.longest)+' M')+tile('PERFECT',t.perfect)+'</div>'
+   tile('BEST CHAIN',points(t.best))+tile('MULTIPLIER','×'+min(judge.MOST,1+t.links))+tile('ZONES',t.zones+' / '+judge.zones.length)+tile('BENDS',t.bends+' / '+judge.corners.length)+tile('LONGEST',Math.round(t.longest)+' M')+tile('PERFECT',t.perfect)+'</div>'
  }
  function state(m){
   $('driftBtn').hidden=$('raceBtn').hidden;

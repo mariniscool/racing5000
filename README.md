@@ -40,7 +40,7 @@ Choose Chase to outrun the police over the whole ride. The further you get, the 
 
 ## Drift
 
-Choose Drift to ride the whole route for points instead of time, on a closed road. Every metre you slide earns points, more at a wide angle and at high speed. Each bend and each glowing zone you drift through raises the multiplier, up to ×10, and your smoke takes its colour. Reach the next bend or zone before the bar runs out and the chain goes on; nitro and jumps stop the bar. When it is empty, the points times the multiplier are yours. Touch the rail and you keep the points without the multiplier; crash and you lose the chain. A release on GOOD, GREAT or PERFECT adds points too. BRONZE to SORA pay a prize on top of what your points earn. Your five best runs per ride stay in this browser.
+Choose Drift to ride the whole route for points instead of time, on a closed road. Every metre you slide earns points, more at a wide angle and at high speed. Each bend you drift into and each glowing zone you drift through raises the multiplier, up to ×10, and your smoke takes its colour. Reach the next bend or zone before the bar runs out and the chain goes on; nitro and jumps stop the bar. When it is empty, the points times the multiplier are yours. Touch the rail and you keep the points without the multiplier; crash and you lose the chain. A release on GOOD, GREAT or PERFECT adds a good many points too. A drift to one side counts for 250 m; swing the other way for more. BRONZE to SORA pay a prize on top of what your points earn. Your five best runs per ride stay in this browser.
 
 ## Project
 
