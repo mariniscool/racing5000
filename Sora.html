@@ -36,6 +36,7 @@ kbd{font:700 11px Arial;border:1px solid #fff9;border-radius:4px;background:#251
 #notice small{font-size:13px}#drift{position:absolute;bottom:7%;left:50%;transform:translateX(-50%) skew(-16deg);width:18vw;min-width:165px;height:6px;background:#120d2b88;opacity:0;transition:opacity .2s}
 #slip{height:100%;background:#ffbc69;box-shadow:0 0 9px coral}
 #switch{display:inline-block;font:700 12px Arial;letter-spacing:.03em;color:white;text-decoration:none;background:#1a102a99;border:1px solid #fff4;padding:8px 14px;border-radius:20px;white-space:nowrap}
+#modes{display:flex;gap:5px;width:max-content;margin-left:50%;transform:translateX(-50%)}
 #switch:hover{background:#463359}#progress{top:0}#switch[hidden]{display:none}
 #loader{position:fixed;inset:0;background:#1a102a;color:#a6ffee;display:grid;place-items:center;letter-spacing:.18em;font:italic 900 17px Arial}
 #coach{position:absolute;left:-50%;width:200%;text-align:center;bottom:13px;font-size:clamp(13px,1.3vw,17px);letter-spacing:.04em;text-shadow:0 1px 5px #000;white-space:nowrap;transform:skew(16deg)}
@@ -91,8 +92,8 @@ body:not([data-state=drive]) #pedalHint{display:none}
 [hidden]{display:none!important}
 :focus-visible{outline:3px solid #ffdc94;outline-offset:3px}
 #progress{width:max(29vw,260px);white-space:nowrap}
-#practiceBtn,#raceBtn,#chaseBtn,#cupBtn,#garageBtn,#fastRetry{background:#1a102ac9;padding:8px 14px;border:1px solid #fff4;border-radius:20px;font:bold 12px Arial}
-#practiceBtn:hover,#raceBtn:hover,#chaseBtn:hover,#cupBtn:hover,#garageBtn:hover,#fastRetry:hover{background:#463359}
+#practiceBtn,#raceBtn,#chaseBtn,#driftBtn,#cupBtn,#garageBtn,#fastRetry{background:#1a102ac9;padding:8px 14px;border:1px solid #fff4;border-radius:20px;font:bold 12px Arial}
+#practiceBtn:hover,#raceBtn:hover,#chaseBtn:hover,#driftBtn:hover,#cupBtn:hover,#garageBtn:hover,#fastRetry:hover{background:#463359}
 #fastRetry{position:absolute;bottom:6%;left:50%;transform:translateX(-50%);padding:11px 22px}
 #sectorLabel{color:#ffdc94;font-size:11px;letter-spacing:.1em}
 #notice small{letter-spacing:.11em}
@@ -119,7 +120,7 @@ body:not([data-state=drive]) #pedalHint{display:none}
 #help{font-size:clamp(11px,1.1vw,14px)}
 #pause[hidden]{display:none}
 #pedalHint{line-height:1.45}
-@media(max-width:1100px){#switch,#practiceBtn,#raceBtn,#chaseBtn,#cupBtn,#garageBtn{padding-inline:9px}nav{gap:5px}nav button{width:36px;height:36px}}
+@media(max-width:1100px){#switch,#practiceBtn,#raceBtn,#chaseBtn,#driftBtn,#cupBtn,#garageBtn{padding-inline:9px}nav{gap:5px}nav button{width:36px;height:36px}}
 @media(max-height:500px){
  #progress{width:246px;top:0}
  #notice,#notice small{line-height:1.1}
@@ -148,10 +149,10 @@ body:not([data-race="0"]) :is(#record,#shareTime){display:none!important}
 #raceHud{margin-bottom:1.6vh}#raceHud p{margin:0 0 5px;display:flex;align-items:center;gap:8px;font:700 13px/1.3 Arial;font-variant-numeric:tabular-nums}
 #raceHud i{width:5px;height:15px;transform:skew(-14deg)}#raceHud p span{min-width:3.6em}
 .sectors .you{background:#ffe2a8;color:#291744}.sectors .you i{color:#7a4a1c}
-:is(#raceMenu,#chaseMenu) button:not(.close){display:flex;justify-content:space-between;align-items:center;width:100%;min-height:50px;margin-top:9px;padding:0 16px;border-radius:9px;font:italic 1000 17px Arial}
-:is(#raceMenu,#chaseMenu) button small{font-style:normal;letter-spacing:.02em;text-transform:none;font-size:12px;color:#ffdc94}
-:is(#raceMenu,#chaseMenu) [aria-pressed=true]{color:#1e1634;background:#8bffe3}:is(#raceMenu,#chaseMenu) [aria-pressed=true] small{color:#1e1634}
-:is(#raceMenu,#chaseMenu) :is(#timeTrial,#chaseTrial){justify-content:center;font:bold 13px Arial;background:none}
+:is(#raceMenu,#chaseMenu,#driftMenu) button:not(.close){display:flex;justify-content:space-between;align-items:center;width:100%;min-height:50px;margin-top:9px;padding:0 16px;border-radius:9px;font:italic 1000 17px Arial}
+:is(#raceMenu,#chaseMenu,#driftMenu) button small{font-style:normal;letter-spacing:.02em;text-transform:none;font-size:12px;color:#ffdc94}
+:is(#raceMenu,#chaseMenu,#driftMenu) [aria-pressed=true]{color:#1e1634;background:#8bffe3}:is(#raceMenu,#chaseMenu,#driftMenu) [aria-pressed=true] small{color:#1e1634}
+:is(#raceMenu,#chaseMenu,#driftMenu) :is(#timeTrial,#chaseTrial,#driftTrial){justify-content:center;font:bold 13px Arial;background:none}
 /* A chase (chase.js): heat, the mirror with the bar toward an arrest, and what was earned. */
 #chaseHud{margin-bottom:1.6vh}#chaseHud p{margin:0 0 5px;display:flex;gap:8px;font:700 13px/1.3 Arial;font-variant-numeric:tabular-nums}#chaseHud p span{min-width:7.4em;font-size:11px;letter-spacing:.08em;line-height:17px;color:#d9e4ff}
 #heat{display:flex;gap:5px;margin-bottom:1.3vh}#heat i{width:clamp(20px,2.1vw,34px);height:clamp(9px,.95vw,15px);transform:skew(-14deg);background:#1a102a99;border:1px solid #fff5}
@@ -160,8 +161,16 @@ body:not([data-race="0"]) :is(#record,#shareTime){display:none!important}
 #mirror.none{height:0;aspect-ratio:auto;border:0;box-shadow:none}/* LOW: only its bar */
 #bust{position:absolute;left:8%;right:8%;top:calc(100% + 9px);height:7px;background:#1a102ab0;transform:skew(-22deg);transition:opacity .25s}#bust i{display:block;height:100%;background:#ff2f45;box-shadow:0 0 12px #ff2f45}
 #bust span{position:absolute;width:100%;left:0;top:11px;text-align:center;font:italic 900 12px Arial;letter-spacing:.16em;color:#ffc4c8;transform:skew(22deg);text-shadow:0 1px 5px #000}
-#chaseNote{position:absolute;top:36%;width:100%;text-align:center;pointer-events:none;opacity:0;font:italic 1000 clamp(20px,2.5vw,42px)/1 Arial;letter-spacing:-.02em;text-shadow:0 3px 14px #1a102ad0}
+#chaseNote,#driftNote{position:absolute;top:36%;width:100%;text-align:center;pointer-events:none;opacity:0;font:italic 1000 clamp(20px,2.5vw,42px)/1 Arial;letter-spacing:-.02em;text-shadow:0 3px 14px #1a102ad0}
 #held{position:absolute;top:44%;width:100%;text-align:center;pointer-events:none;font:italic 1000 clamp(56px,9vw,150px)/1 Arial;letter-spacing:-.04em;color:#fff;text-shadow:0 0 34px #ff2436,0 4px 20px #1a102a}
+/* A drift run (drift.js): the score, and the chain that is on with its multiplier. */
+#driftHud{margin-bottom:1.6vh}#driftScore{font:italic 1000 clamp(34px,4.6vw,76px)/1 Arial;letter-spacing:-.04em;color:#ffe2a8;font-variant-numeric:tabular-nums}#clock #driftGoal{margin-top:.6vh;color:#fff;letter-spacing:.08em;font-size:12px}
+#chain{position:absolute;top:calc(4.5vh + 62px);width:100%;text-align:center;pointer-events:none;opacity:0;transition:opacity .2s;font:italic 1000 clamp(30px,3.7vw,62px)/1 Arial;letter-spacing:-.04em;font-variant-numeric:tabular-nums;text-shadow:0 3px 14px #1a102ad0}
+#chainTimes{display:inline-block;margin-left:.12em;padding:.06em .22em .08em;background:#fff;color:#1a1028;text-shadow:none;transform:skew(-8deg)}
+#chain>div{width:clamp(170px,17vw,300px);height:6px;margin:10px auto 0;background:#1a102ab0;transform:skew(-22deg)}#chainLeft{display:block;height:100%}
+#driftGoals{display:flex;gap:7px}#driftGoals span{flex:1;text-align:center;padding:8px 4px}#driftGoals em{font-style:normal}
+#driftBest{margin-top:16px}#driftRows p{display:flex;gap:12px;margin:0;padding:7px 0;border-bottom:1px solid #fff2;font-weight:700;font-variant-numeric:tabular-nums}#driftRows span:nth-child(2){flex:1}#driftRows span:last-child{color:#ffdc94}
+#driftMenu #driftGo{justify-content:center;background:#93ffea;color:#151732}#driftMenu #driftGo:hover{background:#fff}
 #shareTime{margin-left:14px;min-height:44px;background:#1a102add;border:1px solid #fff5;border-radius:22px;padding:8px 14px;font:bold 12px Arial}
 body:not([data-state=finish]) #shareTime,#shareTime[hidden]{display:none}
 .window #quality{display:flex;margin-bottom:14px}#qualityText{color:#94ffe6;font-size:13px}
@@ -258,11 +267,11 @@ body[data-mirrored]>canvas{transform:scaleX(-1)}
 <body>
 <div id="shade"></div>
 <header><div><div id="brand"><i></i>SORA</div><small id="route">Sunset Pass</small></div>
-<div id="progress"><b id="km">0.00</b> <span id="length"></span><div id="track"><div id="bar"></div></div><a id="switch"></a> <button id="practiceBtn" aria-haspopup="dialog">Practice</button> <button id="raceBtn" aria-haspopup="dialog">Race</button> <button id="chaseBtn" aria-haspopup="dialog">Chase</button> <button id="cupBtn" aria-haspopup="dialog">Cups</button> <button id="garageBtn" aria-haspopup="dialog">Garage <span></span></button><small id="sectorLabel" hidden></small></div>
+<div id="progress"><b id="km">0.00</b> <span id="length"></span><div id="track"><div id="bar"></div></div><div id="modes"><a id="switch"></a> <button id="practiceBtn" aria-haspopup="dialog">Practice</button> <button id="raceBtn" aria-haspopup="dialog">Race</button> <button id="chaseBtn" aria-haspopup="dialog">Chase</button> <button id="driftBtn" aria-haspopup="dialog">Drift</button> <button id="cupBtn" aria-haspopup="dialog">Cups</button> <button id="garageBtn" aria-haspopup="dialog">Garage <span></span></button></div><small id="sectorLabel" hidden></small></div>
 <nav><button id="options" aria-label="Driving aids and settings" title="Driving aids and settings" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><g fill="none"><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></g></svg></button><button id="podium" aria-label="Leaderboard" aria-haspopup="dialog" title="Leaderboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v1h4v3q0 6-6 7a7 7 0 0 1-4 2v3h5v2H6v-2h5v-3a7 7 0 0 1-4-2Q1 13 1 7V4h4zM5 6H3v1q0 3 2.8 4.4A13 13 0 0 1 5 6zm14 0a13 13 0 0 1-.8 5.4Q21 10 21 7V6z"/></svg></button><button id="music" aria-label="Music on or off" title="Music on/off (N)" aria-pressed="false">♫</button><button id="mute" title="Sound on/off (M)" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M2 9h5l6-5v16l-6-5H2z"/><g stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round"><path id="waves" d="M16 8Q20 12 16 16M19 5Q26 12 19 19"/><path id="cross" d="M16 9l6 6m0-6l-6 6"/></g></svg></button><button id="pause" aria-label="Pause" title="Pause (P)">Ⅱ</button></nav></header>
-<footer><div id="clock"><div id="raceHud" hidden><div id="place"></div><p id="ahead"><i id="aheadHue"></i><span id="aheadName"></span><b id="aheadGap"></b></p><p id="behind"><i id="behindHue"></i><span id="behindName"></span><b id="behindGap"></b></p></div><div id="chaseHud" hidden><div id="heat" role="img" aria-label="Heat"></div><p><span>POLICE</span><b id="copGap"></b></p><p><span>TAKEDOWNS</span><b id="downs"></b></p></div><small id="lineDelta" hidden></small><div id="record" hidden></div><small>Ride time <b id="earned"></b></small><div id="timer">00:00.00</div></div>
+<footer><div id="clock"><div id="raceHud" hidden><div id="place"></div><p id="ahead"><i id="aheadHue"></i><span id="aheadName"></span><b id="aheadGap"></b></p><p id="behind"><i id="behindHue"></i><span id="behindName"></span><b id="behindGap"></b></p></div><div id="chaseHud" hidden><div id="heat" role="img" aria-label="Heat"></div><p><span>POLICE</span><b id="copGap"></b></p><p><span>TAKEDOWNS</span><b id="downs"></b></p></div><div id="driftHud" hidden><div id="driftScore">0</div><small id="driftGoal"></small></div><small id="lineDelta" hidden></small><div id="record" hidden></div><small>Ride time <b id="earned"></b></small><div id="timer">00:00.00</div></div>
 <div id="dial"></div></footer>
-<div id="pedalHint"><b>Hold W or ↑ to drive</b></div><div id="notice"></div><div id="count" hidden></div><div id="mirror" hidden><div id="bust"><i id="bustFill"></i><span>BUSTED</span></div></div><div id="chaseNote"></div><div id="held" hidden>BUSTED</div><div id="drift"><small id="coach"></small><div id="slip"></div></div>
+<div id="pedalHint"><b>Hold W or ↑ to drive</b></div><div id="notice"></div><div id="count" hidden></div><div id="mirror" hidden><div id="bust"><i id="bustFill"></i><span>BUSTED</span></div></div><div id="chaseNote"></div><div id="driftNote"></div><div id="chain"><b id="chainPot"></b> <i id="chainTimes"></i><div><span id="chainLeft"></span></div></div><div id="held" hidden>BUSTED</div><div id="drift"><small id="coach"></small><div id="slip"></div></div>
 <div id="menu"><button id="start">START RIDE　❯❯</button><button id="shareTime">SHARE TIME</button><button id="restart">↻ RESTART</button><div id="help"><kbd>W</kbd><kbd>↑</kbd> Gas　 <kbd>A</kbd><kbd>D</kbd> Steer　　 <kbd>Space</kbd> Drift · release on green　　 <kbd>↓</kbd> Brake</div></div>
 <dialog id="raceBoard" aria-labelledby="boardTitle">
 <button id="boardClose" aria-label="Close" autofocus>×</button>
@@ -299,6 +308,17 @@ body[data-mirrored]>canvas{transform:scaleX(-1)}
 <p>Reach the finish and you have escaped. The further you get, the more of them come. Stay slow with police beside you and you are busted. On nitro you knock them off the road, and every one pays.</p>
 <div id="chaseLevels"></div>
 <button id="chaseTrial" hidden>Back to the time trial</button>
+</dialog>
+<dialog id="driftMenu" class="window" aria-labelledby="driftTitle">
+<button class="close" aria-label="Close" autofocus>×</button>
+<small>Points for style · prize money</small>
+<h2 id="driftTitle">Drift for points</h2>
+<p>The whole ride on a closed road, for points instead of time. Every metre you slide counts, more at a wide angle and at high speed. Each bend and each glowing zone you drift through raises the multiplier.</p>
+<p>Reach the next one before the bar runs out and the chain goes on. Nitro stops the bar. When it is empty, points times multiplier are yours. Touching the rail costs you the multiplier, a crash the whole chain.</p>
+<div id="driftGoals" class="sectors"></div>
+<div id="driftBest"><small>Your best runs here</small><div id="driftRows"></div></div>
+<button id="driftGo">START A DRIFT RUN</button>
+<button id="driftTrial" hidden>Back to the time trial</button>
 </dialog>
 <dialog id="garage" aria-labelledby="garageName">
 <div id="garageCar"><small id="garageState" role="status"></small><h2 id="garageName"></h2><p id="garageAbout"></p><div id="garageBars" aria-hidden="true"></div></div>
@@ -852,6 +872,7 @@ const plainWorld={
  rail:()=>true,       // (s, side) => true for a guard rail, 'wall' for a low stone wall
  lamp:(s,side)=>side<0, // (s, side) => whether a lamp may stand there, every 32 m
  medals:null,         // centiseconds: [bronze, silver, gold, SORA]
+ drift:null,          // the same for the points of a drift run (drift.js)
  query:null,          // the link that opens it; ?world=<id> by default
  // Name of its records in localStorage, letters and digits only; its id by
  // default. A new road or other traffic needs a new name: old times no longer
@@ -3590,7 +3611,7 @@ const sunset={...skies.sunset,haze:[.0009,160]},night={...skies.night,haze:[.001
 addWorld('sunset',{
  name:'Sunset Pass',length:total,
  next:['?world=sunrise','Sunrise Pass　⇄'],
- medals:[14800,13050,12360,12160],
+ medals:[14800,13050,12360,12160],drift:[100000,180000,270000,400000],
  bends,
  // From 24 m above the bay down to the harbour, up through the tunnel to the
  // bridge, down the cliffs to Light City, and 150 m up Snow Peak.
@@ -4368,7 +4389,7 @@ addWorld('sunrise',{name:'Sunrise Pass',length:9000,board:'sunrise3',
  sights:[['waterfall',0,215],['bridge',0,215],['temple',520,800],['red gates',1040,1200],['kings',1660,1990],['arch',2400,2590],['railway',2690,3090],['village',5020,5300],
   ['ship',5700,5740],['sea arch',5700,5740],['sail',5800,7492],['sail',6740,7492],['great wheel',7400,8064],['fort',8000,8330],['lighthouse',8506,8762],['balloons',8780,9000]],
  surf:s=>.4*ease(s,4850,5000)+.6*ease(s,5480,5560),
- medals:[15000,13200,12450,12270],
+ medals:[15000,13200,12450,12270],drift:[60000,110000,175000,270000],
  next:['?lang','Sunset Pass　⇄'],
  lamp:(s,d)=>s>6900&&s<8300||s>5180&&s<5460&&d>0,
  landmarks,build,side,land,
@@ -5956,7 +5977,7 @@ const pay={
  cup:[null,[20000,12000,8000],[45000,27000,18000],[80000,48000,32000]],
  // A chase: for reaching the line, and on the way for every police car that is out, every
  // roadblock passed or jumped, and every time none of them can keep up.
- chase:[null,8000,15000,22000],takedown:500,roadblock:300,jump:1000,lost:500
+ chase:[null,8000,15000,22000],drift:[4000,8000,12000,18000,25000],takedown:500,roadblock:300,jump:1000,lost:500
 };
 const wallet=(()=>{
  const KEY='sora-garage',START=10000;
@@ -6020,14 +6041,15 @@ const wallet=(()=>{
 })();
 // What this ride has earned. Drift money is the player's at once, whatever happens next.
 const purse=(()=>{
- let open=false,slid=0,drifts=0,last=0,lines=[];
+ let open=false,own=true,slid=0,drifts=0,last=0,lines=[];
  const sum=()=>lines.reduce((all,[,n])=>all+n,0);
  return {
-  start(on){open=on;slid=drifts=last=0;lines=[]},
+  // paid: whether a drift pays here; in a drift run its points do (drift.js).
+  start(on,paid=true){open=on;own=paid;slid=drifts=last=0;lines=[]},
   // After every step: was says whether it drifted before, boosts how many it had and
   // metres how far it came.
   step(d,was,boosts,metres){
-   if(!open)return;
+   if(!open||!own)return;
    if(d.drifting){if(!was)slid=0;if(Math.abs(d.slip)>.2)slid+=metres;return}
    if(!was)return;
    const won=d.boosts>boosts,times=Math.min(pay.chain,Math.max(1,d.chain));
@@ -6036,7 +6058,7 @@ const purse=(()=>{
    slid=0;drifts+=last;wallet.earn(last)
   },
   // Something earned on the way, such as the daily goal: the player's at once too.
-  bonus(what,n){if(!open)return;const line=lines.find(l=>l[0]===what);if(line)line[1]+=n;else lines.push([what,n]);wallet.earn(n)},
+  bonus(what,n){if(!open||!n)return;const line=lines.find(l=>l[0]===what);if(line)line[1]+=n;else lines.push([what,n]);wallet.earn(n)},
   // The end of a ride: [what for, how much] for each reward. A drift over the line, d
   // being the car, still counts for its length.
   finish(rewards,d){
@@ -8980,11 +9002,12 @@ const race=(()=>{
   return [null,...rivals.field].sort((a,b)=>time(a)-time(b)||s(b)-s(a))
  }
  function choose(n){
-  if(n&&chase.level)chase.choose(0);
+  if(n){chase.choose(0);driftRun.choose(0)}
   level=practice?0:n;heat=1;over=false;
-  document.body.dataset.race=level;
+  document.body.dataset.race=level||chase.level||driftRun.level;
   for(const b of $('raceLevels').children)b.setAttribute('aria-pressed',String(+b.dataset.level===level));
-  $('switch').href=world.next[0]+(level?'&race='+level:'');$('timeTrial').hidden=!level
+  if(level||!chase.level&&!driftRun.level)$('switch').href=world.next[0]+(level?'&race='+level:'');
+  $('timeTrial').hidden=!level
  }
  // After a finish comes another race, after a restart the same one again.
  function restart(){
@@ -9626,11 +9649,11 @@ const chase=(()=>{
  const menu=$('chaseMenu'),label=$('sectorLabel'),lamps=[0,1,2,3,4].map(()=>$('heat').appendChild(document.createElement('i')));
  let level=0,now=0,heat=1,over=false,cars=null,arrest=0,downs=0,passed=0,top=0,note='',noteTime=0,noteHue='',tapped=null,gapShown=0;
  function choose(n){
-  if(n&&!practice&&race.level)race.choose(0);
+  if(n&&!practice){race.choose(0);driftRun.choose(0)}
   level=practice?0:n;heat=1;over=false;
-  document.body.dataset.race=level||race.level;
+  document.body.dataset.race=level||race.level||driftRun.level;
   for(const b of $('chaseLevels').children)b.setAttribute('aria-pressed',String(+b.dataset.level===level));
-  if(level||!race.level)$('switch').href=world.next[0]+(level?'&chase='+level:'');
+  if(level||!race.level&&!driftRun.level)$('switch').href=world.next[0]+(level?'&chase='+level:'');
   $('chaseTrial').hidden=!level
  }
  // After an escape or an arrest comes another chase, after a restart the same one again.
@@ -9762,8 +9785,274 @@ const chase=(()=>{
  return {choose,restart,started,tick,keepTime,rollOut,state,finish,summary,draw,sound,near:d=>police.near(d),bumped:()=>tapped,
   get level(){return level},get held(){return level>0&&police.held},get clock(){return now},get lights(){return level?cars.lights:[]},get root(){return cars?.root},get downs(){return downs},set heat(n){heat=n;over=false}}
 })();
-// The race or the chase that is on; without one a race at level 0, the time trial.
-const contest=()=>chase.level?chase:race;
+
+</script><script>
+'use strict';
+// A drift run: over the whole route on a closed road, for points instead of time. The
+// first part is the judge, which has the rules and no DOM or WebGL; driftRun below it is
+// the mode, with the shape of `race` (race.js), so play.js talks to it as contest().
+//
+// Sliding earns points for every metre: more for a wide angle and for speed, less on
+// straight road, and nothing after LONGEST metres to one side. They go in a pot. Every bend drifted into and every zone drifted through raises the
+// multiplier. The chain lives on while the next bend or zone comes within LINK seconds,
+// for which the time on nitro doesn't count: swinging over a straight won't do. Then the
+// pot times the multiplier is banked. A tap on the rail banks the pot without
+// its multiplier, a crash loses it. There are no dice: the same driving earns the same.
+const judge=(()=>{
+ const LINK=3,MOST=10,ANGLE=.2,METRE=10,STRAIGHT=.4,ZONE=500,AIR=500,GRADES={GOOD:1000,GREAT:1800,PERFECT:3000},LONGEST=250;
+ // The bends as the car feels them, [from, to, side], and the straights between.
+ const corners=[];
+ for(let s=0,c=null;s<=total;s++){
+  const k=turn(s),side=abs(k)<.1?0:Math.sign(k);
+  if(c&&side!==c[2]){if(c[1]-c[0]>40)corners.push(c);c=null}
+  if(side){c??=[s,s,side];c[1]=s}
+ }
+ // Zones to drift through: lanes `wide` to either side of `lane`. One in every bend, two
+ // on the inside to one on the outside, and on long straights three in a row, left and
+ // right by turns, to swing through. need: how much of its length has to be drifted.
+ const zones=[],wide=1.9;
+ const zone=(from,to,side,need)=>{const s=(from+to)/2;zones.push({from:round(from),to:round(to),side,lane:side*min(4,half(s)-wide-1.6),need,got:0,done:false})};
+ // Pads and ramps lie in the right half of the road.
+ const round=Math.round,right=[...ramps.map(([s])=>[s-25,s+75]),...pads.map(([s])=>[s-12,s+12]),[busJump-40,busJump+110]],both=crossings.map(s=>[s-16,s+16]);
+ const busy=(from,to,side)=>[...both,...side>0?right:[]].some(([a,b])=>a<to&&b>from);
+ corners.forEach(([a,b,side],i)=>zone(a+.2*(b-a),a+.78*(b-a),i%3===1?-side:side,.45));
+ const LONG=64,GAP=70;
+ [[-1,200],...corners].forEach(([,b],i)=>{
+  const end=(corners[i]?.[0]??total)-50;
+  let side=i%2?1:-1,n=0;
+  for(let s=b+60;s+LONG<end;){
+   if(busy(s,s+LONG,side)||min(half(s),half(s+LONG))<5.5){s+=4;continue}
+   zone(s,s+LONG,side,.25);side*=-1;s+=LONG+(++n%3?GAP:180)
+  }
+ });
+ zones.sort((a,b)=>a.from-b.from);
+ let score=0,pot=0,links=0,left=0,slid=0,way=0,last=null,inBend=0,wrecks=0,boosts=0,air=false,sliding=false,events=[],stats;
+ const times=()=>min(MOST,1+links),tens=n=>10*round(n/10);
+ function reset(d){
+  score=pot=links=left=slid=inBend=0;last=null;wrecks=d.wrecks;boosts=d.boosts;air=sliding=false;events=[];
+  stats={best:0,links:0,longest:0,bends:0,zones:0,perfect:0};
+  for(const z of zones){z.got=0;z.done=false}
+  for(const c of corners)c.done=false
+ }
+ // The chain is over; by is what it is multiplied with, 0 if it is lost.
+ function end(type,by){
+  const points=tens(pot*by);
+  if(pot>=10)events.push({type,points,times:by,lost:tens(pot*times())-points});
+  score+=points;if(points)stats.best=max(stats.best,points);
+  pot=links=left=0
+ }
+ function link(type,points=0){links++;pot+=points;left=LINK;stats.links=max(stats.links,links);stats[type+'s']++;events.push({type,points,times:times()})}
+ // After every step of the car, which came from `from`.
+ function step(d,dt,from){
+  const metres=d.s-from,s=d.s;
+  if(d.wrecks>wrecks){wrecks=d.wrecks;end('lost',0)}
+  else if(d.impact===1)end('tap',1);
+  const angle=abs(d.slip);sliding=d.drifting&&!d.air&&!d.wreck&&d.speed>=19&&angle>ANGLE;
+  // One drift is one way: swinging over to the other side begins the next. Who holds one
+  // key all the way earns nothing more.
+  if(!d.drifting||sliding&&way!==Math.sign(d.slip)){slid=0;way=Math.sign(d.slip)}
+  if(sliding&&slid>LONGEST)sliding=false;
+  const z=zones.find(z=>s>=z.from&&s<z.to),within=sliding&&z&&abs(d.offset-z.lane)<wide;
+  let holds=within||d.air||d.boost>0;
+  if(sliding){
+   const c=corners.find(([a,b,side])=>s>=a&&s<b&&side===way);
+   if(!pot)left=LINK;
+   pot+=metres*METRE*(c?1:STRAIGHT)*(.6+.9*min(1,(angle-ANGLE)/.45))*d.speed/60;
+   slid+=metres;stats.longest=max(stats.longest,slid);
+   if(c&&slid>12){left=LINK;holds=true}
+   if(c&&c!==last){last=c;inBend=0}
+   if(c&&!c.done&&(inBend+=metres)>25){c.done=true;link('bend')}
+  }
+  if(!holds&&(left=max(0,left-dt))===0&&pot)end('bank',times());
+  if(within&&!z.done&&(z.got+=metres/(z.to-z.from))>=z.need){z.done=true;link('zone',ZONE)}
+  if(d.boosts>boosts){boosts=d.boosts;if(pot){pot+=GRADES[d.grade];left=LINK;if(d.grade==='PERFECT')stats.perfect++;events.push({type:'exit',grade:d.grade,points:GRADES[d.grade]})}}
+  if(air&&!d.air&&pot&&d.airTime>.3){const points=tens(AIR*d.airTime);pot+=points;events.push({type:'air',points})}
+  air=d.air
+ }
+ return {MOST,LINK,wide,zones,corners,reset,step,close:()=>end('bank',times()),take(){const e=events;events=[];return e},
+  get score(){return score},get pot(){return tens(pot)},get times(){return times()},get left(){return left/LINK},get sliding(){return sliding},get slid(){return slid},get stats(){return stats}}
+})();
+// The mode: its zones on the road, the pot on screen, the colour of the smoke, the result
+// and the best five runs of each road, kept in this browser.
+const driftRun=(()=>{
+ const KEY='sora-drift',CASH=15,medals=['BRONZE','SILVER','GOLD','SORA'],goals=world.drift;
+ const menu=$('driftMenu'),label=$('sectorLabel'),points=n=>Math.round(n).toLocaleString('en-US');
+ // From ×2 on, by twos: the smoke, the tyre marks and the badge take this colour.
+ const hues=['#ffffff','#5dffd6','#4fb8ff','#a47bff','#ff5fb4','#ffc13d'],hue=()=>judge.times<2?0:min(5,judge.times>>1);
+ const dye={value:new T.Vector4(1,1,1,0)},tone=new T.Color();
+ let level=0,now=0,words='',noteTime=0,noteHue='',noteRank=0,shown=0,result=null,mesh=null,memory=null;
+ // What is stored, repaired: {board: [{score, car, tuned, links}, ...]}, the best first.
+ function read(){
+  let kept=null;try{kept=JSON.parse(localStorage.getItem(KEY))}catch{}
+  const all={};
+  for(const from of [kept,memory])if(from&&typeof from==='object')for(const [board,list] of Object.entries(from))if(Array.isArray(list))
+   (all[board]??=[]).push(...list.filter(x=>Number.isFinite(x?.score)&&x.score>0&&garage.some(c=>c.id===x.car)));
+  for(const board in all){
+   const seen=new Set();
+   all[board]=all[board].filter(x=>{const id=x.id||x.score+x.car;return !seen.has(id)&&seen.add(id)}).sort((a,b)=>b.score-a.score).slice(0,5)
+  }
+  return all
+ }
+ const list=()=>read()[world.board]||[];
+ function save(run){
+  const all=read();all[world.board]=[...list(),run].sort((a,b)=>b.score-a.score).slice(0,5);
+  try{localStorage.setItem(KEY,JSON.stringify(all));memory=null}catch{memory=all}
+ }
+ const earned=score=>goals?goals.filter(g=>score>=g).length:0;
+ function choose(n){
+  if(n){race.choose(0);chase.choose(0)}
+  level=practice||!n?0:1;
+  document.body.dataset.race=level||chase.level||race.level;
+  if(level||!race.level&&!chase.level)$('switch').href=world.next[0]+(level?'&drift=1':'');
+  $('driftTrial').hidden=!level
+ }
+ function restart(){
+  now=noteTime=noteRank=shown=0;result=null;dye.value.w=0;
+  if(mesh)mesh.visible=false;
+  if(!level)return;
+  if(!mesh)scene.add(mesh=paint());
+  judge.reset(run);judge.zones.forEach(light)
+ }
+ const started=()=>now>0||pressed('KeyW')||pressed('ArrowUp');
+ function keepTime(d,dt,from){
+  now+=dt;d.time=now-(d.s<total?0:max(0,from+d.speed*dt-total)/max(d.speed,1));
+  if(d.feedback==='RAIL +0.5')d.feedback='RAIL'
+ }
+ function tell(text,rank,color='#ffe2a8'){
+  if(noteTime>.9&&rank<noteRank)return;
+  words=text;noteRank=rank;noteHue=color;noteTime=1.7
+ }
+ const chime=(keys,step,length,amp)=>{if(audio&&!muted)keys.forEach((key,i)=>window.note(key,length,amp,audio.currentTime+i*step,fxBus))};
+ function hear(){
+  for(const e of judge.take()){
+   if(e.type==='bend'||e.type==='zone'){
+    // A step up the scale for every step of the multiplier.
+    chime([[62,64,66,69,71,74,76,78,81,83][e.times-1],...e.type==='zone'?[86]:[]],.07,.3,.05);
+    if(e.type==='zone')tell('ZONE +'+points(e.points),1,'#ffffff');
+    if(e.times>1&&!reduceMotion)$('chainTimes').animate([{scale:1.6},{scale:1}],{duration:220,easing:'ease-out'})
+   }
+   if(e.type==='exit')tell(e.grade+' +'+points(e.points),1,e.grade==='PERFECT'?'#ffd36e':'#85ffe4');
+   if(e.type==='air')tell('AIR +'+points(e.points),1);
+   if(e.type==='bank'||e.type==='tap'){
+    purse.bonus('DRIFTS',50*Math.round(e.points/CASH/50));
+    if(e.type==='tap'&&e.lost>0)tell('RAIL · ONLY +'+points(e.points),3,'#ff9d8a');
+    else if(e.points>=1000){tell('BANKED +'+points(e.points),2);chime(e.times>4?[74,78,81,86]:[74,81],.06,.35,.055)}
+   }
+   if(e.type==='lost'&&e.lost>=1000)tell('CHAIN LOST −'+points(e.lost),3,'#ff9d8a')
+  }
+ }
+ // Misses of the nitro cost no points here, so they aren't told.
+ const quiet=['RELEASED TOO EARLY','HELD TOO LONG','NITRO STILL ACTIVE','WAIT FOR THE BEND','STEER INTO THE BEND','HIT THE RAIL','TOO CLOSE TO RAIL','RELEASE · TRY AGAIN'];
+ function tick(d,dt,from=d.s){
+  const z=judge.zones.find(z=>d.s>=z.from&&d.s<z.to),got=z?.got;
+  judge.step(d,dt,from);if(z&&z.got!==got)light(z);
+  if(quiet.includes(d.feedback))d.feedbackTime=0;
+  noteTime=max(0,noteTime-dt);hear();
+  // The smoke turns to the colour of the multiplier in a moment.
+  const h=hue(),{value}=dye,k=1-exp(-9*dt);tone.set(hues[h]);
+  value.x+=(tone.r-value.x)*k;value.y+=(tone.g-value.y)*k;value.z+=(tone.b-value.z)*k;value.w+=((h?1:0)-value.w)*k;
+  return null
+ }
+ function finish(){
+  judge.close();hear();noteTime=0;
+  const {score}=judge,before=list()[0]?.score||0,n=earned(score);
+  result={score,before,medal:n,id:Date.now()+'-'+Math.random().toString(36).slice(2)};
+  if(score&&!world.hidden)save({score,car:model.id,tuned:soraBoard.tuned,links:judge.stats.links,id:result.id});
+  return {won:before>0&&score>before,rewards:[[n?medals[n-1]:'FINISH',pay.drift[n]]]}
+ }
+ const toGo=score=>{const n=earned(score);return goals&&n<4?[medals[n],goals[n]-score]:null};
+ function summary(){
+  const {stats:t}=judge,{score,before,medal}=result,next=toGo(score),tile=(what,value)=>'<span><i>'+what+'</i>'+value+'</span>';
+  return (medal?medals[medal-1]:before&&score>before?'NEW BEST':'FINISH')+'<small><b>'+points(score)+'</b>'+
+   (!before?'First run':score>before?'New best, +'+points(score-before):points(before-score)+' behind your best')+(next?' · '+next[0]+' '+points(next[1])+' TO GO':'')+'</small><div class="sectors">'+
+   tile('BEST CHAIN',points(t.best))+tile('MULTIPLIER','×'+min(judge.MOST,1+t.links))+tile('ZONES',t.zones+' / '+judge.zones.length)+tile('BENDS',t.bends+' / '+judge.corners.length)+tile('LONGEST',Math.round(t.longest)+' M')+tile('PERFECT',t.perfect)+'</div>'
+ }
+ function state(m){
+  $('driftBtn').hidden=$('raceBtn').hidden;
+  if(!level)return;
+  label.hidden=m!=='drive';label.textContent='Drift run';
+  if(m==='ready')$('start').textContent='START DRIFT RUN　❯❯';
+  if(m==='finish')$('start').textContent='DRIFT AGAIN　❯❯'
+ }
+ function draw(){
+  const driving=level>0&&mode==='drive',on=driving&&judge.pot>0,h=hue();
+  hud('driftHud','hidden',!driving);hud('chain','opacity',on?1:0);hud('driftNote','opacity',driving&&noteTime>0?min(1,noteTime/.35):0);
+  if(!level)return;
+  // Only the zones in sight.
+  const s=run.s,first=judge.zones.findIndex(z=>z.to>s-15),last=judge.zones.findLastIndex(z=>z.from<s+420);
+  mesh.visible=first>=0&&last>=first;
+  if(mesh.visible)mesh.geometry.setDrawRange(judge.zones[first].at,judge.zones[last].at+judge.zones[last].count-judge.zones[first].at);
+  if(!driving)return;
+  shown=shown>judge.score?judge.score:min(judge.score,shown+max(10,(judge.score-shown)*.12));
+  hud('driftScore','text',points(shown));
+  const next=toGo(judge.score);hud('driftGoal','text',next?next[0]+' '+points(next[1])+' TO GO':goals?'SORA':'');
+  if(noteTime>0){hud('driftNote','text',words);hud('driftNote','color',noteHue)}
+  if(!on)return;
+  hud('chainPot','text',points(judge.pot));hud('chainTimes','text','×'+judge.times);hud('chainTimes','background',hues[h]);
+  hud('chainLeft','width',Math.round(judge.left*200)/2+'%');hud('chainLeft','background',judge.left<.4?'#ff8b76':hues[h])
+ }
+ // The zones: light on the asphalt with arrows that run along, and a low curtain of light
+ // on the outer edge, so they show from afar. All in one draw; `state` holds how much of
+ // its zone is drifted, and 2 when that is enough.
+ function paint(){
+  const at_=[],look=[],tall=[];
+  const put=(s,l,h,x,y,k,high)=>{const p=at(s,l,h);at_.push(p.x,p.y,p.z);look.push(x,y,k);tall.push(high)};
+  for(const z of judge.zones){
+   z.at=at_.length/3;const n=Math.ceil((z.to-z.from)/3),outer=Math.sign(z.lane)||1;
+   for(let i=0;i<n;i++){
+    const a=mix(z.from,z.to,i/n),b=mix(z.from,z.to,(i+1)/n),shift=s=>z.side*(half(s)-half((z.from+z.to)/2));
+    // A chevron needs its middle, so the floor is two strips.
+    for(const [u,v] of [[-1,0],[0,1]]){
+     const q=(s,x)=>put(s,z.lane+shift(s)+x*judge.wide,.05,s-z.from,x,0,z.to-z.from);
+     q(a,u);q(a,v);q(b,v);q(a,u);q(b,v);q(b,u)
+    }
+    const w=(s,y)=>put(s,z.lane+shift(s)+outer*judge.wide,.05+y*(.75+1.5*exp(-(s-z.from)/4)),s-z.from,y,1,z.to-z.from);
+    w(a,0);w(b,0);w(b,1);w(a,0);w(b,1);w(a,1)
+   }
+   z.count=at_.length/3-z.at
+  }
+  const geo=new T.BufferGeometry();
+  for(const [name,data,n] of [['position',at_,3],['look',look,3],['tall',tall,1]])geo.setAttribute(name,new T.Float32BufferAttribute(data,n));
+  geo.setAttribute('state',new T.BufferAttribute(new Float32Array(at_.length/3),1).setUsage(T.DynamicDrawUsage));
+  const mesh=new T.Mesh(geo,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-6,uniforms:{seconds:skyTime},
+   vertexShader:`attribute vec3 look;attribute float state,tall;varying vec3 l,ray;varying float done,size;
+   void main(){l=look;done=state;size=tall;ray=position-cameraPosition;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
+   fragmentShader:`#include <air>
+   uniform float seconds;varying vec3 l,ray;varying float done,size;
+   void main(){
+    float ends=smoothstep(0.,1.5,l.x)*smoothstep(0.,1.5,size-l.x),a;
+    // Pink to go through, over violet to mint as it fills, gold when it is won.
+    vec3 c=done>1.5?vec3(1.,.55,.08):done<.5?mix(vec3(1.,.07,.42),vec3(.3,.16,1.),done*2.):mix(vec3(.3,.16,1.),vec3(.08,1.,.62),done*2.-1.);
+    if(l.z<.5){
+     float x=abs(l.y),v=fract((l.x+2.2*x)/5.-seconds*1.6),arrow=smoothstep(.0,.12,v)*(1.-smoothstep(.42,.56,v))*smoothstep(1.,.9,x);
+     float rim=smoothstep(.9,.95,x)+1.-ends;a=.16+.5*arrow+min(1.,rim)*.8;c*=1.+1.1*arrow+1.6*min(1.,rim);
+    }else{a=pow(1.-l.y,1.6)*.72;c*=1.7;}
+    float far=length(ray);
+    gl_FragColor=vec4(haze(c*1.35,ray),min(a,.95)*smoothstep(400.,300.,far));
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+   }`}));
+  mesh.frustumCulled=false;mesh.renderOrder=1;return mesh
+ }
+ function light(z){
+  const a=mesh.geometry.attributes.state;a.array.fill(z.done?2:min(1,z.got/z.need),z.at,z.at+z.count);
+  a.addUpdateRange(z.at,z.count);a.needsUpdate=true
+ }
+ function open(){
+  $('driftGoals').replaceChildren(...(goals||[]).map((g,i)=>{const e=document.createElement('span'),name=document.createElement('i');name.textContent=medals[i];e.append(name,points(g),Object.assign(document.createElement('em'),{textContent:dollars(pay.drift[i+1])}));return e}));
+  const best=list();$('driftBest').hidden=!best.length;
+  $('driftRows').replaceChildren(...best.map((x,i)=>{const row=document.createElement('p');for(const text of [i+1,garage.find(c=>c.id===x.car).name+(x.tuned?' · PARTS':''),points(x.score)]){const e=document.createElement('span');e.textContent=text;row.append(e)}return row}))
+ }
+ $('driftGo').onclick=()=>go(1);$('driftTrial').onclick=()=>go(0);
+ function go(n){menu.close();choose(n);reset();change('ready');window.draw();$('start').focus()}
+ return {levels:[null,{}],choose,restart,started,tick,keepTime,rollOut(){},state,finish,summary,draw,open,list,sound(){},near:()=>false,bumped:()=>null,lights:[],dye,
+  // What the drift bar says while the car slides, wherever the nitro has nothing to say.
+  get text(){return level&&judge.sliding?'DRIFT · '+Math.round(abs(run.slip)*57.3)+'° · '+Math.round(judge.slid)+' M':''},
+  get angle(){return level&&judge.sliding?min(1,abs(run.slip)/.72):0},
+  get level(){return level},get root(){return mesh}}
+})();
+// What is on besides the time trial; without any, a race at level 0.
+const contest=()=>chase.level?chase:driftRun.level?driftRun:race;
 
 </script><script>
 // What the rounds of the cups look like, made by tools/cup-pictures.py. Don't edit by hand.
@@ -9819,7 +10108,7 @@ const cup=(()=>{
  function state(m){
   $('cupBtn').hidden=practice||$('switch').hidden;
   if(!on)return;
-  for(const id of ['practiceBtn','raceBtn','chaseBtn'])$(id).hidden=true;
+  for(const id of ['practiceBtn','raceBtn','chaseBtn','driftBtn'])$(id).hidden=true;
   $('switch').href=worlds[on.road].query;$('switch').textContent='Leave the cup ↗';
   $('sectorLabel').textContent=title;
   if(done){if(m!=='drive'&&m!=='pause')$('start').textContent='STANDINGS　❯❯'}
@@ -10188,7 +10477,7 @@ function change(m){
  $('pause').textContent=m==='drive'?'Ⅱ':'▶';
  $('pause').ariaLabel=m==='drive'?'Pause':'Drive';
  if(m!=='drive'){clearInput();hud('drift','opacity',0)}
- soraBoard.state(m);race.state(m);chase.state(m);cup.state(m);volume();
+ soraBoard.state(m);race.state(m);chase.state(m);driftRun.state(m);cup.state(m);volume();
  // Not made yet when the game starts.
  if(m!=='drive'&&typeof showroom==='object')showroom.refresh()
 }
@@ -10199,7 +10488,7 @@ function payout(){
  return '<div class="payout"><b>+'+dollars(purse.total)+'</b><span>'+purse.lines.map(([what,n])=>what+' '+dollars(n)).join(' · ')+(next?'<br>'+(short>0?next.name+' '+dollars(short)+' TO GO':'YOU CAN BUY THE '+next.name):'')+'</span></div>'
 }
 function reset(){
- crashFX.stop();crashing=false;nitroPull=0;traffic.reset(practiceStart);resetSparks();run=createDrive(model.id,wallet.parts(model.id));run.s=practiceStart;soraBoard.reset();bestLine.reset();race.restart();chase.restart();purse.start(!practice&&!world.hidden);
+ crashFX.stop();crashing=false;nitroPull=0;traffic.reset(practiceStart);resetSparks();run=createDrive(model.id,wallet.parts(model.id));run.s=practiceStart;soraBoard.reset();bestLine.reset();race.restart();chase.restart();driftRun.restart();purse.start(!practice&&!world.hidden,!driftRun.level);
  gear=shiftEnd=kick=0;headroom=retryDelay=0;graphics.restore();
  accumulator=beat=nextBeat=0;outro=finishSpeed=0;clearInput();
  landedAt=-9;
@@ -10383,15 +10672,21 @@ const markCount=900,marks=new T.BufferGeometry();
 for(const [name,n] of [['position',3],['mark',4]])
  marks.setAttribute(name,new T.BufferAttribute(new Float32Array(markCount*6*n),n).setUsage(T.DynamicDrawUsage));
 const lines=mesh(marks,new T.ShaderMaterial({
- uniforms:{seconds:skyTime},transparent:true,side:T.DoubleSide,depthWrite:false,
+ uniforms:{seconds:skyTime,dye:driftRun.dye},transparent:true,side:T.DoubleSide,depthWrite:false,
  polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4,
- vertexShader:`attribute vec4 mark;uniform float seconds;varying vec3 m;
- void main(){m=vec3(mark.yz,mark.w*step(mark.x,seconds)*(1.-smoothstep(7.,15.,seconds-mark.x)));
+ vertexShader:`attribute vec4 mark;uniform float seconds;varying vec3 m;varying float age;
+ void main(){age=seconds-mark.x;m=vec3(mark.yz,mark.w*step(mark.x,seconds)*(1.-smoothstep(7.,15.,seconds-mark.x)));
  gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
- fragmentShader:`varying vec3 m;
+ fragmentShader:`uniform vec4 dye;varying vec3 m;varying float age;
  void main(){
   float edge=smoothstep(0.,.2,m.y)*(1.-smoothstep(.8,1.,m.y)),tread=.8+.2*sin(m.y*37.7),wear=.74+.26*sin(m.x*1.9+3.*sin(m.x*.37));
-  gl_FragColor=vec4(.006,.005,.007,.72*m.z*edge*tread*wear);
+  // Behind a chain of a drift run the rubber glows for a moment.
+  float hot=dye.w*exp(-6.*max(age,0.));
+  gl_FragColor=vec4(mix(vec3(.006,.005,.007),dye.rgb*2.2,hot),mix(.72*wear*tread,.95,hot)*m.z*edge);
+  if(dye.w>0.){
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  }
  }`
 }),scene);
 lines.frustumCulled=false;
@@ -10428,7 +10723,7 @@ const puffMap=(()=>{
  return t
 })();
 const plume=new T.Mesh(smoke,new T.ShaderMaterial({transparent:true,depthWrite:false,
- uniforms:{seconds:skyTime,puff:{value:puffMap},carAt:{value:V()}},
+ uniforms:{seconds:skyTime,puff:{value:puffMap},carAt:{value:V()},dye:driftRun.dye},
  vertexShader:`#include <air>
  attribute vec4 from,move;attribute vec3 look;uniform float seconds;uniform vec3 carAt;
  varying vec2 uv0,corner,spin,screen,hero;varying vec3 ray,sunView,upView,shine,glow;varying float alpha,front,lift;
@@ -10457,7 +10752,7 @@ const plume=new T.Mesh(smoke,new T.ShaderMaterial({transparent:true,depthWrite:f
   front=smoothstep(-.5,1.5,v.z-c.z);
  }`,
  fragmentShader:`#include <air>
- uniform sampler2D puff;
+ uniform sampler2D puff;uniform vec4 dye;
  varying vec2 uv0,corner,spin,screen,hero;varying vec3 ray,sunView,upView,shine,glow;varying float alpha,front,lift;
  void main(){
   vec4 tex=texture2D(puff,uv0);float a=tex.a*alpha*smoothstep(0.,.45,lift)*mix(1.,.28+.72*smoothstep(.16,.46,distance(screen,hero)),front);
@@ -10467,6 +10762,8 @@ const plume=new T.Mesh(smoke,new T.ShaderMaterial({transparent:true,depthWrite:f
   vec2 q=tex.xy*2.-1.;vec3 n=normalize(vec3(spin.x*q.x-spin.y*q.y,spin.y*q.x+spin.x*q.y,tex.z*2.-1.)+vec3(corner*.35,0.));
   vec3 c=vec3(.84,.82,.86)*(mix(groundLight,skyLight,.5+.5*dot(n,upView))*(1.-.88*airState.x)+shine*max(.4+.6*dot(n,sunView),0.)+glow)*.318;
   c+=shine*(.05+.12*(1.-tex.a))*pow(max(dot(normalize(ray),sunWay),0.),5.);
+  // In a drift run the smoke glows in the colour of the multiplier.
+  c=mix(c,dye.rgb*(.3+.75*dot(c,vec3(.33))),.85*dye.w);
   gl_FragColor=vec4(haze(c,ray),a);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -10743,7 +11040,7 @@ function draw(){
  const {speed,offset,time,follow,surge}=run;
  const endEase=.5-.5*cos(PI*outro);
  const s=run.s+finishSpeed*.73*(1-(1-outro)**3);
- stream(s);traffic.draw(run);race.draw();chase.draw();bestLine.frame(run,mode==='drive'&&!contest().level);skyTime.value=time+2.19*outro+(crashFX.wall?0:crashFX.age);
+ stream(s);traffic.draw(run);race.draw();chase.draw();driftRun.draw();bestLine.frame(run,mode==='drive'&&!contest().level);skyTime.value=time+2.19*outro+(crashFX.wall?0:crashFX.age);
  // The car lies on the road: along its climb, and across it as it leans.
  const a=heading(s),pitch=Math.atan((at(s+2,offset).y-at(s-2,offset).y)/4),roll=lean(s);
  car.position.copy(at(s,offset,.027+run.y));car.rotation.set(pitch,-a,-roll,'YXZ');
@@ -10815,10 +11112,10 @@ function draw(){
  const grade=run.ready?exitGrade(exitBoost(run.peak,turn(run.s))):run.boost>0?run.grade:'';
  const chain=run.chain>1?' ×'+run.chain:'';
  const reward=run.boost>0?grade+' · '+run.boostLength.toFixed(2)+' S'+chain+(purse.last?' · +'+dollars(purse.last):''):'';
- hud('coach','text',miss?'✕ '+run.feedback:warn?'STEER BACK':riding?'BUS RIDE':aired?'AIR '+run.airTime.toFixed(1)+' s':boosting?(run.boost>0?reward:'BOOST PAD'):run.ready?'RELEASE · '+grade+' · '+remaining.toFixed(1)+' s':run.charge?'DRIFT':'STEER IN');
+ hud('coach','text',miss?'✕ '+run.feedback:warn?'STEER BACK':riding?'BUS RIDE':aired?'AIR '+run.airTime.toFixed(1)+' s':boosting?(run.boost>0?reward:'BOOST PAD'):run.ready?'RELEASE · '+grade+' · '+remaining.toFixed(1)+' s':driftRun.text||(run.charge?'DRIFT':'STEER IN'));
  const accent=miss||warn?'#ff8b76':aired||riding||grade==='PERFECT'?'#ffd36e':grade==='GREAT'?'#85ffe4':boosting?'#77dcff':run.ready?'#71ffda':'#ffb857';
  // A miss flashes the full bar in the accent colour, then fades it.
- hud('slip','width',100*(miss?1:riding?1-ride/RIDE:aired?min(1,run.airTime/2):boosting?(run.boost>0?run.boost/(run.boostLength||1.65):run.pad/padTime):run.ready?clamp(remaining/.91):run.charge)+'%');
+ hud('slip','width',100*(miss?1:riding?1-ride/RIDE:aired?min(1,run.airTime/2):boosting?(run.boost>0?run.boost/(run.boostLength||1.65):run.pad/padTime):run.ready?clamp(remaining/.91):run.charge||driftRun.angle)+'%');
  hud('slip','opacity',miss?clamp(run.feedbackTime/.8):1);
  hud('slip','background',accent);
  hud('slip','boxShadow','0 0 15px '+accent);
@@ -10902,7 +11199,7 @@ graphics.onLevel=()=>{
  const scale=renderer.getPixelRatio()/maxRatio;
  maxRatio=screenRatio();renderer.setPixelRatio(min(maxRatio,maxRatio*scale))
 };
-for(const [game,key,{levels}] of [[race,'race',rivals],[chase,'chase',police]]){const n=Number(routeParams.get(key));game.choose(levels[n]&&!world.round?n:0)}
+for(const [game,key,{levels}] of [[race,'race',rivals],[chase,'chase',police],[driftRun,'drift',driftRun]]){const n=Number(routeParams.get(key));game.choose(levels[n]&&!world.round?n:0)}
 cup.enter();
 reset();change('ready');draw();$('loader').remove();
 requestAnimationFrame(()=>{draw();requestAnimationFrame(tick)});
@@ -11556,8 +11853,8 @@ const podium=(()=>{
 </script><script>
 'use strict';
 (()=>{
- const options=$('settings'),sectors=$('practiceMenu'),races=$('raceMenu'),chases=$('chaseMenu');
- const modalOpen=()=>boardOpen()||options.open||sectors.open||races.open||chases.open||$('garage').open||$('cup').open;
+ const options=$('settings'),sectors=$('practiceMenu'),races=$('raceMenu'),chases=$('chaseMenu'),drifts=$('driftMenu');
+ const modalOpen=()=>boardOpen()||options.open||sectors.open||races.open||chases.open||drifts.open||$('garage').open||$('cup').open;
  const drivingKeys=['ArrowLeft','ArrowRight','ArrowDown','ArrowUp','KeyA','KeyD','KeyS','KeyW','Space'];
  const startButton=$('start'),pauseButton=$('pause');
  const share=$('shareTime');
@@ -11582,7 +11879,8 @@ const podium=(()=>{
  $('options').onclick=()=>openPanel(options);
  $('raceBtn').onclick=()=>openPanel(races);
  $('chaseBtn').onclick=()=>openPanel(chases);
- for(const dialog of [sectors,races,chases,options]){
+ $('driftBtn').onclick=()=>{driftRun.open();openPanel(drifts)};
+ for(const dialog of [sectors,races,chases,drifts,options]){
   dialog.querySelector('.close').onclick=()=>dialog.close();
   dialog.addEventListener('click',e=>{
    if(e.target!==dialog)return;
