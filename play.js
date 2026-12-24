@@ -406,7 +406,7 @@ function tyres(dt,d){
    const i=puffIndex++%smokeCount,a=smoke.attributes,forward=d.speed*(.5+.25*f()),aside=side*(.4+2.2*f());
    a.from.setXYZW(i,p.x+(f()-.5)*.4,p.y+.12,p.z+(f()-.5)*.4,d.time);
    a.move.setXYZW(i,fx*forward+rx*aside,.5+1.5*f(),fz*forward+rz*aside,f());
-   a.look.setXYZ(i,1+1.5*f(),(.2+.25*f())*dust,slope)
+   a.look.setXYZ(i,1+1.5*f(),(.34+.36*f())*dust,slope)
   }
  }
 }
