@@ -144,24 +144,30 @@ const secrets=(()=>{
  const jolt={eye:V(),look:V()},spot=V();let taken=[],was=false,seenAt=-9,seen=null;
  const deep=s=>detour!==null&&s>=detour.deep;
  const view=s=>[at(s-7.4,run.follow,2.2),at(s+12,run.offset*.76)];
+ // The camera glides from what it saw to what it would see on the road it is on now.
+ const ease=([eye,look],s)=>{const [eye2,look2]=view(s);jolt.eye.copy(eye).sub(eye2);jolt.look.copy(look).sub(look2)};
  function enter(p,d){
-  const h=heading(d.s),[eye,look]=view(d.s),here=at(d.s,d.offset);
+  const h=heading(d.s),seen=view(d.s),here=at(d.s,d.offset);
   take(p);taken.push(p.k);toRoad(here,d.s,spot);
   const {s,offset}=d,turned=heading(spot.x)-h,most=half(spot.x)-1.9;
   d.s=spot.x;d.offset=clamp(spot.y,-most,most);d.follow=d.offset*.73;d.contact=false;
   // The car looks and drives on as it did; the new road turns away under it.
   d.lateral-=.7*d.speed*turned;d.slip-=turned;pose.yaw-=turned;pose.slip-=turned;
-  const [eye2,look2]=view(d.s);jolt.eye.copy(eye).sub(eye2);jolt.look.copy(look).sub(look2)
+  ease(seen,d.s)
  }
  // After each step of the drive, s0 being where the car came from.
  function tick(d,s0,dt){
   const fade=exp(-3.4*dt);jolt.eye.multiplyScalar(fade);jolt.look.multiplyScalar(fade);
   if(!detour){
-   for(const {side,place,leave,limit} of forks)if(s0<leave&&d.s>=leave&&d.offset*side>limit&&!d.wreck&&open())return enter(place,d);
+   // In: past the edge of the road, or on the way there with the wheel held over.
+   for(const {side,place,leave,limit} of forks)if(s0<leave&&d.s>=leave&&!d.wreck&&(d.offset*side>limit||!d.drifting&&d.steer*side>.6&&d.offset*side>limit-2.9)&&open())return enter(place,d);
    return
   }
+  // Its metres are as many as those of the route it leaves out, and never shorter: none of them
+  // wins time on a drive with nitro.
+  d.s=s0+(d.s-s0)/max(1.01,detour.stretch);
   if(s0<detour.start&&d.s>=detour.start)found(detour);
-  if(d.s>=detour.to){take(null);d.safe=max(d.safe,1.6)}
+  if(d.s>=detour.to){const seen=view(d.s);take(null);ease(seen,d.s);d.safe=max(d.safe,1.6)}
  }
  function reset(){take(null);taken=[];jolt.eye.set(0,0,0);jolt.look.set(0,0,0);seen=null}
  // The landmarks that stand where the way out of a place runs, which has to be dark.
