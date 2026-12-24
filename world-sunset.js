@@ -801,6 +801,8 @@ addWorld('sunset',{
  rail:(s,d)=>!town(s)&&(d>0&&s>=bridgeOut&&s<finalCity?'wall':true),
  lamp:(s,d)=>d<0||onBridge(s)||town(s),
  sights:[['Ferris wheel',412,wheel],['Star Bridge',valley+2,pylons[0]],['Waterfall',bridgeIn-20,bridgeOut],['Lighthouse',bridgeIn+20,lighthouseAt],['Light City',4640,gate],['Observatory',8060,total],['Laser',6800,total],['Lanterns',8400,total]],
+ // The height of the slopes of Snow Peak beside the road, for what is cut into them.
+ slope:snowAt,
  setup,landmarks,build,side,detail,land,forest,
  // A sunset over the bay, night in Harbor City and a bright day at the end of the
  // tunnel behind it. Along the cliffs the sun sinks again, through a golden afternoon

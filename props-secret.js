@@ -76,7 +76,7 @@ function lane(from,to,{col=0x4a4652,edge,made=surface.asphalt,step=4,low,side=0x
   const c=typeof col==='function'?col(s):col,tone=paint(p,c,.55).clone();
   quad(made,at(s,-w),at(s,w),at(e,v),at(e,-v),tone);
   for(const d of [-1,1]){
-   if(edge)quad(lit,at(s,d*(w-.32),.02),at(s,d*(w-.18),.02),at(e,d*(v-.18),.02),at(e,d*(v-.32),.02),edge);
+   if(edge){const g=half(s)+.08,j=half(e)+.08;quad(lit,at(s,d*g,.02),at(s,d*(g+.14),.02),at(e,d*(j+.14),.02),at(e,d*j,.02),edge)}
    if(low!==undefined)quad(surface.rock,at(s,d*w),at(s,d*(w+.5),low),at(e,d*(v+.5),low),at(e,d*v),paint(at(s,d*w,-1),side,.35).clone())
   }
  }
@@ -166,19 +166,20 @@ function beam(a,b,r0,r1,col,power=.5,n=14){
 function way(from,to,{tint=0x6a6070,glow,ring=passage(),base=.5,made,dark=()=>.6,road}={}){
  for(let s=from;s<to;s+=6){
   const e=min(to,s+6);indoor=dark((s+e)/2);
-  skin(s,e,3,ring,(i,k)=>new T.Color(tint).multiplyScalar(.75+.5*dice(k+s,i+3)),made,base);lane(s,e,{edge:glow,step:3,...road})
+  skin(s,e,3,ring,(i,k)=>new T.Color(tint).multiplyScalar(.75+.5*dice(k+s,i+3)),made,base);lane(s,e,{edge:glow,step:3,wide:1.4,...road})
  }
  indoor=0
 }
 const LANEWAY=6.9;
 // A cleft in the hills beside the road, and the mouth of a passage in it: `site` is the ground
 // in the gap, `beside` the cliff that stands back for it, `face` the rock round the mouth.
-function cleft({rock,floor,high=13,road=0x6e6a70,made=surface.rock}){
+function cleft({rock,floor,high=13,made=surface.rock,ground}){
  const rough=(s,i)=>dice(s*.37+i*17,i)-.5,tone=(s,i,cols=rock)=>new T.Color(cols[(i+(dice(s,i)<.35))%cols.length]).multiplyScalar(.9+.2*dice(s,i+20));
  // The outline of the land at s: [l, h] from the verge up.
  const line=(s,p)=>{
   const foot=s<p.door?max(12.6,p.x(s)+secrets.LANE+2):10.4,k=s<p.door?1:.35,top=high+2*rough(s,9);
-  return [[9.5,.2],[foot,.25],[foot+1.1*k,4+rough(s,1)],[foot+2.2*k,7.4+1.6*rough(s,2)],[foot+4*k,8.4+rough(s,3)],[foot+5*k,top-1],[foot+7*k,top],[max(37,foot+9),top+1],[max(47,foot+16),13]].map(([l,h],i)=>i>1&&i<7?[l+1.5*k*rough(s,i+4),h]:[l,h])
+  const w=ground?T.MathUtils.smoothstep(s,p.fork.from,p.door-24)*(1-T.MathUtils.smoothstep(s,p.door+10,p.fork.to)):1,out0=out(s,p.side);
+  return [[9.5+out0,.2],[foot,.25],[foot+1.1*k,4+rough(s,1)],[foot+2.2*k,7.4+1.6*rough(s,2)],[foot+4*k,8.4+rough(s,3)],[foot+5*k,top-1],[foot+7*k,top],[max(37,foot+9),top+1],[max(47,foot+16),13]].map(([l,h],i)=>i>1&&i<7?[l+1.5*k*rough(s,i+4),h]:[l,h]).map(([l,h],i)=>i<1||w===1?[l,h]:[l,mix(ground(s,p.side*l),h,w)])
  };
  const land=(s,d,p,from)=>{
   const a=line(s,p),b=line(s+4>=p.door&&s<p.door?p.door-.01:s+4,p),e=s+4;

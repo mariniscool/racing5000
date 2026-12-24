@@ -153,5 +153,71 @@ const station={id:'station',name:'LOST STATION',hint:'Old gold light leaks into 
  // The train sets off as the car comes in and is overtaken along the hall.
  move(t,s,p){const head=p.start+34+(s-p.start)*.62;train.forEach((c,i)=>{const q=head-15.6*i;c.visible=q>p.start+8&&q<p.end-9;if(c.visible)c.to(azure.stand(q,-8.4,-.6))})}};
 const vaultTop=l=>4.4+11.1*sqrt(max(0,1-(l/WIDE)**2));
-worlds.sunset.secrets=[crystal,station]
+// ---- The ice hall: where the road up Snow Peak bends away, a cleft in the ice leads straight
+// on, to a ship that froze in long ago. Its lamps still burn, and the aurora shines in.
+const ice=[0x9cc8e8,0x86b4dc,0xb4dcf0,0x7aa2d4],deepIce=[0x5a8cc8,0x4a78b8,0x6aa0d8];
+const AURORA=0x5cffb8,PALE=0x9fe4ff,AMBER=0xffb45c,shipAt=[7634,-23];
+const glacier=den.cleft({rock:[0x8fb4d8,0xa8cce6,0x7c9ccc],floor:[[0xdfe6f6,0xd2dcf0],surface.snow],high:12,made:surface.rock,ground:(s,l)=>world.slope(s,l)});
+const icicle=(s,l,h,long,r,col,k)=>den.shard(at(s,l,h),V(.04*sin(k),-1,.04*cos(k*2)),long,r,new T.Color(col),k,5);
+function penguin(p,k){
+ p.put('ball',0,.5,0,.3,.52,.28,0x1c2436);p.put('ball',0,.46,-.1,.23,.42,.22,0xf4f6fa);p.put('ball',0,1.08,0,.2,.2,.2,0x1c2436);p.put('cone',0,1.05,-.24,.05,.18,.05,0xffa23a,surface.plain,0,-PI/2);
+ for(const d of [-1,1]){p.box(d*.31,.55,0,.07,.6,.2,0x1c2436,surface.plain,0,0,d*(.18+.5*dice(k)));p.box(d*.12,.05,-.1,.14,.06,.26,0xffa23a)}
+}
+const frozen={id:'ice',name:'FROZEN SHIP',hint:'Where the road up Snow Peak bends left, the ice does not',
+ from:7336,to:7904,side:1,open:true,verge:60,half:6.4,hall:[212,446],view:108,
+ bends:[[0,170,.22]],home:[186,490],level:[122,209,447,552,64],
+ sky:{...skies.night,exposure:1.08,light:[.3,1.2,0xb8f0ff,.8],sky:[0x2a5a8c,0x1c4470,0x10284c,0x143458],glow:[0x4fd8b0,0,2],ambient:[0xc8ecff,0x6a94cc,2],haze:[.0052,400],stars:0,moon:[-.3,.3,0],lamps:1,saturation:1.1,stripes:[0x9ff0ff,0x5cffb8,0xffc070]},
+ dust:[0xe8f6ff,.5,.05,.9],
+ site:glacier.site,beside:glacier.beside,
+ signal:p=>[[p.door-2,p.x(p.door)-7,2.6,PALE,9,260],[p.door+7,p.x(p.door)+3,3,AURORA,12,240]],
+ lamps:p=>[...Array.from({length:9},(_,i)=>[p.start+14+27*i,i&1?-13:13,3,PALE,11,170]),[shipAt[0]-9,shipAt[1]+7,7,AMBER,20,200],[shipAt[0]+9,shipAt[1]+7,7,AMBER,20,200]],
+ mouth:p=>[
+  ['cleft',p.fork.from,p.fork.to,()=>{
+   den.light([[p.door,p.x(p.door),3,PALE,20,1.1]]);glacier.face(p);const x=p.x(p.door);
+   for(const [s,l,z] of [[p.door-3,x+8.6,4.6],[p.door-2.5,x-8.2,3.4],[p.door-14,p.x(p.door-14)+8.8,2.4],[p.door-28,p.x(p.door-28)+8.6,1.6]])den.cluster(s,l,.1,s,z,[PALE,0x6ac0ff,AURORA],7);
+   for(let i=0;i<13;i++){const c=(i-6)/6.4;icicle(p.door-.7,x+6.9*c,6.5*(1-c*c)**.31+.3,1+2.2*dice(i),.16+.12*dice(i,2),[PALE,0x8ad0ff][i&1],i)}
+  },true],
+  ['way in',p.door,p.start+3,()=>{
+   den.light(Array.from({length:8},(_,i)=>[p.door+3+8*i,i&1?6:-6,1.4,[PALE,AURORA,0x6aa0ff][i%3],14,1.2]));
+   den.way(p.door,p.start+2,{tint:0x9cc4e8,glow:0xa8f0ff,base:1.3,road:{col:0xb8d4ea,made:surface.snow}});
+   for(let i=0;i<16;i++){const s=p.door+3+(p.start-p.door)*i/16,l=(dice(i)-.5)*9;icicle(s,l,6.3*(1-(l/8.4)**2)**.31+.2,.7+1.6*dice(i,3),.12+.1*dice(i,4),PALE,i)}
+  }]],
+ make:p=>{
+  const {start,end}=p,LOW=-.55,shape=den.cavern({w:(s,d)=>19+7*den.noise(s/36,d+5)+(d<0?20*exp(-(((s-shipAt[0])/36)**2)):0)-10*(1-min(1,(s-start)/24,(end-s)/24))**2,h:s=>19+6*den.noise(s/30,4)+13*exp(-(((s-shipAt[0])/40)**2))-9*(1-min(1,(s-start)/28,(end-s)/28))**2,low:LOW,n:40,rough:3});
+  const tone=(i,k)=>new T.Color((i<5||i>35?deepIce:ice)[(i*7+k*3)%3]).multiplyScalar(.85+.3*dice(i,k)),tube=den.passage(undefined,6.4,40);
+  const glow=(a,b)=>[...Array.from({length:9},(_,i)=>[start+14+27*i,i&1?-14:14,1,[PALE,0x4f9cff,AURORA][i%3],24,1.1]).filter(([s])=>s>a-30&&s<b+30),[shipAt[0],shipAt[1]+6,8,AMBER,26,1.5],[shipAt[0]-10,6,24,AURORA,42,.9]];
+  return [
+   ...[0,1,2,3].map(k=>{const a=start+(end-start)*k/4,b=start+(end-start)*(k+1)/4;return ['hall '+k,a,b,()=>{
+    den.light(glow(a,b));
+    const top=(s,l)=>shape(s,0).reduce((h,q)=>abs(q[0]-l)<2.5?max(h,q[1]):h,0);
+    den.twice(floor((a+b)/2),LOW,()=>{
+     den.skin(a,b,3,shape,tone,surface.rock,.85);
+     if(k===0)den.wall(start,tube,shape,tone,surface.rock,6,.85,3,-1);if(k===3)den.wall(end,tube,shape,tone,surface.rock,6,.85,3);
+     // Icicles from the roof and frozen falls down the walls.
+     for(let i=0;i<46;i++){const s=a+(b-a)*(i+dice(i,k))/46,l=(2*dice(i,k+7)-1)*17,h=top(s,l);if(h>10&&s>start+5&&s<end-5&&abs(s-shipAt[0])+abs(l-shipAt[1])>16)icicle(s,l,h+.8,2+6.5*dice(i,k+3)**2,.3+.45*dice(i,k+4),[PALE,0x7cc8ff,0xbdeeff][i%3],i)}
+     for(let s=a+3;s<b;s+=9.5)for(const d of [-1,1]){const w=shape(s,0)[d<0?3:37],l=w[0]*.94;if(s<start+8||s>end-8||d<0&&abs(s-shipAt[0])<30)continue;for(let j=0;j<6;j++){const o=(j-2.5)*1.25,x=l-d*(1+1.1*dice(j,s)),h=top(s+o,x)+.6;icicle(s+o,x,h,h-LOW+.4,.65+.4*dice(j,s+1),[0x8fd4ff,PALE,0x68b0ff][j%3],j+s)}}
+     // Broken floes, stood on end by the frost.
+     for(let i=0;i<7;i++){const s=a+(b-a)*(i+.5)/7,l=(i&1?1:-1)*(9.5+6*dice(i,k+30));if(l>0||abs(s-shipAt[0])>26)den.cluster(s,l,LOW-.2,s,1.6+2.2*dice(i,k+31),[PALE,0x6ab8ff,0xc8f4ff],6)}
+     if(k===2||k===1){
+      const [s,l]=shipAt;if(s>=a&&s<b){
+       const m=azure.stand(s,l,LOW+1.2,PI/2,.68).multiply(new T.Matrix4().makeRotationFromEuler(new T.Euler(.05,0,.13)));metro.tallShip(azure.pen(m));
+       for(let i=0;i<14;i++){const a=i/14*2*PI,q=[s+20*cos(a),l+5.2*sin(a)+1.2];den.cluster(q[0],q[1],LOW-.3,i*3,2.4+2.4*dice(i,5),[PALE,0x7cc4ff,0xd4f6ff],6)}
+       for(const [z,r] of [[-8,.05],[0,.3],[7,-.2]])flare(group,at(s+z,l+5,6+r),7,AMBER,.6)
+      }
+     }
+     den.lane(a,b,{col:s=>dice(floor(s/4))<.5?0xc4dcf0:0xb4d0ea,edge:0x9ff4ff,made:surface.snow,low:LOW-.05,side:0x7aa8d8})
+    });
+    den.flood(a,b,()=>46,LOW,den.mere(0x1c4a78,0xbfeaff));
+    // Through a crack in the roof falls the light of the aurora.
+    for(let s=max(a,start+40);s<min(b,end-40);s+=5){const o=4*sin(s*.11)+2*sin(s*.31),h=top(s,o)-.5,h2=top(s+5,4*sin((s+5)*.11)+2*sin((s+5)*.31))-.5,o2=4*sin((s+5)*.11)+2*sin((s+5)*.31),c=new T.Color(AURORA).lerp(new T.Color(0x9a7cff),.5+.5*sin(s*.05));quad(lit,at(s,o-.9,h),at(s,o+.9,h),at(s+5,o2+.9,h2),at(s+5,o2-.9,h2),c);if(floor(s/5)%2)den.beam(at(s+2,o,h),at(s+9,o*1.6+(floor(s/10)&1?9:-9),LOW),.8,3.6,c,.22,8)}
+    // Those who live here.
+    if(k===2)for(let i=0;i<9;i++)penguin(azure.pen(azure.stand(a+8+i*1.7+dice(i),-(9.4+1.6*dice(i,2)),LOW,dice(i,3)-.5,.95+.4*dice(i,4))),i)
+   }]}),
+   ['way out',end-2,p.to,()=>{
+    den.light(Array.from({length:16},(_,i)=>[end+3+8*i,i&1?6:-6,1.4,[PALE,AURORA,0x6aa0ff][i%3],14,1.1]));
+    den.way(end-2,p.to,{tint:0x9cc4e8,glow:0xa8f0ff,base:2,dark:s=>.6*p.dark(s),road:{col:0xb8d4ea,made:surface.snow}});
+    for(let i=0;i<20;i++){const s=end+3+80*i/20,l=(dice(i,8)-.5)*9;icicle(s,l,6.3*(1-(l/8.4)**2)**.31+.2,.7+1.6*dice(i,3),.12+.1*dice(i,4),PALE,i)}
+   }]]
+ }};
+worlds.sunset.secrets=[crystal,station,frozen]
 })();

@@ -90,6 +90,17 @@ const secrets=(()=>{
    clears:(s,l)=>l*side>0&&s>gap[0]-30&&s<gap[1]+(p.open?p.verge||60:0)+40&&abs(l)<p.x(min(s,gap[1]))+22,limit:5.15+normal};
   forks.push(p.fork)
  }
+ // Trees and stones that the world put where a cleft has been cut.
+ let weeded=false;
+ const weed=()=>along(null,()=>{weeded=true;for(const p of places)if(p.open){
+  const {side,fork,door}=p,mid=floor((fork.from+door)/2),q=V();
+  for(const g of landmarks)for(const {instanceMatrix:m,count} of g.children)if(m)for(let i=0;i<count;i++){
+   q.fromArray(m.array,16*i+12);if(q.distanceToSquared(centers[mid])>3e4)continue;
+   let s=0,far=1e9;for(let j=fork.from;j<door+20;j++){const c=centers[j],e=(c.x-q.x)**2+(c.z-q.z)**2;if(e<far){far=e;s=j}}
+   const a=angles[s],l=side*((q.x-centers[s].x)*cos(a)+(q.z-centers[s].z)*sin(a));
+   if(l>7&&l<p.x(min(s,door))+19&&s>fork.from+4&&s<door+12){for(let k=0;k<11;k++)m.array[16*i+k]=0;m.needsUpdate=true}
+  }
+ }});
  // Lamps are kept as graphics.js wants them.
  const lamp=([s,l,h,color,power=8,reach=150])=>{const {r,g,b}=new T.Color(color);return {s,p:at(s,l,h),r,g,b,power,reach,indoor:true}};
  for(const p of places){p.shine=(p.signal?.(p)||[]).map(lamp);along(p,()=>{p.bright=p.lamps(p).map(lamp)})}
@@ -144,14 +155,15 @@ const secrets=(()=>{
   if(p.inWay)return p.inWay;
   const list=[],q=V();for(let s=p.light;s<p.to-8;s+=6)list.push(centers[s]);
   const hit=(q,r)=>list.some(c=>abs(q.y-c.y-3)<6+r&&(q.x-c.x)**2+(q.z-c.z)**2<(10+r)**2);
-  return p.inWay=new Set(landmarks.filter(g=>g.children.some(({geometry:o,isInstancedMesh})=>{
-   if(isInstancedMesh)return false;const a=o.attributes.position,{center,radius}=o.boundingSphere||(o.computeBoundingSphere(),o.boundingSphere);if(!hit(center,radius))return false;
+  return p.inWay=new Set(landmarks.filter(g=>g.children.some(({geometry:o,instanceMatrix:m,count})=>{
+   if(m){for(let i=0;i<count;i++)if(hit(q.fromArray(m.array,16*i+12),8))return true;return false}
+   const a=o.attributes.position,{center,radius}=o.boundingSphere||(o.computeBoundingSphere(),o.boundingSphere);if(!hit(center,radius))return false;
    for(let i=0;i<a.count;i+=3)if(hit(q.fromBufferAttribute(a,i),0))return true;return false
   })))
  }
  // Every frame, once the world has said what shows: which of it can be seen from here.
  function draw(s){
-  build(s);spare();
+  if(!weeded&&landmarks.length)weed();build(s);spare();
   const inner=deep(s),outside=!inner||s>=detour.light;
   for(const p of places){
    const on=detour===p;
