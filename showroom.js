@@ -357,7 +357,7 @@ const showroom=(()=>{
   hall.add(car,sky,water,sun,ambient);was={...graphics.tune};Object.assign(graphics.tune,{shafts:.1,flare:.35,haze:0});
   document.body.dataset.garage='';panel.showModal();paint();go.focus();last=performance.now();
   if(!env){light(V());graphics.indoors(evening);capture()}
-  draw();wake()
+  volume();draw();wake()
  }
  let was=null;
  function leave(){

@@ -140,7 +140,8 @@ const plainWorld={
  // snow on the land, and powder that the wind drives over the road.
  // sand: the wind carries sand over the road and through the air. mist: banks of it hang
  // over the land and drift across the road. thunder: lightning, where it rains. These
- // take a third number, how much of it there is: 1 by default.
+ // take a third number, how much of it there is: 1 by default (of snow only how much powder
+ // blows). As each fades in and out, let two that touch overlap by some 70 m.
  streets:[],rain:[],snow:[],sand:[],mist:[],thunder:[],
  // A coloured light besides the lamp at s, such as a neon sign, that shines on
  // what stands round it: (s, side) => [colour, l, h], or null.

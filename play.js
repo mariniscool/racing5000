@@ -82,7 +82,7 @@ function reset(){
  crashFX.stop();crashing=false;nitroPull=0;traffic.reset(practiceStart);resetSparks();run=createDrive(model.id,wallet.parts(model.id));run.s=practiceStart;soraBoard.reset();bestLine.reset();race.restart();chase.restart();driftRun.restart();purse.start(!practice&&!world.hidden,!driftRun.level);
  gear=shiftEnd=kick=0;headroom=retryDelay=0;graphics.restore();
  accumulator=beat=nextBeat=0;outro=finishSpeed=0;clearInput();
- landedAt=-9;
+ landedAt=-9;ambience.reset();
 
  clearTyres();Object.assign(pose,stance());
 }

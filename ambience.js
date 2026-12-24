@@ -6,9 +6,9 @@ const ambience=(()=>{
  const steady=world.sounds.filter(o=>!o.lead),calls=world.sounds.filter(o=>o.lead);
  // One loop per recording, however many places have it. All start with the first ride,
  // as decoding one on the way would cost a frame.
- const voices={};let bus=null,muffle=null,last=0,nextGull=0,gull=null,clap=null,shout=null,wreck=null,hiss=null;
+ const voices={};let bus=null,muffle=null,shots=null,away=false,last=0,nextGull=0,gull=null,clap=null,shout=null,wreck=null,hiss=null;
  function begin(a){
-  bus=a.createGain();bus.gain.value=0;muffle=a.createBiquadFilter();muffle.type='lowpass';muffle.frequency.value=18000;muffle.connect(bus).connect(ears(a));
+  bus=a.createGain();bus.gain.value=0;muffle=a.createBiquadFilter();muffle.type='lowpass';muffle.frequency.value=18000;muffle.connect(bus).connect(ears(a));shots=a.createGain();shots.connect(muffle);
   const names=new Set(steady.map(o=>o.play));
   if(world.rain.length)names.add('rain');if(world.sand.length||world.snow.length)names.add('gale');
   if([...Array(floor(total/50)+1).keys()].some(i=>world.surf(50*i)>0))names.add('waves');
@@ -46,7 +46,7 @@ const ambience=(()=>{
   const t=audio.currentTime+wait,src=audio.createBufferSource(),gain=audio.createGain(),pan=audio.createStereoPanner();
   src.buffer=buffer;src.playbackRate.value=rate;gain.gain.value=level;pan.pan.value=side;
   if(low){const f=audio.createBiquadFilter();f.type='lowpass';f.frequency.value=low;src.connect(f).connect(gain)}else src.connect(gain);
-  gain.connect(pan).connect(muffle);
+  gain.connect(pan).connect(shots);
   if(length){gain.gain.setValueAtTime(level,t+length-.08);gain.gain.linearRampToValueAtTime(0,t+length);src.start(t,from,length*rate+.1)}else src.start(t,from)
  }
  // Gulls call where gulls fly (so never at LOW, which shows none), rarer by night.
@@ -59,7 +59,8 @@ const ambience=(()=>{
  // Called every frame. A call sounds as the car comes within `lead` metres of its place.
  function frame(d,t){
   if(!bus)return;
-  const on=!muted&&(mode==='drive'||mode==='finish'),inside=mode==='drive'||mode==='finish'?gloom(d.s):0;
+  // At the finish it goes on, but not in the garage, at the prize-giving or in another window.
+  const on=!muted&&(mode==='drive'||mode==='finish'&&!away&&!showroom.open&&!podium.open),inside=mode==='drive'||mode==='finish'?gloom(d.s):0;
   bus.gain.setTargetAtTime(on?.4*(1-.8*inside):0,t,on?.35:.05);muffle.frequency.setTargetAtTime(inside?700:18000,t,.2);
   const heard=heardAt(d);
   for(const name in voices){
@@ -75,6 +76,8 @@ const ambience=(()=>{
   }
   last=d.s
  }
+ // A new ride: what still sounds of the last one, such as the cheering, fades out.
+ function reset(){if(audio&&shots){shots.gain.setTargetAtTime(0,audio.currentTime,.05);shots=audio.createGain();shots.connect(muffle)}}
  // Thunder rolls in later and duller the further away it struck.
  function thunder(far){once(clap,{level:2.7-far/800,rate:.8+.3*Math.random(),wait:min(2.4,(far-300)/340),low:4200-2.4*far,side:.8*Math.random()-.4})}
  // The crowd at the finish, where the world has one.
@@ -94,5 +97,5 @@ const ambience=(()=>{
   low.connect(gain).connect(pan).connect(fxBus);
   for(const hz of [392,494]){const o=audio.createOscillator();o.type='sawtooth';o.frequency.setValueAtTime(hz*1.06,t);o.frequency.exponentialRampToValueAtTime(hz*.88,t+.3);o.connect(low);o.start(t);o.stop(t+.82)}
  }
- return {begin,frame,thunder,cheer,once,smash,scrape,honk,levels:heardAt,get voices(){return voices},gulls(t,b){const own=gull;gull=b;nextGull=0;gulls(t);gull=own;nextGull=0}}
+ return {begin,reset,frame,set away(b){away=b;volume()},thunder,cheer,once,smash,scrape,honk,levels:heardAt,get voices(){return voices},gulls(t,b){const own=gull;gull=b;nextGull=0;gulls(t);gull=own;nextGull=0}}
 })();

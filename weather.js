@@ -45,19 +45,21 @@ const showerFX=(()=>{
   shine:'vec3(1.,.74,.44)*(.34*(skyLight+groundLight)+.2*sunTint)'});
 
  // Drops burst where they hit the road: specks that hop from it, three to a drop,
- // each time at another place near the car. `deck` is the road as a plane: a place on
- // it, which way it runs and climbs, half its width and how far the car has come.
+ // each time at another place near the car. `deck` is the road there: a place on it, which
+ // way it runs and climbs, how it lies (its bank, how that changes, half its bend), half
+ // its width and how far the car has come.
  const hops=900,splashGeo=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(Array.from({length:3*hops},(_,i)=>{const n=floor(i/9);return i%3===0?(n*.61803399)%1:i%3===1?(n*.75487766)%1:floor(i/3)%3}),3));
- const deck={road:{value:V()},runs:{value:V()},reach:{value:7},gone:{value:0}};
+ const deck={road:{value:V()},runs:{value:V()},lay:{value:V()},reach:{value:7},gone:{value:0}};
  const splash=new T.Points(splashGeo,new T.ShaderMaterial({uniforms:{clock:skyTime,amount:rain.amount,pixels:{get value(){return heightPixels.value}},...deck},transparent:true,depthWrite:false,
   vertexShader:`#include <air>
-   uniform float clock,amount,pixels,reach,gone;uniform vec3 road,runs;varying vec4 tint;
+   uniform float clock,amount,pixels,reach,gone;uniform vec3 road,runs,lay;varying vec4 tint;
    float dice(float x){return fract(sin(x)*43758.5);}
    void main(){
     float t=clock*(2.6+position.x)+position.y*7.,n=floor(t),age=t-n,a=position.z*2.1+n;
     // From 5 m behind the car to 34 ahead of it, over the width of the road, standing still in the world.
     float along=mod(dice(n*3.1+position.x*91.)*39.-gone,39.)-5.,side=(dice(n*5.7+position.y*77.)*2.-1.)*reach;
     vec2 way=normalize(runs.xz);vec3 p=road+vec3(way.x*along-way.y*side,runs.y*along,way.y*along+way.x*side);
+    p.y-=side*(lay.x+lay.y*along);p.xz+=vec2(-way.y,way.x)*lay.z*along*along;
     p+=vec3(cos(a),0.,sin(a))*.13*age;p.y+=.03+(.34+.3*dice(a))*age*(1.-age);
     vec4 v=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*v;
     gl_PointSize=clamp(pixels*projectionMatrix[1][1]*.011/max(.2,-v.z),1.,5.);
@@ -105,11 +107,12 @@ const showerFX=(()=>{
    }`}));
  veil.visible=false;veil.frustumCulled=false;veil.renderOrder=1;scene.add(veil);
  const stands=new Int32Array(BANKS).fill(-1e6),dice=(n,k)=>{const x=sin(n*127.1+k*311.7)*43758.5453;return x-floor(x)};
- // Each bank is set once as it comes in sight, and leaves behind the camera.
+ // Each bank is set once as it comes in sight, and leaves behind the camera. Neighbours
+ // are 7 apart in the buffer, so MEDIUM, which draws its first part, misses no more than two in a row.
  function drawBanks(s){
   let any=false;const {spot,look}=banks.attributes,first=floor(s/EVERY)-1;
   for(let k=first;k<first+BANKS;k++){
-   const i=((k%BANKS)+BANKS)%BANKS;
+   const i=((7*k)%BANKS+BANKS)%BANKS;
    if(stands[i]!==k){
     stands[i]=k;const at_=clamp(k*EVERY,0,centers.length-1),sand=tunnel(at_)?0:amid(world.sand,at_)**2,mist=tunnel(at_)?0:amid(world.mist,at_),blown=sand>mist;
     // Most mist hangs beside the road, some of it across.
@@ -147,7 +150,7 @@ const showerFX=(()=>{
   jag(0,top,24,16,.0026);bolt.geometry.setDrawRange(0,v);list.needsUpdate=true
  }
  function lightning(s){
-  const n=floor(skyTime.value/EACH),{at:start,far}=strike(n),t=skyTime.value-start,power=amid(world.thunder,s)>.5?flashAt(t)*(1-air.airState.value.x):0;
+  const n=floor(skyTime.value/EACH),{at:start,far}=strike(n),t=skyTime.value-start,much=min(1,amid(world.thunder,s)),power=much>.2?much*flashAt(t)*(1-air.airState.value.x):0;
   bolt.visible=power>.02&&t<.62;bolt.material.uniforms.power.value=power;
   if(power>0){
    if(struck!==n){struck=n;forge(n,s);ambience.thunder(far)}
@@ -292,8 +295,8 @@ const showerFX=(()=>{
   rain.amount.value=wet;rain.o.visible=spray.visible=splash.visible=on&&(wet>0||first&&world.rain.length>0);
   grains.amount.value=min(sand,1);grains.o.visible=on&&(sand>.01||first&&world.sand.length>0);
   veil.visible=hazy||first&&world.sand.length+world.mist.length>0;banks.instanceCount=graphics.level>1?BANKS:BANKS*.7;
-  if(splash.visible){const h=heading(s);deck.road.value.copy(at(s,0));deck.runs.value.set(sin(h),(at(s+12).y-at(s).y)/12,-cos(h));deck.reach.value=half(s);deck.gone.value=s}
-  if(world.thunder.length&&on)lightning(s);else bolt.visible=false;
+  if(splash.visible){const h=heading(s);deck.road.value.copy(at(s,0));deck.runs.value.set(sin(h),(at(s+12).y-at(s).y)/12,-cos(h));deck.lay.value.set(between(tilts,s),(between(tilts,min(s+20,total))-between(tilts,s))/20,(heading(s+24)-h)/48);deck.reach.value=half(s);deck.gone.value=s}
+  if(world.thunder.length&&on){lightning(s);bolt.visible||=first}else bolt.visible=false;
   if(world.rain.length)wheels(s,d,wet*(1-air.airState.value.x))
  }
  return {rain:rain.o,spray,grains:grains.o,splash,veil,bolt,frame,amid,strike,flashAt,get thrown(){return next}}
