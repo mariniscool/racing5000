@@ -121,7 +121,7 @@ const secrets=(()=>{
  });
  // What closes it in a contest.
  function fence({gap:[a,b],side:d}){
-  for(let s=a;s<b;s+=4){const l=d*(7.5+out(s,d));box(s+2,l,.16,.7,.32,4.1,0xb8b2a8,surface.plaster);box(s+2,l,.62,.34,.62,4.06,s%8?0xf2ede2:0xe0402c);if(s%8===0)box(s+.2,l,1.05,.2,.2,.2,0xffb040,lit)}
+  for(let s=a;s<b;s+=4){const l=d*(7.5+out(s,d));box(s+2,l,.16,.7,.32,4.1,0xb8b2a8,surface.plaster);box(s+2,l,.62,.34,.62,4.06,(s-a)%8?0xf2ede2:0xe0402c);if((s-a)%8===0)box(s+.2,l,1.05,.2,.2,.2,0xffb040,lit)}
  }
  // What shines at the end of the way in as long as the world outside shows, as that runs
  // through the hall. It clears up once the car is in the passage.
