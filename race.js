@@ -71,11 +71,11 @@ const race=(()=>{
   if(m==='finish')$('start').textContent='NEXT RACE　❯❯'
  }
  // Whether the player won, and the prize. Who is still on the road drives the rest at once.
- function finish(){times=rivals.rest(now);over=true;const place=order().indexOf(null)+1;return {won:place===1,rewards:[[places[place]+' PLACE',pay.race[level][place-1]]]}}
+ function finish(){times=rivals.rest(now);over=true;const place=order().indexOf(null)+1;return {won:place===1,rewards:[[places[place]+' PLACE',pay.race[level][place-1]],...cup.finish(order())]}}
  function summary(){
   const list=order(),at=list.indexOf(null)+1;
-  const tiles=list.map((r,i)=>'<span'+(r?'':' class="you"')+'><i>'+(i+1)+' '+(r?r.name:'YOU')+'</i>'+clock(r?times[r.i]:run.time)+'</span>').join('');
-  return (at===1?'YOU WIN':places[at]+' PLACE')+'<small><b>'+clock(run.time)+'</b>Race · '+rivals.levels[level].name+' · '+run.boosts+' BOOSTS</small><div class="sectors">'+tiles+'</div>'
+  const tiles=list.map((r,i)=>'<span'+(r?'':' class="you"')+'><i>'+(i+1)+' '+(r?r.name:'YOU')+'</i>'+clock(r?times[r.i]:run.time)+(cup.done?'<em>+'+cups.points[i]+' P</em>':'')+'</span>').join('');
+  return (at===1?'YOU WIN':places[at]+' PLACE')+'<small><b>'+clock(run.time)+'</b>'+(cup.title||'Race · '+rivals.levels[level].name)+' · '+run.boosts+' BOOSTS</small><div class="sectors">'+tiles+'</div>'
  }
  // The countdown, the player's place and how far off the cars before and behind are.
  function draw(){

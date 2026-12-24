@@ -88,7 +88,7 @@ emit(m,a,t,0,from);emit(m,b,t,1,from);emit(m,c,e,1,to);emit(m,c,e,1,to);emit(m,d
 function strip(s,e,l,r,y,col,h=y,m=bandOf(s,abs(r-l),abs(h-y),col),l2=l,r2=r){quad(m,at(s,l,y),at(s,r,h),at(e,r2,h),at(e,l2,y),col)}
 const bandOf=(s,w,h,col)=>w<.5&&h>2||w<3&&w>1&&h<3?surface.plaster:w<3?surface.plain:snowed(h>.75*w?surface.rock:surface.grass,s,new T.Color(col));
 function signTex(label,bg,fg){
-return signMaterial(texture(512,128,c=>{c.fillStyle=bg;c.fillRect(0,0,512,128);c.fillStyle=fg;c.font='italic 1000 80px Arial';c.textAlign='center';c.fillText(label,256,92,478)}),1.6,true)}
+return signMaterial(turned(texture(512,128,c=>{c.fillStyle=bg;c.fillRect(0,0,512,128);c.fillStyle=fg;c.font='italic 1000 80px Arial';c.textAlign='center';c.fillText(label,256,92,478)})),1.6,true)}
 
 // Roadside detail above LOW: the Blender props in props.js
 // become one InstancedMesh per kind and section, lit like `solid`. Geometry is

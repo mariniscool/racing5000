@@ -1,7 +1,11 @@
 'use strict';
 const T=THREE,$=s=>document.getElementById(s),{PI,sin,cos,abs,min,max,sqrt,exp,floor}=Math;
 document.title='Sora — '+world.name;$('route').textContent=$('worldName').textContent=world.name;
-$('loader').textContent=world.name.toUpperCase()+'　 /　LOADING …';
+$('loader').textContent=(world.round?world.round.cup.name+' · ROUND '+(world.round.index+1):world.name.toUpperCase())+'　 /　LOADING …';
+// A mirrored world is drawn as ever and turned over on the page (index.html), which goes for
+// letters too: their pictures are turned beforehand, so they read as they should.
+if(world.mirrored)document.body.dataset.mirrored='';
+const turned=map=>{if(world.mirrored){map.wrapS=THREE.RepeatWrapping;map.repeat.x=-1}return map};
 const V=(...a)=>new T.Vector3(...a),clamp=(n,a=0,b=1)=>max(a,min(b,n)),mix=(a,b,t)=>a+(b-a)*t;
 let seed=7251;
 function rnd(){seed=(1664525*seed+1013904223)>>>0;return seed/4294967296}

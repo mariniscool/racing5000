@@ -81,10 +81,10 @@ const names=['HOTEL AZUR','MIRAMAR','GRAND HOTEL','RIVIERA','SPLENDIDE','BELLE V
 let letters;
 function sign(p,name,x,y,z,w){
  if(!letters){
-  letters=signMaterial(texture(1024,1024,c=>{
+  letters=signMaterial(turned(texture(1024,1024,c=>{
    c.textAlign='center';c.textBaseline='middle';
    names.forEach((n,i)=>{c.font='900 104px Georgia, serif';c.fillStyle='#ffe9b8';c.fillText(n.split('').join(' '),512,64+128*i,1000)})
-  }),2.4);letters.alphaTest=.35;letters.name='letters'
+  })),2.4);letters.alphaTest=.35;letters.name='letters'
  }
  const i=names.indexOf(name),c=new T.Color(0xffffff),h=w/8,at=[[x-w/2,y,1,1],[x+w/2,y,0,1],[x+w/2,y+h,0,0],[x-w/2,y+h,1,0]];
  for(const k of [0,1,2,2,3,0]){const [a,b,u,t]=at[k];emit(letters,p.q(a,b,z),c,u,1-(i+t)/8)}

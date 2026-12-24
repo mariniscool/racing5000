@@ -54,6 +54,7 @@ let print;
 const prints=()=>{if(!print){print=signMaterial(texture(2048,2048,drawPrint),1.5);print.name='prints'}return print};
 // A picture of that sheet, [left, top, width, height] in parts of it, on the plane z.
 function picture(p,[u,v,w,h],x0,x1,y0,y1,z,tone=0xffffff){
+ if(world.mirrored){u+=w;w=-w}
  const m=prints(),c=new T.Color(tone),q=[[x0,y0,u+w,v+h],[x1,y0,u,v+h],[x1,y1,u,v],[x0,y1,u+w,v]];
  for(const i of [0,1,2,2,3,0]){const [x,y,s,t]=q[i];emit(m,p.q(x,y,z),c,s,1-t)}
 }

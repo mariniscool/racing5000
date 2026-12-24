@@ -153,6 +153,8 @@ const plainWorld={
  // compare, and this leaderboard starts empty.
  board:null,
  label:null,          // short name on the leaderboard's tabs; its name by default
+ mirrored:false,      // left for right: the picture is turned over, and so are the steering keys
+ round:null,          // the round of a cup this page drives (cups.js)
  hidden:false,        // left out of the leaderboard's tabs, except on its own page
  next:['?world=sunset','Sunset Pass　⇄'], // the link to another ride
  // Instanced props like props.js, each with the `surface` it is made of
@@ -219,4 +221,5 @@ function addWorld(id,w){
 }
 // The world a page's query asks for. Sunset Pass without one, or with one that
 // doesn't exist: old links with ?kort or ?lang lead there too.
-const pickWorld=query=>worlds[query.get('world')]||worlds.sunset;
+// A round of a cup (cups.js) brings its own.
+const pickWorld=query=>cups.pick(query)||worlds[query.get('world')]||worlds.sunset;
