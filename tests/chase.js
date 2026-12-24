@@ -116,6 +116,25 @@ soraTest('on nitro a police car goes flying, without it a push costs little',({c
   check(!slow.downs&&slow.speed>35&&!slow.wrecks&&slow.mode==='drive','without: '+JSON.stringify(slow))
  })
 });
+soraTest('a police car between the camera and the player never hides the road',({check})=>{
+ if(practice)return;
+ inChase(()=>{
+  chase.choose(3);reset();change('ready');toggle();keys.KeyW=true;for(let i=0;i<700;i++)step(.01);
+  const u=police.units.find(u=>u.d);check(u,'nobody hunts');u.state='hunt';
+  // How much of the cars is left out by where one is, for the camera and for the mirror, and
+  // the size of their lamps.
+  const list=()=>chase.root.children.filter(o=>o.isInstancedMesh&&o.visible&&o.geometry.attributes.siren?.itemSize===3)
+   .flatMap(o=>[...Array(o.count)].map((_,i)=>o.geometry.attributes.siren.getZ(i)));
+  const glow=chase.root.children.find(o=>o.isPoints).geometry,size=()=>[...Array(glow.drawRange.count)].reduce((sum,_,i)=>sum+glow.attributes.size.getX(i),0);
+  const look=(ds,dl)=>{
+   Object.assign(u.d,{s:run.s+ds,offset:run.offset+dl,y:0});for(const o of police.units)if(o!==u){o.d=null;o.state='away'}
+   draw();const veil=max(...list()),lamps=size();chase.root.userData.mirrored(true);const back=[max(...list()),size()];chase.root.userData.mirrored(false);
+   return {veil,lamps,back}
+  };
+  for(const [ds,dl] of [[-6,.5],[-9,-1]]){const o=look(ds,dl);check(o.veil>.95&&o.lamps<o.back[1]-1,'it stands in the way: '+JSON.stringify(o));check(!o.back[0],'it is gone from the mirror')}
+  for(const [ds,dl] of [[-6,3.2],[0,2.4],[8,0]]){const o=look(ds,dl);check(!o.veil&&abs(o.lamps-o.back[1])<.01,'a car beside or ahead dissolves: '+JSON.stringify(o))}
+ })
+});
 soraTest('spikes make the car slower for a while and nothing more',({check})=>{
  if(practice||total<3000)return;
  inChase(()=>{
