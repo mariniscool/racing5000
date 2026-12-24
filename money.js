@@ -33,7 +33,10 @@ const pay={
  metre:5,grades:{GOOD:200,GREAT:400,PERFECT:600},chain:3,
  ride:[5000,8000,10000,12500,15000],// without a medal, then BRONZE to SORA
  best:4000,daily:5000,
- race:[null,[8000,6500,5500,4500,4000,3500],[18000,13000,10000,8000,6500,5000],[32000,23000,17000,12000,9000,7000]]
+ race:[null,[8000,6500,5500,4500,4000,3500],[18000,13000,10000,8000,6500,5000],[32000,23000,17000,12000,9000,7000]],
+ // A chase: for reaching the line, and on the way for every police car that is out, every
+ // roadblock passed or jumped, and every time none of them can keep up.
+ chase:[null,8000,15000,22000],takedown:500,roadblock:300,jump:1000,lost:500
 };
 const wallet=(()=>{
  const KEY='sora-garage',START=10000;
@@ -111,7 +114,7 @@ const purse=(()=>{
    slid=0;drifts+=last;wallet.earn(last)
   },
   // Something earned on the way, such as the daily goal: the player's at once too.
-  bonus(what,n){if(open){lines.push([what,n]);wallet.earn(n)}},
+  bonus(what,n){if(!open)return;const line=lines.find(l=>l[0]===what);if(line)line[1]+=n;else lines.push([what,n]);wallet.earn(n)},
   // The end of a ride: [what for, how much] for each reward. A drift over the line, d
   // being the car, still counts for its length.
   finish(rewards,d){

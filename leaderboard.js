@@ -212,7 +212,7 @@ const soraBoard=(()=>{
  function state(m){
   bestLabel();
   if(m==='ready'||m==='finish')byId('timer').style.color='';
-  if(m==='finish')shown=performance.now();
+  if(m==='finish'||m==='crash')shown=performance.now();
   const practiceBtn=byId('practiceBtn'),label=byId('sectorLabel'),pause=byId('pause');
   pause.hidden=m!=='pause'&&m!=='drive';
   pause.title=m==='pause'?'Resume (P)':'Pause (P)';

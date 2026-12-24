@@ -84,16 +84,21 @@ const rivals=(()=>{
   }
   r.to=to
  }
+ // How to steer toward the place `to` across the road, holding the car against the push
+ // of the bend.
+ function steerTo(d,to,k,road){
+  const {steer,push:thrown}=d.tune,pace=clamp(d.speed/30),push=k*thrown*(.38+.62*pace),carried=clamp(road.tilt*52,-abs(push),abs(push));
+  const edge=clamp((abs(d.offset)-3.85-road.half+7)/1.58),hold=push-carried+d.offset*(.78+3.4*edge)*7/road.half;
+  const sideways=clamp(1.7*(to-d.offset),-6,6);
+  return clamp((hold+3.1*sideways+4*(sideways-d.lateral))/steer,-1,1)
+ }
  function drive(r,dt,cars,ahead){
-  const d=r.d,s=d.s,v=d.speed,{top,steer,push:thrown}=handling[d.car],road=roadAt(s),k=turn(s),over=s>=total;
+  const d=r.d,s=d.s,v=d.speed,{top}=handling[d.car],road=roadAt(s),k=turn(s),over=s>=total;
   const i=bends.findIndex(([from,len])=>s>=from-20&&s<from+len),plan=r.bends[i],from=i<0?0:(s-bends[i][0])/bends[i][1];
   r.fault=plan&&!over?plan.fault:'';
   if(r.tick++%10===0)choose(r,cars);
-  // Steer toward the place chosen, holding the car against the push of the bend.
-  const side=Math.sign(k),pace=clamp(v/30),push=k*thrown*(.38+.62*pace),carried=clamp(road.tilt*52,-abs(push),abs(push));
-  const edge=clamp((abs(d.offset)-3.85-road.half+7)/1.58),hold=push-carried+d.offset*(.78+3.4*edge)*7/road.half;
-  const sideways=clamp(1.7*(r.to-d.offset),-6,6);
-  let input=clamp((hold+3.1*sideways+4*(sideways-d.lateral))/steer,-1,1);
+  const side=Math.sign(k);
+  let input=steerTo(d,r.to,k,road);
   // Drift for nitro: Space from a set part of the bend, until it is charged and the
   // bend opens. Early and late are the player's own two mistakes.
   const ready=d.ready&&(abs(k)<.62*abs(d.peak)||d.hold>1.22);
@@ -187,42 +192,70 @@ const rivals=(()=>{
   const times=field.map(r=>r.time);field=now;return times
  }
  const near=d=>field.some(r=>touching(r.d,d,.5));
- return {drivers,levels,slot,reset,step,rest,touching,near,get field(){return field}}
+ return {drivers,levels,slot,reset,step,rest,touching,near,meet,steerTo,room,get field(){return field}}
 })();
-// How the five look: the player's car in their own colours, from car-rival.js. All
-// five bodies are one draw, all their wheels another, and so are their shadows, lights
-// and flames, so a race costs a dozen draws.
-function rivalCars(){
- const N=5,root=new T.Group(),{fit,tail:[lampX,lampY,lampZ]}=model.shape,{track,radius,axles,pipes:[pipeX,pipeY,pipeZ]}=fit,light=rivalCar[model.id];
+// What the opponents' cars share with the police (police.js). First their shape, from
+// the arrays of car-rival.js or car-police.js.
+function carShape({position,normal,color,part,index}){
  const read=(data,type)=>new type(Uint8Array.from(atob(data),c=>c.charCodeAt(0)).buffer);
- function shape({position,normal,color,part,index}){
   const g=new T.BufferGeometry(),linear=v=>v<11?v/3294.6:((v/255+.055)/1.055)**2.4;
   for(const [name,data,n,convert] of [['position',read(position,Int16Array),3,v=>v/1e4],['normal',read(normal,Int8Array),3,v=>v/127],['color',read(color,Uint8Array),3,linear],['part',read(part,Uint8Array),1,v=>v]])
    g.setAttribute(name,new T.BufferAttribute(Float32Array.from(data,convert),n));
   return g.setIndex(new T.BufferAttribute(read(index,Uint16Array),1))
  }
- // Roughness, metalness, clear coat and own light of every part, as in car.js. Only
- // paint takes the driver's colour; brake lights shine brighter.
- const looks={paint:[.4,.25,1,0],gloss:[.3,0,1,0],matte:[.85,0,0,0],metal:[.3,.85,0,0],lamp:[.3,0,0,2],stop:[.3,0,0,1.3],glass:[.05,0,1,0],tyre:[.85,0,0,0],rim:[.32,.8,0,0],spokes:[.32,.8,0,0]};
- const at4=rivalCar.parts.map(p=>'vec4('+looks[p].map(v=>v.toFixed(2)).join()+')').join(),is=p=>'own=='+rivalCar.parts.indexOf(p);
+// One material for all parts. Roughness, metalness, clear coat and own light of each, as
+// in car.js. Only paint takes the driver's colour; brake lights shine brighter. `more`
+// gives other parts, `code` what the vertex shader does with them.
+function carSkin(parts,more={},pars='',code=''){
+ const looks={paint:[.4,.25,1,0],gloss:[.3,0,1,0],matte:[.85,0,0,0],metal:[.3,.85,0,0],lamp:[.3,0,0,2],stop:[.3,0,0,1.3],glass:[.05,0,1,0],tyre:[.85,0,0,0],rim:[.32,.8,0,0],spokes:[.32,.8,0,0],...more};
+ const at4=parts.map(p=>'vec4('+looks[p].map(v=>v.toFixed(2)).join()+')').join(),is=p=>'own=='+parts.indexOf(p);
  const skin=new T.MeshPhysicalMaterial({vertexColors:true,clearcoat:1,clearcoatRoughness:.05});
  skin.onBeforeCompile=s=>{
-  s.vertexShader='attribute float part,braking;flat varying vec4 look;\n'+s.vertexShader.replace('#include <color_vertex>',`#include <color_vertex>
+  s.vertexShader='attribute float part,braking;flat varying vec4 look;\n'+pars+s.vertexShader.replace('#include <color_vertex>',`#include <color_vertex>
 int own=int(part+.5);look=vec4[](${at4})[own];
 if(!(${is('paint')}))vColor.rgb=color;
 if(${is('glass')})vColor.rgb=vec3(.0052,.0065,.0137);
 if(${is('lamp')})vColor.rgb*=vec3(1.,.863,.565);
-if(${is('stop')})vColor.rgb*=mix(vec3(1.,.0056,.0723),vec3(1.7,.15,.17),braking);`);
+if(${is('stop')})vColor.rgb*=mix(vec3(1.,.0056,.0723),vec3(1.7,.15,.17),braking);`+code);
   s.fragmentShader='flat varying vec4 look;\n'+s.fragmentShader
    .replace('#include <roughnessmap_fragment>','float roughnessFactor=look.x;').replace('#include <metalnessmap_fragment>','float metalnessFactor=look.y;')
    .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*look.w;if(look.w>0.)diffuseColor.rgb=vec3(0.);')
    .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\nmaterial.clearcoat*=look.z;')
  };
- const many=(geo,mat,n,shadow=0)=>{const o=new T.InstancedMesh(geo,mat,n);o.frustumCulled=false;o.castShadow=shadow>0;root.add(o);
+ skin.customProgramCacheKey=()=>'car'+at4+code;return skin
+}
+// Makes meshes of n of the same in a group; `shadow` is how much of the index casts one.
+const manyIn=root=>(geo,mat,n,shadow=0)=>{const o=new T.InstancedMesh(geo,mat,n);o.frustumCulled=false;o.castShadow=shadow>0;root.add(o);
   if(shadow){o.onBeforeShadow=()=>geo.setDrawRange(0,shadow);o.onAfterShadow=()=>geo.setDrawRange(0,Infinity)}
   return o
  };
- const bodyGeo=shape(light.body),wheelGeo=shape(light.wheel),braking=new T.InstancedBufferAttribute(new Float32Array(N),1);
+// Glows of lamps, none smaller than `least` pixels.
+function glowPoints(count,least=0){
+ const lamps=new T.BufferGeometry();
+ for(const [name,n] of [['position',3],['hue',3],['size',1]])lamps.setAttribute(name,new T.BufferAttribute(new Float32Array(count*n),n).setUsage(T.DynamicDrawUsage));
+ const glow=new T.Points(lamps,new T.ShaderMaterial({...added,uniforms:{map:{value:spriteTex},pixels:heightPixels,least:{value:least}},
+  vertexShader:`#include <air>
+  attribute vec3 hue;attribute float size;uniform float pixels,least;varying vec3 c;
+  void main(){
+   vec3 ray=position-cameraPosition;vec4 v=viewMatrix*vec4(position,1.);
+   gl_PointSize=min(max(size*pixels*projectionMatrix[1][1]*.5/max(.5,-v.z),least*step(.01,size)),500.);
+   // Drawn half a metre toward the eye, or the bumper cuts it off.
+   v.xyz*=1.+.5/min(v.z,-1.);c=hue*(1.-hazeAmount(ray));gl_Position=projectionMatrix*v;
+  }`,
+  fragmentShader:`uniform sampler2D map;varying vec3 c;
+  void main(){gl_FragColor=vec4(c,texture2D(map,gl_PointCoord).a);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  }`}));
+ glow.frustumCulled=false;glow.renderOrder=3;return glow
+}
+// How the five look: the player's car in their own colours, from car-rival.js. All
+// five bodies are one draw, all their wheels another, and so are their shadows, lights
+// and flames, so a race costs a dozen draws.
+function rivalCars(){
+ const N=5,root=new T.Group(),{fit,tail:[lampX,lampY,lampZ]}=model.shape,{track,radius,axles,pipes:[pipeX,pipeY,pipeZ]}=fit,light=rivalCar[model.id];
+ const many=manyIn(root);
+ const skin=carSkin(rivalCar.parts),bodyGeo=carShape(light.body),wheelGeo=carShape(light.wheel),braking=new T.InstancedBufferAttribute(new Float32Array(N),1);
  bodyGeo.setAttribute('braking',braking);
  const bodies=many(bodyGeo,skin,N,light.body.casts),rims=many(wheelGeo,skin,4*N,light.wheel.casts);
  const flat=(w,d)=>new T.PlaneGeometry(w,d).rotateX(-PI/2);
@@ -233,23 +266,7 @@ if(${is('stop')})vColor.rgb*=mix(vec3(1.,.0056,.0723),vec3(1.7,.15,.17),braking)
  const fire=flame.clone();fire.uniforms={power:{value:1},burst:{value:.3},seconds:skyTime,heat:blaze.heat};
  const flames=many(flameGeo,fire,2*N);flames.renderOrder=3;
  // The glow of the tail lamps, and a blue one at the pipes during a boost.
- const lamps=new T.BufferGeometry(),count=4*N;
- for(const [name,n] of [['position',3],['hue',3],['size',1]])lamps.setAttribute(name,new T.BufferAttribute(new Float32Array(count*n),n).setUsage(T.DynamicDrawUsage));
- const glow=new T.Points(lamps,new T.ShaderMaterial({...added,uniforms:{map:{value:spriteTex},pixels:heightPixels},
-  vertexShader:`#include <air>
-  attribute vec3 hue;attribute float size;uniform float pixels;varying vec3 c;
-  void main(){
-   vec3 ray=position-cameraPosition;vec4 v=viewMatrix*vec4(position,1.);
-   gl_PointSize=min(size*pixels*projectionMatrix[1][1]*.5/max(.5,-v.z),500.);
-   // Drawn half a metre toward the eye, or the bumper cuts it off.
-   v.xyz*=1.+.5/min(v.z,-1.);c=hue*(1.-hazeAmount(ray));gl_Position=projectionMatrix*v;
-  }`,
-  fragmentShader:`uniform sampler2D map;varying vec3 c;
-  void main(){gl_FragColor=vec4(c,texture2D(map,gl_PointCoord).a);
-  #include <tonemapping_fragment>
-  #include <colorspace_fragment>
-  }`}));
- glow.frustumCulled=false;glow.renderOrder=3;root.add(glow);
+ const glow=glowPoints(4*N),lamps=glow.geometry;root.add(glow);
  const spot=new T.Object3D(),frame=new T.Object3D(),tail=new T.Object3D(),wheel=new T.Object3D(),p=V(),none=new T.Matrix4().makeScale(0,0,0);
  spot.rotation.order=frame.rotation.order=wheel.rotation.order='YXZ';spot.add(frame,tail,wheel);
  const puffs=new Float32Array(N),spins=new Float32Array(N),tint=new T.Color();

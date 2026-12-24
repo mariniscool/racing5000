@@ -59,6 +59,11 @@ function createDrive(car='coupe',parts) {
     feedback:"",feedbackTime:0,handDown:false,miss:"",carved:false,peak:0,boostLength:1.65,grade:"",perfect:0,chain:0,longest:0,
     pad:0,y:0,vy:0,air:false,airTime:0,landing:0,wreck:0,wrecks:0,safe:0,skid:0,through:0,glued:false};
 }
+// Crashed against something hard: driveStep puts the car back on the road WRECK s later.
+function wreck(d){
+  d.speed=d.lateral=d.steer=d.boost=d.pad=d.hold=d.slide=d.charge=d.chain=0;d.through=0;d.drifting=d.ready=false;d.spoiled=true;
+  d.impact=1;d.wreck=WRECK;d.safe=WRECK+1.5;d.wrecks++;d.miss='';
+}
 // The road at a place, in metres: half its width, the soft shoulder past the
 // asphalt on each side, tilt (its fall to the right per metre) and slope (its
 // climb per metre). Everything below is measured on this plain 14 m road and
@@ -153,8 +158,7 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false,ground,road=plainRoad
     d.offset=Math.sign(d.offset)*railLimit;
     if(d.lateral*d.offset>0)d.lateral*=air?0:-.36;
     if(skid>.05&&d.offset*k<0){
-      d.speed=d.lateral=d.steer=d.boost=d.pad=d.hold=d.slide=d.charge=d.chain=0;d.through=0;d.drifting=d.ready=false;d.spoiled=true;
-      d.impact=1;d.contact=true;d.wreck=WRECK;d.safe=WRECK+1.5;d.wrecks++;d.miss='';d.time+=dt;
+      wreck(d);d.contact=true;d.time+=dt;
       miss('DRIFT THROUGH BENDS');
       return;
     }

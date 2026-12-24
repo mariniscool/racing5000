@@ -256,17 +256,19 @@ void main(){gl_Position=projectionMatrix*viewMatrix*vec4(planted(),1.);}`,fragme
  }
  // Builds the missing tiles round p, nearest first: all of them with `all`
  // or after a jump (a restart), else at most `budget` this frame. Far tiles
- // are released.
+ // are released, a little later than they come: but after a jump at once, so that a
+ // restart draws no more than a fresh page.
  const seen=V(1e9,0,0);
  function frame(p,all=false,budget=2){
   if(seen.distanceTo(p)>150)all=true;seen.copy(p);
   const ci=floor(p.x/TILE),cj=floor(p.z/TILE),reach=Math.ceil(RANGE/TILE)+1,want=[];
+  const near=(i,j)=>max(0,abs((i+.5)*TILE-p.x)-TILE/2)**2+max(0,abs((j+.5)*TILE-p.z)-TILE/2)**2;
   for(const [key,tile] of tiles){
    const {x,z}=tile.userData;
-   if(Math.hypot(x-p.x,z-p.z)>RANGE+TILE*1.2)drop(key,tile)
+   if(all?near(...key.split(',').map(Number))>=RANGE*RANGE:Math.hypot(x-p.x,z-p.z)>RANGE+TILE*1.2)drop(key,tile)
   }
   for(let j=cj-reach;j<=cj+reach;j++)for(let i=ci-reach;i<=ci+reach;i++){
-   const r=max(0,abs((i+.5)*TILE-p.x)-TILE/2)**2+max(0,abs((j+.5)*TILE-p.z)-TILE/2)**2;
+   const r=near(i,j);
    if(r<RANGE*RANGE&&!tiles.has(i+','+j))want.push([r,i,j])
   }
   want.sort((a,b)=>a[0]-b[0]);

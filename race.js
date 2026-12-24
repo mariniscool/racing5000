@@ -16,6 +16,7 @@ const race=(()=>{
   return [null,...rivals.field].sort((a,b)=>time(a)-time(b)||s(b)-s(a))
  }
  function choose(n){
+  if(n&&chase.level)chase.choose(0);
   level=practice?0:n;heat=1;over=false;
   document.body.dataset.race=level;
   for(const b of $('raceLevels').children)b.setAttribute('aria-pressed',String(+b.dataset.level===level));
@@ -69,8 +70,8 @@ const race=(()=>{
   if(m==='ready')$('start').textContent='START RACE　❯❯';
   if(m==='finish')$('start').textContent='NEXT RACE　❯❯'
  }
- // The player's place at the finish. Who is still on the road drives the rest at once.
- function finish(){times=rivals.rest(now);over=true;return order().indexOf(null)+1}
+ // Whether the player won, and the prize. Who is still on the road drives the rest at once.
+ function finish(){times=rivals.rest(now);over=true;const place=order().indexOf(null)+1;return {won:place===1,rewards:[[places[place]+' PLACE',pay.race[level][place-1]]]}}
  function summary(){
   const list=order(),at=list.indexOf(null)+1;
   const tiles=list.map((r,i)=>'<span'+(r?'':' class="you"')+'><i>'+(i+1)+' '+(r?r.name:'YOU')+'</i>'+clock(r?times[r.i]:run.time)+'</span>').join('');
@@ -100,7 +101,7 @@ const race=(()=>{
  });
  $('timeTrial').onclick=()=>go(0);
  function go(n){menu.close();choose(n);reset();change('ready');window.draw();$('start').focus()}
- return {places,choose,restart,started,tick,keepTime,rollOut,state,finish,summary,draw,order,
-  sound:(t,active)=>cars?.sound(t,active&&level>0),bumped:()=>tapped&&{s:(tapped.r.d.s+run.s)/2,offset:(tapped.r.d.offset+run.offset)/2,side:Math.sign(tapped.r.d.offset-run.offset)||1},
+ return {choose,restart,started,tick,keepTime,rollOut,state,finish,summary,draw,order,
+  near:d=>rivals.near(d),lights:[],sound:(t,active)=>cars?.sound(t,active&&level>0),bumped:()=>tapped&&{s:(tapped.r.d.s+run.s)/2,offset:(tapped.r.d.offset+run.offset)/2,side:Math.sign(tapped.r.d.offset-run.offset)||1},
   get level(){return level},get times(){return times},get clock(){return now},set heat(n){heat=n;over=false}}
 })();
