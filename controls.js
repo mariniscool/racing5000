@@ -30,9 +30,7 @@
  for(const dialog of [sectors,races,chases,drifts,options]){
   dialog.querySelector('.close').onclick=()=>dialog.close();
   dialog.addEventListener('click',e=>{
-   if(e.target!==dialog)return;
-   const box=dialog.getBoundingClientRect();
-   if(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)dialog.close()
+   if(beside(dialog,e))dialog.close()
   })
  }
  $('tryDrift').href=world.query+'&practice=1';

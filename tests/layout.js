@@ -123,3 +123,12 @@ soraTest('pictures',({check})=>{
  for(const {id} of shop.parts)check(art[id],'part without a picture: '+id);
  for(const id of ['raceMenu','chaseMenu','driftMenu'])check($(id).querySelector('.art img')?.naturalWidth>0,'no picture in '+id)
 });
+soraTest('click beside a window',({check})=>{
+ for(const [open,id] of [['options','settings'],['podium','raceBoard']]){
+  const w=$(id),at=(x,y)=>w.dispatchEvent(new MouseEvent('click',{clientX:x,clientY:y,bubbles:true}));
+  try{
+   $(open).click();const r=w.getBoundingClientRect();
+   at(r.left+20,r.bottom-9);check(w.open,id+' closes by a click on it');at(r.right-20,r.bottom-9);check(!w.open,id+' stays open')
+  }finally{w.close()}
+ }
+});
