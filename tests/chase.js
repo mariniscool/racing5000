@@ -128,6 +128,18 @@ soraTest('spikes make the car slower for a while and nothing more',({check})=>{
   check(!police.flat&&run.tune.top===top&&own.top===top,'still slow after: '+run.tune.top)
  })
 });
+soraTest('beside a strip of spikes there is always room to pass',({check})=>{
+ if(practice||!realRide())return;
+ inChase(()=>{
+  let strips=0;
+  for(const heat of [1,2,3]){const seen=new Set();chased({level:3,heat,nitro:true,each:()=>{for(const x of police.spikes)if(!seen.has(x)){
+   seen.add(x);strips++;
+   // To the rail, past what counts as a hit.
+   const free=half(x.s)-.93+abs(x.offset)-x.half-.85;check(free>1,'only '+free.toFixed(2)+' m free at '+Math.round(x.s))
+  }}})}
+  check(strips>5,strips+' strips')
+ })
+});
 soraTest('an escape pays, saves no time, and leaves race and time trial as they were',({check})=>{
  const ride=()=>{reset();change('ready');clearInput();toggle();keys.KeyW=true;const path=[];for(let i=0;i<900;i++){keys.KeyD=turn(run.s)>.1;keys.KeyA=turn(run.s)<-.1;step(.01);if(i%100===0)path.push(run.s,run.offset,run.time,traffic.flow().map(c=>c.s))}return JSON.stringify(path)};
  if(practice){chase.choose(2);check(chase.level===0&&$('chaseBtn').hidden,'a chase in practice');return}

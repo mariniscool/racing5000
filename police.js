@@ -228,8 +228,8 @@ const police=(()=>{
   h.drop-=dt;h.dive+=((h.drop<1.6?1:0)-h.dive)*min(1,2.4*dt);
   const s=p.s+max(150,p.speed*2.5);
   if(h.drop<=0&&s<total-60&&p.speed>30&&half(s)>=5.4&&!dark(s-90,s+20)&&clear(s,60,40)&&!blocks.some(b=>abs(b.s-s)<130)&&!spikes.some(x=>abs(x.s-s)<150)&&[-120,-80,-40,0].every(q=>abs(turn(max(0,s+q)))<.3)){
-   // Over the half of the road the player is on.
-   const wide=2.3,to=clamp(p.offset,-room(s,-1)+wide-1,room(s,1)-wide+1);
+   // Over the half of the road the player is on, and shorter where that is narrow.
+   const wide=min(2.3,half(s)-4),to=clamp(p.offset,-room(s,-1)+wide-1,room(s,1)-wide+1);
    spikes.push({s,offset:to,half:wide,age:0,used:false,from:{s:h.s,l:h.l,h:h.h}});h.drop=level.drops*(.8+.5*rand());say('drop',s,to)
   }
  }
@@ -391,7 +391,7 @@ if(${is('blue')}){vColor.rgb=vec3(.02,.1,1.);look.w=.12+12.*siren.y;}`);
  // with its shine round it.
  const ember=(s,l,r,g,b,wide)=>{
   shine(at(s,l,.24),r,g,b,.46);if(abs(s-run.s)>90)return;
-  spot.position.copy(at(s,l,.02));spot.rotation.set(0,-heading(s),-lean(s));spot.updateMatrixWorld();pool(0,0,wide,wide,.7*r,.7*g,.7*b)
+  spot.position.copy(at(s,l,.02));spot.rotation.set(Math.atan((at(s+2,l).y-at(s-2,l).y)/4),-heading(s),-lean(s));spot.updateMatrixWorld();pool(0,0,wide,wide,.7*r,.7*g,.7*b)
  };
  // How bright the red and the blue side are now. Slow enough for every eye, and steady
  // for who asked the system for less motion.
@@ -479,8 +479,8 @@ if(${is('blue')}){vColor.rgb=vec3(.02,.1,1.);look.w=.12+12.*siren.y;}`);
    if(k>=4||!inSight(x.s,40))continue;
    // Thrown from the helicopter, the strip falls onto the road and unrolls.
    const t=clamp(x.age/.85),land=t*t,s=mix(x.from.s,x.s,min(1,t*1.15));
-   spot.position.copy(at(s,mix(x.from.l,x.offset,min(1,t*1.15)),mix(x.from.h,0,land)));spot.rotation.set(0,-heading(s),-lean(s)*land);spot.scale.set(.12+.88*clamp((x.age-.75)/.35),1,1);spot.updateMatrixWorld();spot.scale.setScalar(1);strips.setMatrixAt(k++,spot.matrixWorld);
-   if(t===1)for(let i=-2;i<3;i++){const g=(floor(police.clock*6)+i+20)%5?.35:1;ember(x.s-.12,x.offset+i*1.08,1.2*g,.1*g,.16*g,1.5)}
+   spot.position.copy(at(s,mix(x.from.l,x.offset,min(1,t*1.15)),mix(x.from.h,0,land)));spot.rotation.set(0,-heading(s),-lean(s)*land);spot.scale.set(x.half/2.3*(.12+.88*clamp((x.age-.75)/.35)),1,1);spot.updateMatrixWorld();spot.scale.setScalar(1);strips.setMatrixAt(k++,spot.matrixWorld);
+   if(t===1)for(let i=-2;i<3;i++){const g=(floor(police.clock*6)+i+20)%5?.35:1;ember(x.s-.12,x.offset+i*.47*x.half,1.2*g,.1*g,.16*g,1.5)}
   }
   // Half as large again as a real one, to be seen well beyond the car.
   const big=1.5,h=police.heli,air0=h.on&&h.s<run.s+far+90;
