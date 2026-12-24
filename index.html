@@ -36,6 +36,7 @@ kbd{font:700 11px Arial;border:1px solid #fff9;border-radius:4px;background:#251
 #notice small{font-size:13px}#drift{position:absolute;bottom:7%;left:50%;transform:translateX(-50%) skew(-16deg);width:18vw;min-width:165px;height:6px;background:#120d2b88;opacity:0;transition:opacity .2s}
 #slip{height:100%;background:#ffbc69;box-shadow:0 0 9px coral}
 #switch{display:inline-block;font:700 12px Arial;letter-spacing:.03em;color:white;text-decoration:none;background:#1a102a99;border:1px solid #fff4;padding:8px 14px;border-radius:20px;white-space:nowrap}
+#modes{display:flex;gap:5px;width:max-content;margin-left:50%;transform:translateX(-50%)}
 #switch:hover{background:#463359}#progress{top:0}#switch[hidden]{display:none}
 #loader{position:fixed;inset:0;background:#1a102a;color:#a6ffee;display:grid;place-items:center;letter-spacing:.18em;font:italic 900 17px Arial}
 #coach{position:absolute;left:-50%;width:200%;text-align:center;bottom:13px;font-size:clamp(13px,1.3vw,17px);letter-spacing:.04em;text-shadow:0 1px 5px #000;white-space:nowrap;transform:skew(16deg)}
@@ -91,8 +92,8 @@ body:not([data-state=drive]) #pedalHint{display:none}
 [hidden]{display:none!important}
 :focus-visible{outline:3px solid #ffdc94;outline-offset:3px}
 #progress{width:max(29vw,260px);white-space:nowrap}
-#practiceBtn,#raceBtn,#chaseBtn,#cupBtn,#garageBtn,#fastRetry{background:#1a102ac9;padding:8px 14px;border:1px solid #fff4;border-radius:20px;font:bold 12px Arial}
-#practiceBtn:hover,#raceBtn:hover,#chaseBtn:hover,#cupBtn:hover,#garageBtn:hover,#fastRetry:hover{background:#463359}
+#practiceBtn,#raceBtn,#chaseBtn,#driftBtn,#cupBtn,#garageBtn,#fastRetry{background:#1a102ac9;padding:8px 14px;border:1px solid #fff4;border-radius:20px;font:bold 12px Arial}
+#practiceBtn:hover,#raceBtn:hover,#chaseBtn:hover,#driftBtn:hover,#cupBtn:hover,#garageBtn:hover,#fastRetry:hover{background:#463359}
 #fastRetry{position:absolute;bottom:6%;left:50%;transform:translateX(-50%);padding:11px 22px}
 #sectorLabel{color:#ffdc94;font-size:11px;letter-spacing:.1em}
 #notice small{letter-spacing:.11em}
@@ -119,7 +120,7 @@ body:not([data-state=drive]) #pedalHint{display:none}
 #help{font-size:clamp(11px,1.1vw,14px)}
 #pause[hidden]{display:none}
 #pedalHint{line-height:1.45}
-@media(max-width:1100px){#switch,#practiceBtn,#raceBtn,#chaseBtn,#cupBtn,#garageBtn{padding-inline:9px}nav{gap:5px}nav button{width:36px;height:36px}}
+@media(max-width:1100px){#switch,#practiceBtn,#raceBtn,#chaseBtn,#driftBtn,#cupBtn,#garageBtn{padding-inline:9px}nav{gap:5px}nav button{width:36px;height:36px}}
 @media(max-height:500px){
  #progress{width:246px;top:0}
  #notice,#notice small{line-height:1.1}
@@ -148,10 +149,10 @@ body:not([data-race="0"]) :is(#record,#shareTime){display:none!important}
 #raceHud{margin-bottom:1.6vh}#raceHud p{margin:0 0 5px;display:flex;align-items:center;gap:8px;font:700 13px/1.3 Arial;font-variant-numeric:tabular-nums}
 #raceHud i{width:5px;height:15px;transform:skew(-14deg)}#raceHud p span{min-width:3.6em}
 .sectors .you{background:#ffe2a8;color:#291744}.sectors .you i{color:#7a4a1c}
-:is(#raceMenu,#chaseMenu) button:not(.close){display:flex;justify-content:space-between;align-items:center;width:100%;min-height:50px;margin-top:9px;padding:0 16px;border-radius:9px;font:italic 1000 17px Arial}
-:is(#raceMenu,#chaseMenu) button small{font-style:normal;letter-spacing:.02em;text-transform:none;font-size:12px;color:#ffdc94}
-:is(#raceMenu,#chaseMenu) [aria-pressed=true]{color:#1e1634;background:#8bffe3}:is(#raceMenu,#chaseMenu) [aria-pressed=true] small{color:#1e1634}
-:is(#raceMenu,#chaseMenu) :is(#timeTrial,#chaseTrial){justify-content:center;font:bold 13px Arial;background:none}
+:is(#raceMenu,#chaseMenu,#driftMenu) button:not(.close){display:flex;justify-content:space-between;align-items:center;width:100%;min-height:50px;margin-top:9px;padding:0 16px;border-radius:9px;font:italic 1000 17px Arial}
+:is(#raceMenu,#chaseMenu,#driftMenu) button small{font-style:normal;letter-spacing:.02em;text-transform:none;font-size:12px;color:#ffdc94}
+:is(#raceMenu,#chaseMenu,#driftMenu) [aria-pressed=true]{color:#1e1634;background:#8bffe3}:is(#raceMenu,#chaseMenu,#driftMenu) [aria-pressed=true] small{color:#1e1634}
+:is(#raceMenu,#chaseMenu,#driftMenu) :is(#timeTrial,#chaseTrial,#driftTrial){justify-content:center;font:bold 13px Arial;background:none}
 /* A chase (chase.js): heat, the mirror with the bar toward an arrest, and what was earned. */
 #chaseHud{margin-bottom:1.6vh}#chaseHud p{margin:0 0 5px;display:flex;gap:8px;font:700 13px/1.3 Arial;font-variant-numeric:tabular-nums}#chaseHud p span{min-width:7.4em;font-size:11px;letter-spacing:.08em;line-height:17px;color:#d9e4ff}
 #heat{display:flex;gap:5px;margin-bottom:1.3vh}#heat i{width:clamp(20px,2.1vw,34px);height:clamp(9px,.95vw,15px);transform:skew(-14deg);background:#1a102a99;border:1px solid #fff5}
@@ -160,8 +161,16 @@ body:not([data-race="0"]) :is(#record,#shareTime){display:none!important}
 #mirror.none{height:0;aspect-ratio:auto;border:0;box-shadow:none}/* LOW: only its bar */
 #bust{position:absolute;left:8%;right:8%;top:calc(100% + 9px);height:7px;background:#1a102ab0;transform:skew(-22deg);transition:opacity .25s}#bust i{display:block;height:100%;background:#ff2f45;box-shadow:0 0 12px #ff2f45}
 #bust span{position:absolute;width:100%;left:0;top:11px;text-align:center;font:italic 900 12px Arial;letter-spacing:.16em;color:#ffc4c8;transform:skew(22deg);text-shadow:0 1px 5px #000}
-#chaseNote{position:absolute;top:36%;width:100%;text-align:center;pointer-events:none;opacity:0;font:italic 1000 clamp(20px,2.5vw,42px)/1 Arial;letter-spacing:-.02em;text-shadow:0 3px 14px #1a102ad0}
+#chaseNote,#driftNote{position:absolute;top:36%;width:100%;text-align:center;pointer-events:none;opacity:0;font:italic 1000 clamp(20px,2.5vw,42px)/1 Arial;letter-spacing:-.02em;text-shadow:0 3px 14px #1a102ad0}
 #held{position:absolute;top:44%;width:100%;text-align:center;pointer-events:none;font:italic 1000 clamp(56px,9vw,150px)/1 Arial;letter-spacing:-.04em;color:#fff;text-shadow:0 0 34px #ff2436,0 4px 20px #1a102a}
+/* A drift run (drift.js): the score, and the chain that is on with its multiplier. */
+#driftHud{margin-bottom:1.6vh}#driftScore{font:italic 1000 clamp(34px,4.6vw,76px)/1 Arial;letter-spacing:-.04em;color:#ffe2a8;font-variant-numeric:tabular-nums}#clock #driftGoal{margin-top:.6vh;color:#fff;letter-spacing:.08em;font-size:12px}
+#chain{position:absolute;top:calc(4.5vh + 62px);width:100%;text-align:center;pointer-events:none;opacity:0;transition:opacity .2s;font:italic 1000 clamp(30px,3.7vw,62px)/1 Arial;letter-spacing:-.04em;font-variant-numeric:tabular-nums;text-shadow:0 3px 14px #1a102ad0}
+#chainTimes{display:inline-block;margin-left:.12em;padding:.06em .22em .08em;background:#fff;color:#1a1028;text-shadow:none;transform:skew(-8deg)}
+#chain>div{width:clamp(170px,17vw,300px);height:6px;margin:10px auto 0;background:#1a102ab0;transform:skew(-22deg)}#chainLeft{display:block;height:100%}
+#driftGoals{display:flex;gap:7px}#driftGoals span{flex:1;text-align:center;padding:8px 4px}#driftGoals em{font-style:normal}
+#driftBest{margin-top:16px}#driftRows p{display:flex;gap:12px;margin:0;padding:7px 0;border-bottom:1px solid #fff2;font-weight:700;font-variant-numeric:tabular-nums}#driftRows span:nth-child(2){flex:1}#driftRows span:last-child{color:#ffdc94}
+#driftMenu #driftGo{justify-content:center;background:#93ffea;color:#151732}#driftMenu #driftGo:hover{background:#fff}
 #shareTime{margin-left:14px;min-height:44px;background:#1a102add;border:1px solid #fff5;border-radius:22px;padding:8px 14px;font:bold 12px Arial}
 body:not([data-state=finish]) #shareTime,#shareTime[hidden]{display:none}
 .window #quality{display:flex;margin-bottom:14px}#qualityText{color:#94ffe6;font-size:13px}
@@ -258,11 +267,11 @@ body[data-mirrored]>canvas{transform:scaleX(-1)}
 <body>
 <div id="shade"></div>
 <header><div><div id="brand"><i></i>SORA</div><small id="route">Sunset Pass</small></div>
-<div id="progress"><b id="km">0.00</b> <span id="length"></span><div id="track"><div id="bar"></div></div><a id="switch"></a> <button id="practiceBtn" aria-haspopup="dialog">Practice</button> <button id="raceBtn" aria-haspopup="dialog">Race</button> <button id="chaseBtn" aria-haspopup="dialog">Chase</button> <button id="cupBtn" aria-haspopup="dialog">Cups</button> <button id="garageBtn" aria-haspopup="dialog">Garage <span></span></button><small id="sectorLabel" hidden></small></div>
+<div id="progress"><b id="km">0.00</b> <span id="length"></span><div id="track"><div id="bar"></div></div><div id="modes"><a id="switch"></a> <button id="practiceBtn" aria-haspopup="dialog">Practice</button> <button id="raceBtn" aria-haspopup="dialog">Race</button> <button id="chaseBtn" aria-haspopup="dialog">Chase</button> <button id="driftBtn" aria-haspopup="dialog">Drift</button> <button id="cupBtn" aria-haspopup="dialog">Cups</button> <button id="garageBtn" aria-haspopup="dialog">Garage <span></span></button></div><small id="sectorLabel" hidden></small></div>
 <nav><button id="options" aria-label="Driving aids and settings" title="Driving aids and settings" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><g fill="none"><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></g></svg></button><button id="podium" aria-label="Leaderboard" aria-haspopup="dialog" title="Leaderboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v1h4v3q0 6-6 7a7 7 0 0 1-4 2v3h5v2H6v-2h5v-3a7 7 0 0 1-4-2Q1 13 1 7V4h4zM5 6H3v1q0 3 2.8 4.4A13 13 0 0 1 5 6zm14 0a13 13 0 0 1-.8 5.4Q21 10 21 7V6z"/></svg></button><button id="music" aria-label="Music on or off" title="Music on/off (N)" aria-pressed="false">♫</button><button id="mute" title="Sound on/off (M)" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M2 9h5l6-5v16l-6-5H2z"/><g stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round"><path id="waves" d="M16 8Q20 12 16 16M19 5Q26 12 19 19"/><path id="cross" d="M16 9l6 6m0-6l-6 6"/></g></svg></button><button id="pause" aria-label="Pause" title="Pause (P)">Ⅱ</button></nav></header>
-<footer><div id="clock"><div id="raceHud" hidden><div id="place"></div><p id="ahead"><i id="aheadHue"></i><span id="aheadName"></span><b id="aheadGap"></b></p><p id="behind"><i id="behindHue"></i><span id="behindName"></span><b id="behindGap"></b></p></div><div id="chaseHud" hidden><div id="heat" role="img" aria-label="Heat"></div><p><span>POLICE</span><b id="copGap"></b></p><p><span>TAKEDOWNS</span><b id="downs"></b></p></div><small id="lineDelta" hidden></small><div id="record" hidden></div><small>Ride time <b id="earned"></b></small><div id="timer">00:00.00</div></div>
+<footer><div id="clock"><div id="raceHud" hidden><div id="place"></div><p id="ahead"><i id="aheadHue"></i><span id="aheadName"></span><b id="aheadGap"></b></p><p id="behind"><i id="behindHue"></i><span id="behindName"></span><b id="behindGap"></b></p></div><div id="chaseHud" hidden><div id="heat" role="img" aria-label="Heat"></div><p><span>POLICE</span><b id="copGap"></b></p><p><span>TAKEDOWNS</span><b id="downs"></b></p></div><div id="driftHud" hidden><div id="driftScore">0</div><small id="driftGoal"></small></div><small id="lineDelta" hidden></small><div id="record" hidden></div><small>Ride time <b id="earned"></b></small><div id="timer">00:00.00</div></div>
 <div id="dial"></div></footer>
-<div id="pedalHint"><b>Hold W or ↑ to drive</b></div><div id="notice"></div><div id="count" hidden></div><div id="mirror" hidden><div id="bust"><i id="bustFill"></i><span>BUSTED</span></div></div><div id="chaseNote"></div><div id="held" hidden>BUSTED</div><div id="drift"><small id="coach"></small><div id="slip"></div></div>
+<div id="pedalHint"><b>Hold W or ↑ to drive</b></div><div id="notice"></div><div id="count" hidden></div><div id="mirror" hidden><div id="bust"><i id="bustFill"></i><span>BUSTED</span></div></div><div id="chaseNote"></div><div id="driftNote"></div><div id="chain"><b id="chainPot"></b> <i id="chainTimes"></i><div><span id="chainLeft"></span></div></div><div id="held" hidden>BUSTED</div><div id="drift"><small id="coach"></small><div id="slip"></div></div>
 <div id="menu"><button id="start">START RIDE　❯❯</button><button id="shareTime">SHARE TIME</button><button id="restart">↻ RESTART</button><div id="help"><kbd>W</kbd><kbd>↑</kbd> Gas　 <kbd>A</kbd><kbd>D</kbd> Steer　　 <kbd>Space</kbd> Drift · release on green　　 <kbd>↓</kbd> Brake</div></div>
 <dialog id="raceBoard" aria-labelledby="boardTitle">
 <button id="boardClose" aria-label="Close" autofocus>×</button>
@@ -299,6 +308,17 @@ body[data-mirrored]>canvas{transform:scaleX(-1)}
 <p>Reach the finish and you have escaped. The further you get, the more of them come. Stay slow with police beside you and you are busted. On nitro you knock them off the road, and every one pays.</p>
 <div id="chaseLevels"></div>
 <button id="chaseTrial" hidden>Back to the time trial</button>
+</dialog>
+<dialog id="driftMenu" class="window" aria-labelledby="driftTitle">
+<button class="close" aria-label="Close" autofocus>×</button>
+<small>Points for style · prize money</small>
+<h2 id="driftTitle">Drift for points</h2>
+<p>The whole ride on a closed road, for points instead of time. Every metre you slide counts, more at a wide angle and at high speed. Each bend and each glowing zone you drift through raises the multiplier.</p>
+<p>Reach the next one before the bar runs out and the chain goes on. Nitro stops the bar. When it is empty, points times multiplier are yours. Touching the rail costs you the multiplier, a crash the whole chain.</p>
+<div id="driftGoals" class="sectors"></div>
+<div id="driftBest"><small>Your best runs here</small><div id="driftRows"></div></div>
+<button id="driftGo">START A DRIFT RUN</button>
+<button id="driftTrial" hidden>Back to the time trial</button>
 </dialog>
 <dialog id="garage" aria-labelledby="garageName">
 <div id="garageCar"><small id="garageState" role="status"></small><h2 id="garageName"></h2><p id="garageAbout"></p><div id="garageBars" aria-hidden="true"></div></div>
@@ -348,4 +368,4 @@ try{const savedQuality=localStorage.getItem('sora-quality');
  if(['0','1','2'].includes(savedQuality))graphicsLevel=+savedQuality;
 }catch{}
 </script>
-<script src="game.js"></script><script src="sky.js"></script><script src="materials.js"></script><script src="scenery.js"></script><script src="road.js"></script><script src="car-coupe.js"></script><script src="car-hatch.js"></script><script src="car-cabrio.js"></script><script src="car-rally.js"></script><script src="car-hyper.js"></script><script src="money.js"></script><script src="car.js"></script><script src="summit.js"></script><script src="terrain.js"></script><script src="leaderboard.js"></script><script src="trail.js"></script><script src="sounds.js"></script><script src="effects.js"></script><script src="models.js"></script><script src="graphics.js"></script><script src="traffic.js"></script><script src="crash.js"></script><script src="car-rival.js"></script><script src="rivals.js"></script><script src="race.js"></script><script src="car-police.js"></script><script src="police.js"></script><script src="chase.js"></script><script src="cup-pictures.js"></script><script src="cup.js"></script><script src="weather.js"></script><script src="dial.js"></script><script src="play.js"></script><script src="showroom.js"></script><script src="podium.js"></script><script src="controls.js"></script></body></html>
+<script src="game.js"></script><script src="sky.js"></script><script src="materials.js"></script><script src="scenery.js"></script><script src="road.js"></script><script src="car-coupe.js"></script><script src="car-hatch.js"></script><script src="car-cabrio.js"></script><script src="car-rally.js"></script><script src="car-hyper.js"></script><script src="money.js"></script><script src="car.js"></script><script src="summit.js"></script><script src="terrain.js"></script><script src="leaderboard.js"></script><script src="trail.js"></script><script src="sounds.js"></script><script src="effects.js"></script><script src="models.js"></script><script src="graphics.js"></script><script src="traffic.js"></script><script src="crash.js"></script><script src="car-rival.js"></script><script src="rivals.js"></script><script src="race.js"></script><script src="car-police.js"></script><script src="police.js"></script><script src="chase.js"></script><script src="drift.js"></script><script src="cup-pictures.js"></script><script src="cup.js"></script><script src="weather.js"></script><script src="dial.js"></script><script src="play.js"></script><script src="showroom.js"></script><script src="podium.js"></script><script src="controls.js"></script></body></html>
