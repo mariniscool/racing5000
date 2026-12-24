@@ -83,6 +83,17 @@ soraTest('who stands still is busted, keeps the money and can go again',({check}
   $('start').click();check(mode!=='crash'&&!police.held&&police.caught===0,'no new chase')
  })
 });
+soraTest('who stops in front of a roadblock is busted all the same',({check})=>{
+ if(practice||!realRide())return;
+ inChase(()=>{
+  for(const n of [2,4]){
+   chase.choose(2);reset();change('ready');toggle();keys.KeyW=true;for(let i=0;i<700;i++)step(.01);clearInput();
+   const b=police.blocks[n];let i=0;
+   for(;i<6000&&mode==='drive';i++){Object.assign(run,{s:b.s-9,speed:0,safe:0});step(.01)}
+   check(police.held&&mode==='crash','9 m before the roadblock at '+Math.round(b.s)+' for '+i/100+' s: caught '+police.caught.toFixed(2))
+  }
+ })
+});
 soraTest('an arrest never runs over the line, and one tap of gas leaves its result standing',({check})=>{
  if(practice||total<3000)return;
  inChase(()=>{

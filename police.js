@@ -36,12 +36,12 @@ const police=(()=>{
   for(let q=max(0,s-190);ok&&q<=s+20;q+=5)ok=abs(turn(q))<.13;
   if(ok)spots.push(s)
  }
- // Where bends give nitro. Between two that lie far apart nobody can break out, so
- // there the bar of an arrest fills slower.
+ // Where bends give nitro. Between two that lie far apart hardly anybody can break
+ // out, so there the bar of an arrest fills slower.
  const chances=[0];
  for(let s=0;s<total;s+=5)if(abs(turn(s))>.14)chances.push(s);
  chances.push(total);
- const ease=s=>{const i=max(1,chances.findIndex(x=>x>s));return min(1,220/(chances[i]-chances[i-1]))};
+ const ease=s=>{const i=max(1,chances.findIndex(x=>x>s));return clamp(220/(chances[i]-chances[i-1]),.25,1)};
  // What stands across the road at s, from the left: cars, fences and one open gap. A
  // fence breaks, a car doesn't.
  function makeBlock(s,i,heavy){
@@ -96,7 +96,7 @@ const police=(()=>{
  }
  function takedown(u,p,why){
   const d=u.d,side=Math.sign(d.offset-p.offset)||1;
-  flip(d,u.kind,d.speed*.75+p.speed*.2,side,3.6+2.2*rand());u.state='away';u.d=null;wait=max(wait,level.back);caught=clamp(caught-.2);
+  flip(d,u.kind,d.speed*.75+p.speed*.2,side,3.6+2.2*rand());u.state='away';u.d=null;wait=max(wait,level.back);if(!held)caught=clamp(caught-.2);
   say('takedown',d.s,d.offset,{why,side})
  }
  function crashed(p){wreck(p);p.y=p.vy=0;p.air=false;say('crash',p.s,p.offset)}
@@ -324,7 +324,7 @@ const police=(()=>{
   // would brake across the line, or through a roadblock.
   if(!held){
    const slow=p.speed<SLOW,beside=p.wreck?0:units.filter(u=>u.state==='hunt'&&abs(u.d.s-p.s)<(slow?CLOSE:9)).length;
-   const ends=p.s>total-40-3*p.speed,wait=p.air||ends||blocks.some(b=>!b.done&&b.s>p.s-6&&b.s-p.s<p.speed**2/40+14);
+   const ends=p.s>total-40-3*p.speed,wait=p.air||ends||p.speed>1&&blocks.some(b=>!b.done&&b.s>p.s-6&&b.s-p.s<p.speed**2/40+14);
    caught=clamp(caught+dt*(boosted(p)?-.15:ends?-.12:slow?beside?(p.speed<14?1:.65)/level.patience:p.wreck?0:-.04:beside&&!p.safe?ease(p.s)*(.5+.5*beside)/level.boxed:-.12));
    if(wait)caught=min(caught,.99)
   }
