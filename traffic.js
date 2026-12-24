@@ -170,11 +170,11 @@ const traffic=(()=>{
   }
   cars=cars.filter(c=>c.s-d.s>-90&&c.s-d.s<480);
  }
- function drawFlow(){
+ function drawFlow(from){
   for(const m of [...fleet.flat(),coach])m.visible=false;
   for(const c of cars){
    const m=c.mesh,blink=c.move>0&&c.move<2.7&&c.move*2.8%1<.55;
-   m.visible=true;m.position.copy(at(c.s,c.offset,.028));
+   m.visible=c.s>=from;m.position.copy(at(c.s,c.offset,.028));
    m.rotation.set(Math.atan((at(c.s+1,c.offset).y-at(c.s-1,c.offset).y)/2),-heading(c.s)-c.yaw+.06*c.shove*sin(c.shove*19),-lean(c.s),'YXZ');
    m.userData.lights(c.shove>.1,blink&&c.to<c.lane,blink&&c.to>c.lane,night.value);
   }
@@ -246,9 +246,10 @@ const traffic=(()=>{
   if(!overlap(d,side*next-d.offset,gap,.29+room,.29))across=next;
   if(gap< -14)road=null;
  }
- function draw(d){
-  drawFlow();
-  other.visible=carAt!==null;walker.visible=road!==null;
+ // Who drives or walks before `from` is out of sight (secrets.js).
+ function draw(d,from=-1e9){
+  drawFlow(from);
+  other.visible=carAt!==null&&carAt>=from;walker.visible=road!==null&&road>=from;
   if(other.visible){
    other.position.copy(at(carAt,oncomingX(),.028));
    other.rotation.set(Math.atan((at(carAt+1,oncomingX()).y-at(carAt-1,oncomingX()).y)/2),-heading(carAt),-lean(carAt),'YXZ');

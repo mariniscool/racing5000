@@ -27,7 +27,7 @@ const graphics=(()=>{
  function updateEnv(s){
   if(!views.length){
    const now=skyTime.value;skyTime.value=0;
-   for(const {sky:own} of moments){
+   for(const own of [...moments.map(m=>m.sky),...secrets.skies]){
     // The disc itself is left to the sun light's own highlight.
     mixSky(own,own,1);sky.onBeforeRender();skyNow.disc.fill(0);
     views.push(pmrem.fromScene(skyScene,0,.1,100));stats.envBuilds++
@@ -36,8 +36,8 @@ const graphics=(()=>{
    skyTime.value=now;env??=views[0].clone();mixed=-1;changed=true
   }
   // Mixing two such pictures costs next to nothing, so it can follow the car.
-  const {at,t}=momentAt(s);
-  if(at+t!==mixed){mixed=at+t;post.blend(views[max(at-1,0)],views[at],t,env)}
+  const {at,t}=momentAt(s),[a,b,k]=detour?detour.view(s):[max(at-1,0),at,t],now=a*1e4+b*100+k;
+  if(now!==mixed){mixed=now;post.blend(views[a],views[b],k,env)}
   scene.environment=level?env.texture:null;
   for(const m of shiny)m.envMap=level?null:env.texture
  }
@@ -144,7 +144,7 @@ const graphics=(()=>{
   function draw(){
    camera.updateMatrixWorld();
    const road=world.rain.some(([a,b])=>seen.s>a-60&&seen.s<b+20);
-   u.mirrored.value=level<2||seen.inside>.5?0:road?2:terrain.seesWater(camera)?1:0;
+   u.mirrored.value=level<2||seen.inside>.5?0:road?2:water.visible&&terrain.seesWater(camera)?1:0;
    if(!u.mirrored.value)return;
    const w=max(1,renderer.domElement.width>>1),h=max(1,renderer.domElement.height>>1);
    if(target.width!==w||target.height!==h)target.setSize(w,h);
@@ -388,17 +388,19 @@ const graphics=(()=>{
  // on both sides and neon reach less far, which keeps them within LAMPS.
  const places=[],white=new T.Color(1,1,1);let placed=null;
  function findLamps(s){
-  const from=floor(s/8)*8-24;if(from===placed)return;placed=from;places.length=0;
+  const from=floor(s/8)*8-24,now=from+secrets.sees*1e5;if(now===placed)return;placed=now;places.length=0;
   // Lamps are paler than their glow; neon keeps its colour.
   const add=(s,l,h,color,power,reach,indoor=false,pale=.3)=>{const {r,g,b}=new T.Color(color).lerp(white,pale);places.push({s,p:at(s,l,h),r,g,b,power,reach,indoor})};
-  for(let i=max(0,Math.ceil(from/8)*8);i<min(from+208,total+500);i+=8){
+  // Those of a secret place, also where they shine out onto the road.
+  places.push(...secrets.lamps(from));
+  if(secrets.beyond<from+208)along(null,()=>{for(let i=max(0,Math.ceil(from/8)*8,Math.ceil(secrets.beyond/8)*8);i<min(from+208,total+500);i+=8){
    const {lamp,tunnelLight}=colorsAt(i);
    if(tunnel(i)){if(i%16===0)add(i,0,6,tunnelLight[1],7*gloom(i),160,true);continue}
    if(i%32||nearZebra(i))continue;
    const sides=[-1,1].filter(d=>world.lamp(i,d));
    for(const d of sides)add(i,d*(5.8+out(i,d)),7.4,lamp[3],15,sides.length>1?104:168);
    for(const d of [-1,1]){const extra=world.neon(i,d);if(extra)add(i,extra[1],extra[2],extra[0],9,72,false,0)}
-  }
+  }})
  }
  // Lights as the shaders want them, from the eye that looks at them.
  function placeLights(eye){

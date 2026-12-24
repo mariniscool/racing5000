@@ -9,10 +9,21 @@ const halves=[],shoulders=[[],[]],tilts=[];
 // Without a bus jump its lip lies far before the start.
 const busJump=world.busJump??-1e5,crossings=world.crossings.flatMap(c=>c.at);
 const within=(ranges,s)=>ranges.some(([a,b])=>s>=a&&s<b);
-const tunnel=s=>within(tunnelRanges,s);
+// The road to a secret place (secrets.js). While the car is on one it lies in the arrays
+// above in place of the road between its two ends, so at(), turn(), roadAt() and all that
+// follows them go along it, and s stays what it is: the metres of the ride.
+let detour=null;
+const onDetour=s=>detour!==null&&s>=detour.from&&s<detour.to;
+function lay({from,own}){[centers,angles,halves,...shoulders,tilts].forEach((road,k)=>own[k].forEach((v,i)=>{own[k][i]=road[from+i];road[from+i]=v}))}
+function take(path){if(path===detour)return;if(detour)lay(detour);detour=path;if(path)lay(path)}
+// Runs fn on that road, or on the road of the world with null, wherever the car is.
+function along(path,fn){const was=detour;take(path);try{return fn()}finally{take(was)}}
+// Where the edge of the road opens to such a road: [{side,from,to,site}], see secrets.js.
+const forks=[],forkAt=(s,d)=>forks.find(f=>f.side===d&&s>=f.from&&s<f.to);
+const tunnel=s=>onDetour(s)||within(tunnelRanges,s);
 // The tunnel at s, the side on which it opens to the view (0 if neither) and how
 // much of sun and sky it shuts out.
-const bore=s=>tunnelRanges.find(([a,b])=>s>=a&&s<b),openSide=s=>bore(s)?.[4]||0,gloom=s=>tunnel(s)?openSide(s)?.45:1:0;
+const bore=s=>tunnelRanges.find(([a,b])=>s>=a&&s<b),openSide=s=>onDetour(s)?0:bore(s)?.[4]||0,gloom=s=>tunnel(s)?openSide(s)?.45:1:0;
 const town=s=>within(world.streets,s),snowy=s=>within(world.snow,s);
 // The world's colours at s. Where one area passes into the next they are mixed, in
 // steps too small to see, each made once.
@@ -25,6 +36,7 @@ function colorsAt(s){
  return c
 }
 function heading(s){
+if(detour)return between(angles,s);
 let a=0;
 for(const [start,len,turn] of bends)
 a+=turn*(.5-.5*cos(PI*clamp((s-start)/len)));
@@ -55,7 +67,8 @@ const lean=s=>Math.atan(between(tilts,s));
 const underCar={...plainRoad};
 function roadAt(s){
  const i=floor(s);
- underCar.half=half(s);underCar.left=between(shoulders[0],s);underCar.right=between(shoulders[1],s);
+ underCar.half=half(s);underCar.left=between(shoulders[0],s);underCar.right=between(shoulders[1],s);underCar.paved=false;
+ if(!detour)for(const f of forks)if(f.open&&s>=f.from&&s<f.leave){underCar[f.side<0?'left':'right']+=f.room(s);underCar.paved=true}
  underCar.tilt=between(tilts,s);underCar.slope=world.hills?centers[i+1].y-centers[i].y:0;
  return underCar
 }
@@ -80,12 +93,13 @@ const deck=(x,len,top)=>{const c=len-3,m=top/(c/2+3);return x<=0||x>len?0:x<c?m*
 // a deck with its centre up to half a metre past the edge.
 const rampLanes=ramps.map(([s,lane])=>[s,lane*spread(s)]),padLanes=pads.map(([s,lane])=>[s,lane*spread(s)]);
 function stunt(s,o){
+ if(onDetour(s))return 0;
  let h=0;
  for(const [lip,lane] of rampLanes)if(abs(o-lane)<1.9)h=max(h,deck(s-lip+15,15,1.25));
  return abs(o-1.3)<2.25?max(h,deck(s-busJump+22,22,2)):h
 }
 // A pad is 5.6 m long round its s and 2.6 m wide.
-const onPad=(s,o)=>padLanes.some(([p,lane])=>abs(s-p)<2.8&&abs(o-lane)<1.4);
+const onPad=(s,o)=>!onDetour(s)&&padLanes.some(([p,lane])=>abs(s-p)<2.8&&abs(o-lane)<1.4);
 const pedestrianSign=new T.MeshBasicMaterial({side:T.DoubleSide,map:texture(192,192,c=>{
  c.fillStyle='#ffcb48';c.fillRect(0,0,192,192);
  c.fillStyle='#13234b';c.fillRect(9,9,174,174);
@@ -249,15 +263,16 @@ if(narrow&&!onZebra&&!(s&4))strip(s,e,-.06,.06,.012,line[0]);
 // A strip along the edge on side d, l to r metres out on a 14 m road, h high at r.
 const edge=(d,l,r,y,col,h,m)=>{const o=out(s,d),o2=out(e,d);strip(s,e,d*(l+o),d*(r+o),y,col,h,m,d*(l+o2),d*(r+o2))};
 for(const d of [-1,1]){
-const o=out(s,d),o2=out(e,d);
+const o=out(s,d),o2=out(e,d),fork=forkAt(s,d);
 if(onZebra)edge(d,7,9.5,.01,verge[2],.23);
 else{
  if(!narrow)strip(s,e,d*.06,d*.15,.012,line[0]);
- strip(s,e,d*(6.28+w),d*(6.4+w),.013,line[1],undefined,undefined,d*(6.28+w2),d*(6.4+w2));
+ if(!fork?.gap(s)||s%8<4)strip(s,e,d*(6.28+w),d*(6.4+w),.013,line[1],undefined,undefined,d*(6.28+w2),d*(6.4+w2));
  if(!narrow&&s%10===0&&clear)strip(s,s+3,d*3.1*lane,d*(3.1*lane+.08),.014,line[2]);
  if(o>w||o2>w2)strip(s,e,d*(7+w),d*(7+o),.004,gravel[s/2&1],.02,surface.asphalt,d*(7+w2),d*(7+o2));
- edge(d,7,7.15,0,verge[0],.23);edge(d,7.15,9.5,.23,verge[1])
+ if(!fork?.gap(s)){edge(d,7,7.15,0,verge[0],.23);edge(d,7.15,9.5,.23,verge[1])}
 }
+if(fork?.gap(s)){fork.site(s,d);continue}
 if(t){
  // Open to the view from 16 m inside each mouth: a parapet, pillars 16 m apart and
  // a lintel. Outside lies the ground of the open road.
@@ -279,7 +294,7 @@ if(t){
  if(s%8===0){if(!opened)box(s,(7.67+o)*d,3.35,.2,6.7,.16,walls[4]);box(s,d*3*lane,6.49,.38,.07,5,glow[0],lit);flare(group,at(s,d*3*lane,6.3),4,glow[1],.55)}
  continue
 }
-world.side(s,d);
+(fork?.beside||world.side)(s,d);
 const guard=!onZebra&&world.rail(s,d);
 if(guard==='wall'){
  // A low stone wall with a lighter coping, and every other stone darker.
@@ -308,6 +323,7 @@ const L=out(s,-1),R=out(s,1),mid=(R-L)/2,more=L+R;
 if(t){
  strip(s,e,-8-L,8+R,6.6,walls[5],undefined,undefined,-8-out(e,-1),8+out(e,1));
  for(const d of [-1,1]){
+  if(forkAt(s,d)?.gap(s))continue;
   const opened=gallery&&d===view;
   if(!opened)edge(d,7.61,7.61,1.44,glow[2],1.51,lit);
   edge(d,7.6,6.35,5.51,walls[6],6.58);

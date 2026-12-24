@@ -139,6 +139,8 @@ const plainWorld={
  // rain: showers and a wet road that mirrors every light. snow: snowfall and
  // snow on the land.
  streets:[],rain:[],snow:[],
+ // Roads to secret places beside the route, from one place on it to another: secrets.js.
+ secrets:[],
  // A coloured light besides the lamp at s, such as a neon sign, that shines on
  // what stands round it: (s, side) => [colour, l, h], or null.
  neon:()=>null,

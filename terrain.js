@@ -64,7 +64,8 @@ const terrain=(()=>{
    else y+=ramp(q,a,b,25)*max(0,yr+13+rise-max(0,side*fall)*(d-31)-y)
   }
   // Under the road, and as much lower where a banked one falls away.
-  if(d<31&&!flag){y=min(y,yr-3-max(0,side*tilts[s]*9.5));flag=1}
+  // The way into a secret place needs as much room.
+  if((d<31||d<46&&forks.some(f=>f.side===side&&s>f.from+30&&s<f.leave+140))&&!flag){y=min(y,yr-3-max(0,side*tilts[s]*9.5));flag=1}
   out.y=y;out.flag=flag;out.d=d;out.forest=world.forest(sz,side);
   return out
  }

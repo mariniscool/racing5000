@@ -78,7 +78,7 @@ function payout(){
  return '<div class="payout"><b>+'+dollars(purse.total)+'</b><span>'+purse.lines.map(([what,n])=>what+' '+dollars(n)).join(' · ')+(next?'<br>'+(short>0?next.name+' '+dollars(short)+' TO GO':'YOU CAN BUY THE '+next.name):'')+'</span></div>'
 }
 function reset(){
- crashFX.stop();crashing=false;nitroPull=0;traffic.reset(practiceStart);resetSparks();run=createDrive(model.id,wallet.parts(model.id));run.s=practiceStart;soraBoard.reset();bestLine.reset();race.restart();chase.restart();driftRun.restart();purse.start(!practice&&!world.hidden,!driftRun.level);
+ secrets.reset();crashFX.stop();crashing=false;nitroPull=0;traffic.reset(practiceStart);resetSparks();run=createDrive(model.id,wallet.parts(model.id));run.s=practiceStart;soraBoard.reset();bestLine.reset();race.restart();chase.restart();driftRun.restart();purse.start(!practice&&!world.hidden,!driftRun.level);
  gear=shiftEnd=kick=0;headroom=retryDelay=0;graphics.restore();
  accumulator=beat=nextBeat=0;outro=finishSpeed=0;clearInput();
  landedAt=-9;
@@ -434,7 +434,7 @@ function bonk(length=.2){
  tone.connect(gain).connect(fxBus);tone.start(t);tone.stop(t+length+.02)
 }
 // The surface under the car: the road, a ramp or the bus's roof.
-const ground=(s,o)=>max(stunt(s,o),traffic.roof(s,o));
+const ground=(s,o)=>onDetour(s)?0:max(stunt(s,o),traffic.roof(s,o));
 function step(dt){
  const rules=contest();
  if(rules.level){if(!rules.started(dt))return}
@@ -450,6 +450,7 @@ function step(dt){
  const slid=run.drifting,air=run.air,s0=run.s,o0=run.offset,y0=run.y,wrecks=run.wrecks,v0=run.speed;
  if(parked&&rollingStart&&run.s===practiceStart&&gas&&!brake)run.speed=max(run.speed,rollingStart);
  driveStep(run,dt,input,brake,pressed('Space'),turn(run.s),practiceEnd,gas,ground,roadAt(run.s));purse.step(run,slid,boosts,run.s-s0);exhaust(run,dt,gas);
+ secrets.step(run,s0,dt);
  if(run.air&&!air)takeoff();else if(air&&!run.air)touchdown();
  // The clock starts when the car leaves its start, also for later sectors.
  if(parked&&run.s===practiceStart&&!run.speed)run.time=0;
@@ -458,7 +459,7 @@ function step(dt){
  settle(dt,run,turn(run.s));
  // Nobody runs into a car that has just crashed, until it is up to speed and clear.
  if(run.safe&&run.safe<.1&&(rules.level?rules:traffic).near(run))run.safe=.1;
- const collision=rules.level?rules.tick(run,dt,s0):traffic.tick(run.safe?{...run,offset:99}:run,dt);
+ const collision=rules.level?rules.tick(run,dt,s0):traffic.tick(run.safe||detour?{...run,offset:99}:run,dt);
  if(collision==='busted'){crashFX.stop();change('crash');return}
  if(run.wrecks>wrecks)crashFX.begin('wall',v0,run);
  if(crashFX.wall)crashFX.advance(dt);
@@ -630,7 +631,7 @@ function draw(){
  const {speed,offset,time,follow,surge}=run;
  const endEase=.5-.5*cos(PI*outro);
  const s=run.s+finishSpeed*.73*(1-(1-outro)**3);
- stream(s);traffic.draw(run);race.draw();chase.draw();driftRun.draw();bestLine.frame(run,mode==='drive'&&!contest().level);skyTime.value=time+2.19*outro+(crashFX.wall?0:crashFX.age);ghost.draw();
+ stream(s);along(null,()=>traffic.draw(run,secrets.beyond));race.draw();chase.draw();driftRun.draw();bestLine.frame(run,mode==='drive'&&!contest().level);skyTime.value=time+2.19*outro+(crashFX.wall?0:crashFX.age);ghost.draw();
  // The car lies on the road: along its climb, and across it as it leans.
  const a=heading(s),pitch=Math.atan((at(s+2,offset).y-at(s-2,offset).y)/4),roll=lean(s);
  car.position.copy(at(s,offset,.027+run.y));car.rotation.set(pitch,-a,-roll,'YXZ');
@@ -662,14 +663,15 @@ function draw(){
  const driving=mode==='drive';
  const fast=clamp(surge),wide=clamp(camera.aspect-.55);
  const back=7.7-.7*fast+max(0,1-camera.aspect)*4-1.11*endEase;
- camera.position.copy(at(s-back,follow+wide*4.25*endEase,2.4-.3*fast-.89*endEase+.8*pose.lift));
- camera.lookAt(at(s+9+4*fast,offset*.76,.04+.09*fast+.55*pose.lift).lerp(at(s,offset,1.22),endEase));
+ camera.position.copy(at(s-back,follow+wide*4.25*endEase,2.4-.3*fast-.89*endEase+.8*pose.lift)).add(secrets.jolt.eye);
+ camera.lookAt(at(s+9+4*fast,offset*.76,.04+.09*fast+.55*pose.lift).add(secrets.jolt.look).lerp(at(s,offset,1.22),endEase));
  camera.fov=55+13*fast+6*nitroPull+19*clamp((1.3-camera.aspect)*1.6);
  if(mode==='crash'&&!chase.held||crashFX.wall)crashFX.animate(run);
- camera.updateProjectionMatrix();sky.position.copy(camera.position);terrain.frame(camera.position);
+ camera.updateProjectionMatrix();sky.position.copy(camera.position);along(null,()=>terrain.frame(camera.position));
  let inside=0;
  for(const t of tunnelRanges)
    inside+=gloom(t[0])*clamp((s-t[0]+6)/12)*clamp((t[1]-s+6)/12);
+ if(detour)inside=detour.inside(s);
   const flareStrength=braking?1:.42;
  const reach=model.shape.tail[2]+.44702;
  for(let j=0;j<2;j++){
@@ -686,14 +688,15 @@ function draw(){
  showerFX.frame(s,run);
  flakes.material.uniforms.amount.value=snow/7;flakes.visible=snow>0&&graphics.level>0;
  for(let part of parts)part.visible=part.userData.s<s+sight&&part.userData.s>s-88;
+ secrets.draw(s);
  for(const part of parts)if(part.visible&&part.userData.lift)part.userData.lift.update(skyTime.value);
  hud('pedalHint','hidden',run.time>0);
  hud('timer','text',clock(time));
  hud('earned','text',mode!=='finish'&&purse.total?'+'+dollars(purse.total):'');
  const driven=max(0,run.s-practiceStart);
  hud('km','text',(driven/1000).toFixed(2));hud('bar','width',driven/metres*100+'%');
- hud('route','text',mode==='ready'?world.name:world.district(max(0,s)));
- const warn=abs(offset)>4.85+out(s,offset),boosting=max(run.boost,run.pad)>0,miss=run.feedbackTime>0,ride=traffic.bus()?.ride,riding=ride>=0&&ride<RIDE;
+ hud('route','text',mode==='ready'?world.name:detour?detour.name:world.district(max(0,s)));
+ const warn=abs(offset)>4.85+out(s,offset)&&!roadAt(s).paved,boosting=max(run.boost,run.pad)>0,miss=run.feedbackTime>0,ride=traffic.bus()?.ride,riding=ride>=0&&ride<RIDE;
  // A flight's air time shows for 1.6 s after landing, unless a drift needs the coach.
  const aired=!run.air&&run.airTime>.3&&run.time-landedAt<1.6&&!run.drifting;
  const show=mode==='drive'&&(run.drifting||boosting||warn||miss||aired||riding);
