@@ -94,5 +94,5 @@ const ambience=(()=>{
   low.connect(gain).connect(pan).connect(fxBus);
   for(const hz of [392,494]){const o=audio.createOscillator();o.type='sawtooth';o.frequency.setValueAtTime(hz*1.06,t);o.frequency.exponentialRampToValueAtTime(hz*.88,t+.3);o.connect(low);o.start(t);o.stop(t+.82)}
  }
- return {begin,frame,thunder,cheer,once,smash,scrape,honk,levels:heardAt,get voices(){return voices},set gull(b){gull=b},gullsNow(t){nextGull=0;gulls(t)}}
+ return {begin,frame,thunder,cheer,once,smash,scrape,honk,levels:heardAt,get voices(){return voices},gulls(t,b){const own=gull;gull=b;nextGull=0;gulls(t);gull=own;nextGull=0}}
 })();
