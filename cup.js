@@ -39,7 +39,7 @@ const cup=(()=>{
  function state(m){
   $('cupBtn').hidden=practice||$('switch').hidden;
   if(!on)return;
-  for(const id of ['practiceBtn','raceBtn','chaseBtn','driftBtn'])$(id).hidden=true;
+  for(const id of ['practiceBtn','trialBtn','raceBtn','chaseBtn','driftBtn'])$(id).hidden=true;
   $('switch').href=worlds[on.road].query;$('switch').textContent='Leave the cup ↗';
   $('sectorLabel').textContent=title;
   if(done){if(m!=='drive'&&m!=='pause')$('start').textContent='STANDINGS　❯❯'}

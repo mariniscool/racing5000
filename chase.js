@@ -135,8 +135,8 @@ const chase=(()=>{
  }
  police.levels.forEach((l,n)=>{
   if(!n)return;
-  const b=document.createElement('button'),text=document.createElement('small');
-  b.dataset.level=n;b.textContent=l.name;text.textContent=l.about+' · '+dollars(pay.chase[n]);b.append(text);
+  const b=document.createElement('button'),text=document.createElement('small'),prize=document.createElement('em');
+  b.dataset.level=n;b.textContent=l.name;text.textContent=l.about;prize.textContent=dollars(pay.chase[n]);b.append(prize,text);
   b.onclick=()=>go(n);$('chaseLevels').append(b)
  });
  $('chaseTrial').onclick=()=>go(0);

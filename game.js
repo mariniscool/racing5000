@@ -1,11 +1,13 @@
 'use strict';
 const T=THREE,$=s=>document.getElementById(s),{PI,sin,cos,abs,min,max,sqrt,exp,floor}=Math;
-document.title='Sora — '+world.name;$('route').textContent=$('worldName').textContent=world.name;
-$('loader').textContent=(world.round?world.round.cup.name+' · ROUND '+(world.round.index+1):world.name.toUpperCase())+'　 /　LOADING …';
+document.title='Sora — '+world.name;$('route').textContent=world.name;
+$('loader').textContent=world.round?world.round.cup.name+' · ROUND '+(world.round.index+1):world.name;
 // A mirrored world is drawn as ever and turned over on the page (index.html), which goes for
 // letters too: their pictures are turned beforehand, so they read as they should.
 if(world.mirrored)document.body.dataset.mirrored='';
 const turned=map=>{if(world.mirrored){map.wrapS=THREE.RepeatWrapping;map.repeat.x=-1}return map};
+// Was a click beside this window? Its right edge leans with the slab.
+const beside=(dialog,e)=>{if(e.target!==dialog)return false;const r=dialog.getBoundingClientRect();return e.clientX<r.left||e.clientX>r.right-(e.clientY-r.top)*Math.tan(11*Math.PI/180)||e.clientY<r.top||e.clientY>r.bottom};
 const V=(...a)=>new T.Vector3(...a),clamp=(n,a=0,b=1)=>max(a,min(b,n)),mix=(a,b,t)=>a+(b-a)*t;
 let seed=7251;
 function rnd(){seed=(1664525*seed+1013904223)>>>0;return seed/4294967296}

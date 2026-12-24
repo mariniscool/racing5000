@@ -108,9 +108,7 @@ const soraBoard=(()=>{
  kits.forEach(b=>b.onclick=()=>{kit=b.kit;paint()});
  modal.onclose=()=>byId('podium').blur();
  modal.onclick=e=>{
-  if(e.target!==modal)return;
-  const r=modal.getBoundingClientRect();
-  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close()
+  if(beside(modal,e))modal.close()
  };
  function record(d){
   if(practice||!Number.isFinite(d.time)||d.time<=0)return;

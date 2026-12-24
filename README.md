@@ -46,6 +46,10 @@ Choose Drift to ride the whole route for points instead of time, on a closed roa
 
 drive.js calculates the driving behavior. world-sunset.js holds the route and its scenery (worlds.js explains the format), sky.js gives every world its light, its sky and its sea, materials.js makes the surfaces and scenery.js builds what stands along the road, road.js builds the road, car.js the car, money.js and showroom.js the garage, and terrain.js the land around the route. controls.js handles the keys. play.js runs the clock, camera, sound and game flow. With Python 3, `python3 build.py` rebuilds the offline HTML and the source zip. Three.js r160 is under the MIT license. See THREE-LICENSE.txt.
 
+## Pictures
+
+The flag, the police lights, the piston and the nitro bottle in the menus were made with ForgeGUI (forgegui.com). The other pictures in art.js are drawn for this game.
+
 ## Sounds
 
 The engine, the tyres, the boost and the bus are real recordings. `python3 tools/sounds.py <folder>` cuts, loops and levels them into sounds.js.

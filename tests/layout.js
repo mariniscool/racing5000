@@ -108,3 +108,27 @@ soraTest('speedometer',({check})=>{
  change('pause');draw();check(!dial.contains('boost'),'boost runs on in the pause menu');
  check(getComputedStyle($('dial')).getPropertyValue('--stripe0').startsWith('rgb'),'stripes have no colour')
 });
+soraTest('ways to play',({check})=>{
+ check(document.fonts.check('italic 900 20px Pass')&&document.fonts.check('500 20px Pass'),'the letters of the game are not there');
+ if(practice||world.round)return;
+ const on=()=>[...document.querySelectorAll('#modes [aria-current]')].map(b=>b.id).join(),back=()=>{$('trialBtn').click();return !race.level&&!chase.level&&!driftRun.level&&mode==='ready'&&on()==='trialBtn'};
+ try{
+  check(on()==='trialBtn','starts at '+on());
+  for(const [start,id] of [[()=>$('raceLevels').children[1].click(),'raceBtn'],[()=>$('chaseLevels').children[2].click(),'chaseBtn'],[()=>$('driftGo').click(),'driftBtn']]){start();check(on()===id&&back(),id+' and back: '+on())}
+  $('raceLevels').children[1].click();check($('raceBtn').textContent.endsWith(rivals.levels[2].name),'no level beside RACE: '+$('raceBtn').textContent)
+ }finally{back()}
+});
+soraTest('pictures',({check})=>{
+ for(const [name,src] of Object.entries(art))check(/^data:image\/(webp;base64|svg\+xml),/.test(src),name+' is no picture');
+ for(const {id} of shop.parts)check(art[id],'part without a picture: '+id);
+ for(const id of ['raceMenu','chaseMenu','driftMenu'])check($(id).querySelector('.art img')?.naturalWidth>0,'no picture in '+id)
+});
+soraTest('click beside a window',({check})=>{
+ for(const [open,id] of [['options','settings'],['podium','raceBoard']]){
+  const w=$(id),at=(x,y)=>w.dispatchEvent(new MouseEvent('click',{clientX:x,clientY:y,bubbles:true}));
+  try{
+   $(open).click();const r=w.getBoundingClientRect();
+   at(r.left+20,r.bottom-9);check(w.open,id+' closes by a click on it');at(r.right-20,r.bottom-9);check(!w.open,id+' stays open')
+  }finally{w.close()}
+ }
+});
