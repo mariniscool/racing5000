@@ -16,11 +16,12 @@ const race=(()=>{
   return [null,...rivals.field].sort((a,b)=>time(a)-time(b)||s(b)-s(a))
  }
  function choose(n){
-  if(n&&chase.level)chase.choose(0);
+  if(n){chase.choose(0);driftRun.choose(0)}
   level=practice?0:n;heat=1;over=false;
-  document.body.dataset.race=level;
+  document.body.dataset.race=level||chase.level||driftRun.level;
   for(const b of $('raceLevels').children)b.setAttribute('aria-pressed',String(+b.dataset.level===level));
-  $('switch').href=world.next[0]+(level?'&race='+level:'');$('timeTrial').hidden=!level
+  if(level||!chase.level&&!driftRun.level)$('switch').href=world.next[0]+(level?'&race='+level:'');
+  $('timeTrial').hidden=!level
  }
  // After a finish comes another race, after a restart the same one again.
  function restart(){
@@ -99,7 +100,7 @@ const race=(()=>{
   b.dataset.level=n;b.textContent=l.name;text.textContent=l.about;prize.textContent=dollars(pay.race[n][0]);b.append(prize,text);
   b.onclick=()=>go(n);$('raceLevels').append(b)
  });
- $('timeTrial').onclick=$('trialBtn').onclick=()=>{chase.choose(0);go(0)};
+ $('timeTrial').onclick=$('trialBtn').onclick=()=>{chase.choose(0);driftRun.choose(0);go(0)};
  function go(n){menu.close();choose(n);reset();change('ready');window.draw();$('start').focus()}
  return {choose,restart,started,tick,keepTime,rollOut,state,finish,summary,draw,order,
   near:d=>rivals.near(d),lights:[],sound:(t,active)=>cars?.sound(t,active&&level>0),bumped:()=>tapped&&{s:(tapped.r.d.s+run.s)/2,offset:(tapped.r.d.offset+run.offset)/2,side:Math.sign(tapped.r.d.offset-run.offset)||1},

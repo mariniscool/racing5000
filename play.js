@@ -61,9 +61,9 @@ function change(m){
  $('pause').textContent=m==='drive'?'Ⅱ':'▶';
  $('pause').ariaLabel=m==='drive'?'Pause':'Drive';
  if(m!=='drive'){clearInput();hud('drift','opacity',0)}
- soraBoard.state(m);race.state(m);chase.state(m);cup.state(m);volume();
+ soraBoard.state(m);race.state(m);chase.state(m);driftRun.state(m);cup.state(m);volume();
  // The way to play that is on, and its level.
- const now=practice?'practiceBtn':cup.title?'cupBtn':chase.level?'chaseBtn':race.level?'raceBtn':'trialBtn';
+ const now=practice?'practiceBtn':cup.title?'cupBtn':chase.level?'chaseBtn':driftRun.level?'driftBtn':race.level?'raceBtn':'trialBtn';
  for(const b of $('modes').querySelectorAll('button:not(#garageBtn)')){
   b.toggleAttribute('aria-current',b.id===now);
   b.lastElementChild.textContent=b.id!==now?'':practice?'Sector '+(practiceIndex+1):cup.title?'Round '+(world.round.index+1):chase.level?police.levels[chase.level].name:race.level?rivals.levels[race.level].name:''
@@ -78,7 +78,7 @@ function payout(){
  return '<div class="payout"><b>+'+dollars(purse.total)+'</b><span>'+purse.lines.map(([what,n])=>what+' '+dollars(n)).join(' · ')+(next?'<br>'+(short>0?next.name+' '+dollars(short)+' TO GO':'YOU CAN BUY THE '+next.name):'')+'</span></div>'
 }
 function reset(){
- crashFX.stop();crashing=false;nitroPull=0;traffic.reset(practiceStart);resetSparks();run=createDrive(model.id,wallet.parts(model.id));run.s=practiceStart;soraBoard.reset();bestLine.reset();race.restart();chase.restart();purse.start(!practice&&!world.hidden);
+ crashFX.stop();crashing=false;nitroPull=0;traffic.reset(practiceStart);resetSparks();run=createDrive(model.id,wallet.parts(model.id));run.s=practiceStart;soraBoard.reset();bestLine.reset();race.restart();chase.restart();driftRun.restart();purse.start(!practice&&!world.hidden,!driftRun.level);
  gear=shiftEnd=kick=0;headroom=retryDelay=0;graphics.restore();
  accumulator=beat=nextBeat=0;outro=finishSpeed=0;clearInput();
  landedAt=-9;
@@ -262,15 +262,21 @@ const markCount=900,marks=new T.BufferGeometry();
 for(const [name,n] of [['position',3],['mark',4]])
  marks.setAttribute(name,new T.BufferAttribute(new Float32Array(markCount*6*n),n).setUsage(T.DynamicDrawUsage));
 const lines=mesh(marks,new T.ShaderMaterial({
- uniforms:{seconds:skyTime},transparent:true,side:T.DoubleSide,depthWrite:false,
+ uniforms:{seconds:skyTime,dye:driftRun.dye},transparent:true,side:T.DoubleSide,depthWrite:false,
  polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4,
- vertexShader:`attribute vec4 mark;uniform float seconds;varying vec3 m;
- void main(){m=vec3(mark.yz,mark.w*step(mark.x,seconds)*(1.-smoothstep(7.,15.,seconds-mark.x)));
+ vertexShader:`attribute vec4 mark;uniform float seconds;varying vec3 m;varying float age;
+ void main(){age=seconds-mark.x;m=vec3(mark.yz,mark.w*step(mark.x,seconds)*(1.-smoothstep(7.,15.,seconds-mark.x)));
  gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
- fragmentShader:`varying vec3 m;
+ fragmentShader:`uniform vec4 dye;varying vec3 m;varying float age;
  void main(){
   float edge=smoothstep(0.,.2,m.y)*(1.-smoothstep(.8,1.,m.y)),tread=.8+.2*sin(m.y*37.7),wear=.74+.26*sin(m.x*1.9+3.*sin(m.x*.37));
-  gl_FragColor=vec4(.006,.005,.007,.72*m.z*edge*tread*wear);
+  // Behind a chain of a drift run the rubber glows for a moment.
+  float hot=dye.w*exp(-6.*max(age,0.));
+  gl_FragColor=vec4(mix(vec3(.006,.005,.007),dye.rgb*2.2,hot),mix(.72*wear*tread,.95,hot)*m.z*edge);
+  if(dye.w>0.){
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  }
  }`
 }),scene);
 lines.frustumCulled=false;
@@ -307,7 +313,7 @@ const puffMap=(()=>{
  return t
 })();
 const plume=new T.Mesh(smoke,new T.ShaderMaterial({transparent:true,depthWrite:false,
- uniforms:{seconds:skyTime,puff:{value:puffMap},carAt:{value:V()}},
+ uniforms:{seconds:skyTime,puff:{value:puffMap},carAt:{value:V()},dye:driftRun.dye},
  vertexShader:`#include <air>
  attribute vec4 from,move;attribute vec3 look;uniform float seconds;uniform vec3 carAt;
  varying vec2 uv0,corner,spin,screen,hero;varying vec3 ray,sunView,upView,shine,glow;varying float alpha,front,lift;
@@ -336,7 +342,7 @@ const plume=new T.Mesh(smoke,new T.ShaderMaterial({transparent:true,depthWrite:f
   front=smoothstep(-.5,1.5,v.z-c.z);
  }`,
  fragmentShader:`#include <air>
- uniform sampler2D puff;
+ uniform sampler2D puff;uniform vec4 dye;
  varying vec2 uv0,corner,spin,screen,hero;varying vec3 ray,sunView,upView,shine,glow;varying float alpha,front,lift;
  void main(){
   vec4 tex=texture2D(puff,uv0);float a=tex.a*alpha*smoothstep(0.,.45,lift)*mix(1.,.28+.72*smoothstep(.16,.46,distance(screen,hero)),front);
@@ -346,6 +352,8 @@ const plume=new T.Mesh(smoke,new T.ShaderMaterial({transparent:true,depthWrite:f
   vec2 q=tex.xy*2.-1.;vec3 n=normalize(vec3(spin.x*q.x-spin.y*q.y,spin.y*q.x+spin.x*q.y,tex.z*2.-1.)+vec3(corner*.35,0.));
   vec3 c=vec3(.84,.82,.86)*(mix(groundLight,skyLight,.5+.5*dot(n,upView))*(1.-.88*airState.x)+shine*max(.4+.6*dot(n,sunView),0.)+glow)*.318;
   c+=shine*(.05+.12*(1.-tex.a))*pow(max(dot(normalize(ray),sunWay),0.),5.);
+  // In a drift run the smoke glows in the colour of the multiplier.
+  c=mix(c,dye.rgb*(.3+.75*dot(c,vec3(.33))),.85*dye.w);
   gl_FragColor=vec4(haze(c,ray),a);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -622,7 +630,7 @@ function draw(){
  const {speed,offset,time,follow,surge}=run;
  const endEase=.5-.5*cos(PI*outro);
  const s=run.s+finishSpeed*.73*(1-(1-outro)**3);
- stream(s);traffic.draw(run);race.draw();chase.draw();bestLine.frame(run,mode==='drive'&&!contest().level);skyTime.value=time+2.19*outro+(crashFX.wall?0:crashFX.age);
+ stream(s);traffic.draw(run);race.draw();chase.draw();driftRun.draw();bestLine.frame(run,mode==='drive'&&!contest().level);skyTime.value=time+2.19*outro+(crashFX.wall?0:crashFX.age);
  // The car lies on the road: along its climb, and across it as it leans.
  const a=heading(s),pitch=Math.atan((at(s+2,offset).y-at(s-2,offset).y)/4),roll=lean(s);
  car.position.copy(at(s,offset,.027+run.y));car.rotation.set(pitch,-a,-roll,'YXZ');
@@ -694,10 +702,10 @@ function draw(){
  const grade=run.ready?exitGrade(exitBoost(run.peak,turn(run.s))):run.boost>0?run.grade:'';
  const chain=run.chain>1?' ×'+run.chain:'';
  const reward=run.boost>0?grade+' · '+run.boostLength.toFixed(2)+' S'+chain+(purse.last?' · +'+dollars(purse.last):''):'';
- hud('coach','text',miss?'✕ '+run.feedback:warn?'STEER BACK':riding?'BUS RIDE':aired?'AIR '+run.airTime.toFixed(1)+' s':boosting?(run.boost>0?reward:'BOOST PAD'):run.ready?'RELEASE · '+grade+' · '+remaining.toFixed(1)+' s':run.charge?'DRIFT':'STEER IN');
+ hud('coach','text',miss?'✕ '+run.feedback:warn?'STEER BACK':riding?'BUS RIDE':aired?'AIR '+run.airTime.toFixed(1)+' s':boosting?(run.boost>0?reward:'BOOST PAD'):run.ready?'RELEASE · '+grade+' · '+remaining.toFixed(1)+' s':driftRun.text||(run.charge?'DRIFT':'STEER IN'));
  const accent=miss||warn?'#ff8b76':aired||riding||grade==='PERFECT'?'#ffd36e':grade==='GREAT'?'#85ffe4':boosting?'#77dcff':run.ready?'#71ffda':'#ffb857';
  // A miss flashes the full bar in the accent colour, then fades it.
- hud('slip','width',100*(miss?1:riding?1-ride/RIDE:aired?min(1,run.airTime/2):boosting?(run.boost>0?run.boost/(run.boostLength||1.65):run.pad/padTime):run.ready?clamp(remaining/.91):run.charge)+'%');
+ hud('slip','width',100*(miss?1:riding?1-ride/RIDE:aired?min(1,run.airTime/2):boosting?(run.boost>0?run.boost/(run.boostLength||1.65):run.pad/padTime):run.ready?clamp(remaining/.91):run.charge||driftRun.angle)+'%');
  hud('slip','opacity',miss?clamp(run.feedbackTime/.8):1);
  hud('slip','background',accent);
  hud('slip','boxShadow','0 0 15px '+accent);
@@ -781,7 +789,7 @@ graphics.onLevel=()=>{
  const scale=renderer.getPixelRatio()/maxRatio;
  maxRatio=screenRatio();renderer.setPixelRatio(min(maxRatio,maxRatio*scale))
 };
-for(const [game,key,{levels}] of [[race,'race',rivals],[chase,'chase',police]]){const n=Number(routeParams.get(key));game.choose(levels[n]&&!world.round?n:0)}
+for(const [game,key,{levels}] of [[race,'race',rivals],[chase,'chase',police],[driftRun,'drift',driftRun]]){const n=Number(routeParams.get(key));game.choose(levels[n]&&!world.round?n:0)}
 cup.enter();
 reset();change('ready');draw();$('loader').remove();
 requestAnimationFrame(()=>{draw();requestAnimationFrame(tick)});

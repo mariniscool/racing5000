@@ -46,7 +46,7 @@ check = r"""
   add('brand',$('brand'),textRects);add('route',$('route'),textRects);
   for(const b of document.querySelectorAll('nav button'))add('#'+b.id,b);
   add('km',$('km').parentElement,e=>[...textRects($('km')),...textRects($('length'))]);
-  add('track',$('track'));add('switch',$('switch'));add('practiceBtn',$('practiceBtn'));add('trialBtn',$('trialBtn'));add('raceBtn',$('raceBtn'));add('chaseBtn',$('chaseBtn'));add('cupBtn',$('cupBtn'));add('garageBtn',$('garageBtn'));
+  add('track',$('track'));add('switch',$('switch'));add('practiceBtn',$('practiceBtn'));add('trialBtn',$('trialBtn'));add('raceBtn',$('raceBtn'));add('chaseBtn',$('chaseBtn'));add('driftBtn',$('driftBtn'));add('cupBtn',$('cupBtn'));add('garageBtn',$('garageBtn'));
   add('sectorLabel',$('sectorLabel'),textRects);
   add('clock',$('clock'),textRects);add('count',$('count'),textRects);
   add('dial',$('dial'));
@@ -56,6 +56,7 @@ check = r"""
   add('drift',$('drift'));add('coach',$('coach'),textRects);
   add('mirror',$('mirror'));add('bust',$('bust'),e=>[...box(e),...textRects(e)]);add('heat',$('heat'));
   add('chaseNote',$('chaseNote'),textRects);add('held',$('held'),textRects);
+  add('driftNote',$('driftNote'),textRects);add('chain',$('chain'),e=>[...textRects(e),...box($('chainTimes')),...box($('chainLeft').parentElement)]);
   compare(state,list)
  }
  function compare(state,list){
@@ -146,6 +147,12 @@ check = r"""
  draw();settle();items('chase held');
  while(mode==='drive')step(.01);draw();settle();items('chase busted');
  chase.choose(3);reset();toggle();keys.KeyW=true;run.s=practiceEnd-1;run.speed=50;step(.05);draw();settle();items('chase escaped');
+ driftRun.choose(1);reset();change('ready');draw();settle();items('drift ready');
+ toggle();keys.KeyW=true;for(let i=0;i<500;i++)step(.01);
+ // A long chain, with a note over the road.
+ Object.assign(run,{drifting:true,slip:.6});for(let i=0;i<2000;i++)judge.step(Object.assign(run,{impact:0,drifting:true,slip:.6}),.01,run.s-9);
+ run.feedbackTime=0;driftRun.tick(Object.assign(run,{boosts:run.boosts+1,grade:'PERFECT'}),.01,run.s);$('chain').style.transition='none';draw();settle();items('drift run');
+ run.s=practiceEnd-1;run.speed=50;step(.05);draw();settle();items('drift finish');driftRun.choose(0);reset();change('ready');
  $('garageBtn').click();
  for(const id of ['coupe','hyper']){showroom.choose(id);settle();garageItems(id)}
  $('garage').close();

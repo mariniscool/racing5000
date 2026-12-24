@@ -8,11 +8,11 @@ const chase=(()=>{
  const menu=$('chaseMenu'),label=$('sectorLabel'),lamps=[0,1,2,3,4].map(()=>$('heat').appendChild(document.createElement('i')));
  let level=0,now=0,heat=1,over=false,cars=null,arrest=0,downs=0,passed=0,top=0,note='',noteTime=0,noteHue='',tapped=null,gapShown=0;
  function choose(n){
-  if(n&&!practice&&race.level)race.choose(0);
+  if(n&&!practice){race.choose(0);driftRun.choose(0)}
   level=practice?0:n;heat=1;over=false;
-  document.body.dataset.race=level||race.level;
+  document.body.dataset.race=level||race.level||driftRun.level;
   for(const b of $('chaseLevels').children)b.setAttribute('aria-pressed',String(+b.dataset.level===level));
-  if(level||!race.level)$('switch').href=world.next[0]+(level?'&chase='+level:'');
+  if(level||!race.level&&!driftRun.level)$('switch').href=world.next[0]+(level?'&chase='+level:'');
   $('chaseTrial').hidden=!level
  }
  // After an escape or an arrest comes another chase, after a restart the same one again.
@@ -144,5 +144,3 @@ const chase=(()=>{
  return {choose,restart,started,tick,keepTime,rollOut,state,finish,summary,draw,sound,near:d=>police.near(d),bumped:()=>tapped,
   get level(){return level},get held(){return level>0&&police.held},get clock(){return now},get lights(){return level?cars.lights:[]},get root(){return cars?.root},get downs(){return downs},set heat(n){heat=n;over=false}}
 })();
-// The race or the chase that is on; without one a race at level 0, the time trial.
-const contest=()=>chase.level?chase:race;
