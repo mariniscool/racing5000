@@ -773,7 +773,7 @@ const sunset={...skies.sunset,haze:[.0009,160]},night={...skies.night,haze:[.001
 addWorld('sunset',{
  name:'Sunset Pass',length:total,
  next:['?world=sunrise','Sunrise Pass　⇄'],
- medals:[14800,13050,12360,12160],
+ medals:[14800,13050,12360,12160],drift:[70000,130000,230000,380000],
  bends,
  // From 24 m above the bay down to the harbour, up through the tunnel to the
  // bridge, down the cliffs to Light City, and 150 m up Snow Peak.

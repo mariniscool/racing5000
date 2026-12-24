@@ -147,6 +147,7 @@ const plainWorld={
  rail:()=>true,       // (s, side) => true for a guard rail, 'wall' for a low stone wall
  lamp:(s,side)=>side<0, // (s, side) => whether a lamp may stand there, every 32 m
  medals:null,         // centiseconds: [bronze, silver, gold, SORA]
+ drift:null,          // the same for the points of a drift run (drift.js)
  query:null,          // the link that opens it; ?world=<id> by default
  // Name of its records in localStorage, letters and digits only; its id by
  // default. A new road or other traffic needs a new name: old times no longer

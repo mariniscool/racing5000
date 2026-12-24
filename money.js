@@ -40,7 +40,7 @@ const pay={
  cup:[null,[20000,12000,8000],[45000,27000,18000],[80000,48000,32000]],
  // A chase: for reaching the line, and on the way for every police car that is out, every
  // roadblock passed or jumped, and every time none of them can keep up.
- chase:[null,8000,15000,22000],takedown:500,roadblock:300,jump:1000,lost:500
+ chase:[null,8000,15000,22000],drift:[4000,8000,12000,18000,25000],takedown:500,roadblock:300,jump:1000,lost:500
 };
 const wallet=(()=>{
  const KEY='sora-garage',START=10000;
@@ -104,14 +104,15 @@ const wallet=(()=>{
 })();
 // What this ride has earned. Drift money is the player's at once, whatever happens next.
 const purse=(()=>{
- let open=false,slid=0,drifts=0,last=0,lines=[];
+ let open=false,own=true,slid=0,drifts=0,last=0,lines=[];
  const sum=()=>lines.reduce((all,[,n])=>all+n,0);
  return {
-  start(on){open=on;slid=drifts=last=0;lines=[]},
+  // paid: whether a drift pays here; in a drift run its points do (drift.js).
+  start(on,paid=true){open=on;own=paid;slid=drifts=last=0;lines=[]},
   // After every step: was says whether it drifted before, boosts how many it had and
   // metres how far it came.
   step(d,was,boosts,metres){
-   if(!open)return;
+   if(!open||!own)return;
    if(d.drifting){if(!was)slid=0;if(Math.abs(d.slip)>.2)slid+=metres;return}
    if(!was)return;
    const won=d.boosts>boosts,times=Math.min(pay.chain,Math.max(1,d.chain));

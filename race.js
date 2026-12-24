@@ -16,11 +16,12 @@ const race=(()=>{
   return [null,...rivals.field].sort((a,b)=>time(a)-time(b)||s(b)-s(a))
  }
  function choose(n){
-  if(n&&chase.level)chase.choose(0);
+  if(n){chase.choose(0);driftRun.choose(0)}
   level=practice?0:n;heat=1;over=false;
-  document.body.dataset.race=level;
+  document.body.dataset.race=level||chase.level||driftRun.level;
   for(const b of $('raceLevels').children)b.setAttribute('aria-pressed',String(+b.dataset.level===level));
-  $('switch').href=world.next[0]+(level?'&race='+level:'');$('timeTrial').hidden=!level
+  if(level||!chase.level&&!driftRun.level)$('switch').href=world.next[0]+(level?'&race='+level:'');
+  $('timeTrial').hidden=!level
  }
  // After a finish comes another race, after a restart the same one again.
  function restart(){

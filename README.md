@@ -38,6 +38,10 @@ Choose Cups for a championship: four races over both roads against the same five
 
 Choose Chase to outrun the police over the whole ride. The further you get, the more of them come: patrol cars, heavy cars that ram, roadblocks and a helicopter that throws spikes. Every roadblock leaves a gap, or stands behind a ramp you can jump. On nitro you knock police cars off the road. Drive slowly with police beside you and the bar under the mirror fills; when it is full you are busted. Reach the finish and you have escaped. Takedowns, roadblocks and the escape all pay, and what you earned stays yours when you are caught. EASY, MEDIUM and HARD differ in how many come, how fast they are and how long they wait. Restarting gives you the same chase again; after an escape or an arrest the next one is different.
 
+## Drift
+
+Choose Drift to ride the whole route for points instead of time, on a closed road. Every metre you slide earns points, more at a wide angle and at high speed. Each bend and each glowing zone you drift through raises the multiplier, up to ×10, and your smoke takes its colour. Reach the next bend or zone before the bar runs out and the chain goes on; nitro and jumps stop the bar. When it is empty, the points times the multiplier are yours. Touch the rail and you keep the points without the multiplier; crash and you lose the chain. A release on GOOD, GREAT or PERFECT adds points too. BRONZE to SORA pay a prize on top of what your points earn. Your five best runs per ride stay in this browser.
+
 ## Project
 
 drive.js calculates the driving behavior. world-sunset.js holds the route and its scenery (worlds.js explains the format), sky.js gives every world its light, its sky and its sea, materials.js makes the surfaces and scenery.js builds what stands along the road, road.js builds the road, car.js the car, money.js and showroom.js the garage, and terrain.js the land around the route. controls.js handles the keys. play.js runs the clock, camera, sound and game flow. With Python 3, `python3 build.py` rebuilds the offline HTML and the source zip. Three.js r160 is under the MIT license. See THREE-LICENSE.txt.
