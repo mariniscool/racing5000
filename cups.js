@@ -29,7 +29,7 @@ const cups=(()=>{
   },
   sunset:{
    day:{about:'From the morning into the night',light:[[0,0,skies.morning],[960,540,{...skies.noon,haze:[.0011,220]}],[4540,700,skies.afternoon],[5700,700,{...skies.sunset,light:[1.2,.45,0xff9a58,3.7]}],[7080,1200,{...skies.night,aurora:1}]]},
-   rain:{about:'Rain, until the sun comes up',rain:[[0,280],[420,2840],[3010,7080]],light:[[0,0,storm],[960,540,skies.night],[2870,120,storm],[4400,560,skies.night],[7080,1000,skies.sunrise]]}
+   rain:{about:'Rain, until the sun comes up',rain:[[0,280],[420,2840],[3010,7080]],thunder:[[420,2840],[3010,7000]],mist:[[2900,4300,.8]],light:[[0,0,storm],[960,540,skies.night],[2870,120,storm],[4400,560,skies.night],[7080,1000,skies.sunrise]]}
   }
  };
  // [road, look, mirrored]. Each cup is a step up in the level of its drivers.
