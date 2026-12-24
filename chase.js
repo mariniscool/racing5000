@@ -57,7 +57,7 @@ const chase=(()=>{
   }
   if(police.flat>0&&floor(now*30)%2)scraps(d.s-1.4,d.offset+(floor(now*60)%2?.75:-.75),2);
   if(tapped&&d===run)run.bumps++;
-  if(police.held&&mode==='drive'&&(arrest+=dt)>1.9){over=true;return 'busted'}
+  if(police.held&&mode==='drive'&&(arrest+=dt)>1.9&&(d.speed<1||arrest>6)){over=true;return 'busted'}
   return null
  }
  // Behind the line the police give up, and round a caught car they stay.
