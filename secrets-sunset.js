@@ -159,7 +159,7 @@ const vaultTop=l=>4.4+11.1*sqrt(max(0,1-(l/WIDE)**2));
 // on, to a ship that froze in long ago. Its lamps still burn, and the aurora shines in.
 const ice=[0x9cc8e8,0x86b4dc,0xb4dcf0,0x7aa2d4],deepIce=[0x5a8cc8,0x4a78b8,0x6aa0d8];
 const AURORA=0x5cffb8,PALE=0x9fe4ff,AMBER=0xffb45c,shipAt=[7634,-23];
-const glacier=den.cleft({rock:[0x8fb4d8,0xa8cce6,0x7c9ccc],floor:[[0xdfe6f6,0xd2dcf0],surface.snow],high:12,made:surface.rock,ground:(s,l)=>world.slope(s,l)});
+const glacier=den.cleft({rock:[0x8fb4d8,0x98bcdd,0x88acd4],floor:[[0xdfe6f6,0xd2dcf0],surface.snow],high:12,made:surface.rock,ground:(s,l)=>world.slope(s,l)});
 const icicle=(s,l,h,long,r,col,k)=>den.shard(at(s,l,h),V(.04*sin(k),-1,.04*cos(k*2)),long,r,new T.Color(col),k,5);
 function penguin(p,k){
  p.put('ball',0,.5,0,.3,.52,.28,0x1c2436);p.put('ball',0,.46,-.1,.23,.42,.22,0xf4f6fa);p.put('ball',0,1.08,0,.2,.2,.2,0x1c2436);p.put('cone',0,1.05,-.24,.05,.18,.05,0xffa23a,surface.plain,0,-PI/2);
