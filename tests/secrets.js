@@ -24,7 +24,7 @@ soraTest('every car drives through every secret place, and none wins time on nit
    let inside=0;const through=secretRide(p,{nitro,each(){if(detour===p)inside++}});
    check(inside>300&&secrets.taken.join()===String(p.k),id+' did not get into '+p.id);
    check(through.ok&&!detour,id+' hit something in '+p.id);
-   if(nitro)check(through.time>past.time-.3,id+' wins '+(past.time-through.time).toFixed(2)+' s in '+p.id)
+   if(nitro)check(through.time>past.time-.1,id+' wins '+(past.time-through.time).toFixed(2)+' s in '+p.id)
   }
  }}finally{takeCar(was);localStorage.removeItem('sora-car')}
 });
@@ -79,16 +79,15 @@ soraTest('a secret place stays within 350 draw calls and 800,000 triangles on ME
 soraTest('a secret pays once, all of a road win a paint, and broken storage loses nothing',({check})=>{
  if(!openRoad.length)return;
  keepStorage(['sora-secrets','sora-garage'],()=>{
-  localStorage.setItem('sora-secrets','{broken');localStorage.removeItem('sora-garage');
+  secrets.log.forget();localStorage.setItem('sora-secrets','{broken');localStorage.removeItem('sora-garage');
   const {money}=wallet,find=p=>{reset();toggle();take(p);run.s=p.start-.1;run.speed=60;run.time=20;run.offset=0;keys.KeyW=true;step(.01)};
   const paint=shop.paint.find(x=>x.secret===world.id),all=shop.paint.find(x=>x.secret==='all');
   openRoad.forEach((p,i)=>{
-   if(secrets.log.has(p.id))return;
    check(!wallet.has('paint',paint.id)&&!wallet.buy('paint',paint.id,'coupe'),'the paint came early');
    find(p);check(secrets.log.has(p.id)&&$('secretNote').textContent.includes(p.name)&&wallet.money===money+(i+1)*pay.secret,p.id+' paid '+(wallet.money-money));
    find(p);check(wallet.money===money+(i+1)*pay.secret&&$('secretNote').textContent.startsWith('SECRET PLACE'),p.id+' pays twice')
   });
-  if(wallet.money>money)check(wallet.has('paint',paint.id)&&!wallet.has('paint',all.id),'the paint of the road');
+  check(wallet.has('paint',paint.id)&&!wallet.has('paint',all.id),'the paint of the road');
   check(secrets.tally.startsWith(openRoad.length+' /'),'counts '+secrets.tally);
   secrets.list();check($('secretList').querySelectorAll('img').length===openRoad.length&&$('secretList').querySelectorAll('.hint').length>=3,'the list')
  });

@@ -25,6 +25,8 @@ MINI = '669622_5672786-hq.mp3'  # TheLittleCrow, Mini Cooper S 2019 contact reco
 SUPRA = '496171_1784475-hq.mp3'  # editboy23, import car revs on chassis dyno with turbo (a Toyota Supra, straight six), CC0
 # The dyno's fans hiss above the engine and its microphone is thin below it.
 REVS = 'highpass=f=35,lowpass=f=5000,lowpass=f=5000,bass=g=7:f=180'
+# Waves and birds that come and go: what is soft in between is lifted.
+EVEN = 'acompressor=threshold=0.01:ratio=3:attack=60:release=700:knee=6'
 # name: (file, channel or None for a mono mix, start s, loop s, fade s, firing-frequency band (Hz) of an engine clip, ffmpeg filters)
 CLIPS = {
     'engineIdle': (MINI, 1, .12, .8, .12, (24, 36), 'anull'),
@@ -38,6 +40,24 @@ CLIPS = {
     'puff': ('683096_6253486-hq.mp3', None, .5, 1.2, 0, None, 'highpass=f=40,highpass=f=40'),
     'rocket': ('146770_71257-hq.mp3', None, .1, 4, .15, None, 'highpass=f=30,highpass=f=30'),
     'bus': ('54909_71257-hq.mp3', None, 3, 4, .25, None, 'anull'),
+    # What there is to hear beside the road (ambience.js).
+    'waves': ('578524_5487341-hq.mp3', None, 94, 15, 2, None, 'highpass=f=60,' + EVEN),
+    'falls': ('632107_11993891-hq.mp3', None, 69, 7, 1.2, None, 'highpass=f=60'),
+    'rain': ('624645_12956617-hq.mp3', None, .2, 9, 1.2, None, 'highpass=f=60'),
+    'birds': ('353311_199526-hq.mp3', None, 22, 14, 1.5, None, 'highpass=f=300,highpass=f=300,' + EVEN),
+    'wind': ('402710_7791228-hq.mp3', None, 16, 10, 1.5, None, 'highpass=f=60'),
+    'gale': ('84914_854782-hq.mp3', None, 22, 11, 1.5, None, 'highpass=f=60'),
+    'cicadas': ('320113_3713344-hq.mp3', None, 23.5, 6, 1.2, None, 'highpass=f=1200'),
+    'city': ('427841_4437257-hq.mp3', None, 81, 9, 1.5, None, 'highpass=f=60'),
+    'crowd': ('784650_13161576-hq.mp3', None, 11, 11, 1.5, None, 'highpass=f=100'),
+    'fireworks': ('367486_2254206-hq.mp3', None, 18, 10, 1, None, 'highpass=f=40'),
+    'thunder': ('646912_10586310-hq.mp3', None, .9, 8.5, 0, None, 'highpass=f=35'),
+    'gull': ('263786_1474204-hq.mp3', None, 0, .85, 0, None, 'highpass=f=400'),
+    'bell': ('131348_1513948-hq.mp3', None, 0, 5, 0, None, 'highpass=f=100'),
+    'horn': ('636075_3320549-hq.mp3', None, 0, 5.4, 0, None, 'highpass=f=50'),
+    'whistle': ('71778_706955-hq.mp3', None, .3, 2.8, 0, None, 'highpass=f=100'),
+    'cheer': ('221567_1282865-hq.mp3', None, 0, 7.8, 0, None, 'highpass=f=120'),
+    'crash': ('592388_11537497-hq.mp3', None, 0, 2.1, 0, None, 'highpass=f=40'),
 }
 
 
@@ -115,11 +135,13 @@ def clip(path, channel, start, loop, fade, band, filters):
         n = best_loop(x, a, n, f)
     body = x[a:a + n + f]
     x = x * 10 ** ((LOUDNESS - 10 * np.log10(np.mean(body ** 2))) / 20)
+    # A bang is far louder than its average: as loud as fits, then.
+    x = x * min(1, .89 / np.abs(x).max())
     m = round(MARGIN * RATE)
     cut = x[max(0, a - m):a + n + f + m]
     print(f'{path.name} {start}s: loop {n / RATE:.3f}s, peak {20 * np.log10(np.abs(cut).max()):.1f} dBFS', fields)
     mp3 = subprocess.run(['ffmpeg', '-v', 'error', '-f', 'f32le', '-ar', str(RATE), '-ac', '1', '-i', '-',
-                          '-af', 'highpass=f=20', '-c:a', 'libmp3lame', '-b:a', '96k', '-f', 'mp3', '-'],
+                          '-af', 'highpass=f=20', '-c:a', 'libmp3lame', '-b:a', '64k' if fade >= 1 else '96k', '-f', 'mp3', '-'],
                          input=cut.astype(np.float32).tobytes(), capture_output=True, check=True).stdout
     return mp3, {'from': round(min(a, m) / RATE, 4), 'loop': round(n / RATE, 4), 'fade': round(f / RATE, 4), **fields}
 
@@ -131,7 +153,9 @@ def check(name, mp3, fields, band, turn):
                                      capture_output=True, check=True).stdout, np.float32).astype(float)
     a, n, f = (round(fields[k] * RATE) for k in ('from', 'loop', 'fade'))
     y = x[a:a + n].copy()
-    y[:f] = x[a:a + f] * np.arange(f) / f + x[a + n:a + n + f] * (1 - np.arange(f) / f)
+    up = np.arange(f) / max(f, 1)
+    up, down = (np.sqrt(up), np.sqrt(1 - up)) if fields['fade'] >= 1 else (up, 1 - up)
+    y[:f] = x[a:a + f] * up + x[a + n:a + n + f] * down
     loop = np.tile(y, 3)
     step = np.abs(np.diff(loop))
     assert not f or step[n - 1] < np.percentile(step, 99.9), f'{name}: click at the seam'
@@ -155,12 +179,14 @@ def main():
     lines.append('};')
     lines.append(r"""// Decode a clip; a loop gets its last `fade` seconds cross-faded into its start.
 function recording(a,r,ready){
- const bytes=Uint8Array.from(atob(r.mp3),c=>c.charCodeAt(0));
+ const text=atob(r.mp3),bytes=new Uint8Array(text.length);for(let i=0;i<bytes.length;i++)bytes[i]=text.charCodeAt(i);
  a.decodeAudioData(bytes.buffer).then(b=>{
   const rate=b.sampleRate,n=Math.round(r.loop*rate),f=Math.round(r.fade*rate),from=Math.round(r.from*rate);
   const out=a.createBuffer(1,n,rate),x=b.getChannelData(0),y=out.getChannelData(0);
-  for(let i=0;i<n;i++)y[i]=x[from+i];
-  for(let i=0;i<f;i++)y[i]=x[from+i]*i/f+x[from+n+i]*(1-i/f);
+  y.set(x.subarray(from,from+n));
+  // Noise, as of rain or wind, dips halfway unless its power adds up to one.
+  const power=r.fade>=1?.5:1;
+  for(let i=0;i<f;i++)y[i]=x[from+i]*(i/f)**power+x[from+n+i]*(1-i/f)**power;
   ready(out)
  },()=>{})
 }""")

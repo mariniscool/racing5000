@@ -60,7 +60,7 @@ The flag, the police lights, the piston and the nitro bottle in the menus were m
 
 ## Sounds
 
-The engine, the tyres, the boost and the bus are real recordings. `python3 tools/sounds.py <folder>` cuts, loops and levels them into sounds.js.
+The cars, the tyres, the boost, the weather and what you hear beside the road are real recordings; every car plays the engine at its own pitch and colour. `python3 tools/sounds.py <folder>` cuts, loops and levels them into sounds.js.
 
 - Engine: "Import car revs on Chassis Dyno with Turbo.wav" by editboy23, a Toyota Supra, freesound.org sound 496171, CC0.
 - Engine at idle: "Car Engine Contact Recording-Mini Cooper S 2019_Gunning_it" by TheLittleCrow, freesound.org sound 669622, CC0.
@@ -69,6 +69,23 @@ The engine, the tyres, the boost and the bus are real recordings. `python3 tools
 - Puff of air at a boost: "Woosh" by florianreichelt, freesound.org sound 683096, CC0.
 - Push of a boost: "Rocket Boost Engine Loop.wav" by qubodup, freesound.org sound 146770, CC0.
 - Bus: "Bus Motor/Engine Sound Loop" by qubodup, freesound.org sound 54909, CC0.
+- Sea: "Calm ocean waves" by SamsterBirdies, freesound.org sound 578524, CC0.
+- Waterfalls: "Hidden waterfall.WAV" by BassmanJourney, freesound.org sound 632107, CC0.
+- Rain: "Heavy_Rain_Loop.wav" by Rubaoliva, freesound.org sound 624645, CC0.
+- Birds: "Early summer, czech wood outside the camp, early morning ambiance" by J.Zazvurek, freesound.org sound 353311, CC0.
+- Wind: "Desert wind stereo" by KasDonatov, freesound.org sound 402710, CC0.
+- Storm: "wind howl.mp3" by swiftoid, freesound.org sound 84914, CC0.
+- Cicadas: "cicadas.wav" by laughatlantic, freesound.org sound 320113, CC0.
+- City: "Ambience City Quiet Night Air Tone" by leonelmail, freesound.org sound 427841, CC0.
+- Market and crowds: "Crowded market square in Valencia" by jdpietrzak, freesound.org sound 784650, CC0.
+- Fireworks: "firework 1" by Andy_Gardner, freesound.org sound 367486, CC0.
+- Thunder: "Lightning strike 2" by alexdarek, freesound.org sound 646912, CC0.
+- Gulls: "Seagull single call" by steaq, freesound.org sound 263786, CC0.
+- Temple bell: "Bell at Daitokuji temple,kyoto.wav" by nahmandub, freesound.org sound 131348, CC0.
+- Ship: "Ship Horn - Fog Horn - Cruise Ship Grand Princess" by coalcon, freesound.org sound 636075, CC0.
+- Steam train: "Steam Whistle.mp3" by Bidone, freesound.org sound 71778, CC0.
+- Cheering at the finish: "cheering and clapping crowd 2" by AlaskaRobotics, freesound.org sound 221567, CC0.
+- Crash: "Car Crash (with Glass)" by magnuswaker, freesound.org sound 592388, CC0.
 
 ## Traffic
 

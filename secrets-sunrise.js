@@ -41,6 +41,7 @@ function snail(p,k){
  for(const z of [-.25,.25]){p.put('stem',2.5,2.4,z,.06,1.1,.06,0xa8b49c,surface.plain,0,0,-.2);p.put('ball',2.62,2.95,z,.13,.13,.13,0xeafff0,lit)}
 }
 const mushrooms={id:'mushrooms',name:'MUSHROOM HOLLOW',hint:'The tunnel out of Mist Valley has a green shine on one wall',
+ sound:['cicadas',.6],
  from:1395,to:2016,side:1,half:6.2,hall:[205,452],
  bends:[[0,170,.22],[190,120,-.36],[330,110,.16]],home:[415,580],
  sky:{...skies.night,exposure:1.1,light:[.4,1.1,0xa8ffe0,.4],sky:[0x0e4248,0x0c3040,0x081c2c,0x0c2c30],glow:[0x2fb8a0,0,2],ambient:[0x9ce8dc,0x4a7a9a,1.15],haze:[.0058,400],stars:0,moon:[-.3,.3,0],lamps:1,saturation:1.12,stripes:[0x7cffd8,0x5ab4ff,0xff7ac0]},
@@ -104,6 +105,7 @@ function hoard(s,l,y,r,k){
  if(k%2){p.box(r*.9,.5,-.3,1.7,.9,1.1,0x7a4a28,surface.wood);p.box(r*.9,1.25,.35,1.7,.9,.16,0x7a4a28,surface.wood,0,-.5);p.box(r*.9,1,-.3,1.5,.24,.9,0xffd668,lit);for(const x of [-.6,.6])p.box(r*.9+x,.52,-.3,.14,.95,1.16,GOLD)}
 }
 const tomb={id:'tomb',name:'TOMB OF KINGS',hint:'In the tunnel to the coast, old signs glow in the wall',
+ sound:['wind',.55],
  from:4100,to:4896,side:1,half:6.6,hall:[205,602],
  bends:[[0,170,.22],[190,130,-.3]],home:[470,700],
  sky:{...skies.night,exposure:1.05,light:[.3,1.15,0xffe0b0,.6],sky:[0x5a3c22,0x40291c,0x241822,0x3a281a],glow:[0xffa040,0,2],ambient:[0xffecd4,0x8a7a78,1.5],haze:[.0036,400],stars:0,moon:[-.3,.3,0],lamps:1,saturation:1.12,stripes:[0xffe08a,0xffa03a,0x3f8ae0]},
@@ -218,6 +220,7 @@ function coral(p,k){
 const kelp=(p,k)=>{const h=7+5*dice(k);for(let i=0;i<9;i++){const y=h*i/9,a=i*1.3;p.face([-.09,y,0],[.09,y,0],[.07,y+h/9,0],[-.07,y+h/9,0],0x4a7a38);p.face([0,y,0],[.9*cos(a),y+.5,.9*sin(a)],[1.3*cos(a),y+1.1,1.3*sin(a)],[.1,y+.4,0],i&1?0x6a9a40:0x4f8a3c,surface.leaf)}};
 let whales=[],rays=[];
 const sea={id:'sea',name:'GLASS ROAD',hint:'From Sea Gallery one lane goes below the waves',
+ sound:['waves',.8],
  from:6110,to:6880,side:1,half:6,hall:[215,588],
  bends:[[0,170,.22],[190,130,-.26],[340,130,.2]],home:[470,690],level:[158,280,540,705,24],
  sky:{...skies.night,exposure:1.12,light:[.35,1.25,0xd8fff4,1.5],sky:[0x0c6484,0x1a8cac,0x6adce0,0x0c4a68],glow:[0x4fd8d0,0,2],ambient:[0xc8f8ff,0x2f7a94,2.4],haze:[.0088,900],stars:0,moon:[-.3,.3,0],lamps:.7,saturation:1.1,stripes:[0x9ff8ff,0x3fc8e8,0xff8a6a]},

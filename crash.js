@@ -79,8 +79,10 @@ const crashFX=(()=>{
    tone.connect(env).connect(bus);src.start(t);src.stop(t+len+.02)
   }
   if(type!=='walker'){
-   sweep(6000,180,0,1.55,1.1,true);sweep(145,32,0,1.13,.32);
-   sweep(2300,160,.12,1.42,.65,true)
+   // Recorded metal and glass over the rumble; all of it made up while there is no recording.
+   const real=ambience.smash(bus);
+   sweep(6000,180,0,1.55,real?.4:1.1,true);sweep(145,32,0,1.13,.32);
+   sweep(2300,160,.12,1.42,real?.3:.65,true)
   }else{
    sweep(165,880,0,.49,.075);sweep(880,245,.49,.81,.047);
    sweep(375,175,1.28,.21,.062)

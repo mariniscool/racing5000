@@ -195,14 +195,38 @@ void main(){
 }`});
 // The same for what stands in a section and dissolves with it.
 const streetFront=facade.clone();streetFront.fragmentShader=facade.fragmentShader.replace('void main(){',`void main(){\nvec3 airRay0=ray;${dissolve}`);
-// GLSL: 1 along the given stretches of road, fading over their ends.
-const stretches=(list,fade=22)=>list.map(([a,b])=>`smoothstep(${(a-fade).toFixed(1)},${(a+fade).toFixed(1)},along)-smoothstep(${(b-fade).toFixed(1)},${(b+fade).toFixed(1)},along)`).join('+')||'0.';
+// GLSL: 1 along the given stretches of road, or as much as their third number says, fading over their ends.
+const stretches=(list,fade=22)=>list.map(([a,b,much=1])=>(much===1?'':much.toFixed(2)+'*')+`(smoothstep(${(a-fade).toFixed(1)},${(a+fade).toFixed(1)},along)-smoothstep(${(b-fade).toFixed(1)},${(b+fade).toFixed(1)},along))`).join('+')||'0.';
 // The road. uv is in metres over 14: across from the left kerb of a 14 m road,
 // and along. `halfWidth` is half its width, so everything near the kerb can
 // follow it.
 const pavement=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide});
 const roadUniforms={mirror:water.material.uniforms.mirror,mirrored:water.material.uniforms.mirrored,mirrorMatrix:water.material.uniforms.mirrorMatrix,
  brakes:{value:V()},rush:{value:0}};
+// Rings where drops fall in the pools: one in every cell of two grids, each time at another spot.
+const ripples=!world.rain.length?'vec2 rings=vec2(0.);':`vec2 rings=vec2(0.);
+if(pool>.05&&length(airRay0)<34.)for(int i=0;i<2;i++){
+ vec2 q=(vRoad.xy+float(i)*vec2(3.7,1.3))/(.42+.2*float(i)),c=floor(q);
+ float h=fract(sin(dot(c,vec2(127.1,311.7)))*43758.5),t=airState.z*1.7+h*9.,n=floor(t),age=t-n;
+ vec2 d=q-c-.5-.24*sin(vec2(h*40.+n*2.4,h*70.+n*3.7));float r=length(d),e=(r-.44*age)/.05;
+ rings+=d/max(r,.02)*sin(e*2.2)*exp(-e*e)*(1.-age)*pool*(.5-length(airRay0)/68.);
+}
+`;
+// What lies loose, sand or powder snow, runs over the road before the wind in long
+// snakes, thick and thin by gusts, and stays along the kerb.
+const loose=[[world.sand,'vec3(.85,.5,.24)'],[world.snow,'vec3(.8,.88,1.)']].filter(([list])=>list.length);
+const blowing=loose.map(([list,colour])=>`{
+ float much=clamp(${stretches(list,40)},0.,1.)*(1.-indoor);
+ if(much>.01){
+  vec2 wind=vec2(lateral*.86-along*.5,lateral*.5+along*.86);
+  wind.y+=1.6*texture(surfaces,vec3(wind.x/37.-airState.z*.06,wind.y/29.,5.)).b;
+  float snake=texture(surfaces,vec3(wind.x/41.-airState.z*.3,wind.y/3.7,1.)).b*.55+texture(surfaces,vec3(wind.x/23.-airState.z*.47,wind.y/1.9,5.)).b*.45;
+  float gust=texture(surfaces,vec3(wind.x/140.-airState.z*.1,wind.y/90.,5.)).b,lies=(1.-smoothstep(.2,2.6,max(7.-inner,0.)))*texture(surfaces,vec3(vRoad.xy/5.,1.)).b;
+  float cover=max(smoothstep(.47,.6,snake+1.2*(gust-.5)+.09*(much-1.)),smoothstep(.12,.5,lies))*sqrt(much);
+  diffuseColor.rgb=mix(diffuseColor.rgb,${colour}*(.6+.8*snake),.85*cover);
+ }
+}
+`).join('');
 pavement.onBeforeCompile=shader=>{
  Object.assign(shader.uniforms,roadUniforms);
  shader.vertexShader='attribute float halfWidth;varying vec3 vRoad;\n'+shader.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nvRoad=vec3(uv*14.-vec2(7.,0.),halfWidth);');
@@ -236,10 +260,11 @@ diffuseColor.rgb*=(1.+1.5*race*streak)*(1.-(.16+.16*rush)*seam*near)*2.*skin.b*(
 float indoor=${tunnelStretch()};openSky=1.-.93*indoor;
 // Rain soaks the road and stands in its hollows.
 float wet=clamp(${stretches(world.rain)},0.,1.)*(1.-indoor),pool=wet*smoothstep(.5,.62,cloudy+.12*(worn-.5)+.05*track);
-diffuseColor.rgb*=1.-.45*wet;`)
+diffuseColor.rgb*=1.-.45*wet;
+${ripples}${blowing}`)
  .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(mix(skin.a,.5,.35*track+.4*tar),.3-.24*pool,wet);')
  .replace('#include <normal_fragment_maps>',`vec3 up=normalize((vec4(normal,0.)*viewMatrix).xyz);if(up.y<0.)up=-up;
-vec2 rough=(skin.rg*2.-1.)*(1.-.7*race)*(1.-.85*wet)*(1.-pool)/(1.+.02*length(airRay0));
+vec2 rough=(skin.rg*2.-1.)*(1.-.7*race)*(1.-.85*wet)*(1.-pool)/(1.+.02*length(airRay0))+rings;
 normal=normalize((viewMatrix*vec4(up+vec3(rough.x,0.,rough.y)*.8,0.)).xyz);`)
  .replace('#include <lights_fragment_maps>',`#include <lights_fragment_maps>
 // Wet asphalt draws every lamp out into a streak toward the camera.

@@ -5,11 +5,11 @@
 // time against the coupé's on the same ride, drifting without and with the nitro, which
 // turns the medal times of a world into its own.
 const garage=[
- {id:'coupe',shape:coupe,name:'COUPÉ',about:'Good at everything',medals:[1,1]},
- {id:'hatch',shape:hatch,name:'HATCHBACK',about:'Turns in at once, quick nitro',medals:[1.035,1.032]},
- {id:'cabrio',shape:cabrio,name:'ROADSTER',about:'Long slides, strong nitro',medals:[1.006,1.02]},
- {id:'rally',shape:rally,name:'RALLY CAR',about:'Most grip, also on gravel',medals:[1.012,1.027]},
- {id:'hyper',shape:hyper,name:'HYPERCAR',about:'Fastest of all, runs wide',medals:[.912,.9]}];
+ {id:'coupe',shape:coupe,name:'COUPÉ',about:'Good at everything',voice:[1,1000,0],medals:[1,1]},
+ {id:'hatch',shape:hatch,name:'HATCHBACK',about:'Turns in at once, quick nitro',voice:[1.17,1100,4],medals:[1.035,1.032]},
+ {id:'cabrio',shape:cabrio,name:'ROADSTER',about:'Long slides, strong nitro',voice:[.9,170,5],medals:[1.006,1.02]},
+ {id:'rally',shape:rally,name:'RALLY CAR',about:'Most grip, also on gravel',voice:[1.07,480,6],medals:[1.012,1.027]},
+ {id:'hyper',shape:hyper,name:'HYPERCAR',about:'Fastest of all, runs wide',voice:[1.3,1900,5],medals:[.912,.9]}];
 // The car on the road: the one the link asks for, which is then chosen, or else the
 // last one chosen. It has to be the player's own (money.js), except in practice: that is
 // where any car can be tried.

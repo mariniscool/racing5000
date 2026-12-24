@@ -110,12 +110,12 @@ for(const [k,{position,color,surface:made}] of Object.entries({...props,...world
 // on the prop's own coordinates (Y up, nose -Z) with `t`, the clock offset by the instance's
 // place. `rot` turns a pair of axes; `orbit` flies a circle of radius r round
 // the instance's origin, banked toward its centre.
-const leafy={value:0},animate={clock:skyTime,dusk:night,leafy};
+const leafy={value:0},wake={value:new T.Vector4()},animate={clock:skyTime,dusk:night,leafy,wake};
 function moving(base,key,code){
  const m=base.clone();
  m.onBeforeCompile=shader=>{
   base.onBeforeCompile(shader);Object.assign(shader.uniforms,animate);
-  shader.vertexShader=`uniform float clock,dusk,leafy;
+  shader.vertexShader=`uniform float clock,dusk,leafy;uniform vec4 wake;
 mat2 rot(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
 vec3 orbit(vec3 p,float r,float a,float bank){p.xy=rot(bank)*p.xy;p.x+=r;p.xz=rot(-a)*p.xz;return p;}
 `+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
@@ -214,17 +214,19 @@ function worldDetail(lv){
 // Falling leaves round the camera above LOW: one mesh whose shader wraps each
 // leaf into a box that follows the camera (40 m wide, from 4 m below it to
 // 10 m above) as it drifts down with the clock. Leaves shrink away near the
-// lens and where the world has none, and only fall once the clock runs.
+// lens and where the world has none, and only fall once the clock runs. The wake of
+// the car throws them aside and up.
 const leaves=new T.InstancedMesh(detailGeo.leaf,detailMats.leaf=moving(detailMat,'leaf',`
  vec3 q=instanceMatrix[3].xyz,box=vec3(40,14,40),lo=vec3(20,4,20),p=cameraPosition+mod(q+vec3(1.3,-1.1,.7)*clock-cameraPosition+lo,box)-lo;
  transformed.xy=rot(t*3.1)*transformed.xy;transformed.yz=rot(t*2.3)*transformed.yz;
+ vec3 aside=p-wake.xyz;p+=(aside/(1.+length(aside))+vec3(0,.8,0))*wake.w*2.6*exp(-dot(aside,aside)/20.);
  transformed=transformed*leafy*smoothstep(3.,7.,distance(p,cameraPosition))+p-q+.6*vec3(sin(t*1.7),0,cos(t*1.3));`),120);
 detailSeed=7;
 for(let i=0;i<120;i++){leaves.setMatrixAt(i,detailM.makeTranslation(dr()*40,dr()*14,dr()*40));leaves.setColorAt(i,detailTint.leaf[floor(dr()*detailTint.leaf.length)])}
 leaves.frustumCulled=false;leaves.userData.counts=[0,60,120];
 leaves.onBeforeRender=()=>{
  let n=0;for(let d=-30;d<=30;d+=10){const s=run.s+d;n+=!tunnel(s)&&world.leaves(s)}
- leafy.value=n/7*clamp(skyTime.value)
+ leafy.value=n/7*clamp(skyTime.value);const c=at(max(0,run.s-2),run.offset,.9+run.y);wake.value.set(c.x,c.y,c.z,clamp(run.speed/50))
 };
 // Something big that is always there, unlike the sections: it doesn't dissolve, its
 // lights show from afar and it stands out of the haze (LASTING in sky.js) up to 2 km

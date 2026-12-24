@@ -452,6 +452,18 @@ const graphics=(()=>{
    warmCrash=false
   }
  }
+ // What stands hidden in group o, drawn once out of sight, so that no frame of a ride waits
+ // for its shaders and buffers. At LOW there is no frame of its own to draw it in.
+ function warm(o){
+  if(!level){renderer.compile(o,camera,scene);return}
+  const others=scene.children.filter(c=>c.visible&&c!==o&&!c.isLight),culled=[],{autoUpdate}=renderer.shadowMap;
+  o.traverse(c=>{if(c.frustumCulled){c.frustumCulled=false;culled.push(c)}});
+  for(const c of others)c.visible=false;
+  const was=o.visible;o.visible=true;renderer.shadowMap.autoUpdate=false;post.begin();renderer.setScissorTest(true);renderer.setScissor(0,0,1,1);
+  renderer.render(scene,camera);
+  renderer.setScissorTest(false);renderer.setRenderTarget(null);renderer.shadowMap.autoUpdate=autoUpdate;o.visible=was;
+  for(const c of others)c.visible=true;for(const c of culled)c.frustumCulled=true
+ }
  function save(){try{localStorage.setItem('sora-quality',String(chosen))}catch{}}
  // The settings choice. Adaptive resolution may sit one level below it.
  function choose(q){chosen=level=clamp(Math.round(q),0,topLevel);save();apply()}
@@ -464,7 +476,7 @@ const graphics=(()=>{
  apply();
  // The light and exposure of a room of its own, off the road (showroom.js).
  function indoors(sky){seen.s=seen.inside=0;mixSky(sky,sky,1);renderer.toneMappingExposure=skyNow.look[0];water.material.uniforms.mirrored.value=0}
- return {indoors,set onLevel(f){onLevel=f},tune,choose,lower,restore,lighting,render,rear,settled,stats,names,shade,post,places,
+ return {indoors,warm,set onLevel(f){onLevel=f},tune,choose,lower,restore,lighting,render,rear,settled,stats,names,shade,post,places,
   // crash.js: the paint of a car part, and how much brighter than white fire is.
   carMaterial:m=>m,look:{get fire(){return level?4:1}},
   get level(){return level},get chosen(){return chosen},get env(){return env},get envMap(){return env&&env.texture}}

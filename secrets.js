@@ -14,6 +14,7 @@
 //  hall             [a, b]: metres from `from` where the hall begins and ends
 //  half             half the width of its road in the hall
 //  sky              the light in the hall, as one of `skies`
+//  sound            [name, level]: the recording to hear there (sounds.js)
 //  open             whether it leaves in the open air: then `beside` draws the land there
 //  lamps            [s, l, h, colour, power, reach] in the hall
 //  signal           the same, in metres of the route: what shines out to be found
@@ -131,13 +132,16 @@ const secrets=(()=>{
   group=new T.Group();group.name=p.id+' '+name;group.userData={from,to,entry,fence:name==='fence',plug:name==='plug'};buffers=new Map();indoor=0;seed=71*(p.k+1);
   along(route?null:p,()=>make(p));den.bake(group);
   if(name==='plug')for(const o of group.children)o.material=p.veil=new T.MeshBasicMaterial({color:p.air,transparent:true,fog:false,side:T.DoubleSide});
-  group.visible=false;scene.add(group);p.groups.push(group);[group,buffers,indoor,seed]=kept
+  group.visible=false;scene.add(group);p.groups.push(group);cold.push(group);[group,buffers,indoor,seed]=kept
  }
  function build(s){for(let i=0;i<queue.length;)if(s>queue[i][0].from-700&&s<queue[i][0].to)raise(queue.splice(i,1)[0]);else i++}
- let idle=false;
+ // Each is drawn once in idle time as well, and again at another level, which has shaders of
+ // its own.
+ let idle=false,cold=[],level=-1;
  function spare(){
-  if(idle||!queue.length)return;idle=true;
-  const next=()=>{idle=false;if(queue.length)raise(queue.shift());spare()};
+  if(graphics.level!==level){level=graphics.level;cold=places.flatMap(p=>p.groups)}
+  if(idle||!queue.length&&!cold.length)return;idle=true;
+  const next=()=>{idle=false;if(queue.length)raise(queue.shift());else if(cold.length)graphics.warm(cold.shift());spare()};
   if(typeof requestIdleCallback==='function')requestIdleCallback(next,{timeout:4000});else setTimeout(next,60)
  }
  // ---- The ride.
@@ -163,9 +167,9 @@ const secrets=(()=>{
    for(const {side,place,leave,limit} of forks)if(s0<leave&&d.s>=leave&&!d.wreck&&(d.offset*side>limit||!d.drifting&&d.steer*side>.6&&d.offset*side>limit-2.9)&&open())return enter(place,d);
    return
   }
-  // Its metres are as many as those of the route it leaves out, and never shorter: none of them
-  // wins time on a drive with nitro.
-  d.s=s0+(d.s-s0)/max(1.01,detour.stretch);
+  // Its metres are as many as those of the route it leaves out, and a little longer, so that
+  // none of them wins time on a drive with nitro.
+  d.s=s0+(d.s-s0)/(1.04*max(1,detour.stretch));
   if(s0<detour.start&&d.s>=detour.start)found(detour);
   if(d.s>=detour.to){const seen=view(d.s);take(null);ease(seen,d.s);d.safe=max(d.safe,1.6)}
  }
@@ -234,7 +238,7 @@ const secrets=(()=>{
   const KEY='sora-secrets',here=new Set();
   const read=()=>{try{const a=JSON.parse(localStorage.getItem(KEY));return Array.isArray(a)?a.filter(x=>typeof x==='string'):[]}catch{return []}};
   const all=()=>new Set([...read(),...here]);
-  return {has:id=>all().has(id),
+  return {has:id=>all().has(id),forget(){here.clear()},
    add(id){if(all().has(id))return false;here.add(id);try{localStorage.setItem(KEY,JSON.stringify([...all()]))}catch{}return true},
    found:w=>worlds[w].secrets.filter(({id})=>all().has(id)).length}
  })();
