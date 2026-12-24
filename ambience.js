@@ -31,7 +31,7 @@ const ambience=(()=>{
   const here=at(d.s,d.offset),a=heading(d.s),s=d.s;
   // In a secret place nothing of the world outside.
   const quiet=detour&&s>=detour.deep&&s<detour.light;
-  if(quiet&&detour.sound)add(detour.sound[0],detour.sound[1]*detour.inside(s));
+  if(quiet&&detour.sound)add(detour.sound[0],detour.sound[1]);
   for(const o of quiet?[]:steady){
    if(!o.at){add(o.play,(o.level??1)*showerFX.amid([[o.from,o.to]],s));continue}
    const p=at(...o.at),x=p.x-here.x,z=p.z-here.z,far=Math.hypot(x,z),near=clamp(1-far/o.reach);

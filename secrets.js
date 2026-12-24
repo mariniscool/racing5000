@@ -265,7 +265,7 @@ const secrets=(()=>{
   }),el('section','',prize(shop.paint.find(x=>x.secret==='all'),false)))
  }
  return {places,skies:flat,list,get tally(){return roads.reduce((n,id)=>n+log.found(id),0)+' / '+roads.reduce((n,id)=>n+worlds[id].secrets.length,0)},step:tick,draw,reset,jolt,log,LANE,
-  lamps:from=>places.flatMap(p=>[...p.shine,...detour===p?p.bright:[]]).filter(l=>l.s>=from&&l.s<from+208),
+  lamps:from=>places.flatMap(p=>[...p.shine,...detour===p?p.bright:[]]).filter(l=>l.s>=from&&l.s<from+32+l.reach),
   // Before this s nothing of the world is in sight, and which list of lamps is on.
   get beyond(){return deep(run.s)?detour.to:-1e9},get sees(){return detour?2*detour.k+1+deep(run.s):0},
   get taken(){return taken},build(){while(queue.length)raise(queue.shift())}}

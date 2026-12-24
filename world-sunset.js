@@ -790,7 +790,7 @@ addWorld('sunset',{
  ramps:[[1090,1.65],[3900,4.7],[8630,1.65]],
  busJump:6690,
  // One car in the bay, one in the tunnel, one on the cliffs, one in the village.
- traffic:{seed:11,bus:1,oncoming:[[640],[2990],[4740],[7690]]},
+ traffic:{seed:11,bus:1,oncoming:[[710],[2990],[4740],[7690]]},
  signs,
  streets:[[cityIn,cityOut],[finalCity,cityEnd]],
  rain:[[finalCity,snowIn]],thunder:[[finalCity+80,cityEnd]],neon,

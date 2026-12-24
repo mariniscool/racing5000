@@ -455,21 +455,24 @@ const graphics=(()=>{
  // What stands hidden in group o, drawn once out of sight, so that no frame of a ride waits
  // for its shaders and buffers. At LOW there is no frame of its own to draw it in.
  function warm(o){
+  changed=true;
   if(!level){renderer.compile(o,camera,scene);return}
   const others=scene.children.filter(c=>c.visible&&c!==o&&!c.isLight),culled=[],{autoUpdate}=renderer.shadowMap;
   o.traverse(c=>{if(c.frustumCulled){c.frustumCulled=false;culled.push(c)}});
   for(const c of others)c.visible=false;
-  const was=o.visible;o.visible=true;renderer.shadowMap.autoUpdate=false;post.begin();renderer.setScissorTest(true);renderer.setScissor(0,0,1,1);
-  renderer.render(scene,camera);
-  renderer.setScissorTest(false);renderer.setRenderTarget(null);renderer.shadowMap.autoUpdate=autoUpdate;o.visible=was;
-  for(const c of others)c.visible=true;for(const c of culled)c.frustumCulled=true
+  const was=o.visible;o.visible=true;renderer.shadowMap.autoUpdate=false;
+  try{post.begin();renderer.setScissorTest(true);renderer.setScissor(0,0,1,1);renderer.render(scene,camera)}
+  finally{
+   renderer.setScissorTest(false);renderer.setRenderTarget(null);renderer.shadowMap.autoUpdate=autoUpdate;o.visible=was;
+   for(const c of others)c.visible=true;for(const c of culled)c.frustumCulled=true
+  }
  }
  function save(){try{localStorage.setItem('sora-quality',String(chosen))}catch{}}
  // The settings choice. Adaptive resolution may sit one level below it.
  function choose(q){chosen=level=clamp(Math.round(q),0,topLevel);save();apply()}
  function lower(){if(!level||level<chosen)return false;level--;apply();return true}
  function restore(){if(level!==chosen){level=chosen;apply()}}
- // False once after a level change or env rebuild, for the frame that paid for it.
+ // False once after a level change, env rebuild or warm(), for the frame that paid for it.
  function settled(){const c=changed;changed=false;return !c}
  // Meshes that existed before graphics.js cast by what they are: solid parts do.
  car.traverse(o=>{if(o.isMesh&&!o.material.transparent&&!o.material.isMeshBasicMaterial)o.castShadow=true});

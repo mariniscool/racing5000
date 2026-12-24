@@ -92,3 +92,9 @@ soraTest('a secret pays once, all of a road win a paint, and broken storage lose
   secrets.list();check($('secretList').querySelectorAll('img').length===openRoad.length&&$('secretList').querySelectorAll('.hint').length>=3,'the list')
  });
 });
+soraTest('every secret place has its own sound all the way, and nothing of the world outside',({check})=>{
+ for(const p of secrets.places)along(p,()=>{for(const s of [p.deep+1,(p.start+p.end)/2,p.light-1]){
+  const heard=Object.entries(ambience.levels({s,offset:0})).filter(([,[loud]])=>loud>0).map(([name])=>name);
+  check(heard.join()===p.sound[0],p.id+' at '+Math.round(s)+' sounds of '+heard)
+ }})
+});
