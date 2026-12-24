@@ -793,9 +793,14 @@ addWorld('sunset',{
  traffic:{seed:11,bus:1,oncoming:[[770],[2990],[4740],[7690]]},
  signs,
  streets:[[cityIn,cityOut],[finalCity,cityEnd]],
- rain:[[finalCity,snowIn]],neon,
+ rain:[[finalCity,snowIn]],thunder:[[finalCity+80,cityEnd]],neon,
  snow:[[snowIn,1e5]],
  leaves:s=>!town(s)&&!inValley(s)&&!onBridge(s)&&!onPeak(s),
+ // Both cities, the funfair, a ship that leaves the harbour, the woods by day, the waterfall
+ // at Star Bridge, and the feast on Snow Peak.
+ sounds:[{play:'crowd',at:[30,16],reach:140,level:.5},{play:'city',from:cityIn,to:cityOut,level:.5},{play:'horn',at:[1440,96],lead:160,level:.3},{play:'crowd',at:[wheel,30],reach:280,level:.6},
+  {play:'birds',from:valley+40,to:bridgeIn,level:.6},{play:'falls',at:[4034,-124],reach:460},{play:'birds',from:bridgeOut+40,to:5250,level:.35},
+  {play:'city',from:finalCity,to:cityEnd,level:.5},{play:'crowd',at:[6500,50],reach:300,level:.5},{play:'fireworks',at:[9080,0],reach:1500,level:.7},{play:'crowd',at:[total+10,14],reach:240,level:.7}],
  // The open bay, a calm harbour, none by the lake, in the streets or on the mountain.
  surf:s=>quay(s)?.4:town(s)||inValley(s)||onPeak(s)?0:onBridge(s)?.3:1,
  rail:(s,d)=>!town(s)&&(d>0&&s>=bridgeOut&&s<finalCity?'wall':true),

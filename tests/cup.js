@@ -15,7 +15,7 @@ soraTest('cups count points and break ties',({check})=>{
  check(of(wins,0).points===11&&of(wins,1).points===12,'sums');
  for(const c of cups.list)check(c.rounds.length===cups.ROUNDS&&c.rounds.every(r=>worlds[r.road]&&cupPictures[r.picture])&&shop.paint.some(p=>p.id===c.paint&&p.cup===c.id)&&pay.cup[c.level]&&rivals.levels[c.level],c.id+' lacks something');
  // A look may change the light and the weather, never the road or the race.
- for(const looks of Object.values(cups.looks))for(const [name,look] of Object.entries(looks))check(Object.keys(look).every(k=>['about','light','rain'].includes(k)),name+' changes '+Object.keys(look))
+ for(const looks of Object.values(cups.looks))for(const [name,look] of Object.entries(looks))check(Object.keys(look).every(k=>['about','light','rain','thunder','mist'].includes(k)),name+' changes '+Object.keys(look))
 });
 soraTest('cups keep every round once, whatever is stored',({check})=>{
  inCups(()=>{

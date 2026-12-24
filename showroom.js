@@ -304,10 +304,11 @@ const showroom=(()=>{
  function rev(){
   if(!ready())return;
   recording(audio,recordings.engineMid,b=>{
-   const t=audio.currentTime,src=audio.createBufferSource(),gain=audio.createGain(),{pull}=handling[model.id],high=1.25+.02*pull;
-   src.buffer=b;src.loop=true;src.playbackRate.setValueAtTime(.55,t);src.playbackRate.exponentialRampToValueAtTime(high,t+.28);src.playbackRate.exponentialRampToValueAtTime(.5,t+1.15);
+   const t=audio.currentTime,src=audio.createBufferSource(),gain=audio.createGain(),{pull}=handling[model.id],[key,hz,colour]=model.voice,high=(1.25+.02*pull)*key,tone=audio.createBiquadFilter();
+   tone.type='peaking';tone.Q.value=.8;tone.frequency.value=hz;tone.gain.value=colour;
+   src.buffer=b;src.loop=true;src.playbackRate.setValueAtTime(.55*key,t);src.playbackRate.exponentialRampToValueAtTime(high,t+.28);src.playbackRate.exponentialRampToValueAtTime(.5*key,t+1.15);
    gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(.3,t+.08);gain.gain.setValueAtTime(.3,t+.35);gain.gain.exponentialRampToValueAtTime(.0001,t+1.2);
-   src.connect(gain).connect(bus);src.start(t);src.stop(t+1.22)
+   src.connect(tone).connect(gain).connect(bus);src.start(t);src.stop(t+1.22)
   })
  }
  // The car follows a drag to the side, or the arrow keys.
@@ -356,7 +357,7 @@ const showroom=(()=>{
   hall.add(car,sky,water,sun,ambient);was={...graphics.tune};Object.assign(graphics.tune,{shafts:.1,flare:.35,haze:0});
   document.body.dataset.garage='';panel.showModal();paint();go.focus();last=performance.now();
   if(!env){light(V());graphics.indoors(evening);capture()}
-  draw();wake()
+  volume();draw();wake()
  }
  let was=null;
  function leave(){

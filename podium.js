@@ -250,7 +250,7 @@ const podium=(()=>{
   lineUp(order);
   stage.add(car,sky,water,sun,ambient);was={...graphics.tune};Object.assign(graphics.tune,{shafts:0,flare:0,haze:0,near:.6,far:.5});
   graphics.indoors(night3);capture();
-  cheer(at===0);last=performance.now();draw();wake()
+  volume();cheer(at===0);last=performance.now();draw();wake()
  }
  function leave(){
   if(!open)return;

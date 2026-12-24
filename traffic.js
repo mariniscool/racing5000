@@ -229,7 +229,7 @@ const traffic=(()=>{
    carAt-=16*dt;
    const gap=carAt-d.s;
    if(overlap(d,oncomingX()-d.offset,gap,.96,2.1))return 'car';
-   if(!passed&&gap<9){passed=true;whoosh()}
+   if(!passed&&gap<9){passed=true;whoosh();if(abs(oncomingX()-d.offset)<2.9)ambience.honk(oncomingX()<d.offset?-.6:.6)}
    if(gap< -16)carAt=null;
   }
   if(road===null&&walks.length&&walks[0].s-d.s<=walks[0].lead){

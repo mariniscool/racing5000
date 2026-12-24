@@ -29,6 +29,7 @@ function burst(finish,d=run){
 function celebrate(record){
  burst(true);
  if(!audio||muted)return;
+ ambience.cheer(record);
  (record?[60,64,67,72,79]:[60,64,67]).forEach((key,i)=>note(key,.42,.065,audio.currentTime+i*.095,finishBus))
 }
 function change(m){
@@ -81,7 +82,7 @@ function reset(){
  crashFX.stop();crashing=false;nitroPull=0;traffic.reset(practiceStart);resetSparks();run=createDrive(model.id,wallet.parts(model.id));run.s=practiceStart;soraBoard.reset();bestLine.reset();race.restart();chase.restart();driftRun.restart();purse.start(!practice&&!world.hidden,!driftRun.level);
  gear=shiftEnd=kick=0;headroom=retryDelay=0;graphics.restore();
  accumulator=beat=nextBeat=0;outro=finishSpeed=0;clearInput();
- landedAt=-9;
+ landedAt=-9;ambience.reset();
 
  clearTyres();Object.assign(pose,stance());
 }
@@ -94,8 +95,8 @@ function toggle(){
 }
 function clearInput(){keys={}}
 // A recorded engine, wind, tyre wash and an optional original ambient loop.
-let filter,finishBus,gear=0,shiftEnd=0,layers=[],busEngine,busLoop;
-let audio,engine,hiss,wind,musicGain,echo,sea,nextBeat=0,beat=0,nextCall=0;
+let filter,timbre,finishBus,gear=0,shiftEnd=0,layers=[],busEngine,busLoop;
+let audio,engine,hiss,wind,musicGain,echo,nextBeat=0,beat=0;
 function sound(){
  if(!window.AudioContext)return;
  if(!audio){
@@ -105,7 +106,9 @@ function sound(){
   // The engine is recorded: loops of a real straight six held at known rpm, which
   // volume() cross-fades and re-pitches to the car's rpm. A low-pass filter
   // closes when the throttle lifts.
-  filter=a.createBiquadFilter();filter.type='lowpass';filter.connect(engine);
+  filter=a.createBiquadFilter();filter.type='lowpass';
+  // Each car's own voice colours the same recording (`voice` in car.js); the coupé's is flat.
+  timbre=a.createBiquadFilter();timbre.type='peaking';timbre.Q.value=.8;timbre.gain.value=0;filter.connect(timbre).connect(engine);
   layers=Object.values(recordings).filter(r=>r.rpm).sort((p,q)=>p.rpm-q.rpm).map(r=>{
    const layer={gain:a.createGain(),rpm:r.rpm,source:null};
    layer.gain.gain.value=0;layer.gain.connect(filter);
@@ -122,15 +125,7 @@ function sound(){
   recording(a,recordings.bus,b=>{const s=busLoop=a.createBufferSource();s.buffer=b;s.loop=true;s.connect(busEngine);s.start()});
   const delay=a.createDelay();delay.delayTime.value=.135;
   echo=gain();engine.connect(delay);hiss.connect(delay);delay.connect(echo);
-  // The sea: the noise slowed to a low surf that swells with two slow waves,
-  // brighter at the crest, from the sea side. volume() follows the shore.
-  const surf=a.createBufferSource(),low=a.createBiquadFilter(),swell=a.createGain(),side=a.createStereoPanner();
-  surf.buffer=noise;surf.loop=true;surf.playbackRate.value=.37;low.type='lowpass';low.frequency.value=650;
-  swell.gain.value=.5;side.pan.value=.5;sea=a.createGain();sea.gain.value=0;
-  for(const [hz,depth,param] of [[.11,.12,swell.gain],[.173,.08,swell.gain],[.11,300,low.frequency]]){
-   const lfo=a.createOscillator(),g=a.createGain();lfo.frequency.value=hz;g.gain.value=depth;lfo.connect(g).connect(param);lfo.start()
-  }
-  surf.connect(low).connect(swell).connect(sea).connect(side).connect(fxBus);surf.start()
+  ambience.begin(a)
  }
  audio.resume()
 }
@@ -183,7 +178,8 @@ function volume(){
  fxBus.gain.setTargetAtTime(active?1:0,t,.017);
  tyreSound(d,t);boostSound(d,nitroPull,t);
  // Off the ground the wheels spin free and the engine flares under throttle.
- const pitch=enginePitch(d.speed),gas=pressed('KeyW')||pressed('ArrowUp'),rpm=pitch.rpm*(1+nitroPull*.1+(d.air&&gas?.12:0));
+ const pitch=enginePitch(d.speed),gas=pressed('KeyW')||pressed('ArrowUp'),[key,hz,colour]=model.voice,rpm=key*pitch.rpm*(1+nitroPull*.1+(d.air&&gas?.12:0));
+ timbre.frequency.setTargetAtTime(hz,t,.05);timbre.gain.setTargetAtTime(colour,t,.05);
  if(active&&pitch.gear>gear)shiftEnd=t+.07;
  gear=pitch.gear;
  // Each loop plays at rpm/its rpm; the two nearest the rpm share the sound.
@@ -202,32 +198,12 @@ function volume(){
  hiss.gain.setTargetAtTime(active?nitroPull*.084+d.speed*.00073+.055*rushing(d)+abs(d.slip)*.1+d.impact*.14:0,t,.09);
  race.sound(t,active);chase.sound(t,active);passBy(d,active);
  echo.gain.setTargetAtTime(active&&tunnel(d.s)?.38*gloom(d.s):0,t,.14);
- sea.gain.setTargetAtTime(.24*shore(d.s),t,.7);gulls(t);
+ ambience.frame(d,t);
  musicGain.gain.setTargetAtTime(active&&music?1:0,t,.12);score()
 }
 
 // How much sea the road runs along, none in tunnels without a view of it.
 const shore=s=>tunnel(s)&&!openSide(s)?0:world.surf(s);
-// Gulls call where gulls fly (so never at LOW, which shows none): one to four
-// falling, raspy "kyow" notes from the sea side every few seconds, rarer by
-// night, nearer calls louder and brighter.
-function gulls(t){
- if(!audio||muted||mode!=='drive'||t<nextCall)return;
- const near=parts.some(p=>abs(p.userData.s+32-run.s)<96&&p.userData.detail?.some(o=>o.geometry===detailGeo.gull&&o.count));
- nextCall=t+(near?2+5*Math.random()*(1+night.value):1);
- if(!near)return;
- const far=Math.random(),f=1+.15*Math.random(),side=audio.createStereoPanner();
- side.pan.value=.3+.6*Math.random();side.connect(fxBus);
- for(let i=0,n=1+floor(4*Math.random());i<n;i++){
-  const at=t+.05+.4*i,len=i?.24:.34,cry=audio.createOscillator(),rasp=audio.createOscillator(),depth=audio.createGain(),band=audio.createBiquadFilter(),gain=audio.createGain();
-  cry.type='sawtooth';cry.frequency.setValueAtTime(900*f,at);cry.frequency.linearRampToValueAtTime((i?1350:1600)*f,at+.06);cry.frequency.exponentialRampToValueAtTime(650*f,at+len);
-  rasp.frequency.value=63;depth.gain.value=70;rasp.connect(depth).connect(cry.frequency);
-  band.type='bandpass';band.frequency.value=(1800-600*far)*f;band.Q.value=1.4;
-  gain.gain.setValueAtTime(0,at);gain.gain.linearRampToValueAtTime(.07*(1-.6*far),at+.03);gain.gain.exponentialRampToValueAtTime(.0001,at+len);
-  cry.connect(band).connect(gain).connect(side);
-  for(const o of [cry,rasp]){o.start(at);o.stop(at+len+.02)}
- }
-}
 
 // Visual weight transfer, never read by the simulation. The body swings into a
 // drift ahead of the simulated slip angle (a spring on the slip plus a share
@@ -313,7 +289,7 @@ const puffMap=(()=>{
  return t
 })();
 const plume=new T.Mesh(smoke,new T.ShaderMaterial({transparent:true,depthWrite:false,
- uniforms:{seconds:skyTime,puff:{value:puffMap},carAt:{value:V()},dye:driftRun.dye},
+ uniforms:{seconds:skyTime,puff:{value:puffMap},carAt:{value:V()},dye:driftRun.dye,tone:{value:V()}},
  vertexShader:`#include <air>
  attribute vec4 from,move;attribute vec3 look;uniform float seconds;uniform vec3 carAt;
  varying vec2 uv0,corner,spin,screen,hero;varying vec3 ray,sunView,upView,shine,glow;varying float alpha,front,lift;
@@ -342,7 +318,7 @@ const plume=new T.Mesh(smoke,new T.ShaderMaterial({transparent:true,depthWrite:f
   front=smoothstep(-.5,1.5,v.z-c.z);
  }`,
  fragmentShader:`#include <air>
- uniform sampler2D puff;uniform vec4 dye;
+ uniform sampler2D puff;uniform vec4 dye;uniform vec3 tone;
  varying vec2 uv0,corner,spin,screen,hero;varying vec3 ray,sunView,upView,shine,glow;varying float alpha,front,lift;
  void main(){
   vec4 tex=texture2D(puff,uv0);float a=tex.a*alpha*smoothstep(0.,.45,lift)*mix(1.,.28+.72*smoothstep(.16,.46,distance(screen,hero)),front);
@@ -350,7 +326,7 @@ const plume=new T.Mesh(smoke,new T.ShaderMaterial({transparent:true,depthWrite:f
   // The lumps' normals turn with the quad; light wraps round them (light
   // passes through smoke), thin edges glow toward it.
   vec2 q=tex.xy*2.-1.;vec3 n=normalize(vec3(spin.x*q.x-spin.y*q.y,spin.y*q.x+spin.x*q.y,tex.z*2.-1.)+vec3(corner*.35,0.));
-  vec3 c=vec3(.84,.82,.86)*(mix(groundLight,skyLight,.5+.5*dot(n,upView))*(1.-.88*airState.x)+shine*max(.4+.6*dot(n,sunView),0.)+glow)*.318;
+  vec3 c=tone*(mix(groundLight,skyLight,.5+.5*dot(n,upView))*(1.-.88*airState.x)+shine*max(.4+.6*dot(n,sunView),0.)+glow)*.318;
   c+=shine*(.05+.12*(1.-tex.a))*pow(max(dot(normalize(ray),sunWay),0.),5.);
   // In a drift run the smoke glows in the colour of the multiplier.
   c=mix(c,dye.rgb*(.3+.75*dot(c,vec3(.33))),.85*dye.w);
@@ -361,7 +337,7 @@ const plume=new T.Mesh(smoke,new T.ShaderMaterial({transparent:true,depthWrite:f
 plume.frustumCulled=false;plume.renderOrder=2;scene.add(plume);
 const heightPixels={value:1};
 let markIndex=0,markSent=0,puffIndex=0,puffSent=0;
-const markEdge=[new Float32Array(9),new Float32Array(9)],markNext=new Float32Array(9),markLive=[false,false],puffDue=[0,0];
+const markEdge=[new Float32Array(9),new Float32Array(9)],markNext=new Float32Array(9),markLive=[false,false],puffDue=[0,0],dustDue=[0,0];
 // Uploads the ring buffer entries written since the last frame (one or two ranges).
 function upload(geo,names,from,to,size,per){
  if(to===from)return;
@@ -371,7 +347,7 @@ function upload(geo,names,from,to,size,per){
 function clearTyres(){
  marks.attributes.mark.array.fill(0);smoke.attributes.from.array.fill(-1e4);
  for(const a of [marks.attributes.mark,smoke.attributes.from]){a.clearUpdateRanges();a.needsUpdate=true}
- markIndex=markSent=puffIndex=puffSent=0;markLive.fill(false);puffDue.fill(0)
+ markIndex=markSent=puffIndex=puffSent=0;markLive.fill(false);puffDue.fill(0);dustDue.fill(0)
 }
 // Snowfall in Snow Peak above LOW: flakes in a 60 m box that follows the
 // camera, falling and swaying with the clock, thinning toward the edge of the
@@ -397,6 +373,9 @@ function tyres(dt,d){
  const yaw=pose.yaw,h=heading(d.s),slide=d.speed>12?clamp((abs(yaw)-.14)/.38)*(d.drifting?1:.25):0;
  // Tyres that let go in a bend taken too fast smoke before they lose it.
  const amount=d.wreck?0:max(slide,min(1,8*d.skid),d.speed<10&&d.time<2.5&&(pressed('KeyW')||pressed('ArrowUp'))?.5:0);
+ // Sand and powder snow on the road fly up behind the wheels, and dye the smoke.
+ const sandy=min(1,showerFX.amid(world.sand,d.s)),dust=tunnel(d.s)||d.speed<9?0:max(sandy,snowy(d.s)?.8:0)*clamp(d.speed/45);
+ plume.material.uniforms.tone.value.set(.84,.82-.2*sandy,.86-.45*sandy);
  const f=Math.random,out=yaw>0?-1:1,fx=sin(h),fz=-cos(h),rx=cos(h),rz=sin(h),i0=floor(d.s),slope=(centers[i0+2].y-centers[i0-2].y)/4;
  const {track,axles}=model.shape.fit,wide=track+.04,rear=axles[1]+.01;
  for(let j=0;j<2;j++){
@@ -421,6 +400,13 @@ function tyres(dt,d){
    a.from.setXYZW(i,p.x+(f()-.5)*.3,p.y+.12,p.z+(f()-.5)*.3,d.time);
    a.move.setXYZW(i,fx*forward+rx*spray,.4+.9*f(),fz*forward+rz*spray,f());
    a.look.setXYZ(i,(1.4+1.2*f())*(.6+.4*amount),(.4+.3*amount)*(.6+.4*f()),slope)
+  }
+  dustDue[j]+=graphics.level?dt*dust*(.3*d.speed+6):0;
+  for(;dustDue[j]>=1;dustDue[j]--){
+   const i=puffIndex++%smokeCount,a=smoke.attributes,forward=d.speed*(.5+.25*f()),aside=side*(.4+2.2*f());
+   a.from.setXYZW(i,p.x+(f()-.5)*.4,p.y+.12,p.z+(f()-.5)*.4,d.time);
+   a.move.setXYZW(i,fx*forward+rx*aside,.5+1.5*f(),fz*forward+rz*aside,f());
+   a.look.setXYZ(i,1+1.5*f(),(.34+.36*f())*dust,slope)
   }
  }
 }
@@ -478,7 +464,7 @@ function step(dt){
  if(padded)run.pad=padTime;
  if(run.boosts>boosts||run.pad>pad){kick=1;pose.pitchRate+=.35;effectSound(true,run.boosts===boosts)}
  if(run.bumps>bumps){run.chain=0;bump()}
- else if(run.impact===1){burst(false);bonk(.12)}
+ else if(run.impact===1){burst(false);bonk(.12);ambience.scrape(Math.sign(run.offset))}
  else if(run.feedbackTime>feedback)bonk();
  tyres(dt,run);shower(run,dt);
  if(!rules.level){soraBoard.progress(run);bestLine.sample(run,s0,o0,y0,dt,boosts)}
@@ -487,7 +473,7 @@ function step(dt){
 // A bump into a car: a thump and sparks where the two met, and a jolt.
 function bump(){
  const b=(contest().level?contest():traffic).bumped(),a=heading(b.s);
- thump(.45);pose.rollRate+=.8*b.side;pose.heaveRate-=.6;
+ thump(.45);ambience.scrape(-b.side,.7);pose.rollRate+=.8*b.side;pose.heaveRate-=.6;
  for(let i=0;i<12;i++){
   const v=-b.side*(2+i%5),up=2+i%4,ahead=run.speed*(.5+.05*(i%6));
   spark(at(b.s,b.offset,.45),cos(a)*v+sin(a)*ahead,up,sin(a)*v-cos(a)*ahead)

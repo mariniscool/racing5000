@@ -115,7 +115,7 @@
   if(mode==='drive'&&drivingKeys.includes(e.code))keys[e.code]=true
  });
  window.addEventListener('keyup',e=>{keys[e.code]=held[e.code]=false});
- function suspend(){held={};clearInput();pause()}
- window.addEventListener('blur',suspend);
+ function suspend(){held={};clearInput();pause();ambience.away=true}
+ window.addEventListener('blur',suspend);window.addEventListener('focus',()=>{ambience.away=false});
  document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend()});
 })();

@@ -137,13 +137,22 @@ const plainWorld={
  signs:[],            // gantries: [s, [name, its s], [name, its s]]
  // Stretches [from, to]. streets: a town, with more to hear and to look at.
  // rain: showers and a wet road that mirrors every light. snow: snowfall and
- // snow on the land.
- streets:[],rain:[],snow:[],
+ // snow on the land, and powder that the wind drives over the road.
+ // sand: the wind carries sand over the road and through the air. mist: banks of it hang
+ // over the land and drift across the road. thunder: lightning, where it rains. These
+ // take a third number, how much of it there is: 1 by default (of snow only how much powder
+ // blows). As each fades in and out, let two that touch overlap by some 70 m.
+ streets:[],rain:[],snow:[],sand:[],mist:[],thunder:[],
  // A coloured light besides the lamp at s, such as a neon sign, that shines on
  // what stands round it: (s, side) => [colour, l, h], or null.
  neon:()=>null,
  leaves:()=>false,    // s => whether leaves fall
  surf:()=>0,          // s => how much sea there is to hear, 0 to 1
+ // What else there is to hear, by the name of a recording in sounds.js. Along a stretch:
+ // {play, from, to, level}. Louder toward a place: {play, at:[s,l], reach, level}, silent
+ // `reach` metres away. Once, as the car comes within `lead` metres of a place: {play, at, lead, level}.
+ // Level is 1 by default. Rain, storm, sea and gulls come by themselves (ambience.js).
+ sounds:[],
  rail:()=>true,       // (s, side) => true for a guard rail, 'wall' for a low stone wall
  lamp:(s,side)=>side<0, // (s, side) => whether a lamp may stand there, every 32 m
  medals:null,         // centiseconds: [bronze, silver, gold, SORA]
