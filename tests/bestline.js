@@ -1,5 +1,5 @@
 soraTest('personal best trace',({check})=>{
- const box=$('lineSetting'),saved=box.checked,key=soraBoard.key(soraBoard.board())+'-line';
+ const box=$('lineSetting'),ghosts=ghost.option,shown=ghosts.checked,saved=box.checked,key=soraBoard.key(soraBoard.board())+'-line';
  if(practice){
   check(box.disabled&&!bestLine.road.visible,'practice shows the line');return
  }
@@ -19,6 +19,8 @@ soraTest('personal best trace',({check})=>{
   run.s+=8;bestLine.frame(run,true);
   check(line.drawRange.start===168&&line.attributes.position.version===version,'trace rebuilt while driving');
   box.checked=false;bestLine.frame(run,true);
+  check(!bestLine.road.visible&&$('lineDelta').hidden!==ghost.on,'the gap goes with the ghost');
+  ghosts.checked=false;bestLine.frame(run,true);
   check(!bestLine.road.visible&&$('lineDelta').hidden,'cannot hide trace');
   box.checked=true;
   keepStorage([key],()=>{
@@ -27,7 +29,7 @@ soraTest('personal best trace',({check})=>{
     check(!bestLine.road.visible,'invalid trace displayed')
    }
   })
- }finally{box.checked=saved;bestLine.reset()}
+ }finally{box.checked=saved;ghosts.checked=shown;bestLine.reset()}
 });
 
 soraTest('showers and spray follow the district and the surface',({check})=>{

@@ -176,7 +176,8 @@ const dr=()=>(detailSeed=(1664525*detailSeed+1013904223)>>>0)/4294967296;
 // matrix of its own (a wire) is drawn with that.
 function detailItems(start){
  detailSeed=(start+977)*40503>>>0;
- const items={},add=(k,item)=>{(items[k]??=[]).push(item);return item};
+ // Nothing grows where a road to a secret place leaves.
+ const items={},add=(k,item)=>{if(!forks.some(f=>f.clears(item[1],item[2])))(items[k]??=[]).push(item);return item};
  const put=(k,lv,s,l,y,w,h=w,d=w,rot=0,tilt=0)=>add(k,[lv,s,l,y,w,h,d,rot,tilt,floor(dr()*detailTint[k].length),.86+.24*dr()]);
  const light=(k,item)=>add(k,item.with(9,0).with(10,1));
  world.detail(start,{put,light,add});
@@ -301,13 +302,13 @@ function stream(distance){
  }
  for(let j=max(0,cell-1);j<=cell+6+more;j++){
   const start=j*64-32;
-  if(start<=total+500&&!parts.some(g=>g.userData.s===start))makeSection(start)
+  if(start<=total+500&&!parts.some(g=>g.userData.s===start))along(null,()=>makeSection(start))
  }
  // Build one more section during spare frame time. A reset invalidates queued work.
  const upcoming=(cell+7+more)*64-32;
  function prepare(){
   if(lastSection!==built||upcoming>total+500||parts.some(g=>g.userData.s===upcoming))return;
-  makeSection(upcoming);
+  along(null,()=>makeSection(upcoming));
   group.visible=false
  }
  if(typeof requestIdleCallback==='function')requestIdleCallback(prepare,{timeout:350});

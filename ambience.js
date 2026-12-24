@@ -9,7 +9,7 @@ const ambience=(()=>{
  const voices={};let bus=null,muffle=null,shots=null,away=false,last=0,nextGull=0,gull=null,clap=null,shout=null,wreck=null,hiss=null;
  function begin(a){
   bus=a.createGain();bus.gain.value=0;muffle=a.createBiquadFilter();muffle.type='lowpass';muffle.frequency.value=18000;muffle.connect(bus).connect(ears(a));shots=a.createGain();shots.connect(muffle);
-  const names=new Set(steady.map(o=>o.play));
+  const names=new Set([...steady.map(o=>o.play),...world.secrets.map(o=>o.sound?.[0]).filter(Boolean)]);
   if(world.rain.length)names.add('rain');if(world.sand.length||world.snow.length)names.add('gale');
   if([...Array(floor(total/50)+1).keys()].some(i=>world.surf(50*i)>0))names.add('waves');
   for(const name of names){
@@ -29,12 +29,15 @@ const ambience=(()=>{
  function heardAt(d){
   const heard={},add=(name,much,side=0)=>{if(much<=0)return;const h=heard[name]??=[0,0];h[0]+=much*much;h[1]+=side*much*much};
   const here=at(d.s,d.offset),a=heading(d.s),s=d.s;
-  for(const o of steady){
+  // In a secret place nothing of the world outside.
+  const quiet=detour&&s>=detour.deep&&s<detour.light;
+  if(quiet&&detour.sound)add(detour.sound[0],detour.sound[1]);
+  for(const o of quiet?[]:steady){
    if(!o.at){add(o.play,(o.level??1)*showerFX.amid([[o.from,o.to]],s));continue}
    const p=at(...o.at),x=p.x-here.x,z=p.z-here.z,far=Math.hypot(x,z),near=clamp(1-far/o.reach);
    add(o.play,(o.level??1)*near*near,far<1?0:(x*cos(a)+z*sin(a))/far*clamp(far/12))
   }
-  add('waves',.75*shore(s),.5);
+  if(!quiet)add('waves',.75*shore(s),.5);
   add('rain',.7*min(1,showerFX.amid(world.rain,s)));
   add('gale',min(1,showerFX.amid(world.sand,s)**2));add('gale',.45*showerFX.amid(world.snow,s));
   for(const h of Object.values(heard)){h[1]/=h[0];h[0]=sqrt(h[0])}
@@ -60,8 +63,8 @@ const ambience=(()=>{
  function frame(d,t){
   if(!bus)return;
   // At the finish it goes on, but not in the garage, at the prize-giving or in another window.
-  const on=!muted&&(mode==='drive'||mode==='finish'&&!away&&!showroom.open&&!podium.open),inside=mode==='drive'||mode==='finish'?gloom(d.s):0;
-  bus.gain.setTargetAtTime(on?.4*(1-.8*inside):0,t,on?.35:.05);muffle.frequency.setTargetAtTime(inside?700:18000,t,.2);
+  const on=!muted&&(mode==='drive'||mode==='finish'&&!away&&!showroom.open&&!podium.open),inside=mode==='drive'||mode==='finish'?gloom(d.s)*(detour?.sound&&d.s>=detour.deep&&d.s<detour.light?.3:1):0;
+  bus.gain.setTargetAtTime(on?.4*(1-.8*inside):0,t,on?.35:.05);muffle.frequency.setTargetAtTime(inside>.3?700:inside?5000:18000,t,.2);
   const heard=heardAt(d);
   for(const name in voices){
    const v=voices[name],[much,side]=heard[name]||[0,0];
@@ -70,7 +73,7 @@ const ambience=(()=>{
   hiss?.gain.setTargetAtTime(d.air?0:.1*clamp(d.speed/70)*min(1,showerFX.amid(world.rain,d.s))*(1-inside),t,.1);
   // The storm blows harder than the wind over the snow.
   voices.gale?.source?.playbackRate.setTargetAtTime(.8+.25*min(1,showerFX.amid(world.sand,d.s))+.06*sin(.7*t)+.04*sin(1.9*t),t,.3);
-  if(mode==='drive'&&!muted){
+  if(mode==='drive'&&!muted&&!(detour&&d.s>=detour.deep&&d.s<detour.light)){
    gulls(t);
    for(const o of calls){const from=o.at[0]-o.lead;if(last<from&&d.s>=from&&d.s<from+40)once(o.buffer,{level:2*(o.level??1),side:clamp(o.at[1]/60,-.8,.8)})}
   }

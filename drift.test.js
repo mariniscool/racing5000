@@ -448,6 +448,7 @@ function testDrift() {
       const r=lies({right:3}),on=go(at({offset:7.6}),1,r,0,1);
       check(!on.hits&&on.d.speed<top-6&&on.d.speed>top-20,'gravel slows: '+on.d.speed.toFixed(1)+' m/s');
       check(go(at({offset:7.6}),1,lies({half:10}),0,1).d.speed===top,'asphalt there does not');
+      check(go(at({offset:7.6}),1,lies({right:3,paved:true}),0,1).d.speed===top,'nor does a shoulder that is paved, as where a side road leaves');
       check(go(at({offset:7.6}),4,r).d.speed>top-2,'back on the road by itself');
       const far=go(at({offset:8,lateral:14}),.5,r,0,1),near=go(at({offset:-5,lateral:-14}),.5,r,0,-1);
       check(far.hits===1&&far.fair&&near.hits===1&&near.fair,'a rail behind the gravel, and on the other side at the road');

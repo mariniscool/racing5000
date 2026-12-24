@@ -30,6 +30,14 @@ In the garage it buys cars, paint, rims, neon under the car and parts. You see p
 
 Choose Race for a race against five drivers over the whole ride, on a road closed to other traffic. They drive the same car as you, whichever you chose, but without parts, overtake and make mistakes. On EASY you win by drifting through every bend; on MEDIUM you need the nitro too; on HARD every boost counts. Your place and the gaps to the cars ahead and behind are at the bottom left. Touching another car costs a little speed, nothing else. Restarting gives you the same race again; after a finish the next one is different. Races don't count for the leaderboard, but they pay.
 
+## Ghost
+
+In the time trial you race your own best ride: it drives along as a car of light, in every car and on every road, with the gap beside your time. The settings switch it off.
+
+## Secret places
+
+Six places lie off the road, three on each. No sign points to them: look for light that doesn't belong there and steer in. You drive through and come out further on, without losing your ride. Each pays the first time, and finding all of a road, or of both, wins a paint that is not for sale. Choose Secrets for what you found and a hint for the rest. They are open in the time trial only.
+
 ## Cups
 
 Choose Cups for a championship: four races over both roads against the same five drivers, with 10, 7, 5, 3, 2 and 1 points. The COAST CUP is on EASY, the SUMMIT CUP on MEDIUM and the SORA CUP on HARD. The roads come back in the evening, at dawn, in the rain and mirrored. Every race pays its prize, the first three of a cup win money and a trophy that stands in your garage, and who wins it also gets a paint you can't buy. A cup waits for you between races.

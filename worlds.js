@@ -143,6 +143,8 @@ const plainWorld={
  // take a third number, how much of it there is: 1 by default (of snow only how much powder
  // blows). As each fades in and out, let two that touch overlap by some 70 m.
  streets:[],rain:[],snow:[],sand:[],mist:[],thunder:[],
+ // Roads to secret places beside the route, from one place on it to another: secrets.js.
+ secrets:[],
  // A coloured light besides the lamp at s, such as a neon sign, that shines on
  // what stands round it: (s, side) => [colour, l, h], or null.
  neon:()=>null,

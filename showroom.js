@@ -250,27 +250,28 @@ const showroom=(()=>{
   }
   else for(const x of shop[page]){
    const b=el('button'),chip=el('i'),own=wallet.has(page,x.id),color=x.color??(page==='paint'?model.shape.fit.paint:page==='rims'?model.shape.fit.blur:null);
-   b.dataset.id=x.id;b.title=x.name;b.ariaLabel=x.name+(own?'':x.cup?', for winning the '+cups.find(x.cup).name:', '+dollars(x.price));b.className=(own?'own ':'')+(x.finish||'');
+   b.dataset.id=x.id;b.title=x.name;b.ariaLabel=x.name+(own?'':x.cup||x.secret?', '+wonBy(x):', '+dollars(x.price));b.className=(own?'own ':'')+(x.finish||'');
    if(color!==null)chip.style.setProperty('--c','#'+new T.Color(color).getHexString());else chip.className='none';
    b.setAttribute('aria-pressed',String(wearing()[page]===x));
-   b.append(chip,el('small',own?'':x.cup?'CUP':x.price<1000?'$'+x.price:'$'+x.price/1000+'K'));b.onclick=()=>tryOn(page,x);shelf.append(b)
+   b.append(chip,el('small',own?'':x.cup?'CUP':x.secret?'FIND':x.price<1000?'$'+x.price:'$'+x.price/1000+'K'));b.onclick=()=>tryOn(page,x);shelf.append(b)
   }
   if(at)shelf.querySelector('[data-id="'+at+'"]')?.focus({preventScroll:true});shelf.scrollLeft=left
  }
+ const wonBy=x=>x.cup?'for winning the '+cups.find(x.cup).name:'for finding every secret place'+(x.secret==='all'?'':' of '+worlds[x.secret].name);
  function paint(){
-  const own=wallet.owns(model.id),{money}=wallet,item=trial?.item,price=!own?shop.cars[model.id]:item?item.price:0,short=price-money,prize=own&&item?.cup;
+  const own=wallet.owns(model.id),{money}=wallet,item=trial?.item,price=!own?shop.cars[model.id]:item?item.price:0,short=price-money,prize=own&&(item?.cup||item?.secret);
   fill();traits.forEach(show=>show());
   $('garageMoney').textContent=dollars(money);
   $('garageName').textContent=model.name;$('garageAbout').textContent=model.about;
   $('garageState').textContent=!own?'Not yours yet':item?item.name+(['metal','matte','pearl'].includes(item.finish)?' · '+item.finish:''):kinds.includes(page)?wearing()[page].name:wallet.parts(model.id)?'Tuned':'Stock';
-  go.textContent=prize?'WIN THE '+cups.find(prize).name:!price?'DRIVE　❯❯':short>0?dollars(short)+' TO GO':'BUY　'+dollars(price);
+  go.textContent=prize?item.cup?'WIN THE '+cups.find(prize).name:'NOT FOR SALE':!price?'DRIVE　❯❯':short>0?dollars(short)+' TO GO':'BUY　'+dollars(price);
   go.classList.toggle('buy',price>0);go.disabled=short>0||!!prize;
   // Any car can be tried on the first sector, where nothing is saved or earned.
   trying.hidden=own;trying.href=world.query+'&practice=1&car='+model.id;
   tuning.hidden=page!=='parts'||!own;
   const parts=shop.parts.some(p=>wallet.level(model.id,p.id)),on=wallet.tuning(model.id);
   tuning.disabled=!parts;tuning.setAttribute('aria-pressed',String(parts&&on));tuning.textContent=parts?on?'PARTS ON':'PARTS OFF':'NO PARTS YET';
-  $('garageHint').textContent=!wallet.saved?'This browser saves nothing: money and cars last until you close the page':!own&&kinds.includes(page)?'Buy the car first to paint it':page==='parts'?'Times with parts on have a leaderboard of their own':page==='neon'?'Shines brightest at night':'';
+  $('garageHint').textContent=prize&&item.secret?'Yours '+wonBy(item):!wallet.saved?'This browser saves nothing: money and cars last until you close the page':!own&&kinds.includes(page)?'Buy the car first to paint it':page==='parts'?'Times with parts on have a leaderboard of their own':page==='neon'?'Shines brightest at night':'';
   refresh()
  }
  // The button on the start screen: what there is to spend, in gold once it buys a car.

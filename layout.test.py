@@ -46,7 +46,7 @@ check = r"""
   add('brand',$('brand'),textRects);add('route',$('route'),textRects);
   for(const b of document.querySelectorAll('nav button'))add('#'+b.id,b);
   add('km',$('km').parentElement,e=>[...textRects($('km')),...textRects($('length'))]);
-  add('track',$('track'));add('switch',$('switch'));add('practiceBtn',$('practiceBtn'));add('trialBtn',$('trialBtn'));add('raceBtn',$('raceBtn'));add('chaseBtn',$('chaseBtn'));add('driftBtn',$('driftBtn'));add('cupBtn',$('cupBtn'));add('garageBtn',$('garageBtn'));
+  add('track',$('track'));add('switch',$('switch'));add('practiceBtn',$('practiceBtn'));add('trialBtn',$('trialBtn'));add('raceBtn',$('raceBtn'));add('chaseBtn',$('chaseBtn'));add('driftBtn',$('driftBtn'));add('cupBtn',$('cupBtn'));add('secretBtn',$('secretBtn'));add('garageBtn',$('garageBtn'));
   add('sectorLabel',$('sectorLabel'),textRects);
   add('clock',$('clock'),textRects);add('count',$('count'),textRects);
   add('dial',$('dial'));

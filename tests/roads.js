@@ -54,7 +54,10 @@ soraTest('an open tunnel has a view on one side only and a whole mountain',({che
    for(let s=a+24;s<b-16;s+=16){
     // Along the leaning road to the opening, then straight out.
     for(const y of [1.3,2.5,4]){const l=d*(9.4+out(s,d)),hit=first(s,0,y,l,y)||first(s,l,y,d*60,y);check(!hit,'the view is blocked at '+s+', '+y+' m high')}
-    check(first(s,0,2.5,-d*60,2.5)?.distance<9+out(s,-d),'the closed side is open at '+s)
+    // At the way in to a secret place the wall stands behind the lane to it.
+    const mouth=forkAt(s,-d),lane=mouth?.gap(s);
+    const wall=lane?(first(s,0,2.5,-d*60,2.5),ray.intersectObjects(parts,true).filter(i=>i.object.isMesh)[0]):first(s,0,2.5,-d*60,2.5);
+    check(wall?.distance<(lane?mouth.place.x(s)+secrets.LANE+2.5:9+out(s,-d)),'the closed side is open at '+s)
    }
    for(let s=a+1.5;s<b;s+=3){
     // Stones lie on the rock behind the portals, whose walls hide a gap in the land.

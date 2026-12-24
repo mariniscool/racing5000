@@ -1,8 +1,9 @@
 // What a world promises to show from afar (`sights` in worlds.js).
-// Builds the sections and the land round s and returns what can stand in the way.
+// Builds the sections and the land round s and returns what can stand in the way. The halls
+// of the secret places overlap the road, but only show from inside.
 function sightsFrom(s){
  run.s=s;run.offset=1.65;run.speed=0;draw();scene.updateMatrixWorld(true);
- const marks=scene.children.filter(o=>o.name),things=[...terrain.tiles.values()].map(t=>t.children[0]).filter(o=>o?.material===terrain.landMat);
+ const marks=scene.children.filter(o=>o.name&&(o.visible||landmarks.includes(o))),things=[...terrain.tiles.values()].map(t=>t.children[0]).filter(o=>o?.material===terrain.landMat);
  for(const g of parts)g.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&o.material===solid)things.push(o)});
  return {marks,things}
 }

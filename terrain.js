@@ -52,7 +52,7 @@ const terrain=(()=>{
  // strips, 2 over a tunnel. Triangles that mix 1 and 2 are left out.
  function ground(x,z,out){
   const p=nearest(x,z),{s,d,side,z:sz}=p,yr=mix(centers[s].y,centers[Math.round(sz)].y,smooth(40,220,d));
-  let y=world.land(p,yr,ridges(x,z),x,z),flag=0;
+  let y=world.land(p,yr,ridges(x,z),x,z),flag=0,inside=false;
   // Mountains over the tunnels: extra height over the middle of each, and how
   // fast it falls to the right, or to the left when negative. Over an open one
   // the land keeps to the side without the view, and near the road it follows the
@@ -60,11 +60,13 @@ const terrain=(()=>{
   for(const t of tunnelRanges){
    const [a,b,,fall=.5,open]=t,q=world.flanks?mix(s,sz,smooth(40,220,d)):sz,rise=bulk(t,q);
    if(side===open)continue;
+   inside||=s>a+6&&s<b-6;
    if(d<31){if(s>a+6&&s<b-6){y=open?yr+brow(t,q,-d)-6*(1-smooth(16,31,d)):max(y,yr+13+rise);flag=2}}
    else y+=ramp(q,a,b,25)*max(0,yr+13+rise-max(0,side*fall)*(d-31)-y)
   }
   // Under the road, and as much lower where a banked one falls away.
-  if(d<31&&!flag){y=min(y,yr-3-max(0,side*tilts[s]*9.5));flag=1}
+  // The way into a secret place needs as much room, but under a mountain.
+  if((d<31||d<46&&!inside&&forks.some(f=>f.side===side&&s>f.from+30&&s<f.leave+140))&&!flag){y=min(y,yr-3-max(0,side*tilts[s]*9.5));flag=1}
   out.y=y;out.flag=flag;out.d=d;out.forest=world.forest(sz,side);
   return out
  }
@@ -151,6 +153,7 @@ void main(){gl_Position=projectionMatrix*viewMatrix*vec4(planted(),1.);}`,fragme
  // The crag over an open tunnel, too steep for the height field: from the lintel up
  // and over the top, down to under the land on the other side, and a wall behind
  // the road. One mesh from end to end, so it stands there from afar as well.
+ const crags=[];
  for(const t of tunnelRanges)if(t[4]){
   const [a,b,,fall=.5,d]=t,pos=[],index=[],n=9;
   for(let s=a,k=0;k<=Math.ceil((b-a)/8);s=min(s+8,b),k++){
@@ -174,7 +177,7 @@ void main(){gl_Position=projectionMatrix*viewMatrix*vec4(planted(),1.);}`,fragme
   }
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(index);
   g.computeBoundingSphere();g.boundingSphere.radius*=1.2;
-  const crag=new T.Mesh(g,landMat);crag.castShadow=true;root.add(crag)
+  const crag=new T.Mesh(g,landMat);crag.castShadow=true;crag.userData={from:a,to:b,row:n};crags.push(crag);root.add(crag)
  }
  const probe={y:0,flag:0,d:0,forest:true};
  function build(i,j){
@@ -296,5 +299,5 @@ void main(){gl_Position=projectionMatrix*viewMatrix*vec4(planted(),1.);}`,fragme
   for(const {userData:{wet}} of tiles.values())if(wet&&wet.distanceToPoint(cam.position)<50&&view.intersectsSphere(wet))return true;
   return false
  }
- return {smooth,ramp,ridges,bulk,brow,frame,level:setLevel,ground,nearest,seesWater,tiles,root,landMat,treeMat}
+ return {crags,smooth,ramp,ridges,bulk,brow,frame,level:setLevel,ground,nearest,seesWater,tiles,root,landMat,treeMat}
 })();

@@ -52,7 +52,7 @@ soraTest('render targets and env map are reused',({check})=>{
   // were made at the start.
   const {targets,envBuilds}=graphics.stats;
   for(let s=practiceStart;s<practiceEnd;s+=(practiceEnd-practiceStart)/24){run.s=s;draw()}
-  check(graphics.stats.envBuilds===envBuilds&&envBuilds===moments.length,(graphics.stats.envBuilds-envBuilds)+' env builds along the route');
+  check(graphics.stats.envBuilds===envBuilds&&envBuilds===moments.length+secrets.skies.length,(graphics.stats.envBuilds-envBuilds)+' env builds along the route');
   check(graphics.stats.targets===targets,'targets reallocated along the route');
  }finally{graphics.choose(was);reset()}
 });

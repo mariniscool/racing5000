@@ -65,11 +65,11 @@ function wreck(d){
   d.impact=1;d.wreck=WRECK;d.safe=WRECK+1.5;d.wrecks++;d.miss='';
 }
 // The road at a place, in metres: half its width, the soft shoulder past the
-// asphalt on each side, tilt (its fall to the right per metre) and slope (its
-// climb per metre). Everything below is measured on this plain 14 m road and
+// asphalt on each side, tilt (its fall to the right per metre), slope (its
+// climb per metre) and paved: whether the shoulder is as good as the road. Everything below is measured on this plain 14 m road and
 // shifts with the real one: lanes by the width, the rail and what lies near it
 // by how far out the edge is.
-const plainRoad={half:7,left:0,right:0,tilt:0,slope:0};
+const plainRoad={half:7,left:0,right:0,tilt:0,slope:0,paved:false};
 // ground(s, offset), optional, gives the height above the road of the
 // surface there (0 off ramps). Without it the car never leaves the road.
 function driveStep(d,dt,input,brake,hand,k,total,gas=false,ground,road=plainRoad) {
@@ -212,7 +212,7 @@ function driveStep(d,dt,input,brake,hand,k,total,gas=false,ground,road=plainRoad
   // (past half the outer side of a bend), so steering into bends pays. Hills
   // do too, and wheels on a soft shoulder.
   const wide=unit(-Math.sign(k)*d.offset-half/2);
-  const soft=shoulder>0?unit(Math.abs(d.offset)+.95-half):0,pull=9.81*road.slope;
+  const soft=shoulder>0&&!road.paved?unit(Math.abs(d.offset)+.95-half):0,pull=9.81*road.slope;
   const target=car.top+power*car.nitro-d.slide*car.scrub-wide*12-soft*car.soft-road.slope*35;
   // No throttle means rolling resistance, even when steering assist
   // straightens the car. Only active nitro can drive it on its own.

@@ -179,7 +179,10 @@ function mixSky(a,b,t,inside=0){
  scene.fog.color.fromArray(skyNow.low);scene.fog.density=skyNow.shape[1]
 }
 // The sky at s on the ride.
-function setSky(s,inside){const {at,t}=momentAt(s);mixSky(moments[max(at-1,0)].sky,moments[at].sky,t,inside)}
+function setSky(s,inside){
+ if(typeof detour==='object'&&detour)return mixSky(...detour.sky(s),inside);
+ const {at,t}=momentAt(s);mixSky(moments[max(at-1,0)].sky,moments[at].sky,t,inside)
+}
 setSky(0);
 // The dome: clouds, the sun, stars, the moon, an aurora and mountains beyond
 // the land, over airColor.
