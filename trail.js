@@ -1,10 +1,14 @@
 'use strict';
-// Sample by distance, after traffic penalties. No physics objects or times
-// from the trace are ever fed back into a ride.
+// The best ride, sampled by distance after traffic penalties: the line it drove, and
+// what the ghost needs to drive it again (ghost.js). No physics objects or times from
+// the trace are ever fed back into a ride.
 const bestLine=(()=>{
  const key=()=>soraBoard.key(soraBoard.board())+'-line',option=$('lineSetting'),delta=$('lineDelta');
  const stride=4,count=total/stride+1;
- let trace=[],exits=[],reference=null,markers=null,pending=null;
+ // Per sample three numbers in `trace` (time in 1/100 s, offset and height in cm) and two in
+ // `moves`: how far the car stood across the road (1/100 rad) and its nitro (0 to 9). Lines
+ // from before the ghost have no moves: it drives those without sliding.
+ let trace=[],moves=[],exits=[],reference=null,ride=null,markers=null,pending=null;
  const geo=new T.BufferGeometry();
  let pos,colors;
  const road=new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,
@@ -14,7 +18,7 @@ const bestLine=(()=>{
  option.disabled=practice;
  option.onchange=()=>{try{localStorage.setItem('sora-line',option.checked?'1':'0')}catch{}};
  function reset(){
-  reference=markers=null;trace=[0,215,0];exits=[];road.visible=false;delta.hidden=true;
+  reference=markers=ride=null;trace=[0,215,0];moves=[0,0];exits=[];road.visible=false;delta.hidden=true;
   if(practice)return;
   const score=soraBoard.load(soraBoard.board())[0];
   if(!score)return;
@@ -27,6 +31,8 @@ const bestLine=(()=>{
       !Number.isInteger(a[i+1])||abs(a[i+1])>1200||!Number.isInteger(a[i+2])||abs(a[i+2])>2000)return
   }
   reference=a;
+  const own=data.moves;
+  ride={samples:a,time:score.time,moves:Array.isArray(own)&&own.length===2*count&&own.every(v=>Number.isInteger(v)&&abs(v)<=80)?own:null};
   markers=new Set(Array.isArray(data.exits)?data.exits.filter(i=>Number.isInteger(i)&&i>=0&&i<count):[])
  }
  function sample(d,s0,o0,y0,dt,boosts){
@@ -36,15 +42,16 @@ const bestLine=(()=>{
   // and preserve the official finish time at the last sample.
   for(let s=trace.length/3*stride;s<=d.s&&s<=total;s+=stride){
    const f=d.s>s0?clamp((s-s0)/(d.s-s0)):1;
-   trace.push(Math.round((d.time-dt*(1-f))*1000)/10,
-    Math.round(mix(o0,d.offset,f)*100),Math.round(mix(y0,d.y,f)*100))
+   trace.push(Math.round((d.time-dt*(1-f))*1e4)/100,
+    Math.round(mix(o0,d.offset,f)*100),Math.round(mix(y0,d.y,f)*100));
+   moves.push(Math.round(pose.yaw*100),Math.round(9*clamp(max(d.boost,d.pad)/.35)))
   }
  }
  function finish(d){
   if(practice||trace.length!==count*3)return;
   const score=soraBoard.load(soraBoard.board())[0];
   if(!score||score.id!==soraBoard.latestId())return;
-  pending={id:score.id,time:d.time,samples:trace,exits};
+  pending={id:score.id,time:d.time,samples:trace,moves,exits};
   try{localStorage.setItem(key(),JSON.stringify(pending));pending=null}catch{}
  }
  // Build once on first use, then move the draw range. Gold arrowheads
@@ -73,19 +80,21 @@ const bestLine=(()=>{
  function frame(d,driving){
   road.visible=!!(driving&&reference&&option.checked);
   const a=reference;
-  const hide=!road.visible||d.s<stride||soraBoard.showingSplit();
+  // Who races the ghost sees the gap to it, too.
+  const hide=!(road.visible||driving&&reference&&ghost.on)||d.s<stride||soraBoard.showingSplit();
   if(delta.hidden!==hide)delta.hidden=hide;
-  if(!road.visible)return;
+  if(hide&&!road.visible)return;
   const j=min(count-2,floor(d.s/stride)),i=j*3;
   if(!hide){
    const diff=Math.round(d.time*100-mix(a[i],a[i+3],d.s/stride-j));
    hud('lineDelta','text','PB '+(diff<0?'−':'+')+(abs(diff)/100).toFixed(2)+' S');
    hud('lineDelta','color',diff>0?'#ffb797':'#84ffec')
   }
+  if(!road.visible)return;
   if(source!==a)build(a);
   geo.setDrawRange((j+1)*6,6*min(count-2-j,20))
  }
  const arrow=[[0,-.58],[.24,0],[.88,0],[0,.58],[.24,0],[.88,0]];
  const corners=[[0,-.13],[0,.13],[.78,.05],[0,-.13],[.78,.05],[.78,-.05]];
- return {reset,sample,finish,frame,road}
+ return {reset,sample,finish,frame,road,stride,get ride(){return ride}}
 })();
