@@ -23,12 +23,12 @@ const crystal={id:'crystal',name:'CRYSTAL CAVE',hint:'Something glitters in the 
  mouth:p=>[
   ['cleft',p.fork.from,p.fork.to,()=>{
    den.light([[p.door,-p.x(p.door),3,violet,18,1]]);cleft.face(p);
-   for(const [s,l,z] of [[p.door-3,p.x(p.door)+8.4,5.2],[p.door-2.5,p.x(p.door)-8,3.6],[p.door-14,p.x(p.door-14)+8.6,2.6],[p.door-26,p.x(p.door-26)+8.4,1.7],[p.door-1,p.x(p.door)+2,-1]])if(z>0)den.cluster(s,-l,.1,s,z,gems,8);else den.cluster(s,-l,7.2,s,2.4,gems,7,-1)
+   for(const [s,l,z] of [[p.door-3,p.x(p.door)+8.4,5.2],[p.door-2.5,p.x(p.door)-8,3.6],[p.door-14,p.x(p.door-14)+7.1,2.2],[p.door-26,p.x(p.door-26)+7,1.5],[p.door-1,p.x(p.door)+2,-1]])if(z>0)den.cluster(s,-l,.1,s,z,gems,8);else den.cluster(s,-l,7.2,s,2.4,gems,7,-1)
   },true],
-  ['way in',p.door,p.start+4,()=>{
-   den.light([...crystalLight(p.start,p.start+20),...[5,17,29,41].map((t,i)=>[p.door+t,(i&1?6:-6),1.6,gems[i],15,1.5])]);
-   den.way(p.door,p.start+2,{tint:0x6c5a80,glow:0x5fd8ff,base:1.1});
-   for(let t=2;p.door+t<p.start;t+=6)for(const d of [-1,1])if(dice(t,d)<.8)den.cluster(p.door+t,d*(6.1+.5*dice(t,2)),.05,t*3+d,.8+1.2*dice(t,d+4),gems,5)
+  ['way in',p.sill,p.start+4,()=>{
+   den.light([...crystalLight(p.start,p.start+20),...[5,17,29,41].map((t,i)=>[p.sill+t,(i&1?6:-6),1.6,gems[i],15,1.5])]);
+   den.way(p.sill,p.start+2,{tint:0x6c5a80,glow:0x5fd8ff,base:1.1});
+   for(let t=2;p.sill+t<p.start;t+=6)for(const d of [-1,1])if(dice(t,d)<.8)den.cluster(p.sill+t,d*(6.1+.5*dice(t,2)),.05,t*3+d,.8+1.2*dice(t,d+4),gems,5)
   }]],
  make:p=>{
   const {start,end}=p,shape=den.cavern({w:(s,d)=>28+10*den.noise(s/40,d+3)+(d<0?14*exp(-(((s-heart[0])/34)**2)):0)-16*(1-min(1,(s-start)/26,(end-s)/26))**2,h:s=>25+9*den.noise(s/33,8)-9*(1-min(1,(s-start)/30,(end-s)/30))**2,low:LAKE,n:40});
@@ -83,17 +83,17 @@ const station={id:'station',name:'LOST STATION',hint:'Old gold light leaks into 
  sky:{...skies.night,exposure:1.05,light:[.3,1.1,0xffe0b0,.6],sky:[0x6a4a30,0x4a3428,0x2a1e20,0x3a2a20],glow:[0xffb060,0,2],ambient:[0xfff0dc,0x9a9088,2.2],haze:[.0042,400],stars:0,moon:[-.3,.3,0],lamps:1,saturation:1.08,stripes:[0xffe08a,0xff9a4a,0x3fb0a8]},
  dust:[0xffe0a0,.05,.04,.9],
  site:stationBay.site,
- signal:p=>[[p.gap[0]+40,8,4.6,0xffb050,12,170],[p.gap[1]-24,p.x(p.gap[1]-24),4.8,0xffb050,15,190],[p.door+4,p.x(p.door),4.6,0xffb050,15,190]],
+ signal:p=>[[p.gap[0]+40,8,4.6,0xffb050,12,170],[p.gap[1]-24,p.x(p.gap[1]-24),4.8,0xffc88a,9,190],[p.door+4,p.x(p.door),4.6,0xffc88a,9,190]],
  lamps:p=>Array.from({length:12},(_,i)=>[p.start+12+24*i,0,9.6,0xffd8a0,15,190]).filter(([s])=>s<p.end),
  mouth:p=>[
   ['bay',p.gap[0],p.gap[1],()=>{
    stationBay.face(p);
    // The name of the station over the way in, in old letters of light.
-   const s=p.door,m=signTex('OLD CENTRAL','#17302f','#ffd070'),q=(l,h)=>along(p,()=>at(s-.25,l,h));quad(m,q(-5.2,5.05),q(5.2,5.05),q(5.2,6.45),q(-5.2,6.45),0xffffff)
+   const s=p.sill,m=signTex('OLD CENTRAL','#17302f','#ffd070'),q=(l,h)=>along(p,()=>at(s-.25,l,h));quad(m,q(-5.2,5.05),q(5.2,5.05),q(5.2,6.45),q(-5.2,6.45),0xffffff)
   },true],
-  ['way in',p.door,p.start+2,()=>{
-   den.light(Array.from({length:8},(_,i)=>[p.door+6+8*i,0,5,0xffb050,13,1]));const ring=vault(7.2,0,3.4,6.6);
-   for(let s=p.door;s<p.start+1;s+=8){const e=min(p.start+1,s+8);indoor=.45;den.skin(s,e,8,ring,i=>i<2||i>29?TEAL:i<4||i>27?CREAM:(i&1)?0xd8b070:CREAM,surface.plaster,.8);den.skin(s,s+.5,.5,vault(7.05,0,3.3,6.42),()=>GOLD,surface.plain,1.2);den.lane(s,e,{col:0x6a5a4c,edge:0xffc868});indoor=0;box(s+.3,0,6.2,.5,.2,.4,0xffe0a0,lit);flare(group,at(s,0,6),3.6,0xffb050,.6)}
+  ['way in',p.sill,p.start+2,()=>{
+   den.light(Array.from({length:8},(_,i)=>[p.sill+6+8*i,0,5,0xffb050,13,1]));const ring=vault(7.2,0,3.4,6.6);
+   for(let s=p.sill;s<p.start+1;s+=8){const e=min(p.start+1,s+8);indoor=.45;den.skin(s,e,8,ring,i=>i<2||i>29?TEAL:i<4||i>27?CREAM:(i&1)?0xd8b070:CREAM,surface.plaster,.8);den.skin(s,s+.5,.5,vault(7.05,0,3.3,6.42),()=>GOLD,surface.plain,1.2);den.lane(s,e,{col:0x6a5a4c,edge:0xffc868,wide:1.6});indoor=0;box(s+.3,0,6.2,.5,.2,.4,0xffe0a0,lit);flare(group,at(s,0,6),3.6,0xffb050,.6)}
   }]],
  make:p=>{
   const {start,end}=p,big=vault(),tube=vault(7.2,0,3.4,6.6),ends=(s,d)=>{den.wall(s,tube,big,(i,k)=>k%2?CREAM:0xd8c49a,surface.plaster,4,.9,0)};
@@ -147,7 +147,7 @@ const station={id:'station',name:'LOST STATION',hint:'Old gold light leaks into 
    ['train',start,end,()=>{train=[0,1,2,3,4].map(()=>den.loose(p=>carriage(p)))}],
    ['way out',end-1,p.to,()=>{
     den.light(Array.from({length:20},(_,i)=>[end+6+8*i,0,5,0xffb050,13,1]));const ring=s=>vault(max(7.2,half(s)+out(s,1)+1),0,3.4,6.6)(s);
-    for(let s=end-1;s<p.to;s+=8){const e=min(p.to,s+8);indoor=.6*p.dark(s);den.skin(s,e,8,ring,i=>i<2||i>29?TEAL:i<4||i>27?CREAM:(i&1)?0xd8b070:CREAM,surface.plaster,.8);den.lane(s,e,{col:0x6a5a4c,edge:0xffc868});indoor=0;box(s+.3,0,6.2,.5,.2,.4,0xffe0a0,lit);flare(group,at(s,0,6),3.6,0xffb050,.6)}
+    for(let s=end-1;s<p.to;s+=8){const e=min(p.to,s+8);indoor=.6*p.dark(s);den.skin(s,e,8,ring,i=>i<2||i>29?TEAL:i<4||i>27?CREAM:(i&1)?0xd8b070:CREAM,surface.plaster,.8);den.lane(s,e,{col:0x6a5a4c,edge:0xffc868,wide:1.6});indoor=0;box(s+.3,0,6.2,.5,.2,.4,0xffe0a0,lit);flare(group,at(s,0,6),3.6,0xffb050,.6)}
    }]]
  },
  // The train sets off as the car comes in and is overtaken along the hall.
@@ -165,7 +165,7 @@ function penguin(p,k){
 }
 const frozen={id:'ice',name:'FROZEN SHIP',hint:'Where the road up Snow Peak bends left, the ice does not',
  from:7336,to:7904,side:1,open:true,verge:60,half:6.4,hall:[212,446],view:108,
- bends:[[0,170,.22]],home:[186,490],level:[122,209,447,552,64],
+ bends:[[0,170,.22]],home:[186,490],level:[166,253,447,552,64],
  sky:{...skies.night,exposure:1.08,light:[.3,1.2,0xb8f0ff,.8],sky:[0x2a5a8c,0x1c4470,0x10284c,0x143458],glow:[0x4fd8b0,0,2],ambient:[0xc8ecff,0x6a94cc,2],haze:[.0052,400],stars:0,moon:[-.3,.3,0],lamps:1,saturation:1.1,stripes:[0x9ff0ff,0x5cffb8,0xffc070]},
  dust:[0xe8f6ff,.5,.05,.9],
  site:glacier.site,beside:glacier.beside,
@@ -174,13 +174,13 @@ const frozen={id:'ice',name:'FROZEN SHIP',hint:'Where the road up Snow Peak bend
  mouth:p=>[
   ['cleft',p.fork.from,p.fork.to,()=>{
    den.light([[p.door,p.x(p.door),3,PALE,20,1.1]]);glacier.face(p);const x=p.x(p.door);
-   for(const [s,l,z] of [[p.door-3,x+8.6,4.6],[p.door-2.5,x-8.2,3.4],[p.door-14,p.x(p.door-14)+8.8,2.4],[p.door-28,p.x(p.door-28)+8.6,1.6]])den.cluster(s,l,.1,s,z,[PALE,0x6ac0ff,AURORA],7);
+   for(const [s,l,z] of [[p.door-3,x+8.6,4.6],[p.door-2.5,x-8.2,3.4],[p.door-14,p.x(p.door-14)+7.1,2.1],[p.door-28,p.x(p.door-28)+7,1.4]])den.cluster(s,l,.1,s,z,[PALE,0x6ac0ff,AURORA],7);
    for(let i=0;i<13;i++){const c=(i-6)/6.4;icicle(p.door-.7,x+6.9*c,6.5*(1-c*c)**.31+.3,1+2.2*dice(i),.16+.12*dice(i,2),[PALE,0x8ad0ff][i&1],i)}
   },true],
-  ['way in',p.door,p.start+3,()=>{
-   den.light(Array.from({length:8},(_,i)=>[p.door+3+8*i,i&1?6:-6,1.4,[PALE,AURORA,0x6aa0ff][i%3],14,1.2]));
-   den.way(p.door,p.start+2,{tint:0x9cc4e8,glow:0xa8f0ff,base:1.3,road:{col:0xb8d4ea,made:surface.snow}});
-   for(let i=0;i<16;i++){const s=p.door+3+(p.start-p.door)*i/16,l=(dice(i)-.5)*9;icicle(s,l,6.3*(1-(l/8.4)**2)**.31+.2,.7+1.6*dice(i,3),.12+.1*dice(i,4),PALE,i)}
+  ['way in',p.sill,p.start+3,()=>{
+   den.light(Array.from({length:8},(_,i)=>[p.sill+3+8*i,i&1?6:-6,1.4,[PALE,AURORA,0x6aa0ff][i%3],14,1.2]));
+   den.way(p.sill,p.start+2,{tint:0x9cc4e8,glow:0xa8f0ff,base:1.3,road:{col:0xb8d4ea,made:surface.snow}});
+   for(let i=0;i<16;i++){const s=p.sill+3+(p.start-p.sill)*i/16,l=(dice(i)-.5)*9;icicle(s,l,6.3*(1-(l/8.4)**2)**.31+.2,.7+1.6*dice(i,3),.12+.1*dice(i,4),PALE,i)}
   }]],
  make:p=>{
   const {start,end}=p,LOW=-.55,shape=den.cavern({w:(s,d)=>19+7*den.noise(s/36,d+5)+(d<0?20*exp(-(((s-shipAt[0])/36)**2)):0)-10*(1-min(1,(s-start)/24,(end-s)/24))**2,h:s=>19+6*den.noise(s/30,4)+13*exp(-(((s-shipAt[0])/40)**2))-9*(1-min(1,(s-start)/28,(end-s)/28))**2,low:LOW,n:40,rough:3});

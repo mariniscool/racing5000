@@ -152,6 +152,7 @@ void main(){gl_Position=projectionMatrix*viewMatrix*vec4(planted(),1.);}`,fragme
  // The crag over an open tunnel, too steep for the height field: from the lintel up
  // and over the top, down to under the land on the other side, and a wall behind
  // the road. One mesh from end to end, so it stands there from afar as well.
+ const crags=[];
  for(const t of tunnelRanges)if(t[4]){
   const [a,b,,fall=.5,d]=t,pos=[],index=[],n=9;
   for(let s=a,k=0;k<=Math.ceil((b-a)/8);s=min(s+8,b),k++){
@@ -175,7 +176,7 @@ void main(){gl_Position=projectionMatrix*viewMatrix*vec4(planted(),1.);}`,fragme
   }
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(index);
   g.computeBoundingSphere();g.boundingSphere.radius*=1.2;
-  const crag=new T.Mesh(g,landMat);crag.castShadow=true;root.add(crag)
+  const crag=new T.Mesh(g,landMat);crag.castShadow=true;crag.userData={from:a,to:b,row:n};crags.push(crag);root.add(crag)
  }
  const probe={y:0,flag:0,d:0,forest:true};
  function build(i,j){
@@ -297,5 +298,5 @@ void main(){gl_Position=projectionMatrix*viewMatrix*vec4(planted(),1.);}`,fragme
   for(const {userData:{wet}} of tiles.values())if(wet&&wet.distanceToPoint(cam.position)<50&&view.intersectsSphere(wet))return true;
   return false
  }
- return {smooth,ramp,ridges,bulk,brow,frame,level:setLevel,ground,nearest,seesWater,tiles,root,landMat,treeMat}
+ return {crags,smooth,ramp,ridges,bulk,brow,frame,level:setLevel,ground,nearest,seesWater,tiles,root,landMat,treeMat}
 })();

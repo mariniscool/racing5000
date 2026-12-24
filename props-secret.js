@@ -99,7 +99,8 @@ void main(){
  // The hall mirrors in the faces, with sparks where a light would stand.
  c+=(airColor(r)*.55+tint*.5)*rim;
  float star=max(dot(r,normalize(vec3(.35,.8,-.5))),0.),star2=max(dot(r,normalize(vec3(-.7,.45,.3))),0.);
- c+=(vec3(.8)+tint)*(pow(star,48.)*1.6+pow(star2,70.)*1.2);
+ // What grows (a second number above 2) has no polish.
+ c+=step(grow.y,1.5)*(vec3(.8)+tint)*(pow(star,48.)*1.6+pow(star2,70.)*1.2);
  gl_FragColor=vec4(haze(c,ray),1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
@@ -193,9 +194,12 @@ function cleft({rock,floor,high=13,made=surface.rock,ground}){
    land(s,d,p,1)
   },
   beside(s,d,p){
-   if(s%4)return;land(s,d,p,0);
-   if(s<p.gap[1]||s>=p.door)return;
-   const e=s+4,x=p.x(s),y=p.x(e),w=secrets.LANE;quad(surface.asphalt,at(s,d*(x-w),.26),at(s,d*(x+w),.26),at(e,d*(y+w),.26),at(e,d*(y-w),.26),tint(s).multiplyScalar(.62))
+   if(s%4)return;
+   if(s<p.gap[1]||s>=p.door)return land(s,d,p,0);
+   // The verge runs out in a point between the two roads.
+   const e=s+4,x=p.x(s),y=p.x(e),w=secrets.LANE,o=9.5+out(s,d),f=line(s,p)[1][0],g=line(min(e,p.door-.01),p)[1][0];land(s,d,p,1);
+   quad(surface.asphalt,at(s,d*(x-w),.012),at(s,d*(x+w),.012),at(e,d*(y+w),.012),at(e,d*(y-w),.012),tint(s).multiplyScalar(.62));
+   quad(floor[1],at(s,d*o,.2),at(s,d*(x-w),.01),at(e,d*(y-w),.01),at(e,d*o,.2),tone(s,0,floor[0]));quad(floor[1],at(s,d*(x+w),.01),at(s,d*f,.25),at(e,d*g,.25),at(e,d*(y+w),.01),tone(s,1,floor[0]))
   },
   face(p){
    const d=p.side,s=p.door,x=p.x(s),n=12,hole=[],edge=[];
@@ -231,10 +235,12 @@ function bay({low,mid,high,roof,floor=0x5a5450,glow,made=surface.plaster,extra})
   },
   // In metres of the route: the rock between the two roads.
   face(p,ring=passage()){
-   const s=p.door,d=p.side,a=along(p,()=>ring(s,0).map(([l,y])=>at(s,l,y)));if(d<0)a.reverse();
+   const s=p.door,d=p.side,a=along(p,()=>ring(p.sill,0).map(([l,y])=>at(p.sill,l,y)));if(d<0)a.reverse();
    const l0=7.5+out(s,d),l1=edge(s-2,p)+.6,n=a.length-1,b=a.map((_,i)=>{const t=i/n*(6.7*2+l1-l0);return t<6.7?at(s,d*l0,t):t<6.7+l1-l0?at(s,d*(l0+t-6.7),6.7):at(s,d*l1,max(0,6.7*2+l1-l0-t))});
+   // The door stands askew: ground for the corner between the two floors.
+   quad(surface.asphalt,at(s,d*l0,-.03),at(s,d*l1,-.03),at(s+3,d*l1,-.03),at(s+3,d*l0,-.03),tint(s).multiplyScalar(.8));
    b[0].copy(at(s,d*l0,-.2));b[n].copy(at(s,d*l1,-.2));mend(a,b,high,made,1);
-   for(let i=0;i<n;i++)for(const [p0,p1] of [[a[i],a[i+1]]]){const c=along(p,()=>at(s,0,2.4)),k=(q,g)=>q.clone().sub(c).multiplyScalar(g).add(c),o=heading(s),shift=V(-sin(o)*.12,0,cos(o)*.12);quad(lit,k(p0,1.01).add(shift),k(p1,1.01).add(shift),k(p1,1.06).add(shift),k(p0,1.06).add(shift),glow)}
+   for(let i=0;i<n;i++)for(const [p0,p1] of [[a[i],a[i+1]]]){const c=along(p,()=>at(p.sill,0,2.4)),k=(q,g)=>q.clone().sub(c).multiplyScalar(g).add(c),o=heading(s),shift=V(-sin(o)*.12,0,cos(o)*.12);quad(lit,k(p0,1.01).add(shift),k(p1,1.01).add(shift),k(p1,1.06).add(shift),k(p0,1.06).add(shift),glow)}
   }
  }
 }

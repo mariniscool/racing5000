@@ -338,11 +338,13 @@ if(t){
 if(t!==tunnel(s-1)){
  // Where the tunnel opens to a view, the wall ends just past the road.
  const ice=snowy(s),open=view||openSide(s-1),rock=world.flanks,far=d=>(d===open?11:rock?28:32)+out(s,d);
+ // The road to a secret place that left in the tunnel passes under this end of it.
+ const under=d=>forks.some(f=>f.side===d&&s>f.leave&&s<f.leave+200),low=d=>under(d)?20:far(d);
  // No sky between the wall of the open side and the headwall.
  if(open){const p=(l,y)=>at(s,open*(l+out(s,open)),y);quad(surface.plaster,p(7.7,0),p(8.1,0),p(8.1,6.7),p(7.7,6.7),portal[1])}
- if(rock)for(const d of [-1,1])if(d!==open)flank(s,d,t?1:-1,ice?0xcdc6e2:portal[0]);
+ if(rock)for(const d of [-1,1])if(d!==open&&!under(d))flank(s,d,t?1:-1,ice?0xcdc6e2:portal[0]);
  box(s+.6,(far(1)-far(-1))/2,12.4,far(1)+far(-1),11.8,2.4,ice?0x544c70:portal[0]);
- for(const d of [-1,1])box(s+.6,(far(d)/2+4+out(s,d)/2)*d,rock?-12:-4.5,far(d)-out(s,d)-8,rock?37:22,2.4,ice?0x5f577e:portal[1]);
+ for(const d of [-1,1])box(s+.6,(low(d)/2+4+out(s,d)/2)*d,rock?-12:-4.5,low(d)-out(s,d)-8,rock?37:22,2.4,ice?0x5f577e:portal[1]);
  box(s-.4,mid,7.35,19.4+more,1.5,1.4,portal[2]);for(const d of [-1,1])box(s-.4,(9+out(s,d))*d,3.3,1.4,6.6,1.4,portal[3]);
  box(s-1.15,mid,6.74,16+more,.22,.11,portal[4],lit);
  for(const [l,w,h] of [[-27,10,8],[-14,9,6],[-1,11,7],[12,8,6],[25,11,9]])if(l*open<9)shape(stone,s+1.5,open?open*min(l*open,far(open)+1-w):l,17.6,w,h,6,ice?0xcdc6e2:portal[0],solid,l*.3,.2)

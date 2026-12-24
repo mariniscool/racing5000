@@ -65,8 +65,9 @@ const secrets=(()=>{
   // Where the gap opens, where a car out there has left the route, and the end of the gap.
   const x=t=>mix(aside[floor(t/STEP)],aside[min(n,floor(t/STEP)+1)],t/STEP%1),even=t=>2*Math.ceil(t/2),find=v=>{let t=0;while(x(t)<v)t++;return t};
   const gap=[o.from+even(find(.35)),o.from+even(find(LANE+9.6+out(o.from+140,side)))],leave=o.from+find(6.2);
-  const door=gap[1]+(o.open?12:0),deep=door+10;
-  return {...o,k,own,stretch,x:s=>x(clamp(s-o.from,0,long)),gap,leave,door,deep,light:o.to-(o.view||150),start:o.from+o.hall[0],end:o.from+o.hall[1],groups:[],points:[]}
+  // The side road has metres of its own: `sill` is the door in those.
+  const door=gap[1]+(o.open?12:0),t=(door-o.from)/STEP,sill=o.from+mix(run[floor(t)],run[floor(t)+1],t%1)/stretch,deep=Math.ceil(sill)+10;
+  return {...o,air:o.sky.sky[0],k,own,stretch,x:s=>x(clamp(s-o.from,0,long)),gap,leave,door,sill,deep,light:o.to-(o.view||150),start:o.from+o.hall[0],end:o.from+o.hall[1],groups:[],points:[]}
  }
  const places=world.secrets.map(survey),flat=places.map(p=>flatSky(p.sky));
  // What the rest of the game asks while the car is on its road.
@@ -79,7 +80,7 @@ const secrets=(()=>{
     return s<(start+end)/2?[before,flat[k],fadeIn(s)]:[flat[k],after,fadeOut(s)]
    },
    view(s){if(s<deep){const {at,t}=momentAt(s);return [max(at-1,0),at,t]}return s<(start+end)/2?[first,mine,fadeIn(s)]:[mine,last,fadeOut(s)]},
-   inside:s=>(p.open?clamp((s-p.door-1)/9):1)*(1-smooth(start-26,start,s)+smooth(end,end+26,s))*clamp((to-s)/14),
+   inside:s=>(p.open?clamp((s-p.sill-1)/9):1)*(1-smooth(start-26,start,s)+smooth(end,end+26,s))*clamp((to-s)/14),
    dark:s=>(1-smooth(start-26,start,s)+smooth(end,end+26,s))*mix(.35,1,clamp((to-s)/18))
   });
   const {side,gap,leave}=p,normal=out(leave,side);
@@ -100,23 +101,36 @@ const secrets=(()=>{
    const a=angles[s],l=side*((q.x-centers[s].x)*cos(a)+(q.z-centers[s].z)*sin(a));
    if(l>7&&l<p.x(min(s,door))+19&&s>fork.from+4&&s<door+12){for(let k=0;k<11;k++)m.array[16*i+k]=0;m.needsUpdate=true}
   }
- }});
+ }
+ // The crag over a tunnel makes room for the lane in it.
+ else for(const {geometry:g,userData:{from,to,row}} of terrain.crags)if(from<p.door&&to>p.gap[0])for(let s=from,k=0,a=g.attributes.position;s<to;s+=8,k++)if(s>p.gap[0]-8&&s<p.door+16){
+  if(s<p.door+8)for(const i of [0,1]){const c=at(s,p.side*(p.x(min(s,p.door))+LANE+2.6+i));a.setX(k*row+i,c.x);a.setZ(k*row+i,c.z)}
+  // Where it comes back it would stand across the mouth, so there it has no wall.
+  if(s>p.door-8)a.setY(k*row,a.getY(k*row+1));a.needsUpdate=true
+ }
+ });
  // Lamps are kept as graphics.js wants them.
  const lamp=([s,l,h,color,power=8,reach=150])=>{const {r,g,b}=new T.Color(color);return {s,p:at(s,l,h),r,g,b,power,reach,indoor:true}};
  for(const p of places){p.shine=(p.signal?.(p)||[]).map(lamp);along(p,()=>{p.bright=p.lamps(p).map(lamp)})}
  // ---- Building. A place is made in pieces, in idle time once the world stands, or at once
  // when the car gets near. Each piece is a group with a mesh per material.
  const queue=places.flatMap(p=>{
-  return [[p,true,'fence',...p.gap,fence,true],...p.mouth(p).map(m=>[p,true,...m]),...p.make(p).map(m=>[p,false,...m])]
+  // The rock round the end of a tunnel is the first thing to stand in the way.
+  const [,end=1e9]=tunnelRanges.find(([a,b])=>p.door>a&&p.door<b)||[];p.plug=min(p.start,max(p.deep+13,end-12+p.sill-p.door));
+  return [[p,true,'fence',...p.gap,fence,true],[p,true,'plug',p.plug,p.plug,plug],...p.mouth(p).map(m=>[p,true,...m]),...p.make(p).map(m=>[p,false,...m])]
  });
  // What closes it in a contest.
  function fence({gap:[a,b],side:d}){
   for(let s=a;s<b;s+=4){const l=d*(7.5+out(s,d));box(s+2,l,.16,.7,.32,4.1,0xb8b2a8,surface.plaster);box(s+2,l,.62,.34,.62,4.06,s%8?0xf2ede2:0xe0402c);if(s%8===0)box(s+.2,l,1.05,.2,.2,.2,0xffb040,lit)}
  }
+ // What shines at the end of the way in as long as the world outside shows, as that runs
+ // through the hall. It clears up once the car is in the passage.
+ function plug({plug:s,air}){const c=new T.Color(air),r=den.passage()(s,0);for(let i=0;i<r.length-1;i++)quad(lit,at(s,0,0),at(s,...r[i]),at(s,...r[i+1]),at(s,...r[i+1]),c)}
  function raise([p,entry,name,from,to,make,route]){
   const kept=[group,buffers,indoor,seed];
-  group=new T.Group();group.name=p.id+' '+name;group.userData={from,to,entry,fence:name==='fence'};buffers=new Map();indoor=0;seed=71*(p.k+1);
+  group=new T.Group();group.name=p.id+' '+name;group.userData={from,to,entry,fence:name==='fence',plug:name==='plug'};buffers=new Map();indoor=0;seed=71*(p.k+1);
   along(route?null:p,()=>make(p));den.bake(group);
+  if(name==='plug')for(const o of group.children)o.material=p.veil=new T.MeshBasicMaterial({color:p.air,transparent:true,fog:false,side:T.DoubleSide});
   group.visible=false;scene.add(group);p.groups.push(group);[group,buffers,indoor,seed]=kept
  }
  function build(s){for(let i=0;i<queue.length;)if(s>queue[i][0].from-700&&s<queue[i][0].to)raise(queue.splice(i,1)[0]);else i++}
@@ -167,7 +181,8 @@ const secrets=(()=>{
   const inner=deep(s),outside=!inner||s>=detour.light;
   for(const p of places){
    const on=detour===p;
-   for(const g of p.groups){const {from,to,entry}=g.userData;g.visible=entry?s>p.gap[0]-330&&s<p.deep+110&&(on||s<p.door+30)&&!(g.userData.fence&&open()):on&&to>s-24&&from<s+330}
+   for(const g of p.groups){const {from,to,entry}=g.userData;g.visible=entry?s>p.gap[0]-330&&s<p.deep+110&&(on||s<p.door+30)&&!(g.userData.fence&&open())&&!(g.userData.plug&&on&&s>p.deep+12):on&&to>s-24&&from<s+330}
+   if(p.veil)p.veil.opacity=on?clamp(1-(s-p.deep)/12,0,1):1;
    if(on)p.move?.(skyTime.value,s,p)
   }
   if(inner){
