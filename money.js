@@ -16,7 +16,9 @@ const shop={
   ...[['dusk','DUSK PEARL',0x8a3fc0],['lagoon','LAGOON PEARL',0x1f8f9c]].map(([id,name,color])=>({id,name,color,finish:'pearl',price:15000})),
   {id:'chrome',name:'CHROME',color:0xe6e9ee,finish:'chrome',price:35000},
   // Not for sale: for whoever wins that cup (cups.js).
-  {id:'coast',name:'COAST WAVE',color:0x18b4d8,finish:'pearl',price:0,cup:'coast'},{id:'summit',name:'ALPENGLOW',color:0xff7f86,finish:'pearl',price:0,cup:'summit'},{id:'sora',name:'SORA GOLD',color:0xffb41e,finish:'gold',price:0,cup:'sora'}],
+  {id:'coast',name:'COAST WAVE',color:0x18b4d8,finish:'pearl',price:0,cup:'coast'},{id:'summit',name:'ALPENGLOW',color:0xff7f86,finish:'pearl',price:0,cup:'summit'},{id:'sora',name:'SORA GOLD',color:0xffb41e,finish:'gold',price:0,cup:'sora'},
+  // Nor these: for whoever finds every secret place of that road, or of both (secrets.js).
+  {id:'geode',name:'GEODE',color:0x7a3ff0,finish:'pearl',price:0,secret:'sunset'},{id:'glowcap',name:'GLOWCAP',color:0x35e8a4,finish:'pearl',price:0,secret:'sunrise'},{id:'aurora',name:'AURORA',color:0x4fd9ee,finish:'gold',price:0,secret:'all'}],
  rims:[{id:'own',name:'FACTORY',price:0},
   ...[['steel','STEEL',0xc6ccd4],['black','BLACK',0x191a20],['white','WHITE',0xeeeeea],['bronze','BRONZE',0xa8703a],['gold','GOLD',0xe0ac3c],['red','RED',0xd8283a],['mint','MINT',0x6fe0ba],['pink','PINK',0xf06aa8]].map(([id,name,color])=>({id,name,color,price:3000}))],
  neon:[{id:'own',name:'NONE',price:0},
@@ -40,7 +42,9 @@ const pay={
  cup:[null,[20000,12000,8000],[45000,27000,18000],[80000,48000,32000]],
  // A chase: for reaching the line, and on the way for every police car that is out, every
  // roadblock passed or jumped, and every time none of them can keep up.
- chase:[null,8000,15000,22000],drift:[4000,8000,12000,18000,25000],takedown:500,roadblock:300,jump:1000,lost:500
+ chase:[null,8000,15000,22000],drift:[4000,8000,12000,18000,25000],takedown:500,roadblock:300,jump:1000,lost:500,
+ // A secret place, the first time.
+ secret:10000
 };
 const wallet=(()=>{
  const KEY='sora-garage',START=10000;
@@ -82,11 +86,11 @@ const wallet=(()=>{
   buyCar:car=>change(s=>!s.cars.includes(car)&&car in shop.cars&&spend(s,shop.cars[car])&&!!s.cars.push(car)),
   // Paint, rims or neon, once for every car, and straight onto this one.
   buy:(kind,id,car)=>change(s=>{
-   const x=item(kind,id);if(!x||x.cup||id==='own'||s[kind].includes(id)||!spend(s,x.price))return false;
+   const x=item(kind,id);if(!x||x.cup||x.secret||id==='own'||s[kind].includes(id)||!spend(s,x.price))return false;
    s[kind].push(id);s.looks[car]={...plain(s.looks[car]),[kind]:id}
   }),
-  // What a cup is won with. False if it was won before.
-  award:(kind,id)=>change(s=>{if(!item(kind,id)?.cup||s[kind].includes(id))return false;s[kind].push(id)}),
+  // What a cup is won with, or the secret places. False if it was won before.
+  award:(kind,id)=>change(s=>{const x=item(kind,id);if(!(x?.cup||x?.secret)||s[kind].includes(id))return false;s[kind].push(id)}),
   wear:(kind,id,car)=>change(s=>{if(!item(kind,id)||id!=='own'&&!s[kind].includes(id))return false;s.looks[car]={...plain(s.looks[car]),[kind]:id}}),
   // What a car wears: an entry of shop.paint, shop.rims and shop.neon.
   look(car){const s=read(),worn=plain(s.looks[car]);return Object.fromEntries(['paint','rims','neon'].map(k=>[k,s[k].includes(worn[k])&&item(k,worn[k])||shop[k][0]]))},

@@ -1,7 +1,7 @@
 'use strict';
 (()=>{
- const options=$('settings'),sectors=$('practiceMenu'),races=$('raceMenu'),chases=$('chaseMenu'),drifts=$('driftMenu');
- const modalOpen=()=>boardOpen()||options.open||sectors.open||races.open||chases.open||drifts.open||$('garage').open||$('cup').open;
+ const options=$('settings'),sectors=$('practiceMenu'),races=$('raceMenu'),chases=$('chaseMenu'),drifts=$('driftMenu'),hidden=$('secretMenu');
+ const modalOpen=()=>boardOpen()||options.open||sectors.open||races.open||chases.open||drifts.open||hidden.open||$('garage').open||$('cup').open;
  const drivingKeys=['ArrowLeft','ArrowRight','ArrowDown','ArrowUp','KeyA','KeyD','KeyS','KeyW','Space'];
  const startButton=$('start'),pauseButton=$('pause');
  const share=$('shareTime');
@@ -27,7 +27,8 @@
  $('raceBtn').onclick=()=>openPanel(races);
  $('chaseBtn').onclick=()=>openPanel(chases);
  $('driftBtn').onclick=()=>{driftRun.open();openPanel(drifts)};
- for(const dialog of [sectors,races,chases,drifts,options]){
+ $('secretBtn').onclick=()=>{secrets.list();openPanel(hidden)};
+ for(const dialog of [sectors,races,chases,drifts,hidden,options]){
   dialog.querySelector('.close').onclick=()=>dialog.close();
   dialog.addEventListener('click',e=>{
    if(beside(dialog,e))dialog.close()

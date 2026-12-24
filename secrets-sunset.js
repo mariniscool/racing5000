@@ -164,8 +164,8 @@ function penguin(p,k){
  for(const d of [-1,1]){p.box(d*.31,.55,0,.07,.6,.2,0x1c2436,surface.plain,0,0,d*(.18+.5*dice(k)));p.box(d*.12,.05,-.1,.14,.06,.26,0xffa23a)}
 }
 const frozen={id:'ice',name:'FROZEN SHIP',hint:'Where the road up Snow Peak bends left, the ice does not',
- from:7336,to:7904,side:1,open:true,verge:60,half:6.4,hall:[212,446],view:108,
- bends:[[0,170,.22]],home:[186,490],level:[166,253,447,552,64],
+ from:7336,to:7904,side:1,open:true,verge:60,half:6.4,hall:[230,446],view:108,
+ bends:[[0,170,.22]],home:[186,490],level:[160,238,447,552,63],
  sky:{...skies.night,exposure:1.08,light:[.3,1.2,0xb8f0ff,.8],sky:[0x2a5a8c,0x1c4470,0x10284c,0x143458],glow:[0x4fd8b0,0,2],ambient:[0xc8ecff,0x6a94cc,2],haze:[.0052,400],stars:0,moon:[-.3,.3,0],lamps:1,saturation:1.1,stripes:[0x9ff0ff,0x5cffb8,0xffc070]},
  dust:[0xe8f6ff,.5,.05,.9],
  site:glacier.site,beside:glacier.beside,

@@ -202,10 +202,10 @@ const secrets=(()=>{
   hud('secretNote','opacity',on?min(1,age/.25,(4.2-age)/.5).toFixed(2):0)
  }
  function found(p){
-  const fresh=log.add(p.id);seen=p;seenAt=run.time;
+  const fresh=!practice&&log.add(p.id),won=fresh?prizes():[];seen=p;seenAt=run.time;
   $('secretNote').innerHTML='<small></small><b></b><span></span>';
-  const [a,b,c]=$('secretNote').children;a.textContent=fresh?'SECRET FOUND':'SECRET PLACE';b.textContent=p.name;c.textContent=fresh?log.found(world.id)+' / '+places.length:'';
-  if(fresh)p.reward?.();
+  const [a,b,c]=$('secretNote').children;a.textContent=fresh?'SECRET FOUND':'SECRET PLACE';b.textContent=p.name;c.textContent=fresh?log.found(world.id)+' / '+places.length+' · +'+dollars(pay.secret)+won.map(x=>' · NEW PAINT '+x.name).join(''):'';
+  if(fresh)purse.bonus('SECRET PLACE',pay.secret);
   if(audio&&!muted){const t=audio.currentTime;(fresh?[62,69,74,78,81,86]:[69,74]).forEach((key,i)=>note(key,1.5,.05,t+.09*i,fxBus))}
  }
  // Dust, drips or sparks in the air of a hall: points in a box that follows the camera.
@@ -238,7 +238,29 @@ const secrets=(()=>{
    add(id){if(all().has(id))return false;here.add(id);try{localStorage.setItem(KEY,JSON.stringify([...all()]))}catch{}return true},
    found:w=>worlds[w].secrets.filter(({id})=>all().has(id)).length}
  })();
- return {places,skies:flat,step:tick,draw,reset,jolt,log,LANE,
+ // The paints for finding them all, those of one road and that of both. Returns what is new.
+ const roads=Object.keys(worlds).filter(id=>worlds[id].secrets.length),left=id=>worlds[id].secrets.length-log.found(id);
+ const prizes=()=>shop.paint.filter(x=>x.secret&&!(x.secret==='all'?roads:[x.secret]).some(left)&&wallet.award('paint',x.id));
+ // One that was won but couldn't be stored then.
+ prizes();
+ // The list in the menu: what was found, and a hint for what wasn't.
+ const el=(tag,cls,...inside)=>{const e=document.createElement(tag);if(cls)e.className=cls;e.append(...inside);return e};
+ function prize(x,road){
+  const own=wallet.has('paint',x.id),chip=el('i');chip.style.setProperty('--c','#'+new T.Color(x.color).getHexString());
+  return el('p','prize'+(own?' own':''),chip,own?'The paint '+x.name+' is yours':(road?'All three':'All of both roads')+' win the paint '+x.name)
+ }
+ function list(){
+  $('secretPays').textContent=dollars(pay.secret);
+  $('secretList').replaceChildren(...roads.map(id=>{
+   const w=worlds[id],head=el('h3','',w.name);
+   if(w.id===world.id||world.round)head.append(el('small','',log.found(id)+' / '+w.secrets.length));else{const a=el('a','','Go there ↗');a.href=w.query;head.append(a)}
+   return el('section','',head,prize(shop.paint.find(x=>x.secret===id),true),el('div','places',...w.secrets.map(p=>{
+    if(!log.has(p.id))return el('figure','',el('div','','?'),el('figcaption','hint',p.hint));
+    const img=el('img');img.src=secretPictures[p.id];img.alt='';return el('figure','',el('div','',img),el('figcaption','',p.name))
+   })))
+  }),el('section','',prize(shop.paint.find(x=>x.secret==='all'),false)))
+ }
+ return {places,skies:flat,list,get tally(){return roads.reduce((n,id)=>n+log.found(id),0)+' / '+roads.reduce((n,id)=>n+worlds[id].secrets.length,0)},step:tick,draw,reset,jolt,log,LANE,
   lamps:from=>places.flatMap(p=>[...p.shine,...detour===p?p.bright:[]]).filter(l=>l.s>=from&&l.s<from+208),
   // Before this s nothing of the world is in sight, and which list of lamps is on.
   get beyond(){return deep(run.s)?detour.to:-1e9},get sees(){return detour?2*detour.k+1+deep(run.s):0},
