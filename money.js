@@ -5,7 +5,7 @@ const dollars=n=>'$'+Math.round(n).toLocaleString('en-US');
 // What there is to buy, by kind. A car is bought once, a colour once for all cars, and
 // parts for each car apart. The first of paint, rims and neon is how the car came.
 // finish: roughness, metalness, clear coat and how much its colour shifts with the angle.
-const finishes={gloss:[.4,.25,1,0],metal:[.3,.72,1,0],matte:[.62,.2,0,0],pearl:[.26,.55,1,1],chrome:[.05,1,1,0]};
+const finishes={gloss:[.4,.25,1,0],metal:[.3,.72,1,0],matte:[.62,.2,0,0],pearl:[.26,.55,1,1],chrome:[.05,1,1,0],gold:[.22,.8,1,0]};
 const shop={
  cars:{coupe:0,hatch:28000,cabrio:48000,rally:85000,hyper:250000},
  paint:[
@@ -14,7 +14,9 @@ const shop={
   ...[['silver','SILVER',0xb9c0c8],['crimson','CRIMSON',0xa80f28],['emerald','EMERALD',0x067a50],['midnight','MIDNIGHT',0x16307c],['copper','COPPER',0xc0693a]].map(([id,name,color])=>({id,name,color,finish:'metal',price:4000})),
   ...[['shadow','SHADOW',0x24252b],['sage','SAGE',0x7d8f74],['clay','CLAY',0xb06a50]].map(([id,name,color])=>({id,name,color,finish:'matte',price:7000})),
   ...[['dusk','DUSK PEARL',0x8a3fc0],['lagoon','LAGOON PEARL',0x1f8f9c]].map(([id,name,color])=>({id,name,color,finish:'pearl',price:15000})),
-  {id:'chrome',name:'CHROME',color:0xe6e9ee,finish:'chrome',price:35000}],
+  {id:'chrome',name:'CHROME',color:0xe6e9ee,finish:'chrome',price:35000},
+  // Not for sale: for whoever wins that cup (cups.js).
+  {id:'coast',name:'COAST WAVE',color:0x18b4d8,finish:'pearl',price:0,cup:'coast'},{id:'summit',name:'ALPENGLOW',color:0xff7f86,finish:'pearl',price:0,cup:'summit'},{id:'sora',name:'SORA GOLD',color:0xffb41e,finish:'gold',price:0,cup:'sora'}],
  rims:[{id:'own',name:'FACTORY',price:0},
   ...[['steel','STEEL',0xc6ccd4],['black','BLACK',0x191a20],['white','WHITE',0xeeeeea],['bronze','BRONZE',0xa8703a],['gold','GOLD',0xe0ac3c],['red','RED',0xd8283a],['mint','MINT',0x6fe0ba],['pink','PINK',0xf06aa8]].map(([id,name,color])=>({id,name,color,price:3000}))],
  neon:[{id:'own',name:'NONE',price:0},
@@ -34,6 +36,8 @@ const pay={
  ride:[5000,8000,10000,12500,15000],// without a medal, then BRONZE to SORA
  best:4000,daily:5000,
  race:[null,[8000,6500,5500,4500,4000,3500],[18000,13000,10000,8000,6500,5000],[32000,23000,17000,12000,9000,7000]],
+ // The first three of a cup, on top of what its four races paid.
+ cup:[null,[20000,12000,8000],[45000,27000,18000],[80000,48000,32000]],
  // A chase: for reaching the line, and on the way for every police car that is out, every
  // roadblock passed or jumped, and every time none of them can keep up.
  chase:[null,8000,15000,22000],takedown:500,roadblock:300,jump:1000,lost:500
@@ -78,9 +82,11 @@ const wallet=(()=>{
   buyCar:car=>change(s=>!s.cars.includes(car)&&car in shop.cars&&spend(s,shop.cars[car])&&!!s.cars.push(car)),
   // Paint, rims or neon, once for every car, and straight onto this one.
   buy:(kind,id,car)=>change(s=>{
-   const x=item(kind,id);if(!x||id==='own'||s[kind].includes(id)||!spend(s,x.price))return false;
+   const x=item(kind,id);if(!x||x.cup||id==='own'||s[kind].includes(id)||!spend(s,x.price))return false;
    s[kind].push(id);s.looks[car]={...plain(s.looks[car]),[kind]:id}
   }),
+  // What a cup is won with. False if it was won before.
+  award:(kind,id)=>change(s=>{if(!item(kind,id)?.cup||s[kind].includes(id))return false;s[kind].push(id)}),
   wear:(kind,id,car)=>change(s=>{if(!item(kind,id)||id!=='own'&&!s[kind].includes(id))return false;s.looks[car]={...plain(s.looks[car]),[kind]:id}}),
   // What a car wears: an entry of shop.paint, shop.rims and shop.neon.
   look(car){const s=read(),worn=plain(s.looks[car]);return Object.fromEntries(['paint','rims','neon'].map(k=>[k,s[k].includes(worn[k])&&item(k,worn[k])||shop[k][0]]))},

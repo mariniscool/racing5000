@@ -91,8 +91,8 @@ body:not([data-state=drive]) #pedalHint{display:none}
 [hidden]{display:none!important}
 :focus-visible{outline:3px solid #ffdc94;outline-offset:3px}
 #progress{width:max(29vw,260px);white-space:nowrap}
-#practiceBtn,#raceBtn,#chaseBtn,#garageBtn,#fastRetry{background:#1a102ac9;padding:8px 14px;border:1px solid #fff4;border-radius:20px;font:bold 12px Arial}
-#practiceBtn:hover,#raceBtn:hover,#chaseBtn:hover,#garageBtn:hover,#fastRetry:hover{background:#463359}
+#practiceBtn,#raceBtn,#chaseBtn,#cupBtn,#garageBtn,#fastRetry{background:#1a102ac9;padding:8px 14px;border:1px solid #fff4;border-radius:20px;font:bold 12px Arial}
+#practiceBtn:hover,#raceBtn:hover,#chaseBtn:hover,#cupBtn:hover,#garageBtn:hover,#fastRetry:hover{background:#463359}
 #fastRetry{position:absolute;bottom:6%;left:50%;transform:translateX(-50%);padding:11px 22px}
 #sectorLabel{color:#ffdc94;font-size:11px;letter-spacing:.1em}
 #notice small{letter-spacing:.11em}
@@ -119,7 +119,7 @@ body:not([data-state=drive]) #pedalHint{display:none}
 #help{font-size:clamp(11px,1.1vw,14px)}
 #pause[hidden]{display:none}
 #pedalHint{line-height:1.45}
-@media(max-width:1100px){#switch,#practiceBtn,#raceBtn,#chaseBtn,#garageBtn{padding-inline:9px}nav{gap:5px}nav button{width:36px;height:36px}}
+@media(max-width:1100px){#switch,#practiceBtn,#raceBtn,#chaseBtn,#cupBtn,#garageBtn{padding-inline:9px}nav{gap:5px}nav button{width:36px;height:36px}}
 @media(max-height:500px){
  #progress{width:246px;top:0}
  #notice,#notice small{line-height:1.1}
@@ -166,7 +166,7 @@ body:not([data-race="0"]) :is(#record,#shareTime){display:none!important}
 body:not([data-state=finish]) #shareTime,#shareTime[hidden]{display:none}
 .window #quality{display:flex;margin-bottom:14px}#qualityText{color:#94ffe6;font-size:13px}
 /* The garage (showroom.js): the 3D hall shows through, the shelf stands below it. */
-body[data-garage]>:not(canvas,dialog){visibility:hidden}
+body:is([data-garage],[data-cup])>:not(canvas,dialog){visibility:hidden}
 #garage{inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;padding:0;border:0;color:#fff;background:linear-gradient(#130b3070,transparent 26%,transparent 56%,#12082cd9 86%);overflow:hidden;touch-action:none;cursor:grab}
 #garage:active{cursor:grabbing}#garage::backdrop{background:none}
 #garageCar{position:absolute;left:3.3vw;top:4.5vh;pointer-events:none;text-shadow:0 2px 12px #1a0c30b0}
@@ -198,7 +198,7 @@ body[data-garage]>:not(canvas,dialog){visibility:hidden}
 #garageShelf:is(.paint,.rims,.neon){grid-template-columns:repeat(auto-fill,minmax(clamp(52px,5.1vw,84px),1fr));align-content:center;justify-items:center;gap:4px}
 #garageShelf:is(.paint,.rims,.neon) button{background:none;display:grid;justify-items:center;gap:3px;border-radius:8px}
 #garageShelf:is(.paint,.rims,.neon) i{width:clamp(30px,5.2vh,46px);aspect-ratio:1;border-radius:50%;border:2px solid #ffffff59;background:radial-gradient(circle at 35% 28%,#ffffffb8,transparent 34%),var(--c)}
-#garageShelf .metal i{background:linear-gradient(140deg,#fff9 8%,transparent 38%,#0006 62%,#fff5 88%),var(--c)}#garageShelf .matte i{background:var(--c)}
+#garageShelf :is(.metal,.gold) i{background:linear-gradient(140deg,#fff9 8%,transparent 38%,#0006 62%,#fff5 88%),var(--c)}#garageShelf .matte i{background:var(--c)}
 #garageShelf .pearl i{background:linear-gradient(140deg,#ffb0e0 0,transparent 45%,#54e0ff 100%),var(--c)}#garageShelf .chrome i{background:linear-gradient(#fff 0 12%,#9fc2e8 40%,#4b4652 52%,#e8c8b0 62%,#fff)}
 #garageShelf.neon i:not(.none){background:radial-gradient(#fff 18%,var(--c) 46%);box-shadow:0 0 14px var(--c)}#garageShelf i.none{background:linear-gradient(45deg,transparent 46%,#fff9 46% 54%,transparent 54%)}
 #garageShelf:is(.paint,.rims,.neon) [aria-pressed=true] i{border-color:#fff;outline:3px solid #ffdc94;outline-offset:2px}
@@ -212,11 +212,53 @@ body[data-garage]>:not(canvas,dialog){visibility:hidden}
 #earned{margin-left:.5em;font:italic 900 15px/1 Arial;letter-spacing:0;color:#ffdc94;font-variant-numeric:tabular-nums}
 .payout{display:flex;align-items:center;gap:12px;width:fit-content;margin:auto;padding:6px 15px;border-radius:12px;background:#1a102ad9;font:800 11px/1.6 Arial;letter-spacing:.04em;color:#fff;text-align:left}
 #notice .payout b{display:inline;font:italic 1000 26px/1 Arial;letter-spacing:-.03em;color:#ffdc94;font-variant-numeric:tabular-nums}
+/* A mirrored round of a cup: the picture of the road is turned over, the rest is not. */
+body[data-mirrored]>canvas{transform:scaleX(-1)}
+/* The cups (cup.js): the choice of a cup, the standings after a round, the prize-giving (podium.js). */
+#cup{inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;padding:4.2vh 3.3vw 3.6vh;border:0;color:#fff;background:radial-gradient(120% 90% at 82% 0,#a13f7a66,transparent 60%),radial-gradient(90% 80% at 6% 100%,#ff8a4a3d,transparent 62%),linear-gradient(145deg,#2c1b45,#130f27 74%);overflow:hidden}
+#cup[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:clamp(8px,2.2vh,22px)}#cup::backdrop{background:none}
+#cup.podium{background:linear-gradient(#130b3090,transparent 30%,transparent 66%,#12082cd9)}
+#cupHead,#cupFoot{display:flex;align-items:center;gap:14px}#cupHead>div{flex:1;min-width:0}
+#cupHead small{color:#94ffe6;font-size:clamp(10px,.9vw,15px)}#cupHead h2{margin:2px 0 0;font:italic 1000 clamp(27px,4.1vw,70px)/1 Arial;letter-spacing:-.05em;text-shadow:0 2px 14px #1a0c3090;white-space:nowrap}
+#cupClose{width:42px;height:42px;border-radius:50%;font-size:22px;align-self:flex-start}
+#cupHint{flex:1;letter-spacing:.02em;text-transform:none;font-size:clamp(12px,.95vw,16px);font-weight:600;color:#e4ddee}
+#cupGo{min-width:190px;padding:.8em 1.7em;border:0;background:#93ffea;color:#151732;transform:skew(-12deg);font:900 italic clamp(15px,1.3vw,21px) Arial;white-space:nowrap}#cupGo:hover{background:#fff}
+#cupGarage{padding:11px 18px;background:#1a102ab8;border:1px solid #fff5;border-radius:22px;font:bold clamp(12px,.9vw,16px) Arial;white-space:nowrap}#cupGarage:hover{background:#463359}
+/* The three cups. */
+.cups{height:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(9px,1.4vw,26px);max-height:760px}
+.cups section{--hue:#46d0e8;display:flex;flex-direction:column;gap:clamp(5px,1.2vh,12px);min-height:0;padding:clamp(9px,1.1vw,20px);border-radius:16px;background:linear-gradient(180deg,color-mix(in srgb,var(--hue) 26%,#241736),#1d1430 62%);border-top:3px solid var(--hue)}
+.cups .summit{--hue:#ff8f8a}.cups .sora{--hue:#f5b83c}
+.cups header{position:static;display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 clamp(8px,1vw,18px);align-items:center;text-shadow:none}
+.cups header img{width:clamp(58px,min(8.4vw,15vh),150px);aspect-ratio:1;border-radius:12px;object-fit:cover;box-shadow:0 0 0 1px #ffffff26}
+.cups h3{margin:0;font:italic 1000 clamp(17px,2.1vw,36px)/1 Arial;letter-spacing:-.04em}.cups header small{letter-spacing:.06em;font-size:clamp(10px,.82vw,14px);color:var(--hue)}
+.cups p{margin:0;font:600 clamp(11px,.95vw,16px)/1.35 Arial;color:#e4ddee}.cups b{color:#ffdc94;font-variant-numeric:tabular-nums}
+.cups p i{display:inline-block;width:.85em;height:.85em;margin:0 .15em 0 .3em;border-radius:50%;background:radial-gradient(circle at 35% 28%,#fffc,transparent 40%),var(--hue);vertical-align:-.08em}
+.rounds{flex:1;min-height:0;display:grid;grid-template:repeat(2,minmax(0,1fr))/repeat(2,minmax(0,1fr));gap:clamp(4px,.55vw,10px)}
+.round{position:relative;overflow:hidden;border-radius:9px;background:#120c20;min-height:0}.round img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.round.turned img{transform:scaleX(-1)}
+.round:after{content:'';position:absolute;inset:0;background:linear-gradient(transparent 34%,#150a26e0)}.round.past img{filter:brightness(.5) saturate(.6)}.round.now{box-shadow:0 0 0 2px #93ffea}
+.round span{position:absolute;z-index:1;left:8px;right:6px;bottom:6px;font:italic 1000 clamp(11px,1vw,18px)/1.05 Arial;letter-spacing:-.02em;text-shadow:0 1px 5px #150a26}
+.round span small{display:block;margin-top:2px;font:700 clamp(9.5px,.75vw,13px)/1.15 Arial;letter-spacing:.01em;text-transform:none;color:#ffe1ce}
+.round b{position:absolute;z-index:1;right:7px;top:6px;font:italic 1000 clamp(13px,1.25vw,22px)/1 Arial;color:#ffdc94;text-shadow:0 1px 5px #150a26}
+.cups .pair{display:flex;gap:7px}.cups button{flex:1;min-height:clamp(34px,5.4vh,50px);padding:0 10px;border:0;border-radius:9px;background:var(--hue);color:#1a1028;font:italic 1000 clamp(13px,1.15vw,19px) Arial;white-space:nowrap}.cups button:hover{background:#fff}
+.cups .again{flex:0 1 auto;background:#ffffff1f;color:#fff;font:bold clamp(11px,.85vw,14px) Arial}.cups .again:hover{background:#ffffff40}
+/* The standings: a row for each driver, which moves to its new place. */
+.table{height:100%;display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:clamp(14px,3vw,56px);align-items:stretch;max-height:620px}
+.table ol{--row:calc(100%/6);position:relative;margin:0;padding:0;list-style:none}
+.table li{position:absolute;left:0;right:0;height:var(--row);padding:3px 0;top:calc(var(--at)*var(--row));transition:top .75s cubic-bezier(.3,.9,.3,1)}
+.table li>div{height:100%;display:grid;grid-template-columns:1.7em 7px minmax(0,1fr) auto 3.4em 2.6em;align-items:center;gap:clamp(8px,1vw,18px);padding:0 clamp(12px,1.4vw,26px);background:linear-gradient(90deg,#ffffff1c,#ffffff0d);transform:skew(-10deg);font:italic 1000 clamp(16px,1.75vw,30px)/1 Arial;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.table li>div>*{transform:skew(10deg)}.table li>div>i{height:56%;background:var(--hue);transform:none}.table .you{z-index:1}.table .you>div{background:#ffe2a8;color:#291744}
+.table .came{display:flex;gap:5px;font:800 clamp(10px,.85vw,14px) Arial;letter-spacing:0}.table .came span{width:2.1em;height:2.1em;display:grid;place-items:center;border-radius:6px;background:#0003}.table .came .first{background:#ffdc94;color:#291744}.table .you .came .first{background:#291744;color:#ffdc94}
+.table .plus{color:#94ffe6;text-align:right;font-size:.72em;transition:opacity .35s}.table .you .plus{color:#0c7a66}.table .sum{text-align:right}
+.table aside{display:flex;flex-direction:column;gap:8px;min-height:0}.table aside>small{color:#ffdc94;font-size:clamp(10px,.85vw,14px)}.table aside .round{flex:1;max-height:340px}.table aside .round span{font-size:clamp(17px,2vw,34px);left:14px;bottom:12px}.table aside .round span small{font-size:clamp(12px,1vw,17px)}
+.table aside .trophy{flex:1;min-height:0;max-height:340px;object-fit:contain;background:#2a1d3d;border-radius:12px;width:100%}
+/* The prize-giving: only the result stands over the picture. */
+#cup.podium #cupHead>div{opacity:0}#cupPrize{position:absolute;left:3.3vw;right:calc(3.3vw + 330px);bottom:3.6vh;font:600 clamp(13px,1.15vw,19px)/1.45 Arial;text-shadow:0 1px 8px #12082c}#cupPrize b{display:block;font:italic 1000 clamp(24px,2.9vw,48px)/1.1 Arial;letter-spacing:-.03em;color:#ffdc94}
+@media(max-height:560px){.cups p.about{display:none}#cup{padding-block:3vh}}
 </style></head>
 <body>
 <div id="shade"></div>
 <header><div><div id="brand"><i></i>SORA</div><small id="route">Sunset Pass</small></div>
-<div id="progress"><b id="km">0.00</b> <span id="length"></span><div id="track"><div id="bar"></div></div><a id="switch"></a> <button id="practiceBtn" aria-haspopup="dialog">Practice</button> <button id="raceBtn" aria-haspopup="dialog">Race</button> <button id="chaseBtn" aria-haspopup="dialog">Chase</button> <button id="garageBtn" aria-haspopup="dialog">Garage <span></span></button><small id="sectorLabel" hidden></small></div>
+<div id="progress"><b id="km">0.00</b> <span id="length"></span><div id="track"><div id="bar"></div></div><a id="switch"></a> <button id="practiceBtn" aria-haspopup="dialog">Practice</button> <button id="raceBtn" aria-haspopup="dialog">Race</button> <button id="chaseBtn" aria-haspopup="dialog">Chase</button> <button id="cupBtn" aria-haspopup="dialog">Cups</button> <button id="garageBtn" aria-haspopup="dialog">Garage <span></span></button><small id="sectorLabel" hidden></small></div>
 <nav><button id="options" aria-label="Driving aids and settings" title="Driving aids and settings" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><g fill="none"><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></g></svg></button><button id="podium" aria-label="Leaderboard" aria-haspopup="dialog" title="Leaderboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v1h4v3q0 6-6 7a7 7 0 0 1-4 2v3h5v2H6v-2h5v-3a7 7 0 0 1-4-2Q1 13 1 7V4h4zM5 6H3v1q0 3 2.8 4.4A13 13 0 0 1 5 6zm14 0a13 13 0 0 1-.8 5.4Q21 10 21 7V6z"/></svg></button><button id="music" aria-label="Music on or off" title="Music on/off (N)" aria-pressed="false">♫</button><button id="mute" title="Sound on/off (M)" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M2 9h5l6-5v16l-6-5H2z"/><g stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round"><path id="waves" d="M16 8Q20 12 16 16M19 5Q26 12 19 19"/><path id="cross" d="M16 9l6 6m0-6l-6 6"/></g></svg></button><button id="pause" aria-label="Pause" title="Pause (P)">Ⅱ</button></nav></header>
 <footer><div id="clock"><div id="raceHud" hidden><div id="place"></div><p id="ahead"><i id="aheadHue"></i><span id="aheadName"></span><b id="aheadGap"></b></p><p id="behind"><i id="behindHue"></i><span id="behindName"></span><b id="behindGap"></b></p></div><div id="chaseHud" hidden><div id="heat" role="img" aria-label="Heat"></div><p><span>POLICE</span><b id="copGap"></b></p><p><span>TAKEDOWNS</span><b id="downs"></b></p></div><small id="lineDelta" hidden></small><div id="record" hidden></div><small>Ride time <b id="earned"></b></small><div id="timer">00:00.00</div></div>
 <div id="dial"></div></footer>
@@ -264,6 +306,11 @@ body[data-garage]>:not(canvas,dialog){visibility:hidden}
 <div id="garageDock"><div id="garageRow"><div id="garageTabs" role="group" aria-label="Shelves"><button data-page="cars">Cars</button><button data-page="paint">Paint</button><button data-page="rims">Rims</button><button data-page="neon">Neon</button><button data-page="parts">Parts</button></div><small id="garageHint"></small><button id="garageTuning"></button><a id="garageTry">TEST DRIVE</a><button id="garageGo"></button></div>
 <div id="garageShelf"></div></div>
 </dialog>
+<dialog id="cup" aria-labelledby="cupTitle">
+<div id="cupHead"><div><small id="cupState" role="status"></small><h2 id="cupTitle"></h2></div><button id="cupClose" aria-label="Close" title="Close (Esc)">×</button></div>
+<div id="cupBody"></div>
+<div id="cupFoot"><small id="cupHint"></small><button id="cupGarage">GARAGE</button><button id="cupGo"></button></div>
+</dialog>
 <dialog id="settings" class="window" aria-labelledby="optionsTitle">
 <button class="close" aria-label="Close" autofocus>×</button>
 <small id="worldName"></small>
@@ -285,7 +332,7 @@ body[data-garage]>:not(canvas,dialog){visibility:hidden}
 </dialog>
 <aside id="firstLesson" hidden aria-labelledby="firstLessonTitle"><button class="close" aria-label="Close">×</button><small>First ride</small><b id="firstLessonTitle">Learn to drift with nitro</b></aside>
 <div id="loader">SUNSET PASS　 /　LOADING …</div>
-<script src="three.min.js"></script><script src="drive.js"></script><script src="props.js"></script><script src="worlds.js"></script><script src="props-azure.js"></script><script src="props-canyon.js"></script><script src="props-ruins.js"></script><script src="props-mist.js"></script><script src="props-sunset.js"></script><script src="props-city.js"></script><script src="world-sunset.js"></script><script src="world-test.js"></script><script src="world-roads.js"></script><script src="world-sunrise.js"></script><script>
+<script src="three.min.js"></script><script src="drive.js"></script><script src="props.js"></script><script src="worlds.js"></script><script src="props-azure.js"></script><script src="props-canyon.js"></script><script src="props-ruins.js"></script><script src="props-mist.js"></script><script src="props-sunset.js"></script><script src="props-city.js"></script><script src="world-sunset.js"></script><script src="world-test.js"></script><script src="world-roads.js"></script><script src="world-sunrise.js"></script><script src="cups.js"></script><script>
 const routeParams=new URLSearchParams(location.search);
 const world=pickWorld(routeParams),total=world.length,sectorStarts=world.sectors.map(([start])=>start);
 const practiceIndex=Number(routeParams.get('practice'))-1;
@@ -301,4 +348,4 @@ try{const savedQuality=localStorage.getItem('sora-quality');
  if(['0','1','2'].includes(savedQuality))graphicsLevel=+savedQuality;
 }catch{}
 </script>
-<script src="game.js"></script><script src="sky.js"></script><script src="materials.js"></script><script src="scenery.js"></script><script src="road.js"></script><script src="car-coupe.js"></script><script src="car-hatch.js"></script><script src="car-cabrio.js"></script><script src="car-rally.js"></script><script src="car-hyper.js"></script><script src="money.js"></script><script src="car.js"></script><script src="summit.js"></script><script src="terrain.js"></script><script src="leaderboard.js"></script><script src="trail.js"></script><script src="sounds.js"></script><script src="effects.js"></script><script src="models.js"></script><script src="graphics.js"></script><script src="traffic.js"></script><script src="crash.js"></script><script src="car-rival.js"></script><script src="rivals.js"></script><script src="race.js"></script><script src="car-police.js"></script><script src="police.js"></script><script src="chase.js"></script><script src="weather.js"></script><script src="dial.js"></script><script src="play.js"></script><script src="showroom.js"></script><script src="controls.js"></script></body></html>
+<script src="game.js"></script><script src="sky.js"></script><script src="materials.js"></script><script src="scenery.js"></script><script src="road.js"></script><script src="car-coupe.js"></script><script src="car-hatch.js"></script><script src="car-cabrio.js"></script><script src="car-rally.js"></script><script src="car-hyper.js"></script><script src="money.js"></script><script src="car.js"></script><script src="summit.js"></script><script src="terrain.js"></script><script src="leaderboard.js"></script><script src="trail.js"></script><script src="sounds.js"></script><script src="effects.js"></script><script src="models.js"></script><script src="graphics.js"></script><script src="traffic.js"></script><script src="crash.js"></script><script src="car-rival.js"></script><script src="rivals.js"></script><script src="race.js"></script><script src="car-police.js"></script><script src="police.js"></script><script src="chase.js"></script><script src="cup-pictures.js"></script><script src="cup.js"></script><script src="weather.js"></script><script src="dial.js"></script><script src="play.js"></script><script src="showroom.js"></script><script src="podium.js"></script><script src="controls.js"></script></body></html>

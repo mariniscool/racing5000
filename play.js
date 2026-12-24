@@ -61,7 +61,7 @@ function change(m){
  $('pause').textContent=m==='drive'?'Ⅱ':'▶';
  $('pause').ariaLabel=m==='drive'?'Pause':'Drive';
  if(m!=='drive'){clearInput();hud('drift','opacity',0)}
- soraBoard.state(m);race.state(m);chase.state(m);volume();
+ soraBoard.state(m);race.state(m);chase.state(m);cup.state(m);volume();
  // Not made yet when the game starts.
  if(m!=='drive'&&typeof showroom==='object')showroom.refresh()
 }
@@ -80,6 +80,8 @@ function reset(){
  clearTyres();Object.assign(pose,stance());
 }
 function toggle(){
+ // A round of a cup is driven once.
+ if(cup.done&&mode!=='drive'&&mode!=='pause'){cup.advance();return}
  if(mode==='finish'||mode==='crash')reset();
  if(mode==='drive')change('pause');
  else{change('drive');last=performance.now();if(!muted)sound()}
@@ -428,7 +430,7 @@ function step(dt){
  // Nor does somebody drive who is being arrested: the car brakes.
  const riding=traffic.bus()?.ride>=0&&traffic.bus().ride<RIDE||chase.held;
  if(riding)keys.Space=false;
- const input=riding?0:Number(pressed('KeyD')||pressed('ArrowRight'))-Number(pressed('KeyA')||pressed('ArrowLeft'));
+ const input=riding?0:(world.mirrored?-1:1)*(Number(pressed('KeyD')||pressed('ArrowRight'))-Number(pressed('KeyA')||pressed('ArrowLeft')));
  const brake=chase.held||!riding&&(pressed('KeyS')||pressed('ArrowDown'));
  const wasReady=run.ready,boosts=run.boosts,bumps=run.bumps,pad=run.pad,feedback=run.feedbackTime,parked=run.time===0,gas=!riding&&(pressed('KeyW')||pressed('ArrowUp'));
  const slid=run.drifting,air=run.air,s0=run.s,o0=run.offset,y0=run.y,wrecks=run.wrecks,v0=run.speed;
@@ -610,6 +612,7 @@ function wheelHeight(d,x,z,localZ,angle,under,slope){
 function draw(){
  // Not while the garage has the car and the sun (showroom.js).
  if(typeof showroom==='object'&&showroom.open)return showroom.draw();
+ if(typeof podium==='object'&&podium.open)return podium.draw();
  const {speed,offset,time,follow,surge}=run;
  const endEase=.5-.5*cos(PI*outro);
  const s=run.s+finishSpeed*.73*(1-(1-outro)**3);
@@ -772,6 +775,7 @@ graphics.onLevel=()=>{
  const scale=renderer.getPixelRatio()/maxRatio;
  maxRatio=screenRatio();renderer.setPixelRatio(min(maxRatio,maxRatio*scale))
 };
-for(const [game,key,{levels}] of [[race,'race',rivals],[chase,'chase',police]]){const n=Number(routeParams.get(key));game.choose(levels[n]?n:0)}
+for(const [game,key,{levels}] of [[race,'race',rivals],[chase,'chase',police]]){const n=Number(routeParams.get(key));game.choose(levels[n]&&!world.round?n:0)}
+cup.enter();
 reset();change('ready');draw();$('loader').remove();
 requestAnimationFrame(()=>{draw();requestAnimationFrame(tick)});

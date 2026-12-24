@@ -1,7 +1,7 @@
 'use strict';
 (()=>{
  const options=$('settings'),sectors=$('practiceMenu'),races=$('raceMenu'),chases=$('chaseMenu');
- const modalOpen=()=>boardOpen()||options.open||sectors.open||races.open||chases.open||$('garage').open;
+ const modalOpen=()=>boardOpen()||options.open||sectors.open||races.open||chases.open||$('garage').open||$('cup').open;
  const drivingKeys=['ArrowLeft','ArrowRight','ArrowDown','ArrowUp','KeyA','KeyD','KeyS','KeyW','Space'];
  const startButton=$('start'),pauseButton=$('pause');
  const share=$('shareTime');
@@ -58,7 +58,7 @@
  qualityButtons.forEach(b=>b.onclick=()=>{graphics.choose(+b.dataset.quality);showQuality();draw()});
  showQuality();
  $('fastRetry').onclick=()=>{if(mode==='crash')toggle()};
- function restart(){reset();change('ready');draw()}
+ function restart(){if(cup.done){cup.advance();return}reset();change('ready');draw()}
  $('restart').onclick=()=>{if(mode==='pause')restart()};
  startButton.onclick=()=>{if(mode!=='drive')toggle()};
  pauseButton.onclick=()=>{if(mode==='drive'||mode==='pause')toggle()};

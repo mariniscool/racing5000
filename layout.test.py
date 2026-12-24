@@ -42,7 +42,7 @@ check = r"""
   add('brand',$('brand'),textRects);add('route',$('route'),textRects);
   for(const b of document.querySelectorAll('nav button'))add('#'+b.id,b);
   add('km',$('km').parentElement,e=>[...textRects($('km')),...textRects($('length'))]);
-  add('track',$('track'));add('switch',$('switch'));add('practiceBtn',$('practiceBtn'));add('raceBtn',$('raceBtn'));add('chaseBtn',$('chaseBtn'));add('garageBtn',$('garageBtn'));
+  add('track',$('track'));add('switch',$('switch'));add('practiceBtn',$('practiceBtn'));add('raceBtn',$('raceBtn'));add('chaseBtn',$('chaseBtn'));add('cupBtn',$('cupBtn'));add('garageBtn',$('garageBtn'));
   add('sectorLabel',$('sectorLabel'),textRects);
   add('clock',$('clock'),textRects);add('count',$('count'),textRects);
   add('dial',$('dial'));
@@ -74,8 +74,29 @@ check = r"""
    compare('garage '+id+' '+page,list)
   }
  }
+ // A page of the cups: its head and foot, and what stands between them.
+ function cupItems(state){
+  const list=[],add=(name,e,measure=box)=>{if(shown(e))list.push([name,measure(e).filter(r=>r.width&&r.height)])};
+  for(const part of ['State','Title','Hint'])if(cup.page!=='podium'||part==='Hint')add(part,$('cup'+part),textRects);
+  for(const part of ['Close','Garage','Go'])add(part,$('cup'+part));
+  document.querySelectorAll('#cup :is(section>header img,h3,header small,section>p,.pair button,.round b,.round span,li,aside>small,aside .round,.trophy)').forEach((e,i)=>add(e.localName+' '+i+' '+e.textContent,e,/H3|SMALL|P|SPAN|B/.test(e.tagName)?textRects:box));
+  add('prize',$('cupPrize'),textRects);
+  // The text on the picture of the next round lies on it.
+  compare(state,list.filter(([name])=>!/^div /.test(name)));
+  for(const [name,rects] of list)if(/^(section|h3|p|button)/.test(name))for(const e of rects)if(e.right>W-8)problems.push(state+': '+name+' is cut off');
+  for(const e of document.querySelectorAll('#cup :is(.round,.cups section)'))if(e.scrollHeight>e.clientHeight+1||e.scrollWidth>e.clientWidth+1)problems.push(state+': '+e.textContent+' does not fit')
+ }
  const settle=()=>document.getAnimations().forEach(a=>a.finish());
  muted=true;
+ if(world.round){
+  if($('firstLesson'))$('firstLesson').hidden=true;
+  draw();settle();items('round ready');cup.show('menu');cupItems('cups with one on');$('cupClose').click();
+  toggle();for(let i=0;i<400;i++)step(.01);draw();items('round');
+  run.s=practiceEnd-1;run.speed=50;step(.05);draw();settle();items('round finish');
+  const finished=mode;
+  $('start').click();settle();cupItems('standings');$('cupGo').click();cupItems('prize-giving');$('cupGo').click();cupItems('cups');
+  console.log('SORA_LAYOUT '+JSON.stringify({size:W+'x'+H,mode:finished,problems}));return
+ }
  const lesson=$('firstLesson');if(lesson)lesson.hidden=false;
  reset();change('ready');draw();settle();items('ready');
  if(lesson)lesson.hidden=true;
@@ -118,12 +139,17 @@ check = r"""
 })()
 </script>
 """
-def run(sizes):
+# The last round of a cup. Frames without an origin keep nothing, so it is put there first.
+CUP="if(location.search==='?cup=sora'){const {number}=cups.start('sora');for(let i=0;i<3;i++)cups.record('sora',number,i,[2,3,4,5,6,1])}\n"
+hook='const routeParams='
+assert page.count(hook)==1
+page=page.replace(hook,CUP+hook)
+def run(sizes,query):
     with tempfile.TemporaryDirectory() as work, Browsers() as pool:
         game=Path(work)/'game.html'
         game.write_text(page+check,encoding='utf-8')
         frames=''.join(f'<iframe sandbox="allow-scripts" width="{w}" height="{h}" style="border:0;display:block" '
-                       f'data-src="{game.as_uri()}?kort"></iframe>' for w,h in sizes)
+                       f'data-src="{game.as_uri()}{query}"></iframe>' for w,h in sizes)
         host=Path(work)/'host.html'
         # Chrome can start a file iframe at 0x0 before the host's first layout.
         start='<script>for(const f of document.querySelectorAll("iframe")){f.getBoundingClientRect();f.src=f.dataset.src}</script>'
@@ -141,7 +167,7 @@ def run(sizes):
         failed=False
         for w,h in sizes:
             data=reports.get(f'{w}x{h}')
-            label=f'{w}x{h}'
+            label=f'{w}x{h} {query}'
             if not data:
                 raise SystemExit(label+' did not report\n'+result.stderr[-2000:])
             if data['mode']!='finish':
@@ -150,5 +176,5 @@ def run(sizes):
             for problem in data['problems']:
                 print('  '+problem);failed=True
         return failed
-if run(SIZES):
+if any([run(SIZES,query) for query in ('?kort','?cup=sora')]):
     raise SystemExit('Layout problems found')

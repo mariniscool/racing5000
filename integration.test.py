@@ -20,10 +20,14 @@ if not browser:
 page=(ROOT/'Sora.html').read_text(encoding='utf-8')
 assert '<script src=' not in page
 # Each query starts with the graphics level an earlier visit saved, or none.
-LEVELS={'?lang':None,'?kort&practice=2':0,'?practice=5':2,'?world=test':2,'?world=roads':1,'?world=sunrise':1}
+LEVELS={'?lang':None,'?kort&practice=2':0,'?practice=5':2,'?world=test':2,'?world=roads':1,'?world=sunrise':1,'?cup=sora':1}
+# The last round of a cup that three wins have as good as decided. Only the tests whose
+# name starts with "cup" run there: the others know the road by its own light.
+CUP='{"on":{"sora":{"number":7,"results":[[2,3,4,5,6,1],[3,2,5,4,6,1],[4,5,2,3,6,1]]}},"best":{},"count":7}'
 visit = r"""<script>
 const soraSavedLevel=%s;
 if(soraSavedLevel!==null)localStorage.setItem('sora-quality',soraSavedLevel);
+if(location.search==='?cup=sora')localStorage.setItem('sora-cups',%s);
 // A setting that is gone (tests/gameloop.js), and times of earlier and later
 // versions (tests/leaderboard.js).
 localStorage.setItem('sora-motion','0');
@@ -97,12 +101,14 @@ function testSession(){
   for(let i=0;i<26000&&mode==='drive';i++){soraKeys({nitro:true});step(.01)}
  };
  muted=true;
- check(run.s===practiceStart&&mode==='ready','bad initial state');
+ check((world.round||run.s===practiceStart)&&mode==='ready','bad initial state');
  $('start').click();sim(.35);
  check(run.time===0&&run.speed===0,'clock ran before gas');
  $('mute').dispatchEvent(new KeyboardEvent('keydown',{code:'Space',bubbles:true}));
  check(!pressed('Space'),'focused button started a drift');
- if(practice){
+ if(world.round){
+  reset();
+ }else if(practice){
   const ranked=()=>JSON.stringify(Object.entries(localStorage).filter(([k])=>k.startsWith('sora-ranked-')).sort()),rankedBefore=ranked();
   run.s=practiceEnd-1;run.speed=36;keys.KeyW=true;sim(.15);
   check(mode==='finish'&&ranked()===rankedBefore,'practice ranking');
@@ -143,11 +149,12 @@ function testSession(){
  }
  const time=run.time;
  for(const [name,fn] of soraTests){
+  if(world.round&&!name.startsWith('cup'))continue;
   reset();change('ready');clearInput();muted=true;
   fn({check:(ok,label)=>check(ok,name+': '+label),sim});
  }
  check(!renderer.getContext().getError(),'WebGL');
- console.log('SORA_TEST_OK',count,world.id,practiceStart,time,soraDetail);
+ console.log('SORA_TEST_OK',count,world.round?'cup':world.id,practiceStart,time,soraDetail);
 }
 testSession()
 </script>
@@ -157,7 +164,7 @@ def session(pool,query):
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as work:
         path=Path(work)/'test.html'
         saved='null' if LEVELS[query] is None else str(LEVELS[query])
-        path.write_text(page.replace('<head>','<head>'+visit%saved,1)+checks,encoding='utf-8')
+        path.write_text(page.replace('<head>','<head>'+visit%(saved,repr(CUP)),1)+checks,encoding='utf-8')
         args=[browser,'--headless','--disable-background-networking','--no-first-run',
               '--enable-logging=stderr','--user-data-dir='+work+'/profile',
               '--use-angle=swiftshader','--enable-unsafe-swiftshader',

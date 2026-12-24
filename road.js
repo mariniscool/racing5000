@@ -114,6 +114,7 @@ function zebra(s){
 function roadSign(name,km){
  const map=texture(512,256,c=>{c.fillStyle='#191834';c.fillRect(0,0,512,256);c.strokeStyle='#adffe4';c.lineWidth=8;c.strokeRect(14,14,484,228);
   c.textAlign='center';c.font='italic 1000 72px Arial';c.fillStyle='#fff2d8';c.fillText(name,256,114,450);c.fillStyle='#adffe4';c.fillText(km,256,206,450)});
+ turned(map);
  return new T.MeshBasicMaterial({map,side:T.DoubleSide,vertexColors:true})
 }
 const gantries=new Map(world.signs.map(([s,...signs])=>[s,signs.map(([name,to])=>roadSign(name,((to-s)/1000).toFixed(1)+' KM'))]));

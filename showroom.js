@@ -15,11 +15,11 @@ const showroom=(()=>{
  let built=false,env=null,floor=null,props=null;
 
  // Everything that stands still, drawn with the pen of props-azure.js.
- function draw3d(make,cast){
+ function draw3d(make,cast,into=hall){
   const was=buffers;buffers=new Map();make();
   for(const [m,b] of buffers){
    const g=new T.BufferGeometry();for(const [key,list,n] of [['position',b.p,3],['color',b.c,3],['uv',b.uv,2]])g.setAttribute(key,new T.Float32BufferAttribute(list,n));
-   const o=new T.Mesh(g,m);o.castShadow=cast&&m===solid;hall.add(o)
+   const o=new T.Mesh(g,m);o.castShadow=cast&&m===solid;into.add(o)
   }
   buffers=was
  }
@@ -86,14 +86,28 @@ const showroom=(()=>{
   },false);
   // A deep bowl of cactus in the corner, and the sign over the stripes.
   const sign=(text,w,h,colour,x,y,z,ry)=>{
-   const o=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({transparent:true,depthWrite:false,map:texture(1024,256,c=>{
+   const o=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({transparent:true,depthWrite:false,map:turned(texture(1024,256,c=>{
     c.font='italic 1000 210px Arial';c.textAlign='center';c.textBaseline='middle';c.shadowColor=colour;c.shadowBlur=26;c.lineJoin='round';
-    c.strokeStyle=colour;c.lineWidth=16;c.strokeText(text,512,132,900);c.shadowBlur=0;c.strokeStyle='#fff4e6';c.lineWidth=6;c.strokeText(text,512,132,900)})}));
+    c.strokeStyle=colour;c.lineWidth=16;c.strokeText(text,512,132,900);c.shadowBlur=0;c.strokeStyle='#fff4e6';c.lineWidth=6;c.strokeText(text,512,132,900)}))}));
    o.material.color.setScalar(2.2);o.position.set(x,y,z);o.rotation.y=ry;hall.add(o)
   };
   sign('SORA',3.8,.95,'#ff6a9e',W-.12,4.0,-1.9,-PI/2);
   makeFloor();
   hall.fog=scene.fog
+ }
+
+ // What the player won stands at the back, each trophy as good as their best place.
+ let won='',cabinet=null;
+ function trophies(){
+  const best=cups.list.map(({id})=>cups.best(id)),now=best.join();if(now===won)return;
+  won=now;cabinet?.removeFromParent();cabinet=new T.Group();hall.add(cabinet);
+  cups.list.forEach(({id},i)=>{
+   if(!best[i]||best[i]>3)return;
+   // Always right of the car: on the left stands the text.
+   const k=world.mirrored?-1:1,x=k*(3.9+1.45*i)+(world.mirrored?.9:0),z=-5.6+.35*i,o=podium.trophy(id,best[i]);o.position.set(x,1.06,z);o.rotation.y=k*(id==='sora'?-.55:.2);o.scale.setScalar(1.25);cabinet.add(o);
+   draw3d(()=>{const {box}=azure.pen(frameAt(x,0,z,-.3*k));box(0,.5,0,.7,1,.7,0x2a2138,surface.plain);box(0,1.03,0,.8,.06,.8,0xa8744a,surface.wood);box(0,.96,.37,.5,.03,.03,neonStripes[i],lit)},true,cabinet)
+  });
+  for(const m of [...podium.metals,podium.ebony])m.envMap=podium.studioLight()
  }
 
  // The floor: polished concrete that mirrors the hall, with the three stripes of the
@@ -236,21 +250,21 @@ const showroom=(()=>{
   }
   else for(const x of shop[page]){
    const b=el('button'),chip=el('i'),own=wallet.has(page,x.id),color=x.color??(page==='paint'?model.shape.fit.paint:page==='rims'?model.shape.fit.blur:null);
-   b.dataset.id=x.id;b.title=x.name;b.ariaLabel=x.name+(own?'':', '+dollars(x.price));b.className=(own?'own ':'')+(x.finish||'');
+   b.dataset.id=x.id;b.title=x.name;b.ariaLabel=x.name+(own?'':x.cup?', for winning the '+cups.find(x.cup).name:', '+dollars(x.price));b.className=(own?'own ':'')+(x.finish||'');
    if(color!==null)chip.style.setProperty('--c','#'+new T.Color(color).getHexString());else chip.className='none';
    b.setAttribute('aria-pressed',String(wearing()[page]===x));
-   b.append(chip,el('small',own?'':x.price<1000?'$'+x.price:'$'+x.price/1000+'K'));b.onclick=()=>tryOn(page,x);shelf.append(b)
+   b.append(chip,el('small',own?'':x.cup?'CUP':x.price<1000?'$'+x.price:'$'+x.price/1000+'K'));b.onclick=()=>tryOn(page,x);shelf.append(b)
   }
   if(at)shelf.querySelector('[data-id="'+at+'"]')?.focus({preventScroll:true});shelf.scrollLeft=left
  }
  function paint(){
-  const own=wallet.owns(model.id),{money}=wallet,item=trial?.item,price=!own?shop.cars[model.id]:item?item.price:0,short=price-money;
+  const own=wallet.owns(model.id),{money}=wallet,item=trial?.item,price=!own?shop.cars[model.id]:item?item.price:0,short=price-money,prize=own&&item?.cup;
   fill();traits.forEach(show=>show());
   $('garageMoney').textContent=dollars(money);
   $('garageName').textContent=model.name;$('garageAbout').textContent=model.about;
-  $('garageState').textContent=!own?'Not yours yet':item?item.name+(item.finish&&item.finish!=='gloss'&&item.finish!=='chrome'?' · '+item.finish:''):kinds.includes(page)?wearing()[page].name:wallet.parts(model.id)?'Tuned':'Stock';
-  go.textContent=!price?'DRIVE　❯❯':short>0?dollars(short)+' TO GO':'BUY　'+dollars(price);
-  go.classList.toggle('buy',price>0);go.disabled=short>0;
+  $('garageState').textContent=!own?'Not yours yet':item?item.name+(['metal','matte','pearl'].includes(item.finish)?' · '+item.finish:''):kinds.includes(page)?wearing()[page].name:wallet.parts(model.id)?'Tuned':'Stock';
+  go.textContent=prize?'WIN THE '+cups.find(prize).name:!price?'DRIVE　❯❯':short>0?dollars(short)+' TO GO':'BUY　'+dollars(price);
+  go.classList.toggle('buy',price>0);go.disabled=short>0||!!prize;
   // Any car can be tried on the first sector, where nothing is saved or earned.
   trying.hidden=own;trying.href=world.query+'&practice=1&car='+model.id;
   tuning.hidden=page!=='parts'||!own;
@@ -298,11 +312,11 @@ const showroom=(()=>{
  }
  // The car follows a drag to the side, or the arrow keys.
  panel.addEventListener('pointerdown',e=>{if(e.target===panel){drag={x:e.clientX,from:spun};panel.setPointerCapture(e.pointerId)}});
- panel.addEventListener('pointermove',e=>{if(drag){spun=drag.from+(e.clientX-drag.x)*.0075;wake()}});
+ panel.addEventListener('pointermove',e=>{if(drag){spun=drag.from+(e.clientX-drag.x)*(world.mirrored?-.0075:.0075);wake()}});
  for(const end of ['pointerup','pointercancel'])panel.addEventListener(end,()=>{drag=null});
  panel.addEventListener('keydown',e=>{
   if(e.code!=='ArrowLeft'&&e.code!=='ArrowRight')return;
-  e.preventDefault();spun+=e.code==='ArrowLeft'?-.2:.2;wake()
+  e.preventDefault();spun+=(e.code==='ArrowLeft')===world.mirrored?.2:-.2;wake()
  });
  // Its own frames while it is open: the eye glides to the page's view. With reduced
  // motion it is there at once, and only what changes is drawn.
@@ -337,6 +351,7 @@ const showroom=(()=>{
   // After a crash the car is black and its lights are out.
   crashFX.stop();
   if(!built)build();
+  trophies();
   open=true;dirty=false;home=model.id;page='cars';trial=null;spun=0;shown.view=[...views.cars];shown.turn=views.cars[0];
   hall.add(car,sky,water,sun,ambient);was={...graphics.tune};Object.assign(graphics.tune,{shafts:.1,flare:.35,haze:0});
   document.body.dataset.garage='';panel.showModal();paint();go.focus();last=performance.now();
@@ -361,5 +376,5 @@ const showroom=(()=>{
  $('garageClose').onclick=()=>panel.close();
  $('garageBtn').onclick=enter;
  paint();
- return {enter,draw,frame,turnTo,choose,views,shown,pictures,refresh,get next(){return dearest()[0]},get open(){return open},get page(){return page}}
+ return {enter,draw,frame,draw3d,frameAt,park:stage,turnTo,choose,views,shown,pictures,refresh,get next(){return dearest()[0]},get open(){return open},get page(){return page}}
 })();

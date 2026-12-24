@@ -204,7 +204,9 @@ let fxBus,fxNoise,tyreBus,squealBus,scrubBus,rocketBus,squeals,rocket,puff,shot,
 // loop is heard, and the scrub of burning rubber. A boost is the car's own turbo: a puff
 // of air, then the engine pulls harder under a rising whistle, over a soft low roar. tyreSound() and boostSound() steer them.
 function initFX(a,noise){
- fxBus=a.createGain();fxBus.gain.value=0;fxBus.connect(a.destination);
+ fxBus=a.createGain();fxBus.gain.value=0;
+ if(world.mirrored){const ears=a.createChannelSplitter(2),turned=a.createChannelMerger(2);fxBus.channelCount=2;fxBus.channelCountMode='explicit';fxBus.connect(ears);ears.connect(turned,0,1);ears.connect(turned,1,0);turned.connect(a.destination)}
+ else fxBus.connect(a.destination);
  fxNoise=noise;
  const bus=(to,level)=>{const g=a.createGain();g.gain.value=level;g.connect(to);return g};
  const loop=(b,to,from=0)=>{const s=a.createBufferSource();s.buffer=b;s.loop=true;s.connect(to);s.start(0,from);return s};
