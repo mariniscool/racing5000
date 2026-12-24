@@ -198,7 +198,7 @@ body:is([data-garage],[data-cup])>:not(canvas,dialog){visibility:hidden}
 #garageShelf:is(.paint,.rims,.neon){grid-template-columns:repeat(auto-fill,minmax(clamp(52px,5.1vw,84px),1fr));align-content:center;justify-items:center;gap:4px}
 #garageShelf:is(.paint,.rims,.neon) button{background:none;display:grid;justify-items:center;gap:3px;border-radius:8px}
 #garageShelf:is(.paint,.rims,.neon) i{width:clamp(30px,5.2vh,46px);aspect-ratio:1;border-radius:50%;border:2px solid #ffffff59;background:radial-gradient(circle at 35% 28%,#ffffffb8,transparent 34%),var(--c)}
-#garageShelf .metal i{background:linear-gradient(140deg,#fff9 8%,transparent 38%,#0006 62%,#fff5 88%),var(--c)}#garageShelf .matte i{background:var(--c)}
+#garageShelf :is(.metal,.gold) i{background:linear-gradient(140deg,#fff9 8%,transparent 38%,#0006 62%,#fff5 88%),var(--c)}#garageShelf .matte i{background:var(--c)}
 #garageShelf .pearl i{background:linear-gradient(140deg,#ffb0e0 0,transparent 45%,#54e0ff 100%),var(--c)}#garageShelf .chrome i{background:linear-gradient(#fff 0 12%,#9fc2e8 40%,#4b4652 52%,#e8c8b0 62%,#fff)}
 #garageShelf.neon i:not(.none){background:radial-gradient(#fff 18%,var(--c) 46%);box-shadow:0 0 14px var(--c)}#garageShelf i.none{background:linear-gradient(45deg,transparent 46%,#fff9 46% 54%,transparent 54%)}
 #garageShelf:is(.paint,.rims,.neon) [aria-pressed=true] i{border-color:#fff;outline:3px solid #ffdc94;outline-offset:2px}
@@ -252,7 +252,7 @@ body[data-mirrored]>canvas{transform:scaleX(-1)}
 .table aside{display:flex;flex-direction:column;gap:8px;min-height:0}.table aside>small{color:#ffdc94;font-size:clamp(10px,.85vw,14px)}.table aside .round{flex:1;max-height:340px}.table aside .round span{font-size:clamp(17px,2vw,34px);left:14px;bottom:12px}.table aside .round span small{font-size:clamp(12px,1vw,17px)}
 .table aside .trophy{flex:1;min-height:0;max-height:340px;object-fit:contain;background:#2a1d3d;border-radius:12px;width:100%}
 /* The prize-giving: only the result stands over the picture. */
-#cup.podium #cupHead>div{opacity:0}#cupPrize{position:absolute;left:3.3vw;bottom:3.6vh;font:600 clamp(13px,1.15vw,19px)/1.45 Arial;text-shadow:0 1px 8px #12082c}#cupPrize b{display:block;font:italic 1000 clamp(24px,2.9vw,48px)/1.1 Arial;letter-spacing:-.03em;color:#ffdc94}
+#cup.podium #cupHead>div{opacity:0}#cupPrize{position:absolute;left:3.3vw;right:calc(3.3vw + 330px);bottom:3.6vh;font:600 clamp(13px,1.15vw,19px)/1.45 Arial;text-shadow:0 1px 8px #12082c}#cupPrize b{display:block;font:italic 1000 clamp(24px,2.9vw,48px)/1.1 Arial;letter-spacing:-.03em;color:#ffdc94}
 @media(max-height:560px){.cups p.about{display:none}#cup{padding-block:3vh}}
 </style></head>
 <body>

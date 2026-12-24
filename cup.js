@@ -10,11 +10,14 @@ const cup=(()=>{
  let done=null,page='',next=()=>{},timers=[];
  const el=(tag,cls,...inside)=>{const e=document.createElement(tag);if(cls)e.className=cls;e.append(...inside);return e};
  const nameOf=i=>i===cups.PLAYER?'YOU':rivals.drivers[i].name;
+ const nowhere='This browser saves nothing, so a cup can\'t go on from one race to the next';
  const address=id=>'?cup='+id;
 
  // At the start of the page: the race of this round. The same round of the same cup is
  // the same race, however often it is started again.
  function enter(){
+  // A paint that was won but couldn't be stored then.
+  for(const c of cups.list)if(cups.best(c.id)===1)wallet.award('paint',c.paint);
   if(on){race.choose(on.cup.level);race.heat=on.number*cups.ROUNDS+on.index}
   else if(!practice&&cups.find(routeParams.get('cup')))addEventListener('load',()=>show('menu'))
  }
@@ -24,10 +27,10 @@ const cup=(()=>{
   if(!on||done)return [];
   const came=[];order.forEach((r,at)=>came[r?r.i:cups.PLAYER]=at+1);
   const {id,name,level,paint}=on.cup,kept=cups.record(id,on.number,on.index,came);
-  // Another tab may have driven this round before.
-  const results=kept?[...on.results,came]:cups.on(id)?.results||[...on.results,came],table=cups.standings(results),last=results.length===cups.ROUNDS;
+  // Another tab may have driven this round before, or started the cup over.
+  const now=cups.on(id),results=!kept&&now?.number===on.number&&now.results.length>on.index?now.results:[...on.results,came],table=cups.standings(results),last=results.length===cups.ROUNDS;
   const {place}=table.find(r=>r.i===cups.PLAYER);
-  done={results,table,last,place,paint:null,money:0};
+  done={results,table,last,place,kept,paint:null,money:0};
   if(!last||!kept)return [];
   if(place===1&&wallet.award('paint',paint))done.paint=shop.paint.find(p=>p.id===paint);
   done.money=pay.cup[level][place-1]||0;
@@ -45,14 +48,14 @@ const cup=(()=>{
 
  // One round as a picture with its name; came: where the player ended in it.
  function picture(round,came,cls=''){
-  const img=el('img');img.src=cupPictures[round.picture];img.alt='';
+  const img=el('img');img.src=round.mirrored&&cupPictures[round.picture+'-mirrored']||cupPictures[round.picture];img.alt='';
   return el('div','round'+(round.mirrored?' turned':'')+cls,img,el('span','',round.name.toUpperCase(),el('small','',round.about)),...came?[el('b','',places[came])]:[])
  }
  const views={
   // The three cups to choose from.
   menu(){
    $('cupState').textContent='Championship · 4 races each';$('cupTitle').textContent='CHOOSE A CUP';
-   $('cupHint').textContent=cups.saved?'Points for a race: '+cups.points.join(', ')+'. Your cup waits for you when you leave.':'This browser saves nothing, so a cup can\'t go on from one race to the next';
+   $('cupHint').textContent=cups.saved?'Points for a race: '+cups.points.join(', ')+'. Your cup waits for you when you leave.':nowhere;
    $('cupGarage').hidden=false;goButton.hidden=true;
    const list=el('div','cups');
    for(const c of cups.list){
@@ -72,8 +75,8 @@ const cup=(()=>{
    const {results,table,last}=done,before=cups.standings(results.slice(0,-1)),came=results.at(-1);
    $('cupState').textContent=last?on.cup.name+' · final standings':on.cup.name+' · after round '+results.length+' of '+cups.ROUNDS;
    $('cupTitle').textContent=last?done.place===1?'YOU WIN THE CUP':'YOU ARE '+places[done.place]:'STANDINGS';
-   $('cupHint').textContent=last?'':'Your cup waits for you if you stop here';$('cupGarage').hidden=last;goButton.hidden=false;
-   goButton.textContent=last?'PRIZE-GIVING　❯❯':'ROUND '+(results.length+1)+'　❯❯';next=last?()=>show('podium'):()=>api.go(address(on.cup.id));
+   $('cupHint').textContent=!done.kept?'Another tab went on with this cup: this race did not count':!cups.saved?nowhere:last?'':'Your cup waits for you if you stop here';$('cupGarage').hidden=last;goButton.hidden=false;
+   goButton.textContent=last?'PRIZE-GIVING　❯❯':!done.kept?'GO ON　❯❯':'ROUND '+(results.length+1)+'　❯❯';next=last?()=>show('podium'):()=>api.go(address(on.cup.id));
    const list=el('ol'),rows=table.map(r=>{
     const was=before.find(b=>b.i===r.i),li=el('li',r.i===cups.PLAYER?'you':''),place=el('span'),sum=el('span','sum'),plus=el('span','plus','+'+cups.points[came[r.i]-1]);
     li.style.setProperty('--hue',r.i===cups.PLAYER?'#f0609a':'#'+rivals.drivers[r.i].color.toString(16).padStart(6,'0'));
@@ -95,14 +98,14 @@ const cup=(()=>{
    podium.enter(on.cup,table.map(r=>r.i));
    const prize=el('div');prize.id='cupPrize';
    prize.append(el('b','',(place===1?'CHAMPION':places[place]+' PLACE')+(money?'　+'+dollars(money):'')));
-   prize.append(place===1?paint?'And the paint '+paint.name+', for every car you own. It is in the garage.':'You had its paint already.':'First place wins the paint '+shop.paint.find(p=>p.id===on.cup.paint).name+'.');
+   prize.append(place===1&&!done.kept?'':place===1?paint?'And the paint '+paint.name+', for every car you own. It is in the garage.':'You had its paint already.':'First place wins the paint '+shop.paint.find(p=>p.id===on.cup.paint).name+'.');
    return prize
   }
  };
  function show(name){
   timers.forEach(clearTimeout);timers=[];if(page==='podium'&&name!=='podium')podium.leave();
-  page=name;panel.className=name;document.body.dataset.cup='';
-  body.replaceChildren(views[name]());
+  // The page first: whatever goes wrong in it must not hide the game.
+  const view=views[name]();page=name;panel.className=name;document.body.dataset.cup='';body.replaceChildren(view);
   if(!panel.open)panel.showModal();
   // The pictures of the trophies went over the frame.
   if(name!=='podium')window.draw();
@@ -111,13 +114,15 @@ const cup=(()=>{
  function begin(id){
   cups.start(id);
   // Without a place to keep it the next page would know nothing of the cup.
-  if(!cups.saved){cups.drop(id);show('menu');$('cupHint').textContent='This browser saves nothing, so a cup can\'t go on from one race to the next';return}
+  if(!cups.saved){cups.drop(id);show('menu');$('cupHint').textContent=nowhere;return}
   api.go(address(id))
  }
  // The podium gives the car back at once: the garage may want it next.
  function shut(){timers.forEach(clearTimeout);timers=[];if(page==='podium')podium.leave();page='';delete document.body.dataset.cup;body.replaceChildren()}
  panel.addEventListener('close',()=>{if(page&&!panel.open){shut();$('start').focus()}});
  goButton.onclick=()=>next();
+ // A held Enter would press one button after the other.
+ panel.addEventListener('keydown',e=>{if(e.repeat&&e.code==='Enter')e.preventDefault()});
  const close=()=>{shut();panel.close();$('start').focus()};
  $('cupClose').onclick=close;
  $('cupGarage').onclick=()=>{shut();panel.close();$('garageBtn').click()};

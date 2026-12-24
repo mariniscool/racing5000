@@ -103,8 +103,9 @@ const showroom=(()=>{
   won=now;cabinet?.removeFromParent();cabinet=new T.Group();hall.add(cabinet);
   cups.list.forEach(({id},i)=>{
    if(!best[i]||best[i]>3)return;
-   const x=3.9+1.45*i,z=-5.6+.35*i,o=podium.trophy(id,best[i]);o.position.set(x,1.06,z);o.rotation.y=id==='sora'?-.55:.2;o.scale.setScalar(1.25);cabinet.add(o);
-   draw3d(()=>{const {box}=azure.pen(frameAt(x,0,z,-.3));box(0,.5,0,.7,1,.7,0x2a2138,surface.plain);box(0,1.03,0,.8,.06,.8,0xa8744a,surface.wood);box(0,.96,.37,.5,.03,.03,neonStripes[i],lit)},true,cabinet)
+   // Always right of the car: on the left stands the text.
+   const k=world.mirrored?-1:1,x=k*(3.9+1.45*i)+(world.mirrored?.9:0),z=-5.6+.35*i,o=podium.trophy(id,best[i]);o.position.set(x,1.06,z);o.rotation.y=k*(id==='sora'?-.55:.2);o.scale.setScalar(1.25);cabinet.add(o);
+   draw3d(()=>{const {box}=azure.pen(frameAt(x,0,z,-.3*k));box(0,.5,0,.7,1,.7,0x2a2138,surface.plain);box(0,1.03,0,.8,.06,.8,0xa8744a,surface.wood);box(0,.96,.37,.5,.03,.03,neonStripes[i],lit)},true,cabinet)
   });
   for(const m of [...podium.metals,podium.ebony])m.envMap=podium.studioLight()
  }
@@ -261,7 +262,7 @@ const showroom=(()=>{
   fill();traits.forEach(show=>show());
   $('garageMoney').textContent=dollars(money);
   $('garageName').textContent=model.name;$('garageAbout').textContent=model.about;
-  $('garageState').textContent=!own?'Not yours yet':item?item.name+(item.finish&&item.finish!=='gloss'&&item.finish!=='chrome'?' · '+item.finish:''):kinds.includes(page)?wearing()[page].name:wallet.parts(model.id)?'Tuned':'Stock';
+  $('garageState').textContent=!own?'Not yours yet':item?item.name+(['metal','matte','pearl'].includes(item.finish)?' · '+item.finish:''):kinds.includes(page)?wearing()[page].name:wallet.parts(model.id)?'Tuned':'Stock';
   go.textContent=prize?'WIN THE '+cups.find(prize).name:!price?'DRIVE　❯❯':short>0?dollars(short)+' TO GO':'BUY　'+dollars(price);
   go.classList.toggle('buy',price>0);go.disabled=short>0||!!prize;
   // Any car can be tried on the first sector, where nothing is saved or earned.

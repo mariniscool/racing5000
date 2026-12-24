@@ -5,7 +5,7 @@ const dollars=n=>'$'+Math.round(n).toLocaleString('en-US');
 // What there is to buy, by kind. A car is bought once, a colour once for all cars, and
 // parts for each car apart. The first of paint, rims and neon is how the car came.
 // finish: roughness, metalness, clear coat and how much its colour shifts with the angle.
-const finishes={gloss:[.4,.25,1,0],metal:[.3,.72,1,0],matte:[.62,.2,0,0],pearl:[.26,.55,1,1],chrome:[.05,1,1,0]};
+const finishes={gloss:[.4,.25,1,0],metal:[.3,.72,1,0],matte:[.62,.2,0,0],pearl:[.26,.55,1,1],chrome:[.05,1,1,0],gold:[.22,.8,1,0]};
 const shop={
  cars:{coupe:0,hatch:28000,cabrio:48000,rally:85000,hyper:250000},
  paint:[
@@ -16,7 +16,7 @@ const shop={
   ...[['dusk','DUSK PEARL',0x8a3fc0],['lagoon','LAGOON PEARL',0x1f8f9c]].map(([id,name,color])=>({id,name,color,finish:'pearl',price:15000})),
   {id:'chrome',name:'CHROME',color:0xe6e9ee,finish:'chrome',price:35000},
   // Not for sale: for whoever wins that cup (cups.js).
-  {id:'coast',name:'COAST WAVE',color:0x18b4d8,finish:'pearl',price:0,cup:'coast'},{id:'summit',name:'ALPENGLOW',color:0xff7f86,finish:'pearl',price:0,cup:'summit'},{id:'sora',name:'SORA GOLD',color:0xf2b035,finish:'chrome',price:0,cup:'sora'}],
+  {id:'coast',name:'COAST WAVE',color:0x18b4d8,finish:'pearl',price:0,cup:'coast'},{id:'summit',name:'ALPENGLOW',color:0xff7f86,finish:'pearl',price:0,cup:'summit'},{id:'sora',name:'SORA GOLD',color:0xffb41e,finish:'gold',price:0,cup:'sora'}],
  rims:[{id:'own',name:'FACTORY',price:0},
   ...[['steel','STEEL',0xc6ccd4],['black','BLACK',0x191a20],['white','WHITE',0xeeeeea],['bronze','BRONZE',0xa8703a],['gold','GOLD',0xe0ac3c],['red','RED',0xd8283a],['mint','MINT',0x6fe0ba],['pink','PINK',0xf06aa8]].map(([id,name,color])=>({id,name,color,price:3000}))],
  neon:[{id:'own',name:'NONE',price:0},

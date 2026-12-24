@@ -46,34 +46,47 @@ const cups=(()=>{
  // What is kept: of every cup that is on, its number and the places in each round driven
  // (places[i] is where number i came, from 1), and of every cup ever won the best place.
  const KEY='sora-cups',plain=o=>o&&typeof o==='object'&&!Array.isArray(o)?o:{},whole=(n,from,to)=>Number.isInteger(n)&&n>=from&&n<=to;
- let memory=null;
  const isRound=p=>Array.isArray(p)&&p.length===6&&[1,2,3,4,5,6].every(n=>p.includes(n));
- function read(){
-  let s=memory;
-  if(!s)try{s=JSON.parse(localStorage.getItem(KEY))}catch{}
-  s=plain(s);const on={},best={};
+ // What this page couldn't store, and the cups that ended or were dropped on it.
+ let memory=null;const over={};
+ const stored=()=>{try{return JSON.parse(localStorage.getItem(KEY))}catch{return null}};
+ // Cups of a later version are left as they are.
+ function clean(s){
+  s=plain(s);const on={...plain(s.on)},best={...plain(s.best)};
   for(const {id} of list){
-   const c=plain(plain(s.on)[id]),b=plain(s.best)[id];
+   const c=plain(on[id]);
    // One broken round, or as many as a cup has, and it is no cup that can go on.
-   if(whole(c.number,1,1e9)&&Array.isArray(c.results)&&c.results.length<ROUNDS&&c.results.every(isRound))on[id]={number:c.number,results:c.results};
-   if(whole(b,1,6))best[id]=b
+   if(whole(c.number,1,1e9)&&Array.isArray(c.results)&&c.results.length<ROUNDS&&c.results.every(isRound))on[id]={number:c.number,results:[...c.results]};else delete on[id];
+   if(!whole(best[id],1,6))delete best[id]
   }
   return {...s,on,best,count:whole(s.count,0,1e9)?s.count:0}
  }
+ function read(){
+  const kept=clean(stored());if(!memory)return kept;
+  // What another tab could store meanwhile stays: its cups and its best places.
+  const s=clean(memory);s.count=Math.max(s.count,kept.count);
+  for(const {id} of list){
+   const mine=s.on[id],other=kept.on[id];
+   if(other&&!(other.number<=over[id])&&(!mine||other.number>mine.number||other.number===mine.number&&other.results.length>mine.results.length))s.on[id]=other;
+   if(kept.best[id]&&!(s.best[id]<=kept.best[id]))s.best[id]=kept.best[id]
+  }
+  return s
+ }
  function write(s){try{localStorage.setItem(KEY,JSON.stringify(s));memory=null}catch{memory=s}}
+ function end(s,id){if(s.on[id])over[id]=s.on[id].number;delete s.on[id]}
  // The cup that is on, or a new one. Every cup has a number, and with it other races.
  function start(id){
   const s=read();
   if(!s.on[id]){s.on[id]={number:++s.count,results:[]};write(s)}
   return s.on[id]
  }
- function drop(id){const s=read();delete s.on[id];write(s)}
+ function drop(id){const s=read();end(s,id);write(s)}
  // The places in round `index` of cup `number`, once. After the last round the cup is over.
  function record(id,number,index,places){
   const s=read(),c=s.on[id];
   if(!c||c.number!==number||c.results.length!==index||!isRound(places))return false;
   c.results.push(places);
-  if(c.results.length===ROUNDS){const {place}=standings(c.results).find(r=>r.i===PLAYER);s.best[id]=Math.min(s.best[id]??6,place);delete s.on[id]}
+  if(c.results.length===ROUNDS){const {place}=standings(c.results).find(r=>r.i===PLAYER);s.best[id]=Math.min(s.best[id]??6,place);end(s,id)}
   write(s);return true
  }
  // All six from first to last. Equal points: who won more often, came second more often

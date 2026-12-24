@@ -15,8 +15,10 @@ from browsers import Browsers
 
 # The name of a picture, as `picture` in cups.js, and the metres where it is taken.
 PLACES = {'sunrise': 5250, 'sunrise-evening': 1780, 'sunrise-dawn': 110,
-          'sunset': 900, 'sunset-day': 3860, 'sunset-rain': 5900}
-LIGHT = "<script>{const {about,...look}=cups.looks[%s][%s];Object.assign(worlds[%s],look)}</script>"
+          'sunset': 900, 'sunset-day': 3860, 'sunset-rain': 5900,
+          # Its letters show, so they have to be turned as in a mirrored round.
+          'sunset-rain-mirrored': 5900}
+LIGHT = "<script>{const {about,...look}=cups.looks[%s][%s];Object.assign(worlds[%s],look,{mirrored:%s})}</script>"
 TAKE = r"""<script>{
 document.body.dataset.state=mode='drive';run.s=%d;run.speed=52;run.time=run.s/60;
 for(let i=0;i<3;i++)draw();
@@ -26,12 +28,12 @@ mode='ready';document.body.textContent=JSON.stringify([small])
 
 
 def take(browser, name):
-    road, _, look = name.partition('-')
+    road, look, mirrored = (name.split('-') + ['', ''])[:3]
     page = (shots.ROOT / 'index.html').read_text(encoding='utf-8')
     page = page.replace('<head>', '<head>' + shots.PRELUDE % (shots.ROOT.as_uri(), 2), 1)
     if look:
         loads = '<script src="cups.js"></script>'
-        page = page.replace(loads, loads + LIGHT % tuple(map(json.dumps, (road, look, road))), 1)
+        page = page.replace(loads, loads + LIGHT % tuple(map(json.dumps, (road, look, road, bool(mirrored)))), 1)
     return shots.load(browser, page.replace('</body>', TAKE % PLACES[name] + '</body>', 1), '?world=' + road)[0]
 
 

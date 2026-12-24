@@ -35,6 +35,13 @@ soraTest('cups keep every round once, whatever is stored',({check})=>{
    put(junk);check(!cups.on('coast')&&!cups.best('coast')&&cups.start('coast').number>0,'stored '+junk)
   }
   put({on:{},best:{sora:2},count:3,later:'kept'});cups.start('sora');check(JSON.parse(localStorage.getItem('sora-cups')).later==='kept'&&cups.best('sora')===2,'something of a later version got lost')
+  put({on:{moon:{number:9}},best:{moon:1}});cups.start('coast');const later=JSON.parse(localStorage.getItem('sora-cups'));check(later.on.moon.number===9&&later.best.moon===1,'a cup of a later version got lost');
+  // A full store: this page goes on by itself, and takes nothing from another tab after it.
+  localStorage.removeItem('sora-cups');const mine=cups.start('coast').number,full=Storage.prototype.setItem;
+  try{Storage.prototype.setItem=()=>{throw Error('full')};check(cups.record('coast',mine,0,results[0])&&!cups.saved&&cups.on('coast').results.length===1,'a round that could not be stored')}finally{Storage.prototype.setItem=full}
+  put({on:{coast:{number:mine,results:[]},summit:{number:mine+1,results:[results[1]]}},best:{sora:1},count:mine+1});
+  check(cups.on('coast').results.length===1&&cups.on('summit').results.length===1&&cups.best('sora')===1,'two tabs');
+  cups.drop('coast');check(!cups.on('coast')&&cups.saved&&cups.best('sora')===1&&cups.on('summit'),'stored again')
  })
 });
 soraTest('cups are chosen on a page of their own',({check})=>{
@@ -100,6 +107,14 @@ soraTest('cup rounds stay within 350 draw calls and 800,000 triangles on MEDIUM'
    const {calls,triangles}=frameCost();check(calls<=350&&triangles<=8e5,calls+' draw calls and '+triangles+' triangles at '+s)
   }
  }finally{graphics.choose(was)}
+});
+soraTest('cup round that another tab started over does not count in the new one',({check})=>{
+ if(!world.round)return;
+ const kept=localStorage.getItem('sora-cups'),{cup:{id},number,index}=world.round;
+ try{
+  cups.drop(id);cups.start(id);
+  check(!cups.record(id,number,index,[1,2,3,4,5,6])&&!cups.on(id).results.length,'a round of the old cup counted in the new one')
+ }finally{localStorage.setItem('sora-cups',kept)}
 });
 soraTest('cup and prize-giving: the last round from start to paint',({check,sim})=>{
  if(!world.round)return;
