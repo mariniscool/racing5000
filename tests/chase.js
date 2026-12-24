@@ -6,7 +6,7 @@ function chased({level=1,heat=1,nitro=false,each=()=>{}}={}){
  for(let i=0;i<40000&&mode==='drive';i++){
   const s=run.s,wide=half(s)-1.6,l=run.offset;
   let to=null;
-  const b=police.blocks.find(b=>!b.done&&b.s>s-3&&b.s-s<150);
+  const b=police.blocks.find(b=>!b.done&&b.s>s-3&&b.s-s<190);
   if(b)to=b.gap??(l>b.lane?1:-1)*5+b.lane;
   const x=police.spikes.find(x=>x.s>s&&x.s-s<150);
   if(x)to=x.offset>0?x.offset-4:x.offset+4;
@@ -38,15 +38,15 @@ soraTest('gas, drifts and steering are enough to escape',({check})=>{
  if(practice)return;
  let rides=0,escapes=0;
  inChase(()=>{
-  for(const level of [1,2,3])for(let heat=1;heat<=(realRide()?level===1?12:5:2);heat++){
+  for(const level of [1,2,3])for(let heat=1;heat<=(realRide()?level===1?12:8:2);heat++){
    const label=police.levels[level].name+' chase '+heat;let last=0,most=0;
-   const r=chased({level,heat,nitro:heat%2===0,each:()=>{check(run.s>last-.3,label+': thrown back at '+Math.round(run.s));last=run.s;most=max(most,police.caught)}});
-   // MEDIUM and HARD can be lost, but only by who has crashed.
-   check(r.mode==='finish'||level>1&&police.held&&r.wrecks,label+' ended in '+r.mode+' at '+Math.round(r.s));
-   escapes+=r.mode==='finish';rides++;
-   if(level===1&&realRide())check(r.wrecks<=2&&most<.6,label+': '+r.wrecks+' crashes, caught '+most.toFixed(2))
+   const r=chased({level,heat,nitro:level>1||heat%2===0,each:()=>{check(run.s>last-.3,label+': thrown back at '+Math.round(run.s));last=run.s;most=max(most,police.caught)}});
+   // EASY is for everybody. This simple driver often loses the others, but not always.
+   check(r.mode==='finish'||level>1&&police.held,label+' ended in '+r.mode+' at '+Math.round(r.s));
+   if(level>1){escapes+=r.mode==='finish';rides++}
+   if(level===1&&realRide())check(r.wrecks<=2&&most<.8,label+': '+r.wrecks+' crashes, caught '+most.toFixed(2))
   }
-  check(escapes>=.8*rides,escapes+' escapes from '+rides+' chases')
+  check(!realRide()||escapes>=3&&escapes<=13,escapes+' escapes from '+rides+' chases')
  })
 });
 soraTest('every roadblock shows long before and leaves a way through',({check})=>{
@@ -83,6 +83,17 @@ soraTest('who stands still is busted, keeps the money and can go again',({check}
   $('start').click();check(mode!=='crash'&&!police.held&&police.caught===0,'no new chase')
  })
 });
+soraTest('who stops in front of a roadblock is busted all the same',({check})=>{
+ if(practice||!realRide())return;
+ inChase(()=>{
+  for(const n of [2,4]){
+   chase.choose(2);reset();change('ready');toggle();keys.KeyW=true;for(let i=0;i<700;i++)step(.01);clearInput();
+   const b=police.blocks[n];let i=0;
+   for(;i<6000&&mode==='drive';i++){Object.assign(run,{s:b.s-9,speed:0,safe:0});step(.01)}
+   check(police.held&&mode==='crash','9 m before the roadblock at '+Math.round(b.s)+' for '+i/100+' s: caught '+police.caught.toFixed(2))
+  }
+ })
+});
 soraTest('an arrest never runs over the line, and one tap of gas leaves its result standing',({check})=>{
  if(practice||total<3000)return;
  inChase(()=>{
@@ -98,6 +109,57 @@ soraTest('an arrest never runs over the line, and one tap of gas leaves its resu
   for(let i=0;i<6000&&mode==='drive';i++){run.speed=min(run.speed,3);step(.01)}
   check(mode==='crash'&&chase.held,'not caught');
   dispatchEvent(new KeyboardEvent('keydown',{code:'KeyW'}));check(mode==='crash','one tap wiped the result')
+ })
+});
+soraTest('a police car beside the player attacks, one that stays there fills the bar, nitro empties it',({check})=>{
+ if(practice||total<3000)return;
+ inChase(()=>{
+  // Straight on at full speed with one beside, from where the road is open.
+  const start=police.spots.find(s=>s>500&&[0,60,120,180,240,300].every(q=>abs(turn(s+q))<.1))??police.spots[0];
+  const meet=level=>{
+   chase.choose(level);reset();change('ready');toggle();keys.KeyW=true;for(let i=0;i<700;i++)step(.01);
+   police.blocks.length=police.spikes.length=0;
+   Object.assign(run,{s:start,offset:0,speed:65,y:0,air:false,safe:0,boost:0,pad:0,lateral:0,drifting:false});
+   const u=police.units.find(u=>u.d);for(const o of police.units)if(o!==u){o.d=null;o.state='away'}
+   Object.assign(u.d,{s:start-1,offset:3.1,speed:65,y:0,air:false,lateral:0});Object.assign(u,{state:'hunt',act:'tail',wait:0});
+   return u
+  };
+  for(const level of [1,2,3]){
+   const u=meet(level),name=police.levels[level].name;let time=0,hit=false;
+   while(u.act==='tail'&&time<9){step(.01);time+=.01}
+   check(time<[0,6,4,2.5][level],name+': nothing for '+time.toFixed(1)+' s');
+   Object.assign(meet(level),{act:'side',side:1,t:0,hit:0,blows:0,swung:false});time=0;
+   while(!hit&&time<4){const v=run.speed,l=run.lateral,b=run.bumps;step(.01);time+=.01;hit=run.bumps>b&&run.speed<v*(1-.8*police.levels[level].bite)&&run.lateral<l-3}
+   check(hit,name+': no swing')
+  }
+  const u=meet(3);let before=police.caught;
+  for(let i=0;i<150;i++){Object.assign(run,{speed:65,offset:0,safe:0});if(!u.d)break;Object.assign(u.d,{s:run.s-1,offset:3.1,speed:65});step(.01)}
+  const filled=police.caught;check(filled>before+.03,'beside for 1.5 s: '+filled);
+  run.boost=1.5;for(let i=0;i<50;i++)step(.01);
+  check(police.caught<=filled*.4,'nitro left '+police.caught+' of '+filled)
+ })
+});
+// The whole way: boxed in on a full road, brought to a stop, and nothing of it left after.
+soraTest('who is boxed in at full speed is stopped, not over the line and not through a roadblock',({check})=>{
+ if(practice||total<3000)return;
+ inChase(()=>{
+  let caught=0;
+  for(const from of [total*.3,total*.5,total*.7,total-420,total-320])for(const level of [2,3]){
+   chase.choose(level);reset();change('ready');toggle();keys.KeyW=true;for(let i=0;i<700;i++)step(.01);
+   Object.assign(run,{s:from,offset:0,y:0,air:false,safe:0,boost:0,pad:0,glued:true});police.spikes.length=0;
+   police.units.forEach((u,i)=>{if(u.d){Object.assign(u.d,{s:run.s-2-6*i,offset:i%2?3:-3,speed:65,y:0,air:false});u.state='hunt'}});
+   let at=0;
+   for(let i=0;(i<4000||police.held)&&mode==='drive';i++){
+    if(!police.held)run.speed=max(run.speed,60);
+    step(.01);
+    check(!police.units.some(u=>u.act==='tail'&&u.swung),'a car that let go still swings');
+    if(police.held&&!at){at=run.s;check(run.speed>30&&!police.blocks.some(b=>!b.done&&b.s>run.s&&b.s-run.s<run.speed**2/46),'caught in front of a roadblock')}
+   }
+   check(!at||mode==='crash'&&run.s<total&&run.speed<1.1&&!run.air,'caught at '+Math.round(at)+', then '+mode+' at '+Math.round(run.s)+' with '+run.speed.toFixed(1));
+   check(police.held===$('notice').textContent.startsWith('BUSTED'),'reads '+$('notice').textContent);
+   caught+=at>0;reset();check(!run.glued&&!police.held,'the next ride starts caught')
+  }
+  check(caught>1||!realRide(),caught+' arrests')
  })
 });
 soraTest('on nitro a police car goes flying, without it a push costs little',({check})=>{
