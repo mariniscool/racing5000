@@ -242,10 +242,10 @@ const showroom=(()=>{
    b.append(name,price);b.onclick=()=>choose(c.id);shelf.append(b)
   }
   else if(page==='parts')for(const part of shop.parts){
-   const card=el('div'),n=wallet.level(model.id,part.id),price=wallet.price(model.id,part.id),b=el('button',price?dollars(price):'FULL'),pips=el('span','','pips');
+   const card=el('div'),n=wallet.level(model.id,part.id),price=wallet.price(model.id,part.id),b=el('button',price?dollars(price):'FULL'),pips=el('span','','pips'),picture=el('img');picture.src=art[part.id];picture.alt='';
    for(let i=0;i<3;i++)pips.append(el('i',undefined,i<n?'on':''));
    b.dataset.id=part.id;b.setAttribute('aria-disabled',String(!price||!wallet.owns(model.id)||price>wallet.money));b.ariaLabel=price?part.name+' level '+(n+1)+' for '+dollars(price):part.name+' is full';
-   card.append(el('b',part.name),pips,el('small',part.about),b);
+   card.append(el('b',part.name),pips,el('small',part.about),picture,b);
    b.onclick=()=>{if(wallet.owns(model.id)&&wallet.upgrade(model.id,part.id)){dirty=true;bought()}else refuse()};shelf.append(card)
   }
   else for(const x of shop[page]){

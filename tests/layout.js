@@ -118,3 +118,8 @@ soraTest('ways to play',({check})=>{
   $('raceLevels').children[1].click();check($('raceBtn').textContent.endsWith(rivals.levels[2].name),'no level beside RACE: '+$('raceBtn').textContent)
  }finally{back()}
 });
+soraTest('pictures',({check})=>{
+ for(const [name,src] of Object.entries(art))check(/^data:image\/(webp;base64|svg\+xml),/.test(src),name+' is no picture');
+ for(const {id} of shop.parts)check(art[id],'part without a picture: '+id);
+ for(const id of ['raceMenu','chaseMenu','driftMenu'])check($(id).querySelector('.art img')?.naturalWidth>0,'no picture in '+id)
+});
