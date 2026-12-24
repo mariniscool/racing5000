@@ -17,23 +17,27 @@ const ghost=(()=>{
    const step=raw[i]-raw[i-1],usual=min(raw[i-1]-raw[i-2],raw[i+1]-raw[i]);
    if(step-usual>.45&&step-usual<.55)for(let k=0;k<20&&i+k<n-1;k++)lag[i+k]+=.5*(1-(k+1)/21)
   }
+  // Where it turned onto another road the metres don't match, and nor does the step in time.
   const even=raw.map((t,i)=>t-lag[i]);
-  return even.map((t,i)=>i<2||i>n-3||even[i+1]-even[i-1]>.4?t:(even[i-1]+2*t+even[i+1])/4)
+  return even.map((t,i)=>i<2||i>n-3||even[i+1]-even[i-1]>.4||bestLine.wayAt(i-1)!==bestLine.wayAt(i+1)?t:(even[i-1]+2*t+even[i+1])/4)
  }
  // Where it is at a time: distance, place on the road, height, how far it slides and its nitro.
- const now={s:0,speed:0,offset:0,y:0,yaw:0,power:0,gone:false};
+ // from and to: the roads of the samples before and after it, a secret place or null.
+ const now={s:0,speed:0,offset:0,y:0,yaw:0,power:0,gone:false,from:null,to:null,f:0};
  function find(t){
   const {ride}=bestLine;if(!ride)return null;
   const a=ride.samples,m=ride.moves,last=a.length/3-1;
   if(known!==a){known=a;times=clockOf(a)}
   let lo=0,hi=last;while(hi-lo>1){const i=(lo+hi)>>1;if(times[i]<=t)lo=i;else hi=i}
-  const f=clamp((t-times[lo])/max(1e-4,times[hi]-times[lo])),pick=(from,k,at,scale)=>{
-   // A curve through four samples, so it glides from one to the next.
-   const v=i=>from[k*clamp(i,0,last)+at]/scale,p=v(lo-1),q=v(lo),r=v(hi),w=v(hi+1);
+  const f=clamp((t-times[lo])/max(1e-4,times[hi]-times[lo])),here=bestLine.wayAt(lo),hold=lo,pick=(from,k,at,scale)=>{
+   // A curve through four samples, so it glides from one to the next. Offsets only go
+   // together on one road.
+   const v=i=>{i=clamp(i,0,last);return from[k*(at===1&&k===3&&bestLine.wayAt(i)!==here?hold:i)+at]/scale},p=v(lo-1),q=v(lo),r=v(hi),w=v(hi+1);
    return q+.5*f*(r-p+f*(2*p-5*q+4*r-w+f*(3*(q-r)+w-p)))
   };
+  const own=pick(a,3,1,100);now.from=here;now.to=bestLine.wayAt(hi);now.f=f;now.offset=own;now.next=a[3*hi+1]/100;
   now.speed=stride/max(1e-3,times[hi]-times[lo]);
-  now.s=stride*(lo+f);now.offset=pick(a,3,1,100);now.y=max(0,pick(a,3,2,100));
+  now.s=stride*(lo+f);now.y=max(0,pick(a,3,2,100));
   now.yaw=m?pick(m,2,0,100):0;now.power=m?clamp(pick(m,2,1,9)):0;
   // Past the finish it rolls on and fades.
   now.gone=t>times[last];if(now.gone)now.s=min(total+90,total+30*(1-exp(-1.6*(t-times[last]))));
@@ -84,21 +88,29 @@ const ghost=(()=>{
  function draw(){
   const g=option.checked&&!practice&&!contest().level&&(mode==='drive'||mode==='pause'||mode==='finish'&&outro<1)&&run.time>0?find(run.time+2.19*outro):null;
   root.visible=!!g;if(!g)return;
-  const {s,offset,y,yaw}=g,far=air.airState.value.y;
-  place.copy(at(s,offset,.03+y));
+  const {s,offset,y,yaw,from,to}=g,far=air.airState.value.y;
+  // On another road than the player it is behind rock, but for the mouth of the way in.
+  if(from!==detour&&[from,detour].some(p=>p&&s>p.sill-6&&s<p.to)){root.visible=false;return}
+  let aim,tip,bank,floorAt,bend;
+  const stand=(way,s,l)=>along(way,()=>{aim=heading(s);bank=lean(s);tip=Math.atan((at(s+2,l).y-at(s-2,l).y)/4);floorAt=stunt(s,l);bend=turn(clamp(s,0,total));return at(s,l,.03+y)});
+  if(from===to)place.copy(stand(from,s,offset));
+  else{
+   // From one road onto the other in a straight line.
+   const {stride}=bestLine,s0=stride*floor(s/stride);place.copy(stand(from,s0,offset)).lerp(stand(to,s0+stride,g.next),g.f)
+  }
   // It thins out near the player's car, more so near the lens: whoever drives through it
   // must see the road. Far off it goes where the road does.
   const near=place.distanceTo(car.position),shown=mix(.16,1,smoothstep(2.4,9,near))*smoothstep(3.5,9,place.distanceTo(camera.position))*(1-smoothstep(.75*far,.97*far,s-run.s))*(g.gone?exp(-2.2*(run.time+2.19*outro-times.at(-1))):1)*smoothstep(0,1.2,run.time);
   root.visible=shown>.01&&s>run.s-14;if(!root.visible)return;
   uniforms.shown.value=shown;uniforms.day.value=1-night.value;
-  root.position.copy(place);root.rotation.set(Math.atan((at(s+2,offset).y-at(s-2,offset).y)/4),-heading(s),-lean(s));
+  root.position.copy(place);root.rotation.set(tip,-aim,-bank);
   frame.rotation.y=-yaw;fire.uniforms.power.value=g.power*shown;for(const o of jets)o.visible=g.power>.05;for(const o of embers)o.material.opacity=.6*shown;
-  const lift=max(0,y-stunt(s,offset));pool.position.y=.05-lift;pool.material.opacity=.34*shown/(1+.4*lift);
+  const lift=max(0,y-floorAt);pool.position.y=.05-lift;pool.material.opacity=.34*shown/(1+.4*lift);
   let i=0;
   for(const side of [-1,1])fit.axles.forEach((z,n)=>{
-   const x=side*fit.track,k=turn(clamp(s,0,total));
+   const x=side*fit.track;
    spin.position.set(x*cos(yaw)-z*sin(yaw),fit.radius,z*cos(yaw)+x*sin(yaw));
-   spin.rotation.set(-side*(s/fit.radius%(2*PI)),-yaw-(n?0:clamp(.3*k-.9*yaw,-.5,.5))+(side<0?PI:0),0);spin.updateMatrix();
+   spin.rotation.set(-side*(s/fit.radius%(2*PI)),-yaw-(n?0:clamp(.3*bend-.9*yaw,-.5,.5))+(side<0?PI:0),0);spin.updateMatrix();
    for(const o of wheels)o.setMatrixAt(i,spin.matrix);i++
   });
   for(const o of wheels)o.instanceMatrix.needsUpdate=true
