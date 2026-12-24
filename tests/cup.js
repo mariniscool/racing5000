@@ -41,7 +41,10 @@ soraTest('cups keep every round once, whatever is stored',({check})=>{
   try{Storage.prototype.setItem=()=>{throw Error('full')};check(cups.record('coast',mine,0,results[0])&&!cups.saved&&cups.on('coast').results.length===1,'a round that could not be stored')}finally{Storage.prototype.setItem=full}
   put({on:{coast:{number:mine,results:[]},summit:{number:mine+1,results:[results[1]]}},best:{sora:1},count:mine+1});
   check(cups.on('coast').results.length===1&&cups.on('summit').results.length===1&&cups.best('sora')===1,'two tabs');
-  cups.drop('coast');check(!cups.on('coast')&&cups.saved&&cups.best('sora')===1&&cups.on('summit'),'stored again')
+  cups.drop('coast');check(!cups.on('coast')&&cups.saved&&cups.best('sora')===1&&cups.on('summit'),'stored again');
+  // Going on with a cup stores what could not be stored before, and loses no round.
+  try{Storage.prototype.setItem=()=>{throw Error('full')};cups.start('sora');check(!cups.saved,'stored in a full store')}finally{Storage.prototype.setItem=full}
+  check(cups.start('summit').results.length===1&&cups.saved&&JSON.parse(localStorage.getItem('sora-cups')).on.summit.results.length===1,'a cup that goes on after that')
  })
 });
 soraTest('cups are chosen on a page of their own',({check})=>{

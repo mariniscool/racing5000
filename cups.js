@@ -78,6 +78,8 @@ const cups=(()=>{
  function start(id){
   const s=read();
   if(!s.on[id]){s.on[id]={number:++s.count,results:[]};write(s)}
+  // What couldn't be stored before gets another chance.
+  else if(memory)write(s);
   return s.on[id]
  }
  function drop(id){const s=read();end(s,id);write(s)}

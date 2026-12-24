@@ -28,7 +28,7 @@ const cup=(()=>{
   const came=[];order.forEach((r,at)=>came[r?r.i:cups.PLAYER]=at+1);
   const {id,name,level,paint}=on.cup,kept=cups.record(id,on.number,on.index,came);
   // Another tab may have driven this round before, or started the cup over.
-  const now=cups.on(id),results=!kept&&now?.number===on.number&&now.results.length>on.index?now.results:[...on.results,came],table=cups.standings(results),last=results.length===cups.ROUNDS;
+  const now=cups.on(id),results=!kept&&now?.number===on.number&&now.results.length>on.index?now.results:[...on.results,came],table=cups.standings(results),last=kept&&results.length===cups.ROUNDS;
   const {place}=table.find(r=>r.i===cups.PLAYER);
   done={results,table,last,place,kept,paint:null,money:0};
   if(!last||!kept)return [];
@@ -76,7 +76,7 @@ const cup=(()=>{
    $('cupState').textContent=last?on.cup.name+' · final standings':on.cup.name+' · after round '+results.length+' of '+cups.ROUNDS;
    $('cupTitle').textContent=last?done.place===1?'YOU WIN THE CUP':'YOU ARE '+places[done.place]:'STANDINGS';
    $('cupHint').textContent=!done.kept?'Another tab went on with this cup: this race did not count':!cups.saved?nowhere:last?'':'Your cup waits for you if you stop here';$('cupGarage').hidden=last;goButton.hidden=false;
-   goButton.textContent=last?'PRIZE-GIVING　❯❯':!done.kept?'GO ON　❯❯':'ROUND '+(results.length+1)+'　❯❯';next=last?()=>show('podium'):()=>api.go(address(on.cup.id));
+   goButton.textContent=last?'PRIZE-GIVING　❯❯':!done.kept?'GO ON　❯❯':'ROUND '+(results.length+1)+'　❯❯';next=last?()=>show('podium'):()=>{const {id}=on.cup;if(cups.on(id))cups.start(id);api.go(address(id))};
    const list=el('ol'),rows=table.map(r=>{
     const was=before.find(b=>b.i===r.i),li=el('li',r.i===cups.PLAYER?'you':''),place=el('span'),sum=el('span','sum'),plus=el('span','plus','+'+cups.points[came[r.i]-1]);
     li.style.setProperty('--hue',r.i===cups.PLAYER?'#f0609a':'#'+rivals.drivers[r.i].color.toString(16).padStart(6,'0'));
@@ -88,7 +88,7 @@ const cup=(()=>{
    timers.push(setTimeout(()=>rows.forEach(({set})=>set(true)),650));
    const side=el('aside');
    if(last){const img=el('img','trophy');img.src=podium.picture(on.cup.id,done.place<4?done.place:1);img.alt='';side.append(el('small','',done.place<4?'Your trophy':'The trophy'),img)}
-   else side.append(el('small','','Next race'),picture(on.cup.rounds[results.length]));
+   else if(done.kept)side.append(el('small','','Next race'),picture(on.cup.rounds[results.length]));
    return el('div','table',list,side)
   },
   podium(){
@@ -98,7 +98,7 @@ const cup=(()=>{
    podium.enter(on.cup,table.map(r=>r.i));
    const prize=el('div');prize.id='cupPrize';
    prize.append(el('b','',(place===1?'CHAMPION':places[place]+' PLACE')+(money?'　+'+dollars(money):'')));
-   prize.append(place===1&&!done.kept?'':place===1?paint?'And the paint '+paint.name+', for every car you own. It is in the garage.':'You had its paint already.':'First place wins the paint '+shop.paint.find(p=>p.id===on.cup.paint).name+'.');
+   prize.append(place===1?paint?'And the paint '+paint.name+', for every car you own. It is in the garage.':'You had its paint already.':'First place wins the paint '+shop.paint.find(p=>p.id===on.cup.paint).name+'.');
    return prize
   }
  };
@@ -112,9 +112,9 @@ const cup=(()=>{
   (goButton.hidden?body.querySelector('.now')?.closest('section').querySelector('.go')||body.querySelector('.go'):goButton).focus()
  }
  function begin(id){
-  cups.start(id);
+  const had=cups.on(id);cups.start(id);
   // Without a place to keep it the next page would know nothing of the cup.
-  if(!cups.saved){cups.drop(id);show('menu');$('cupHint').textContent=nowhere;return}
+  if(!cups.saved){if(!had)cups.drop(id);show('menu');$('cupHint').textContent=nowhere;return}
   api.go(address(id))
  }
  // The podium gives the car back at once: the garage may want it next.
@@ -122,7 +122,7 @@ const cup=(()=>{
  panel.addEventListener('close',()=>{if(page&&!panel.open){shut();$('start').focus()}});
  goButton.onclick=()=>next();
  // A held Enter would press one button after the other.
- panel.addEventListener('keydown',e=>{if(e.repeat&&e.code==='Enter')e.preventDefault()});
+ panel.addEventListener('keydown',e=>{if(e.repeat&&e.key==='Enter')e.preventDefault()});
  const close=()=>{shut();panel.close();$('start').focus()};
  $('cupClose').onclick=close;
  $('cupGarage').onclick=()=>{shut();panel.close();$('garageBtn').click()};
