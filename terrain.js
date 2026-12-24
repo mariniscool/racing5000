@@ -52,7 +52,7 @@ const terrain=(()=>{
  // strips, 2 over a tunnel. Triangles that mix 1 and 2 are left out.
  function ground(x,z,out){
   const p=nearest(x,z),{s,d,side,z:sz}=p,yr=mix(centers[s].y,centers[Math.round(sz)].y,smooth(40,220,d));
-  let y=world.land(p,yr,ridges(x,z),x,z),flag=0;
+  let y=world.land(p,yr,ridges(x,z),x,z),flag=0,inside=false;
   // Mountains over the tunnels: extra height over the middle of each, and how
   // fast it falls to the right, or to the left when negative. Over an open one
   // the land keeps to the side without the view, and near the road it follows the
@@ -60,12 +60,13 @@ const terrain=(()=>{
   for(const t of tunnelRanges){
    const [a,b,,fall=.5,open]=t,q=world.flanks?mix(s,sz,smooth(40,220,d)):sz,rise=bulk(t,q);
    if(side===open)continue;
+   inside||=s>a+6&&s<b-6;
    if(d<31){if(s>a+6&&s<b-6){y=open?yr+brow(t,q,-d)-6*(1-smooth(16,31,d)):max(y,yr+13+rise);flag=2}}
    else y+=ramp(q,a,b,25)*max(0,yr+13+rise-max(0,side*fall)*(d-31)-y)
   }
   // Under the road, and as much lower where a banked one falls away.
-  // The way into a secret place needs as much room.
-  if((d<31||d<46&&forks.some(f=>f.side===side&&s>f.from+30&&s<f.leave+140))&&!flag){y=min(y,yr-3-max(0,side*tilts[s]*9.5));flag=1}
+  // The way into a secret place needs as much room, but under a mountain.
+  if((d<31||d<46&&!inside&&forks.some(f=>f.side===side&&s>f.from+30&&s<f.leave+140))&&!flag){y=min(y,yr-3-max(0,side*tilts[s]*9.5));flag=1}
   out.y=y;out.flag=flag;out.d=d;out.forest=world.forest(sz,side);
   return out
  }
