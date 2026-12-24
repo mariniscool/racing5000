@@ -126,7 +126,7 @@ const secrets=(()=>{
  }
  // What shines at the end of the way in as long as the world outside shows, as that runs
  // through the hall. It clears up once the car is in the passage.
- function plug({plug:s,air}){const c=new T.Color(air),r=den.passage()(s,0);for(let i=0;i<r.length-1;i++)quad(lit,at(s,0,0),at(s,...r[i]),at(s,...r[i+1]),at(s,...r[i+1]),c)}
+ function plug({plug:s,air}){const c=new T.Color(air),r=den.passage()(s,0).map(([l,y])=>[1.2*l,1.15*y]);for(let i=0;i<r.length-1;i++)quad(lit,at(s,0,0),at(s,...r[i]),at(s,...r[i+1]),at(s,...r[i+1]),c)}
  function raise([p,entry,name,from,to,make,route]){
   const kept=[group,buffers,indoor,seed];
   group=new T.Group();group.name=p.id+' '+name;group.userData={from,to,entry,fence:name==='fence',plug:name==='plug'};buffers=new Map();indoor=0;seed=71*(p.k+1);

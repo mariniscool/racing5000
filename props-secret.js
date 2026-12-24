@@ -237,8 +237,12 @@ function bay({low,mid,high,roof,floor=0x5a5450,glow,made=surface.plaster,extra})
   face(p,ring=passage()){
    const s=p.door,d=p.side,a=along(p,()=>ring(p.sill,0).map(([l,y])=>at(p.sill,l,y)));if(d<0)a.reverse();
    const l0=7.5+out(s,d),l1=edge(s-2,p)+.6,n=a.length-1,b=a.map((_,i)=>{const t=i/n*(6.7*2+l1-l0);return t<6.7?at(s,d*l0,t):t<6.7+l1-l0?at(s,d*(l0+t-6.7),6.7):at(s,d*l1,max(0,6.7*2+l1-l0-t))});
+   // Closes what is open between this wall and where that of the tunnel goes on.
+   quad(made,at(s,d*l0,-.1),at(s+8,d*(8+out(s+8,d)),-.1),at(s+8,d*(8+out(s+8,d)),6.7),at(s,d*l0,6.7),paint(at(s,d*l0,3),high,1));
    // The door stands askew: ground for the corner between the two floors.
    quad(surface.asphalt,at(s,d*l0,-.03),at(s,d*l1,-.03),at(s+3,d*l1,-.03),at(s+3,d*l0,-.03),tint(s).multiplyScalar(.8));
+   // A point of the outline in each corner, or the sky shows there.
+   for(const [t,l] of [[6.7,l0],[6.7+l1-l0,l1]])b[Math.round(t/(6.7*2+l1-l0)*n)].copy(at(s,d*l,6.7));
    b[0].copy(at(s,d*l0,-.2));b[n].copy(at(s,d*l1,-.2));mend(a,b,high,made,1);
    for(let i=0;i<n;i++)for(const [p0,p1] of [[a[i],a[i+1]]]){const c=along(p,()=>at(p.sill,0,2.4)),k=(q,g)=>q.clone().sub(c).multiplyScalar(g).add(c),o=heading(s),shift=V(-sin(o)*.12,0,cos(o)*.12);quad(lit,k(p0,1.01).add(shift),k(p1,1.01).add(shift),k(p1,1.06).add(shift),k(p0,1.06).add(shift),glow)}
   }
