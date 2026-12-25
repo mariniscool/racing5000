@@ -196,12 +196,12 @@ const rivals=(()=>{
 })();
 // What the opponents' cars share with the police (police.js). First their shape, from
 // the arrays of car-rival.js or car-police.js.
-function carShape({position,normal,color,part,index}){
+function carShape({position,normal,color,part,index,from=0}){
  const read=(data,type)=>new type(Uint8Array.from(atob(data),c=>c.charCodeAt(0)).buffer);
   const g=new T.BufferGeometry(),linear=v=>v<11?v/3294.6:((v/255+.055)/1.055)**2.4;
   for(const [name,data,n,convert] of [['position',read(position,Int16Array),3,v=>v/1e4],['normal',read(normal,Int8Array),3,v=>v/127],['color',read(color,Uint8Array),3,linear],['part',read(part,Uint8Array),1,v=>v]])
    g.setAttribute(name,new T.BufferAttribute(Float32Array.from(data,convert),n));
-  return g.setIndex(new T.BufferAttribute(read(index,Uint16Array),1))
+  g.setDrawRange(from,Infinity);return g.setIndex(new T.BufferAttribute(read(index,Uint16Array),1))
  }
 // One material for all parts. Roughness, metalness, clear coat and own light of each, as
 // in car.js. Only paint takes the driver's colour; brake lights shine brighter. `more`
@@ -226,9 +226,26 @@ if(${is('stop')})vColor.rgb*=mix(vec3(1.,.0056,.0723),vec3(1.7,.15,.17),braking)
 }
 // Makes meshes of n of the same in a group; `shadow` is how much of the index casts one.
 const manyIn=root=>(geo,mat,n,shadow=0)=>{const o=new T.InstancedMesh(geo,mat,n);o.frustumCulled=false;o.castShadow=shadow>0;root.add(o);
-  if(shadow){o.onBeforeShadow=()=>geo.setDrawRange(0,shadow);o.onAfterShadow=()=>geo.setDrawRange(0,Infinity)}
+  if(shadow){const {start}=geo.drawRange;o.onBeforeShadow=()=>geo.setDrawRange(0,shadow);o.onAfterShadow=()=>geo.setDrawRange(start,Infinity)}
   return o
  };
+// The player's car throws the shadow of these plain shapes as well: a shadow doesn't show
+// the 60,000 triangles of its own. In the picture itself they draw nothing.
+{
+ const plain=new T.MeshBasicMaterial(),shapes=new Map(),casters=[body,...wheels.map(w=>w.children[0])].map(parent=>{
+  const o=mesh(new T.BufferGeometry(),plain,parent);
+  o.onBeforeShadow=()=>o.geometry.setDrawRange(0,Infinity);o.onAfterShadow=()=>o.geometry.setDrawRange(0,0);return o
+ });
+ car.traverse(o=>{o.castShadow=casters.includes(o)});
+ onCar(()=>{
+  const {id}=model,{body,wheel}=rivalCar[id];
+  if(!shapes.has(id))shapes.set(id,[body,wheel].map(shape=>{
+   const {attributes,index}=carShape(shape),g=new T.BufferGeometry().setAttribute('position',attributes.position).setIndex(new T.BufferAttribute(index.array.slice(0,shape.casts),1));
+   g.setDrawRange(0,0);return g
+  }));
+  casters.forEach((o,i)=>o.geometry=shapes.get(id)[+(i>0)])
+ })
+}
 // Glows of lamps, none smaller than `least` pixels.
 function glowPoints(count,least=0){
  const lamps=new T.BufferGeometry();
@@ -259,7 +276,9 @@ function rivalCars(){
  bodyGeo.setAttribute('braking',braking);
  const bodies=many(bodyGeo,skin,N,light.body.casts),rims=many(wheelGeo,skin,4*N,light.wheel.casts);
  const flat=(w,d)=>new T.PlaneGeometry(w,d).rotateX(-PI/2);
- const shades=many(flat(3.7*fit.shade[0],6.8*fit.shade[1]/2.3),underShade,N);
+ // The same dark under each as under the player's, or they seem to float.
+ const {contact}=graphics.shade,under=contact.material.clone();under.uniforms={...contact.material.uniforms,core:{value:1}};
+ const shades=many(contact.geometry,under,N);
  // The head lamps on the road ahead of each car, by night.
  const pool=new T.MeshBasicMaterial({map:spriteTex,color:0xffcb83,...added}),pools=many(flat(5,15),pool,N);
  // The flames of a boost, as long as it is strong.
@@ -313,9 +332,9 @@ function rivalCars(){
     rims.setMatrixAt(4*i+2*j+n,wheel.matrixWorld)
    }));
    // On the ground below the car: its shadow, and the light of its lamps.
-   tail.position.set(0,.05-max(0,lift),0);tail.rotation.set(0,-yaw,0);tail.scale.setScalar(1/(1+.12*max(0,lift)));tail.updateMatrixWorld();
+   tail.position.set(0,.05-max(0,lift),0);tail.rotation.set(-PI/2,0,-yaw);tail.scale.setScalar(1/(1+.12*max(0,lift)));tail.updateMatrixWorld();
    shades.setMatrixAt(i,tail.matrixWorld);
-   tail.translateZ(-8);tail.position.y=.066;tail.scale.setScalar(1);tail.updateMatrixWorld();pools.setMatrixAt(i,tail.matrixWorld);
+   tail.rotation.set(0,-yaw,0);tail.translateZ(-8);tail.position.y=.066;tail.scale.setScalar(1);tail.updateMatrixWorld();pools.setMatrixAt(i,tail.matrixWorld);
    for(const j of [0,1]){
     const side=2*j-1;
     q[0].setXYZ(4*i+j,...p.set(side*lampX,lampY,lampZ+.03).applyMatrix4(frame.matrixWorld));
