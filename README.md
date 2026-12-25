@@ -99,7 +99,7 @@ Sunset Pass (8.8 km) follows the bay into Harbor City and under its ferris wheel
 
 Sunrise Pass (9.0 km) starts between the giant trees and red gates of Mist Valley, runs through Red Canyon with its stone kings, a city carved in the rock and a sandstorm, follows the Azure Coast into Azure City by night and ends at the lighthouse on Sunrise Cape as the sun comes up.
 
-Tokyo Midnight (9.2 km) starts in the rain at Shibuya. Follow the lanterns through the narrow streets of Asakusa, climb onto the Skyway beside the train and cross Rainbow Bay. The last sprint takes you past the arcades of Akihabara. Open it directly with `?world=tokyo`.
+Tokyo Midnight (9.2 km) starts in the rain at Shibuya. Follow the lanterns through the narrow streets of Asakusa, then climb onto the Skyway beside the train. From the suspension bridge at Rainbow Bay, look across the river to the broadcast tower and the lights of the waterfront. The last sprint takes you past the arcades of Akihabara. Open it directly with `?world=tokyo`.
 
 ## Traffic
 

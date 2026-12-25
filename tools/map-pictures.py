@@ -14,7 +14,7 @@ from browsers import Browsers
 
 # The metres of the large picture, and of one in each of its `sectors`, in their order.
 PLACES = {'sunset': (900, [420, 1580, 3680, 5900, 8740]),
-          'tokyo': (0, [228, 1930, 4170, 5705, 8950]),
+          'tokyo': (0, [310, 1930, 4200, 5848, 7400]),
           'sunrise': (5250, [1060, 2420, 4930, 7900, 8760])}
 TAKE = r"""<script>{
 const take=(s,w,h,q)=>{
