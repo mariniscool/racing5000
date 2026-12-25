@@ -27,11 +27,11 @@ soraTest('the same race twice ends exactly the same, the next one differs',({che
   check(grid()===next,'a restart changed the race')
  })
 });
-// Fifty on each of the two rides make a hundred. The player steers, drives slowly in
+// Fifty races on each full route. The player steers, drives slowly in
 // places, or stands still in the middle of the road for a minute.
-soraTest('nobody gets stuck in a hundred races, and drifting without nitro wins on EASY',({check})=>{
+soraTest('nobody gets stuck in repeated races, and drifting without nitro wins on EASY',({check})=>{
  if(practice)return;
- const races=world.id==='sunset'||world.id==='sunrise'?50:4;
+ const races=realRide()?50:4;
  inRace(()=>{
   for(let n=0;n<races;n++){
    const level=1+n%3,kind=floor(n/3)%3,label=rivals.levels[level].name+' race '+(n+1);
@@ -147,7 +147,7 @@ soraTest('a race on MEDIUM stays within 350 draw calls and 800,000 triangles',({
 });
 soraTest('in every car the others drive the same one, and EASY can be won without nitro',({check})=>{
  if(practice)return;
- const long=world.id==='sunset'||world.id==='sunrise',was=graphics.chosen;
+ const long=realRide(),was=graphics.chosen;
  try{graphics.choose(1);inCars((id,fit)=>inRace(()=>{
   for(let heat=1;heat<=(long?4:1);heat++){
    const {mode:end,place,time}=raced({level:1,heat});
@@ -159,7 +159,7 @@ soraTest('in every car the others drive the same one, and EASY can be won withou
   check(end==='finish'&&place>1,id+': HARD without nitro ended in '+end+', place '+place);
   // The fullest frames of a race (the test above).
   reset();change('ready');toggle();for(let i=0;i<300;i++)step(.01);
-  for(const s of world.id==='sunrise'?[7040,7280,7520]:[2480,4400,6310]){
+  for(const s of world.id==='sunrise'?[7040,7280,7520]:world.id==='tokyo'?[560,2480,2720]:[2480,4400,6310]){
    run.s=s;rivals.field.forEach((r,i)=>Object.assign(r.d,{s:s+8+i*14,offset:i%2?3:-3,y:0,air:false}));
    const {calls,triangles}=frameCost();
    check(calls<=350&&triangles<=8e5,id+': '+calls+' draw calls and '+triangles+' triangles at '+s)

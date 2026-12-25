@@ -485,5 +485,5 @@ void main(){float x=at.x,y=at.y,t=airState.z,wide=.16+.8*y*y;
 }`});
  const o=new T.InstancedMesh(g,water,places.length);places.forEach((v,i)=>o.setMatrixAt(i,v));o.computeBoundingSphere();o.renderOrder=3;group.add(o)
 }
-return {skytrain,neonHouse,vault,rainy,blossom,machines,beacon,needle,hoop,dashes,whale,fountains,rod,pylon,tallShip,wheel,wheelHub,wheelLegs,coaster,train,trainCode,dropTower,dropRing,dropCode,carousel,booth,bulbs,board,gabled,warehouse,clockTower,stall,lightTree,moored,liner,crane,boxes,iron}
+return {screen,picture,front,skytrain,neonHouse,vault,rainy,blossom,machines,beacon,needle,hoop,dashes,whale,fountains,rod,pylon,tallShip,wheel,wheelHub,wheelLegs,coaster,train,trainCode,dropTower,dropRing,dropCode,carousel,booth,bulbs,board,gabled,warehouse,clockTower,stall,lightTree,moored,liner,crane,boxes,iron}
 })();

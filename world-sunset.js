@@ -11,6 +11,7 @@ const cityIn=1500,quayEnd=2350,cityOut=3100,valley=3400,bridgeIn=3740,bridgeOut=
 const wheel=2000,pylons=[3820,3980],lighthouseAt=4500,gate=5400,spires=[5880,6870],observatoryAt=total+90;
 const inValley=s=>s>=valley&&s<bridgeIn,onBridge=s=>s>=bridgeIn&&s<bridgeOut,onPeak=s=>s>=cityEnd;
 // A city street with the water on its right.
+const streets=[[cityIn,cityOut],[finalCity,cityEnd]];
 const quay=s=>s>=cityIn&&s<quayEnd||s>=promenade&&s<cityEnd;
 // From lowIn on the cliffs make way for low meadows, with Light City behind them.
 const inMeadows=s=>s>=lowIn&&s<finalCity;
@@ -791,7 +792,7 @@ addWorld('sunset',{
  // One car in the bay, one in the tunnel, one on the cliffs, one in the village.
  traffic:{seed:11,bus:1,oncoming:[[710],[2990],[4740],[7690]]},
  signs,
- streets:[[cityIn,cityOut],[finalCity,cityEnd]],
+ streets,
  rain:[[finalCity,snowIn]],thunder:[[finalCity+80,cityEnd]],neon,
  snow:[[snowIn,1e5]],
  leaves:s=>!town(s)&&!inValley(s)&&!onBridge(s)&&!onPeak(s),
@@ -801,7 +802,7 @@ addWorld('sunset',{
   {play:'birds',from:valley+40,to:bridgeIn,level:.6},{play:'falls',at:[4034,-124],reach:460},{play:'birds',from:bridgeOut+40,to:5250,level:.35},
   {play:'city',from:finalCity,to:cityEnd,level:.5},{play:'crowd',at:[6500,50],reach:300,level:.5},{play:'fireworks',at:[9080,0],reach:1500,level:.7},{play:'crowd',at:[total+10,14],reach:240,level:.7}],
  // The open bay, a calm harbour, none by the lake, in the streets or on the mountain.
- surf:s=>quay(s)?.4:town(s)||inValley(s)||onPeak(s)?0:onBridge(s)?.3:1,
+ surf:s=>quay(s)?.4:within(streets,s)||inValley(s)||onPeak(s)?0:onBridge(s)?.3:1,
  rail:(s,d)=>!town(s)&&(d>0&&s>=bridgeOut&&s<finalCity?'wall':true),
  lamp:(s,d)=>d<0||onBridge(s)||town(s),
  sights:[['Ferris wheel',412,wheel],['Star Bridge',valley+2,pylons[0]],['Waterfall',bridgeIn-20,bridgeOut],['Lighthouse',bridgeIn+20,lighthouseAt],['Light City',4640,gate],['Observatory',8060,total],['Laser',6800,total],['Lanterns',8400,total]],

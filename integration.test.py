@@ -20,7 +20,7 @@ if not browser:
 page=(ROOT/'Sora.html').read_text(encoding='utf-8')
 assert '<script src=' not in page
 # Each query starts with the graphics level an earlier visit saved, or none.
-LEVELS={'?lang':None,'?kort&practice=2':0,'?practice=5':2,'?world=test':2,'?world=roads':1,'?world=sunrise':1,'?cup=sora':1}
+LEVELS={'?lang':None,'?kort&practice=2':0,'?practice=5':2,'?world=test':2,'?world=roads':1,'?world=sunrise':1,'?world=tokyo':2,'?cup=sora':1}
 # The last round of a cup that three wins have as good as decided. Only the tests whose
 # name starts with "cup" run there: the others know the road by its own light.
 CUP='{"on":{"sora":{"number":7,"results":[[2,3,4,5,6,1],[3,2,5,4,6,1],[4,5,2,3,6,1]]}},"best":{},"count":7}'
@@ -153,7 +153,7 @@ function testSession(){
   const t=run.time;
   // The bot drives the same ride every time. Another time means the driving
   // changed: see RANKED_VERSION in AGENTS.md.
-  const botTime={sunset:120.37,test:9.08,roads:41.8,sunrise:120.82}[world.id];
+  const botTime={sunset:120.37,test:9.08,roads:41.8,sunrise:120.82,tokyo:121.06}[world.id];
   check(abs(t-botTime)<.005,'bot time '+t.toFixed(2)+' instead of '+botTime);
   check(soraBoard.best()===Math.round(t*100)/100&&$('notice').querySelectorAll('.sectors span').length===sectorStarts.length,'result and splits');
   toggle();drive();

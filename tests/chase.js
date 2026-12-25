@@ -20,7 +20,7 @@ function chased({level=1,heat=1,nitro=false,each=()=>{}}={}){
 }
 // Runs fn in a chase and puts the time trial back.
 const inChase=fn=>keepStorage(['sora-garage','sora-car'],()=>{try{return fn()}finally{chase.choose(0);reset();change('ready');clearInput()}});
-const realRide=()=>world.id==='sunset'||world.id==='sunrise';
+const realRide=()=>!world.hidden;
 soraTest('the same chase twice ends exactly the same, the next one differs',({check})=>{
  if(practice)return;
  inChase(()=>{
