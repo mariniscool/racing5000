@@ -44,11 +44,25 @@
   dist.textContent=length.toLocaleString('en-US')+' m';link.append(dist);
   $('sectorLinks').append(link)
  });
- // The first visit shows the drift lesson on the start screen, once.
- const lesson=$('firstLesson');
- for(const part of $('lesson').querySelectorAll('ol,a')){const copy=part.cloneNode(true);copy.removeAttribute('id');lesson.append(copy)}
- lesson.querySelector('.close').onclick=()=>{lesson.hidden=true};
- try{if(!localStorage.getItem('sora-lesson')){localStorage.setItem('sora-lesson','1');lesson.hidden=false}}catch{}
+ // Before the first ride stands why to drift. It can be closed after 6 seconds, and
+ // counts as seen only then, so a reload does not skip it.
+ const first=$('driftFirst'),LESSON='sora-drift-lesson',drive=first.querySelector('.go');
+ let learned=false;try{learned=!!localStorage.getItem(LESSON)}catch{}
+ first.style.setProperty('--photo','url('+driftPicture+')');
+ function begin(){
+  if(learned||mode!=='ready'){toggle();return}
+  let left=6;drive.disabled=true;first.showModal();
+  (function count(){
+   if(left){drive.textContent='WAIT '+left--;setTimeout(count,1000);return}
+   drive.textContent='DRIVE　❯❯';drive.disabled=false;drive.focus()
+  })()
+ }
+ drive.onclick=()=>{
+  first.close();learned=true;toggle();
+  try{localStorage.setItem(LESSON,'1');localStorage.removeItem('sora-lesson')}catch{}
+ };
+ // Browsers without `closedby` let Escape ask.
+ first.oncancel=e=>{e.preventDefault();drive.click()};
  // Graphics quality, saved per browser.
  const qualityButtons=[...document.querySelectorAll('#quality button')];
  function showQuality(){
@@ -60,7 +74,7 @@
  $('fastRetry').onclick=()=>{if(mode==='crash')toggle()};
  function restart(){if(cup.done){cup.advance();return}reset();change('ready');draw()}
  $('restart').onclick=()=>{if(mode==='pause')restart()};
- startButton.onclick=()=>{if(mode!=='drive')toggle()};
+ startButton.onclick=()=>{if(mode!=='drive')begin()};
  pauseButton.onclick=()=>{if(mode==='drive'||mode==='pause')toggle()};
  // Sound choices survive the page reload of a route switch.
  function showSound(){
@@ -109,12 +123,12 @@
    case 'KeyP':pauseButton.click();return;
    case 'KeyR':restart();return;
    case 'Enter':
-    if(mode!=='drive')toggle();
+    if(mode!=='drive')begin();
     return;
   }
   // The last tap on the gas must not wipe the result: that stands for 2.5 s first.
   const retry=mode==='finish'&&soraBoard.shownFor()>2500||mode==='crash'&&(chase.held?soraBoard.shownFor()>1500:crashFX.age>=.3);
-  if((mode==='ready'||retry)&&['ArrowUp','KeyW'].includes(e.code))toggle();
+  if((mode==='ready'||retry)&&['ArrowUp','KeyW'].includes(e.code))begin();
   if(mode==='drive'&&drivingKeys.includes(e.code))keys[e.code]=true
  });
  window.addEventListener('keyup',e=>{keys[e.code]=held[e.code]=false});

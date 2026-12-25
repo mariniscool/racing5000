@@ -52,7 +52,7 @@ check = r"""
   add('dial',$('dial'));
   add('start',$('start'));add('restart',$('restart'));add('share',$('shareTime'));add('help',$('help'),textRects);
   add('fastRetry',$('fastRetry'));add('notice',$('notice'),textRects);
-  add('pedalHint',$('pedalHint'),textRects);add('firstLesson',$('firstLesson'));
+  add('pedalHint',$('pedalHint'),textRects);
   add('drift',$('drift'));add('coach',$('coach'),textRects);
   add('mirror',$('mirror'));add('bust',$('bust'),e=>[...box(e),...textRects(e)]);add('heat',$('heat'));
   add('chaseNote',$('chaseNote'),textRects);add('held',$('held'),textRects);
@@ -121,7 +121,6 @@ check = r"""
  const settle=()=>document.getAnimations().forEach(a=>a.finish());
  muted=true;
  if(world.round){
-  if($('firstLesson'))$('firstLesson').hidden=true;
   draw();settle();items('round ready');cup.show('menu');cupItems('cups with one on');$('cupClose').click();
   toggle();for(let i=0;i<400;i++)step(.01);draw();items('round');
   run.s=practiceEnd-1;run.speed=50;step(.05);draw();settle();items('round finish');
@@ -129,9 +128,11 @@ check = r"""
   $('start').click();settle();cupItems('standings');$('cupGo').click();cupItems('prize-giving');$('cupGo').click();cupItems('cups');
   console.log('SORA_LAYOUT '+JSON.stringify({size:W+'x'+H,mode:finished,problems}));return
  }
- const lesson=$('firstLesson');if(lesson)lesson.hidden=false;
  reset();change('ready');draw();settle();items('ready');
- if(lesson)lesson.hidden=true;
+ // The drift lesson before the first ride.
+ const lesson=$('driftFirst');$('start').click();settle();
+ compare('lesson',[...lesson.querySelectorAll('h2,li,.go')].map(e=>[e.localName+' '+e.textContent,e.matches('.go')?box(e):textRects(e)]));
+ lesson.close();reset();change('ready');
  windowItems();mapItems();
  toggle();draw();items('start');
  run.time=1;run.feedback='STEER INTO THE BEND';run.feedbackTime=1;draw();

@@ -109,6 +109,8 @@ Boost pads on the road give a short boost. Ramps launch the car. On a full ride 
 
 ## Drifting and boost
 
+Before your very first ride the game shows in three lines how drifting makes you faster. You can close it after 6 seconds, and it doesn't come back.
+
 Drive at least 69 km/h, steer into a bend and hold Space until it turns green. Once the meter is full, the sparks and the meter turn green and you hear two tones. A faint rising whistle tells how full it is. Then let go for nitro. The car speeds up even without gas. The sharper the bend and the higher your speed, the faster the meter fills. If you let go as the bend opens up, the nitro lasts up to 2 seconds; in the middle of the bend, 1.2 seconds. The inside of a bend is shorter than the outside. Don't brake during the drift. Every tap against the guardrail costs 0.5 seconds. Every boost shows: long exhaust flames that light up the road, wind streaking past, a slightly wider view, an engine that pulls harder under the whistle of its turbo and a hiss as that blows off. There's nothing to set for it. Letting go too early, holding too long, steering the wrong way, braking or hitting the guardrail costs you the boost. You can't build a new drift during nitro. M also turns the effects off.
 
 ## Leaderboard
