@@ -94,6 +94,18 @@ check = r"""
    compare('garage '+id+' '+page,list)
   }
  }
+ // The choice of a map: every card whole, and nothing of it over something else.
+ function mapItems(){
+  $('switch').click();settle();const list=[],add=(name,e,measure=box)=>{if(shown(e))list.push([name,measure(e).filter(r=>r.width&&r.height)])};
+  add('title',$('mapsTitle'),textRects);add('close',$('mapsClose'));
+  document.querySelectorAll('#maps :is(.view,h3,p,figure>div,figcaption)').forEach((e,i)=>add(e.localName+' '+i+' '+e.textContent,e,/H3|P|FIGCAPTION/.test(e.tagName)?textRects:box));
+  compare('maps',list);
+  for(const e of document.querySelectorAll('#maps .map')){
+   const r=e.getBoundingClientRect(),v=e.querySelector('.view').getBoundingClientRect();
+   if(e.scrollHeight>e.clientHeight+1||[...textRects(e)].some(t=>t.right>r.right+1)||v.height<.4*H)problems.push('maps: '+e.querySelector('h3').textContent+' does not fit')
+  }
+  $('mapsClose').click()
+ }
  // A page of the cups: its head and foot, and what stands between them.
  function cupItems(state){
   const list=[],add=(name,e,measure=box)=>{if(shown(e))list.push([name,measure(e).filter(r=>r.width&&r.height)])};
@@ -120,7 +132,7 @@ check = r"""
  const lesson=$('firstLesson');if(lesson)lesson.hidden=false;
  reset();change('ready');draw();settle();items('ready');
  if(lesson)lesson.hidden=true;
- windowItems();
+ windowItems();mapItems();
  toggle();draw();items('start');
  run.time=1;run.feedback='STEER INTO THE BEND';run.feedbackTime=1;draw();
  $('drift').style.transition='none';

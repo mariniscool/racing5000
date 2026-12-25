@@ -136,6 +136,21 @@ soraTest('ways to play',({check})=>{
   $('raceLevels').children[1].click();check($('raceBtn').textContent.endsWith(rivals.levels[2].name),'no level beside RACE: '+$('raceBtn').textContent)
  }finally{back()}
 });
+soraTest('choice of a map',({check})=>{
+ const button=$('switch'),panel=$('maps');
+ if(practice||world.round){check(!button.hasAttribute('aria-haspopup')&&!button.textContent.includes('map'),'offers a map: '+button.textContent);return}
+ try{
+  check(button.textContent.includes('Change map')&&worlds[new URL(button.href).searchParams.get('world')]!==world,'the button: '+button.textContent+' '+button.href);
+  $('chaseLevels').children[1].click();button.click();
+  const cards=[...panel.querySelectorAll('.map')],mine=cards.filter(c=>c.hasAttribute('aria-current'));
+  check(panel.open&&cards.length===maps.list.length&&mine.length===(world.hidden?0:1)&&mine.every(c=>c.querySelector('h3').textContent===world.name),'the cards');
+  check(cards.every((c,i)=>{const q=new URL(c.href).searchParams;return worlds[q.get('world')]===maps.list[i]&&q.get('chase')==='2'}),'the chase does not come along');
+  check(cards.includes(document.activeElement)&&!mine.includes(document.activeElement),'another map is not the first to press');
+  for(const w of maps.list)check(mapPictures[w.id]?.length===1+w.sectors.length&&mapPictures[w.id].every(p=>p.startsWith('data:image/webp;base64,')),'pictures of '+w.name);
+  keyDown('KeyW');check(mode==='ready','drives off behind the choice');keyUp('KeyW');
+  mine[0]?.click();check(!panel.open||!mine.length,'the map you are on does not go back')
+ }finally{panel.close();$('trialBtn').click()}
+});
 soraTest('pictures',({check})=>{
  for(const [name,src] of Object.entries(art))check(/^data:image\/(webp;base64|svg\+xml),/.test(src),name+' is no picture');
  for(const {id} of shop.parts)check(art[id],'part without a picture: '+id);

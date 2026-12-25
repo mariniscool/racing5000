@@ -114,7 +114,6 @@ const driftRun=(()=>{
   if(n){race.choose(0);chase.choose(0)}
   level=practice||!n?0:1;
   document.body.dataset.race=level||chase.level||race.level;
-  if(level||!race.level&&!chase.level)$('switch').href=world.next[0]+(level?'&drift=1':'');
   $('driftTrial').hidden=!level
  }
  function restart(){

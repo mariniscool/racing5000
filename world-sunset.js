@@ -772,7 +772,6 @@ const forest=(s,side)=>s<8450&&!onPiste(s,43*side)&&(side<0?terrain.ramp(s,cityI
 const sunset={...skies.sunset,haze:[.0009,160]},night={...skies.night,haze:[.0011,140]};
 addWorld('sunset',{
  name:'Sunset Pass',length:total,
- next:['?world=sunrise','Sunrise Pass　⇄'],
  medals:[14800,13050,12360,12160],drift:[100000,180000,270000,400000],
  bends,
  // From 24 m above the bay down to the harbour, up through the tunnel to the
