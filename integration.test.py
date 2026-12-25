@@ -102,7 +102,20 @@ function testSession(){
  };
  muted=true;
  check((world.round||run.s===practiceStart)&&mode==='ready','bad initial state');
- $('start').click();sim(.35);
+ // The drift lesson comes before the first ride and stays for 6 seconds.
+ const lesson=$('driftFirst'),closeLesson=lesson.querySelector('.go'),wait=window.setTimeout,waits=[];
+ window.setTimeout=(f,t)=>waits.push([f,t]);
+ try{
+  $('start').click();
+  for(let i=0;i<6;i++){
+   closeLesson.click();
+   check(lesson.open&&closeLesson.disabled&&mode==='ready'&&!lesson.dispatchEvent(new Event('cancel',{cancelable:true}))&&!localStorage.getItem('sora-drift-lesson'),'lesson closes after '+i+' s');
+   check(waits.length===1&&waits[0][1]===1000,'lesson does not count');waits.pop()[0]()
+  }
+ }finally{window.setTimeout=wait}
+ check(!closeLesson.disabled&&document.activeElement===closeLesson&&!waits.length,'lesson does not let go');
+ closeLesson.click();
+ check(!lesson.open&&mode==='drive','no ride after the lesson');sim(.35);
  check(run.time===0&&run.speed===0,'clock ran before gas');
  $('mute').dispatchEvent(new KeyboardEvent('keydown',{code:'Space',bubbles:true}));
  check(!pressed('Space'),'focused button started a drift');

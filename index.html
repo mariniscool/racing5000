@@ -22,8 +22,8 @@ small{display:block;font-weight:500;font-size:13px;letter-spacing:.03em}
 h2,h3,p{margin:0}
 kbd{font:900 12px Pass;border:2px solid #fff6e866;border-radius:3px;background:var(--ink);padding:3px 6px;margin-right:3px}
 /* Buttons: the one that goes on wears the sky, the others ink. */
-:is(#start,#garageGo,#cupGo,#driftGo,.cups .go){background:var(--stripe0);color:var(--ink);transform:skewX(-11deg);font:900 clamp(17px,1.5vw,25px)/1 Pass;padding:.75em 1.5em;white-space:nowrap;transition:background .15s}
-:is(#start,#garageGo,#cupGo,#driftGo,.cups .go):hover{background:var(--cream)}
+:is(#start,#garageGo,#cupGo,#driftGo,.cups .go,#driftFirst .go){background:var(--stripe0);color:var(--ink);transform:skewX(-11deg);font:900 clamp(17px,1.5vw,25px)/1 Pass;padding:.75em 1.5em;white-space:nowrap;transition:background .15s}
+:is(#start,#garageGo,#cupGo,#driftGo,.cups .go,#driftFirst .go):hover{background:var(--cream)}
 :is(#restart,#shareTime,#fastRetry,#garageTry,#garageTuning,#cupGarage,.cups .again,#nameForm button){background:#170c26d9;box-shadow:inset 0 0 0 2px #fff6e84d;color:var(--cream);transform:skewX(-11deg);font:900 clamp(13px,1vw,17px)/1 Pass;padding:.95em 1.2em;white-space:nowrap;text-decoration:none}
 :is(#restart,#shareTime,#fastRetry,#garageTry,#garageTuning,#cupGarage,.cups .again,#nameForm button):hover{background:var(--cream);color:var(--ink)}
 /* The slab the menus stand on. It draws back to the left when the ride begins. */
@@ -142,8 +142,8 @@ body:not([data-race="0"]) :is(#record,#shareTime){display:none!important}
 :is(#raceMenu,#chaseMenu) [aria-pressed=true]{color:var(--stripe0)}
 [data-level] small{grid-row:2;grid-column:1/3;margin-top:6px;font:400 clamp(13px,1vw,16px)/1.3 var(--text);letter-spacing:0;color:var(--soft)}[data-level] em{color:var(--gold);font-size:.72em}
 #sectorLinks a{font-size:clamp(18px,min(1.8vw,4vh),30px)!important}#sectorLinks a small{font-size:.62em;color:var(--soft)}
-:is(#timeTrial,#chaseTrial,#driftTrial,#backToRace,#tryDrift,#firstLesson a){align-self:flex-start;display:inline-block;margin-top:12px;font:italic 900 clamp(14px,1.1vw,18px)/1.4 Pass;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px}
-:is(#timeTrial,#chaseTrial,#driftTrial,#backToRace,#tryDrift,#firstLesson a):hover{color:var(--stripe0)}
+:is(#timeTrial,#chaseTrial,#driftTrial,#backToRace,#tryDrift){align-self:flex-start;display:inline-block;margin-top:12px;font:italic 900 clamp(14px,1.1vw,18px)/1.4 Pass;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px}
+:is(#timeTrial,#chaseTrial,#driftTrial,#backToRace,#tryDrift):hover{color:var(--stripe0)}
 /* A choice of a few: leaning blocks beside each other. */
 .pair{display:flex;gap:5px;margin:0 6px 8px}.pair>button{flex:1;min-height:42px;padding:6px 4px;background:#fff6e81a;transform:skewX(-11deg);font:900 clamp(13px,1vw,17px)/1 Pass}
 .pair>button:hover{background:#fff6e838}.pair>[aria-pressed=true]{background:var(--stripe0);color:var(--ink)}
@@ -167,11 +167,12 @@ body:not([data-race="0"]) :is(#record,#shareTime){display:none!important}
 #boardHint{margin:12px 0 0!important}#boardHint:empty{display:none}
 #nameForm{margin-top:14px}#riderLabel{display:block;margin-bottom:6px}#nameForm .pair{margin:0 6px 0 0}#nameForm .pair button{flex:none;min-width:84px}
 #raceBoard input{user-select:text;min-width:0;flex:1;padding:9px 11px;background:#fff6e81a;border:0;border-bottom:3px solid var(--stripe0);font:400 16px var(--text)}
-/* First visit: the drift lesson beside the slab. */
-#firstLesson{position:absolute;top:calc(4.2vh + 62px);right:var(--side);width:min(46vw,430px);padding:16px 18px 12px;background:#170c26eb;border-top:9px solid;border-image:var(--lines) 9 0 0}
-#firstLesson b{display:block;font-size:clamp(18px,1.7vw,26px);line-height:1}#firstLesson small{display:none}
-#firstLesson ol{margin:10px 0 0;padding-left:20px;font:400 14px/1.45 var(--text);color:var(--soft)}#firstLesson a{color:var(--cream);margin-top:8px}
-#firstLesson .close{float:right;font-size:22px;line-height:1;padding:0 4px}body:not([data-state=ready]) #firstLesson{display:none}
+/* Before the first ride: why to drift, over a photo of one. */
+#driftFirst{inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;padding:0;border:0;color:var(--cream);background:linear-gradient(90deg,#170c26eb 8%,#170c26a6 36%,transparent 62%),var(--photo) 50% 50%/cover var(--ink);overflow:hidden}
+#driftFirst[open]{display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:2.2vh}#driftFirst>*{margin:0 0 0 var(--side);max-width:min(46vw,760px)}
+#driftFirst h2{font-size:clamp(44px,min(7vw,14vh),132px);line-height:.92}
+#driftFirst ol{padding-left:1.3em;font:400 clamp(15px,1.35vw,23px)/1.45 var(--text)}#driftFirst li+li{margin-top:.35em}#driftFirst b{font-weight:700;color:var(--stripe0)}
+#driftFirst .go{margin:1vh 0 5vh calc(var(--side) + 6px);min-width:9.5em;font-variant-numeric:tabular-nums}#driftFirst .go:disabled{background:#fff6e833;color:var(--cream);cursor:default}
 /* The garage (showroom.js): the 3D hall shows through, the shelf stands below it. */
 body:is([data-garage],[data-cup])>:not(canvas,dialog){visibility:hidden}
 #garage{inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;padding:0;border:0;color:var(--cream);background:linear-gradient(#130b3080,transparent 30%);overflow:hidden;touch-action:none;cursor:grab}
@@ -255,7 +256,7 @@ body[data-mirrored]>canvas{transform:scaleX(-1)}
 #loader{position:fixed;inset:0;background:var(--ink);display:flex;align-items:flex-end;padding:4vh var(--side);font-size:clamp(33px,4.3vw,84px);line-height:1}
 /* Low windows. */
 @media(max-height:560px){.cups p.about,#help{display:none}#cup{padding-block:3vh}.window{padding-bottom:2vh}.window h2{margin-top:22px}.window p{margin-bottom:8px;font-size:13px;line-height:1.4}#notice small{line-height:1.3}}
-@media(max-width:900px){nav{gap:4px}nav button{width:34px;height:34px}#firstLesson{width:min(50vw,430px);padding:10px 14px 6px}#firstLesson ol{font-size:12.5px;line-height:1.35}#chaseMenu p,#raceMenu p{font-size:12.5px}}
+@media(max-width:900px){nav{gap:4px}nav button{width:34px;height:34px}#chaseMenu p,#raceMenu p{font-size:12.5px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}#slab,.window{transition:none}}
 </style></head>
 <body>
@@ -349,7 +350,15 @@ body[data-mirrored]>canvas{transform:scaleX(-1)}
 </details>
 <p>W or ↑ accelerates. A and D steer. S or ↓ brakes. Hold Space to drift through sharp bends, or you crash into the wall. P pauses or resumes the ride. R takes you back to the start.</p>
 </dialog>
-<aside id="firstLesson" hidden aria-labelledby="firstLessonTitle"><button class="close" aria-label="Close">×</button><small>First ride</small><b id="firstLessonTitle">Learn to drift with nitro</b></aside>
+<dialog id="driftFirst" closedby="none" aria-labelledby="driftFirstTitle">
+<h2 id="driftFirstTitle">Drift to go faster</h2>
+<ol>
+<li>Steer into the bend and hold <b>Space</b>.</li>
+<li>Let go when the bar turns <b>green</b>.</li>
+<li>That gives you <b>nitro</b>: more speed.</li>
+</ol>
+<button class="go"></button>
+</dialog>
 <div id="loader">LOADING</div>
 <script src="font.js"></script><script src="three.min.js"></script><script src="drive.js"></script><script src="props.js"></script><script src="worlds.js"></script><script src="props-azure.js"></script><script src="props-canyon.js"></script><script src="props-ruins.js"></script><script src="props-mist.js"></script><script src="props-sunset.js"></script><script src="props-city.js"></script><script src="world-sunset.js"></script><script src="world-test.js"></script><script src="world-roads.js"></script><script src="world-sunrise.js"></script><script src="cups.js"></script><script>
 const routeParams=new URLSearchParams(location.search);
@@ -367,4 +376,4 @@ try{const savedQuality=localStorage.getItem('sora-quality');
  if(['0','1','2'].includes(savedQuality))graphicsLevel=+savedQuality;
 }catch{}
 </script>
-<script src="game.js"></script><script src="art.js"></script><script src="sky.js"></script><script src="materials.js"></script><script src="scenery.js"></script><script src="road.js"></script><script src="car-coupe.js"></script><script src="car-hatch.js"></script><script src="car-cabrio.js"></script><script src="car-rally.js"></script><script src="car-hyper.js"></script><script src="money.js"></script><script src="car.js"></script><script src="summit.js"></script><script src="terrain.js"></script><script src="leaderboard.js"></script><script src="trail.js"></script><script src="sounds.js"></script><script src="effects.js"></script><script src="ambience.js"></script><script src="models.js"></script><script src="graphics.js"></script><script src="traffic.js"></script><script src="crash.js"></script><script src="car-rival.js"></script><script src="rivals.js"></script><script src="ghost.js"></script><script src="race.js"></script><script src="car-police.js"></script><script src="police.js"></script><script src="chase.js"></script><script src="drift.js"></script><script src="cup-pictures.js"></script><script src="cup.js"></script><script src="weather.js"></script><script src="props-secret.js"></script><script src="secrets-sunset.js"></script><script src="secrets-sunrise.js"></script><script src="secret-pictures.js"></script><script src="secrets.js"></script><script src="dial.js"></script><script src="play.js"></script><script src="showroom.js"></script><script src="podium.js"></script><script src="controls.js"></script></body></html>
+<script src="game.js"></script><script src="art.js"></script><script src="drift-picture.js"></script><script src="sky.js"></script><script src="materials.js"></script><script src="scenery.js"></script><script src="road.js"></script><script src="car-coupe.js"></script><script src="car-hatch.js"></script><script src="car-cabrio.js"></script><script src="car-rally.js"></script><script src="car-hyper.js"></script><script src="money.js"></script><script src="car.js"></script><script src="summit.js"></script><script src="terrain.js"></script><script src="leaderboard.js"></script><script src="trail.js"></script><script src="sounds.js"></script><script src="effects.js"></script><script src="ambience.js"></script><script src="models.js"></script><script src="graphics.js"></script><script src="traffic.js"></script><script src="crash.js"></script><script src="car-rival.js"></script><script src="rivals.js"></script><script src="ghost.js"></script><script src="race.js"></script><script src="car-police.js"></script><script src="police.js"></script><script src="chase.js"></script><script src="drift.js"></script><script src="cup-pictures.js"></script><script src="cup.js"></script><script src="weather.js"></script><script src="props-secret.js"></script><script src="secrets-sunset.js"></script><script src="secrets-sunrise.js"></script><script src="secret-pictures.js"></script><script src="secrets.js"></script><script src="dial.js"></script><script src="play.js"></script><script src="showroom.js"></script><script src="podium.js"></script><script src="controls.js"></script></body></html>
