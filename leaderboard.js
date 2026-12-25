@@ -189,7 +189,8 @@ const soraBoard=(()=>{
   nextSector++
  }
  reset();
- const best=()=>load(mine())[0]?.time||0;
+ // On this road or on that of another board, in the car as it stands.
+ const best=(board=world.board)=>load(boardOf(board,model.id,tuned))[0]?.time||0;
  function summary(d){
   if(practice)return 'SECTOR '+(practiceIndex+1)+' COMPLETE<small><b>'+clock(d.time)+'</b>Practice, not ranked</small>';
   const rank=lastResult?load(mine()).findIndex(s=>s.id===lastResult.id)+1:0;
@@ -225,7 +226,6 @@ const soraBoard=(()=>{
   }
   if(m==='drive')document.activeElement?.blur()
  }
- return {showingSplit:()=>until>0,shownFor:()=>performance.now()-shown,latestId:()=>lastResult?.id,medal,goalText,record,rewards,get tuned(){return tuned},best,reset,progress,summary,state,key,load,board:mine,isOpen:()=>modal.open}
+ return {showingSplit:()=>until>0,shownFor:()=>performance.now()-shown,latestId:()=>lastResult?.id,medal,goalText,record,rewards,get tuned(){return tuned},best,reset,progress,summary,state,key,load,board:mine}
 })();
-function boardOpen(){return soraBoard.isOpen()}
 function saveResult(d){soraBoard.record(d)}

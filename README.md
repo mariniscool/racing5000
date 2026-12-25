@@ -6,7 +6,7 @@ A racing game for the browser: two roads by the sea, five cars, and drifting ins
 
 Download Sora.html and open it: that one file is the whole game, and it works offline. Or open index.html from this folder. You need a keyboard and a browser with WebGL 2, such as Chrome, Edge or Firefox on a computer.
 
-The menu holds every way to play, and above them the other road: Sunset Pass or Sunrise Pass. Your best time is saved per road and car in your browser when local storage is available.
+The menu holds every way to play. CHANGE MAP under the name of the road opens the choice of maps, with pictures of Sunset Pass and Sunrise Pass. Your best time is saved per road and car in your browser when local storage is available.
 
 ## Driving
 
