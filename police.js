@@ -404,7 +404,8 @@ if(veil>fract(52.9829*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.00584)))))di
    // Soft at its edges, also for who looks along it.
    vec3 way=normalize(m[1].xyz),n=normalize(mat3(m)*vec3(position.x,0.,position.z)),ray=v.xyz-way*dot(v.xyz,way);side=abs(dot(n,normalize(ray)));gl_Position=projectionMatrix*v;}`,
   fragmentShader:`uniform float power;varying float along,side;void main(){
-   gl_FragColor=vec4(vec3(.78,.88,1.),power*pow(1.-along,1.2)*side*side);
+   // MSAA can interpolate past the rim. Keep pow finite in the wet road's reflection.
+   gl_FragColor=vec4(vec3(.78,.88,1.),power*pow(max(0.,1.-along),1.2)*side*side);
    #include <tonemapping_fragment>
    #include <colorspace_fragment>
   }`}),1);
