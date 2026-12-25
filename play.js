@@ -9,7 +9,6 @@ const metres=practiceEnd-practiceStart;
 const rollingStart=practice&&practiceStart>0?57:0;
 const clock=t=>{let n=Math.round(t*100);return [floor(n/6000),floor(n/100)%60,n%100].map(n=>String(n).padStart(2,'0')).join(':').replace(/:(\d\d)$/,'.$1')};
 $('length').textContent='/ '+(metres/1000).toFixed(2)+' KM';
-[$('switch').href,$('switch').textContent]=world.next;
 function spark(p,x,y,z){
  const j=particle++%sparkCount;
  for(let n=j*6;n<j*6+6;n++){
@@ -62,7 +61,7 @@ function change(m){
  $('pause').textContent=m==='drive'?'Ⅱ':'▶';
  $('pause').ariaLabel=m==='drive'?'Pause':'Drive';
  if(m!=='drive'){clearInput();hud('drift','opacity',0)}
- soraBoard.state(m);race.state(m);chase.state(m);driftRun.state(m);cup.state(m);volume();
+ maps.state();soraBoard.state(m);race.state(m);chase.state(m);driftRun.state(m);cup.state(m);volume();
  // The way to play that is on, and its level.
  const now=practice?'practiceBtn':cup.title?'cupBtn':chase.level?'chaseBtn':driftRun.level?'driftBtn':race.level?'raceBtn':'trialBtn';
  for(const b of $('modes').querySelectorAll('button:not(#garageBtn,#secretBtn)')){
