@@ -93,7 +93,7 @@ soraTest('cup light keeps a full race within 800,000 triangles on MEDIUM',({chec
   graphics.choose(1);race.choose(2);reset();change('ready');toggle();for(let i=0;i<300;i++)step(.01);
   for(const [name,{light}] of Object.entries(cups.looks[world.id])){
    moments.splice(0,moments.length,...light.map(([from,over,sky])=>({from,over,sky:flatSky(sky)})));
-   for(const s of world.id==='sunrise'?[800,5040,6880,7040,7080,7200,7280]:[80,3860,4200,6310,6320,6880,7320]){
+   for(const s of world.id==='sunrise'?[800,5040,6880,7040,7080,7200,7214,7280]:[80,3860,4200,6310,6320,6880,7320]){
     run.s=s;rivals.field.forEach((r,i)=>Object.assign(r.d,{s:s+8+i*14,offset:i%2?3:-3,y:0,air:false}));
     const {calls,triangles}=frameCost();check(calls<=350&&triangles<=8e5,name+': '+calls+' draw calls and '+triangles+' triangles at '+s)
    }

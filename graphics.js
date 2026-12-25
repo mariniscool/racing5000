@@ -120,7 +120,11 @@ const graphics=(()=>{
   const uniforms={core:{value:1},wide:{value:0},size:{value:new T.Vector2()},feet:{value:V()}};
   onCar(()=>{const {shade,track,axles}=model.shape.fit;uniforms.size.value.set(...shade);uniforms.feet.value.set(track+.05,-axles[0],-axles[1])});
   const contact=new T.Mesh(new T.PlaneGeometry(7,9),new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,fog:false,
-   vertexShader:`varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+   vertexShader:`varying vec2 p;void main(){p=position.xy;vec4 q=vec4(position,1.);
+   #ifdef USE_INSTANCING
+    q=instanceMatrix*q;
+   #endif
+   gl_Position=projectionMatrix*modelViewMatrix*q;}`,
    fragmentShader:`uniform float core,wide;uniform vec2 size;uniform vec3 feet;varying vec2 p;
     float box(vec2 q,vec2 b,float r){vec2 d=abs(q)-b+r;return length(max(d,0.))+min(max(d.x,d.y),0.)-r;}
     void main(){
