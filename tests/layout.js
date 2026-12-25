@@ -1,4 +1,4 @@
-// Layout: pause menu, held input, sound settings and first-visit lesson.
+// Layout: pause menu, held input, sound settings and the drift lesson before the first ride.
 const keyDown=(code,repeat=false)=>window.dispatchEvent(new KeyboardEvent('keydown',{code,repeat}));
 const keyUp=code=>window.dispatchEvent(new KeyboardEvent('keyup',{code}));
 
@@ -68,17 +68,14 @@ soraTest('sound settings saved',({check})=>{
  }
 });
 
-soraTest('first visit lesson',({check})=>{
- const lesson=$('firstLesson'),wasHidden=lesson.hidden;
- check(localStorage.getItem('sora-lesson')==='1','first visit not remembered');
- check(lesson.querySelectorAll('li').length===3&&lesson.querySelector('a').href.includes('practice=1'),'lesson content');
- lesson.hidden=false;
+soraTest('drift lesson before the first ride',({check})=>{
+ const lesson=$('driftFirst');
  try{
-  check(lesson.checkVisibility()&&!lesson.matches(':modal')&&!lesson.contains(document.activeElement),'lesson blocks the start screen');
-  keyDown('KeyW');
-  check(mode==='drive'&&!lesson.checkVisibility(),'lesson stayed over the run');
-  keyUp('KeyW');
- }finally{lesson.hidden=wasHidden}
+  // The first ride of this visit began with it (integration.test.py).
+  check(localStorage.getItem('sora-drift-lesson')==='1','lesson not remembered');
+  check(driftPicture.startsWith('data:image/webp;base64,')&&getComputedStyle(lesson).backgroundImage.includes('image/webp'),'no photo');
+  keyDown('KeyW');check(mode==='drive'&&!lesson.open,'lesson shown twice');keyUp('KeyW')
+ }finally{reset();change('ready')}
 });
 
 soraTest('HUD text clears adjacent rows',({check})=>{
