@@ -118,7 +118,8 @@ check = r"""
   for(const [name,rects] of list)if(/^(section|h3|p|button)/.test(name))for(const e of rects)if(e.right>W-8)problems.push(state+': '+name+' is cut off');
   for(const e of document.querySelectorAll('#cup :is(.round,.cups section)'))if(e.scrollHeight>e.clientHeight+1||e.scrollWidth>e.clientWidth+1)problems.push(state+': '+e.textContent+' does not fit')
  }
- const settle=()=>document.getAnimations().forEach(a=>a.finish());
+ // The boost streak on the dial loops forever. Only transitions have to settle.
+ const settle=()=>document.getAnimations().forEach(a=>{if(Number.isFinite(a.effect.getComputedTiming().endTime))a.finish()});
  muted=true;
  if(world.round){
   draw();settle();items('round ready');cup.show('menu');cupItems('cups with one on');$('cupClose').click();
@@ -216,5 +217,5 @@ def run(sizes,query):
             for problem in data['problems']:
                 print('  '+problem);failed=True
         return failed
-if any([run(SIZES,query) for query in ('?kort','?cup=sora')]):
+if any([run(SIZES,query) for query in ('?kort','?world=tokyo','?cup=sora')]):
     raise SystemExit('Layout problems found')

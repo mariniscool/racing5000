@@ -221,17 +221,17 @@ body[data-mirrored]>canvas{transform:scaleX(-1)}
 #maps{inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;padding:4.2vh var(--side) 3.6vh;border:0;color:var(--cream);background:var(--ink);overflow:hidden}
 #maps[open]{display:grid;grid-template-rows:auto minmax(0,1fr);gap:clamp(8px,2.6vh,28px)}#maps::backdrop{background:none}
 #mapsHead{display:flex;justify-content:space-between;align-items:center}#mapsHead h2{font-size:clamp(33px,min(4.8vw,9vh),84px);line-height:.95}
-#mapList{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:clamp(18px,3vw,56px);padding:0 6px}
-.map{display:flex;flex-direction:column;min-height:0;color:var(--cream);text-decoration:none}.map:focus-visible{outline-offset:8px}
+#mapList{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:clamp(14px,2vw,38px);padding:0 6px}
+.map{display:flex;flex-direction:column;min-height:0;min-width:0;color:var(--cream);text-decoration:none}.map:focus-visible{outline-offset:8px}
 .map .view{flex:1;min-height:0;position:relative;overflow:hidden}.map .view:before{content:'';position:absolute;z-index:1;inset:0 0 auto;height:clamp(12px,2.2vh,22px);background:var(--lines),var(--ink)}
 .map .view img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .3s}.map:is(:hover,:focus-visible) .view img{transform:scale(1.04)}
 .map .view b{position:absolute;right:14px;bottom:12px;padding:.7em 1.1em;background:var(--stripe0);color:var(--ink);transform:skewX(-11deg);font:900 clamp(15px,1.6vw,28px)/1 Pass}
 .map[aria-current] .view b{background:var(--ink);color:var(--cream)}.map:hover .view b{background:var(--cream);color:var(--ink)}
-.map h3{margin:.32em 0 .12em;color:var(--stripe0);font-size:clamp(28px,min(4.1vw,7.6vh),76px);line-height:.95;white-space:nowrap}
+.map h3{margin:.32em 0 .12em;color:var(--stripe0);font-size:clamp(21px,min(3vw,6.8vh),64px);line-height:.95;white-space:nowrap}
 .map p{display:flex;gap:1.2em;font:italic 500 clamp(14px,1.3vw,23px)/1.1 Pass}.map p span{color:var(--soft)}
-.areas{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin:1.8vh 7px 0}.areas figure{margin:0}
+.areas{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin:1.8vh 4px 0}.areas figure{margin:0}
 .areas figure>div{overflow:hidden;transform:skewX(-11deg)}.areas img{display:block;width:124%;margin-left:-12%;aspect-ratio:16/9;object-fit:cover;transform:skewX(11deg)}
-.areas figcaption{margin-top:6px;font:italic 500 clamp(10px,.92vw,16px)/1.1 Pass;color:var(--soft)}
+.areas figcaption{margin-top:6px;min-height:2.2em;font:italic 500 clamp(10px,.87vw,16px)/1.1 Pass;color:var(--soft)}
 /* The cups (cup.js): the choice of a cup, the standings after a round, the prize-giving (podium.js). */
 #cup{inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;padding:4.2vh var(--side) 3.6vh;border:0;color:var(--cream);background:var(--ink);overflow:hidden}
 #cup[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:clamp(8px,2.2vh,22px)}#cup::backdrop{background:none}
@@ -274,7 +274,7 @@ body[data-mirrored]>canvas{transform:scaleX(-1)}
 #loader{position:fixed;inset:0;background:var(--ink);display:flex;align-items:flex-end;padding:4vh var(--side);font-size:clamp(33px,4.3vw,84px);line-height:1}
 /* Low windows. */
 @media(max-height:560px){.areas figcaption{display:none}.cups p.about,#help{display:none}#cup{padding-block:3vh}.window{padding-bottom:2vh}.window h2{margin-top:22px}.window p{margin-bottom:8px;font-size:13px;line-height:1.4}#notice small{line-height:1.3}}
-@media(max-width:900px){nav{gap:4px}nav button{width:34px;height:34px}#chaseMenu p,#raceMenu p{font-size:12.5px}}
+@media(max-width:900px){.areas figcaption{display:none}nav{gap:4px}nav button{width:34px;height:34px}#chaseMenu p,#raceMenu p{font-size:12.5px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}#slab,.window{transition:none}}
 </style></head>
 <body>
@@ -382,7 +382,7 @@ body[data-mirrored]>canvas{transform:scaleX(-1)}
 <button class="go"></button>
 </dialog>
 <div id="loader">LOADING</div>
-<script src="font.js"></script><script src="three.min.js"></script><script src="drive.js"></script><script src="props.js"></script><script src="worlds.js"></script><script src="props-azure.js"></script><script src="props-canyon.js"></script><script src="props-ruins.js"></script><script src="props-mist.js"></script><script src="props-sunset.js"></script><script src="props-city.js"></script><script src="world-sunset.js"></script><script src="world-test.js"></script><script src="world-roads.js"></script><script src="world-sunrise.js"></script><script src="cups.js"></script><script>
+<script src="font.js"></script><script src="three.min.js"></script><script src="drive.js"></script><script src="props.js"></script><script src="worlds.js"></script><script src="props-azure.js"></script><script src="props-canyon.js"></script><script src="props-ruins.js"></script><script src="props-mist.js"></script><script src="props-sunset.js"></script><script src="props-city.js"></script><script src="world-sunset.js"></script><script src="world-test.js"></script><script src="world-roads.js"></script><script src="world-sunrise.js"></script><script src="world-tokyo.js"></script><script src="cups.js"></script><script>
 const routeParams=new URLSearchParams(location.search);
 const world=pickWorld(routeParams),total=world.length,sectorStarts=world.sectors.map(([start])=>start);
 const practiceIndex=Number(routeParams.get('practice'))-1;

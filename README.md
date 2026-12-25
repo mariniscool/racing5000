@@ -1,12 +1,12 @@
 # SORA
 
-A racing game for the browser: two roads by the sea, five cars, and drifting instead of braking.
+Race five cars on three routes in your browser. Drift through bends to earn nitro.
 
 ![Six places on Sunset Pass and Sunrise Pass](sora.jpg)
 
 Download Sora.html and open it: that one file is the whole game, and it works offline. Or open index.html from this folder. You need a keyboard and a browser with WebGL 2, such as Chrome, Edge or Firefox on a computer.
 
-The menu holds every way to play. CHANGE MAP under the name of the road opens the choice of maps, with pictures of Sunset Pass and Sunrise Pass. Your best time is saved per road and car in your browser when local storage is available.
+The menu holds every way to play. CHANGE MAP under the name of the road opens the choice of maps, with pictures of Sunset Pass, Sunrise Pass and Tokyo Midnight. Your best time is saved per road and car in your browser when local storage is available.
 
 ## Driving
 
@@ -42,11 +42,11 @@ In the time trial you race your own best ride: it drives along as a car of light
 
 ## Secret places
 
-Six places lie off the road, three on each. No sign points to them: look for light that doesn't belong there and steer in. You drive through and come out further on, without losing your ride. Each pays the first time, and finding all of a road, or of both, wins a paint that is not for sale. Choose Secrets for what you found and a hint for the rest. They are open in the time trial only.
+Sunset Pass and Sunrise Pass each hide three places off the road. No sign points to them: look for light that doesn't belong there and steer in. You drive through and come out further on, without losing your ride. Each pays the first time, and finding all of a road, or of both, wins a paint that is not for sale. Choose Secrets for what you found and a hint for the rest. They are open in the time trial only.
 
 ## Cups
 
-Choose Cups for a championship: four races over both roads against the same five drivers, with 10, 7, 5, 3, 2 and 1 points. The COAST CUP is on EASY, the SUMMIT CUP on MEDIUM and the SORA CUP on HARD. The roads come back in the evening, at dawn, in the rain and mirrored. Every race pays its prize, the first three of a cup win money and a trophy that stands in your garage, and who wins it also gets a paint you can't buy. A cup waits for you between races.
+Choose Cups for a championship: four races over Sunset Pass and Sunrise Pass against the same five drivers, with 10, 7, 5, 3, 2 and 1 points. The COAST CUP is on EASY, the SUMMIT CUP on MEDIUM and the SORA CUP on HARD. The roads come back in the evening, at dawn, in the rain and mirrored. Every race pays its prize, the first three of a cup win money and a trophy that stands in your garage, and who wins it also gets a paint you can't buy. A cup waits for you between races.
 
 ## Chase
 
@@ -58,7 +58,7 @@ Choose Drift to ride the whole route for points instead of time, on a closed roa
 
 ## Project
 
-drive.js calculates the driving behavior. world-sunset.js holds the route and its scenery (worlds.js explains the format), sky.js gives every world its light, its sky and its sea, materials.js makes the surfaces and scenery.js builds what stands along the road, road.js builds the road, car.js the car, money.js and showroom.js the garage, and terrain.js the land around the route. controls.js handles the keys. play.js runs the clock, camera, sound and game flow. With Python 3, `python3 build.py` rebuilds the offline HTML and the source zip. Three.js r160 is under the MIT license. See THREE-LICENSE.txt.
+drive.js calculates the driving behavior. world-sunset.js, world-sunrise.js and world-tokyo.js each define one route and its scenery. worlds.js explains the format. sky.js gives every world its light, its sky and its sea, materials.js makes the surfaces and scenery.js builds what stands along the road, road.js builds the road, car.js the car, money.js and showroom.js the garage, and terrain.js the land around the route. controls.js handles the keys. play.js runs the clock, camera, sound and game flow. With Python 3, `python3 build.py` rebuilds the offline HTML and the source zip. Three.js r160 is under the MIT license. See THREE-LICENSE.txt.
 
 ## Pictures
 
@@ -93,11 +93,13 @@ The cars, the tyres, the boost, the weather and what you hear beside the road ar
 - Cheering at the finish: "cheering and clapping crowd 2" by AlaskaRobotics, freesound.org sound 221567, CC0.
 - Crash: "Car Crash (with Glass)" by magnuswaker, freesound.org sound 592388, CC0.
 
-## The two roads
+## The three roads
 
 Sunset Pass (8.8 km) follows the bay into Harbor City and under its ferris wheel, crosses Star Bridge past a waterfall, runs down the cliffs into Light City at night and climbs Snow Peak to the observatory at the finish.
 
 Sunrise Pass (9.0 km) starts between the giant trees and red gates of Mist Valley, runs through Red Canyon with its stone kings, a city carved in the rock and a sandstorm, follows the Azure Coast into Azure City by night and ends at the lighthouse on Sunrise Cape as the sun comes up.
+
+Tokyo Midnight (9.2 km) starts in the rain at Shibuya. Follow the lanterns through the narrow streets of Asakusa, then climb onto the Skyway beside the train. From the suspension bridge at Rainbow Bay, look across the river to the broadcast tower and the lights of the waterfront. The last sprint takes you past the arcades of Akihabara. Open it directly with `?world=tokyo`.
 
 ## Traffic
 
