@@ -601,6 +601,31 @@ function cape(){
   for(let s=8952,k=0;s<9012;s+=1.6,k++)if(dice(k,d+3)<.75){const edge=9.5+out(s,d),u=.4+1.8*dice(k,d+5);azure.person(pen(stand(s,d*(edge+u),mix(.23,groundAt(s,d*(edge+2.625)),u/2.625),.6*dice(k,d+7)-.3)),3*k+d)}
  }
 }
+// A formation crosses the last headland, climbing away as the driver rounds
+// the lighthouse. Each smoke ribbon follows the path of its own tail.
+function flypast(){
+ const make=p=>{
+  for(const d of [-1,0,1]){
+   const x=17*abs(d),y=8*d,z=11*d,c=[0x23b7db,0xfff9df,0xe64635][d+1];
+   p.put('bud',x,y,z,8,1.3,1.38,c);
+   p.put('bud',x-1.6,y+1,z,2.4,.74,.85,0x243650);
+   for(const e of [-1,1]){
+    p.face([x-3,y,z],[x+2,y,z+e*9],[x+3.4,y,z+e*9],[x+2,y,z],c,surface.plain);
+    p.face([x+4,y,z],[x+6,y,z+e*3],[x+7,y,z+e*3],[x+7,y,z],c,surface.plain);
+    p.box(x+2.7,y,z+e*9,1.5,.25,.24,c,lit)
+   }
+   p.face([x+3,y,z],[x+6,y+3,z],[x+7,y+3,z],[x+7,y,z],c);
+   const trail=(i,k)=>[x+6+i*7,y+k*(.48+i*.09),z];
+   for(let i=0;i<19;i++)p.face(trail(i,-1),trail(i,1),trail(i+1,1),trail(i+1,-1),c,lit)
+  }
+ };
+ azure.plant(make,[azure.stand(9008,0,25,-PI/2)],{key:'flypast',reach:540,code:`
+  float x=clamp((8840.-metres)*1.58,-420.,420.);
+  transformed*=smoothstep(8500.,8620.,metres);
+  transformed.x+=x;
+  transformed.y+=.00072*transformed.x*transformed.x;
+ `})
+}
 // Balloons that rise with the sun beyond the finish.
 function balloons(){
  const {plant,stand}=azure,a=angles[total],o=at(total);
@@ -626,7 +651,7 @@ function landmarks(){
  landmark('ridge',ridge(4290,4600),[3950,4700]);landmark('ridge top',ridge(4600,4890),[3950,5060]);landmark('turbines',turbines,[3950,5060]);
  blue('village',village);blue('harbour',harbour);blue('sea arch',seaRocks);blue('ship',()=>azure.clipper(azure.pen(afar(5740,-.93,400,1.35,PI/2+.75))));blue('terraces',terraces);blue('pines',pines);
  for(const [a,b] of bridges.slice(1))blue('arches',()=>azure.arches(a,b,s=>groundAt(s,0)));
- blue('lighthouse',lighthouse);blue('cape',cape);blue('fort',()=>{const p=at(8342,6),y=terrain.ground(p.x,p.z,{}).y-p.y;azure.fort(azure.pen(azure.stand(8322,6,y-3,-PI/2),30))});blue('balloons',balloons);
+ blue('lighthouse',lighthouse);blue('cape',cape);blue('fort',()=>{const p=at(8342,6),y=terrain.ground(p.x,p.z,{}).y-p.y;azure.fort(azure.pen(azure.stand(8322,6,y-3,-PI/2),30))});blue('balloons',balloons);landmark('Flypast',flypast,[8400,1e9]);
  blue('sail',()=>azure.sail(azure.pen(azure.stand(7492,104,.23,.12),50)));blue('great wheel',greatWheel);
  quarters.forEach(([name,a,b])=>blue(name,()=>quarter(a,b)))
 }
@@ -639,9 +664,58 @@ function build(s){
   box(s+1,0,-1,2*w,1.5,2.04,0xa89a86);for(const d of [-1,1])strip(s,s+2,d*w,d*w,-1.8,0xb8aa94,.25,surface.rock);
  }
  if(tunnel(s))return;
- if(s>=cityFrom&&s<cityTo)boulevard(s)
+ if(s>=cityFrom&&s<cityTo)boulevard(s);
+ // Prayer cords and folded paper catch the sun below the forest canopy.
+ if([414,468,562,616,924,972].includes(s))festoon(s,8.6,1.6,16,(p,[x,y],b,i)=>{
+  if(i%2)return;
+  for(let j=0;j<3;j++)p.box(x+.19*(j%2),y-.24-j*.4,.04*j,.35,.58,.04,0xffefd6,surface.plain,0,0,j%2?.54:-.54);
+  p.box(x,y+.06,0,.53,.23,.22,0xc23920)
+ });
+ // A mine's overhead ore conveyor breaks the silhouette of the desert.
+ if([3500,3640,3896].includes(s)){
+  const p=azure.pen(azure.stand(s,0,0,-PI/2)),iron=0x663731;
+  for(const d of [-1,1]){
+   for(const x of [13,34,55]){
+    for(const j of [-1,1])p.box(d*x+j*1.6,-2,0,.56,36,.69,iron);
+    for(let i=0;i<5;i++)metro.rod(p,[d*x-1.6,-4+i*4,0],[d*x+1.6,i*4,0],.31,iron)
+   }
+  }
+  for(const z of [-1.6,1.6]){
+   for(const y of [15.2,19.5])p.box(0,y,z,140,.57,.45,iron);
+   for(let j=-15;j<15;j++)metro.rod(p,[4.6*j,j%2?19.5:15.2,z],[4.6*(j+1),j%2?15.2:19.5,z],.33,0xbd6938)
+  }
+  p.box(0,15,0,140,.42,3.6,0x433336);
+  for(let i=-6;i<=6;i++)p.box(10*i,14.61,-1.67,1.9,.18,.33,0xffad49,lit)
+ }
+ // On the ridge, wind fills the sails of a hillside sculpture garden.
+ if(s>=4670&&s<4890&&s%24===0){
+  const d=1,p=azure.pen(azure.stand(s,9.6+out(s,d))),h=6+3*dice(s);
+  p.box(0,h/2,0,.13,h,.13,0xe8eced);
+  for(let i=0;i<5;i++){
+   const f=(t,u)=>[4*t*(1-u),.5+(h-.5)*u,1.5*sin(PI*t)*(1-u)];
+   p.face(f(i/5,0),f((i+1)/5,0),f((i+1)/5,1),f(i/5,1),[0xffefe0,0x1b8cba,0xf46237][s/24%3],surface.plain)
+  }
+ }
+ // A fan of gold and blue ribs above the waterfront promenade.
+ if(s>=7600&&s<7810&&s%14===0){
+  const p=azure.pen(azure.stand(s,0,0,-PI/2)),x=half(s)+1.85;
+  p.box(x,4,0,.34,8,.4,0x263953);
+  for(let i=0;i<6;i++){
+   const tip=j=>[x-9*(1-cos(j*.23)),7.8+6*sin(j*.23),-j*.52];
+   metro.rod(p,tip(i),tip(i+1),.23,i<2?0xffb94a:0x4edfff,pulse(2+(s-7600)*.023))
+  }
+ }
+ if(s>=8540&&s<8890&&s%24===0)for(const d of [-1,1]){
+  const p=azure.pen(azure.stand(s,d*(8.7+out(s,d)))),h=5+sin(s*.06);
+  p.box(0,h/2,0,.13,h,.13,0xf6efe0);
+  for(const j of [0,1,2])p.box(0,.52+j*.62,0,.37,.31,.37,j%2?0xffffff:0xe8412e);
+  p.face([0,h,0],[0,h-1.5,0],[2.5*d,h-1.14,.5],[3.6*d,h-.25,.35],s%48?0x179ba8:0xff6633,surface.plain)
+ }
 }
 const flat={peaks:[-1,0,0,0]},day=from=>({...skies.noon,sun:[from,.95,0xfff6e2,12],light:[from,.85,0xfff0d6,4.1],haze:[.0006,300],...flat});
+const limestone={slope:0x8a9a50,portal:[0xc4ab8a,0xccb494,0xe4d8c0,0xd6c8ac,0xffc28a],
+   land:{soil:[0x74934a,0x93a75a],rock:[0xc4ab8a,0xd8c4a4],peak:[0xcdbb9e,0xe0d2b8],shore:0xe6d5ad},
+   trees:[0x4a7038,0x5c8242,0x3a5c34,0x6f8f4c,0x4f7a3e]};
 addWorld('sunrise',{name:'Sunrise Pass',length:9000,board:'sunrise3',
  // Up to 4290 these end exactly where the coast begins: move one, and the others
  // have to make up for it, or the whole coast moves over other land.
@@ -704,14 +778,14 @@ addWorld('sunrise',{name:'Sunrise Pass',length:9000,board:'sunrise3',
   [5850,600,{...skies.sunset,sun:[-.75,.1,0xffc070,10],light:[-1,.4,0xff9a58,3.7],haze:[.0007,160],...flat}],
   [6600,450,{...skies.night,sun:[-.75,-.16,0xff9a58,0],light:[-.75,.8,...skies.night.light.slice(2)],haze:[.0007,160],...flat}],[8330,140,{...skies.sunrise,haze:[.0005,160],...flat}]],
  areas:[
-  [1410,130,{slope:0xb8683f,portal:[0xb07a54,0xb98660,0xd8c4a4,0xc9b492,0xffc28a],sea:[0x086a80,0x4fe6d4],
+  [1410,130,{road:0xb08d77,line:[0xffcf73,0xffedd5,0xf5dfc2],bend:[0x44242a,0xffda73,0xcf4026],rail:[0x78483c,0xcf9378,0x5d3633,0xffdb63],slope:0xb8683f,portal:[0xb07a54,0xb98660,0xd8c4a4,0xc9b492,0xffc28a],sea:[0x086a80,0x4fe6d4],
    land:{soil:[0xc0603a,0xd58a5a],rock:[0x96523c,0xbd8260],peak:[0xd58a5a,0xe0a274],shore:0xdcc79c}}],
   // The coast: pale limestone and olive green.
-  [4120,130,{slope:0x8a9a50,portal:[0xc4ab8a,0xccb494,0xe4d8c0,0xd6c8ac,0xffc28a],sea:[0x04506e,0x35c2b8],
-   land:{soil:[0x74934a,0x93a75a],rock:[0xc4ab8a,0xd8c4a4],peak:[0xcdbb9e,0xe0d2b8],shore:0xe6d5ad},
-   trees:[0x4a7038,0x5c8242,0x3a5c34,0x6f8f4c,0x4f7a3e]}]
+  [4120,130,{road:0x999fa3,bend:[0x103953,0xffec94,0x188cbe],tunnelLight:[0xdafcff,0x40bee7,0x47fbe3,0x439fff,0xf3fffb],...limestone,sea:[0x04506e,0x35c2b8]}],
+  [6640,410,{...limestone,road:0x79778c,sea:[0x083b68,0x29babb],lamp:[0x26284a,0x696079,0xffecae,0xffb759],bend:[0x24334e,0xffdd97,0xe39545]}],
+  [8320,145,{...limestone,road:0xa09891,rail:[0x506178,0xe6e5d6,0x33515a,0xff9742],sea:[0x16496a,0x57b8b8]}]
  ],
- colors:{slope:0x567f38,portal:[0x6e7468,0x7a8072,0xb8b8a8,0xa4a694,0xffd8a0],wall:[0xb9a88c,0xad9c80,0xd8cab0],sea:[0x0e4a4a,0x4f9a86],
+ colors:{road:0x848692,bend:[0x29302a,0xffe1ad,0xe34832],slope:0x567f38,portal:[0x6e7468,0x7a8072,0xb8b8a8,0xa4a694,0xffd8a0],wall:[0xb9a88c,0xad9c80,0xd8cab0],sea:[0x0e4a4a,0x4f9a86],
   land:{soil:[0x4d7734,0x5f8a3a],rock:[0x7c8274,0x8f9484],peak:[0x8a8a80,0xa6a49a],shore:0x9a9474},
   trees:[0x35582f,0x43693a,0x2c4a2b,0x587a40,0x3a6238]}
 })

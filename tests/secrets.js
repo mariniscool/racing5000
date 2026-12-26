@@ -98,3 +98,27 @@ soraTest('every secret place has its own sound all the way, and nothing of the w
   check(heard.join()===p.sound[0],p.id+' at '+Math.round(s)+' sounds of '+heard)
  }})
 });
+soraTest('three badges in one visit pay once per set and keep their collection',({check})=>{
+ if(!openRoad.length)return;
+ keepStorage(['sora-secrets','sora-garage'],()=>{
+  secrets.log.forget();localStorage.setItem('sora-secrets','["future"]');
+  try{
+   for(const p of openRoad){
+    function visit(miss){
+     reset();change('ready');toggle();take(p);
+     const money=wallet.money;
+     for(const [i,{s,l}] of p.badges.entries()){
+      check(s>p.start&&s<p.end&&abs(l)+1.4<half(s),'unreachable '+p.id);
+      run.s=s+.4;run.offset=miss&&i===1?(l>0?-4:4):l;
+      secrets.step(run,s-.4,.01)
+     }
+     return wallet.money-money
+    }
+    check(visit(true)===0&&secrets.hits===2,'a missed badge paid in '+p.id);
+    check(visit(false)===pay.set&&secrets.log.has('set-'+p.id),'first set '+p.id);
+    check(visit(false)===pay.repeat&&secrets.hits===3,'repeat '+p.id)
+   }
+   check(JSON.parse(localStorage.getItem('sora-secrets')).includes('future'),'unknown discovery lost')
+  }finally{secrets.log.forget();reset()}
+ })
+});

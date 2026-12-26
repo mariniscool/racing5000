@@ -1,6 +1,6 @@
 'use strict';
-// The championship: three cups of four races each over both roads, against the five
-// drivers of rivals.js. Every round is one of twelve: a road by its own light, or by
+// The championship: three cups of six races each over three roads, against the five
+// drivers of rivals.js. Every round is one of eighteen: a road by its own light, or by
 // another day (`looks`), and that once more mirrored. This file says what the cups are and
 // keeps how far the player is, in this browser only. It has no DOM or WebGL and loads
 // before the page picks its world; cup.js drives the rounds, podium.js crowns the winner.
@@ -18,7 +18,13 @@ const cups=(()=>{
  // all five in view within the budget (AGENTS.md).
  // What a round changes of its world. Only light and weather: the road, and with it the
  // race, stays what it is.
+ // Keep the Tokyo skyline and the direction of its shadows as the weather clears.
+ const citySky=(sky,extra={})=>({...sky,...flat,light:worlds.tokyo.light[0][2].light,...extra});
  const looks={
+  tokyo:{
+   firstlight:{about:'Clear skies over the bay',rain:[],thunder:[],light:[[0,0,citySky(moonlit)],[1800,1500,citySky(dusk)],[3800,1600,citySky(skies.sunrise,{haze:[.0012,230]})],[6200,1700,citySky(skies.morning,{haze:[.0014,240],light:[.8,.65,0xffdbac,3.6]})]]},
+   squall:{about:'Storm front over the bay',rain:[[-100,8050,.45],[2700,7100,.55,2100]],thunder:[[3000,6950]],light:[[0,0,citySky(dusk)],[2100,1400,citySky(storm,{haze:[.0017,240]})],[5100,1600,citySky(moonlit)],[7200,1400,citySky(skies.night,{aurora:.8})]]}
+  },
   sunrise:{
    evening:{about:'From the last sun into the night',light:[[0,0,{...skies.afternoon,sun:[.62,.2,0xffd08a,11],light:[1.35,.42,0xffb868,4],haze:[.0017,40],...flat}],
     [1410,110,{...skies.sunset,sun:[-.62,.12,0xffc070,10],light:[-1.5,.5,0xff9a5c,4],haze:[.0008,260],...flat}],[4120,110,{...dusk,...flat}],
@@ -34,14 +40,20 @@ const cups=(()=>{
  };
  // [road, look, mirrored]. Each cup is a step up in the level of its drivers.
  const round=(road,look='',mirrored=false)=>({road,look,mirrored,picture:road+(look&&'-'+look),
-  name:worlds[road].name,about:[{'':'As you know it',evening:'Evening',dawn:'Dawn',day:'Morning',rain:'Rain'}[look],mirrored&&'mirrored'].filter(Boolean).join(', ')});
+  name:worlds[road].name,about:[{'':'As you know it',evening:'Evening',dawn:'Dawn',day:'Morning',rain:'Rain',firstlight:'First light',squall:'Squall'}[look],mirrored&&'mirrored'].filter(Boolean).join(', ')});
  const list=[
-  {id:'coast',name:'COAST CUP',level:1,about:'Both roads, then both once more in other light',paint:'coast',rounds:[round('sunrise'),round('sunset'),round('sunrise','evening'),round('sunset','day')]},
+  {id:'coast',name:'COAST CUP',level:1,about:'Three roads, from morning to midnight',paint:'coast',rounds:[round('sunrise'),round('sunset'),round('sunrise','evening'),round('sunset','day')]},
   {id:'summit',name:'SUMMIT CUP',level:2,about:'Rain, moonlight and left for right',paint:'summit',rounds:[round('sunset','rain'),round('sunrise','dawn'),round('sunset','',true),round('sunrise','',true)]},
   {id:'sora',name:'SORA CUP',level:3,about:'The best drivers on mirrored roads',paint:'sora',rounds:[round('sunrise','evening',true),round('sunset','day',true),round('sunrise','dawn',true),round('sunset','rain',true)]}];
- const find=id=>list.find(c=>c.id===id);
+ // Preserve the original calendar and race seeds for four-round saves.
+ const classic=new Map(list.map(c=>[c.id,{...c,rounds:c.rounds.slice(),about:'Original series · four races'}]));
+ for(const [i,[first,last]] of [['','firstlight'],['squall',''],['firstlight','squall']].entries()){
+  list[i].rounds.splice(2,0,round('tokyo',first,i===2));
+  list[i].rounds.push(round('tokyo',last,i>0))
+ }
+ const find=(id,state)=>state&&!state.tour?classic.get(id):list.find(c=>c.id===id);
  // Points for the first to the last. The player is number 5, after the drivers of rivals.js.
- const points=[10,7,5,3,2,1],PLAYER=5,ROUNDS=4;
+ const points=[10,7,5,3,2,1],PLAYER=5,ROUNDS=6;
 
  // What is kept: of every cup that is on, its number and the places in each round driven
  // (places[i] is where number i came, from 1), and of every cup ever won the best place.
@@ -56,10 +68,10 @@ const cups=(()=>{
   for(const {id} of list){
    const c=plain(on[id]);
    // One broken round, or as many as a cup has, and it is no cup that can go on.
-   if(whole(c.number,1,1e9)&&Array.isArray(c.results)&&c.results.length<ROUNDS&&c.results.every(isRound))on[id]={number:c.number,results:[...c.results]};else delete on[id];
+   if(whole(c.number,1,1e9)&&Array.isArray(c.results)&&c.results.length<find(id,c).rounds.length&&c.results.every(isRound))on[id]={...c,results:[...c.results]};else delete on[id];
    if(!whole(best[id],1,6))delete best[id]
   }
-  return {...s,on,best,count:whole(s.count,0,1e9)?s.count:0}
+  return {...s,on,best,count:Math.max(whole(s.count,0,1e9)?s.count:0,...list.map(({id})=>on[id]?.number||0))}
  }
  function read(){
   const kept=clean(stored());if(!memory)return kept;
@@ -77,7 +89,7 @@ const cups=(()=>{
  // The cup that is on, or a new one. Every cup has a number, and with it other races.
  function start(id){
   const s=read();
-  if(!s.on[id]){s.on[id]={number:++s.count,results:[]};write(s)}
+  if(!s.on[id]){s.on[id]={number:++s.count,tour:true,results:[]};write(s)}
   // What couldn't be stored before gets another chance.
   else if(memory)write(s);
   return s.on[id]
@@ -86,9 +98,9 @@ const cups=(()=>{
  // The places in round `index` of cup `number`, once. After the last round the cup is over.
  function record(id,number,index,places){
   const s=read(),c=s.on[id];
-  if(!c||c.number!==number||c.results.length!==index||!isRound(places))return false;
+  if(!find(id)||!c||c.number!==number||c.results.length!==index||!isRound(places))return false;
   c.results.push(places);
-  if(c.results.length===ROUNDS){const {place}=standings(c.results).find(r=>r.i===PLAYER);s.best[id]=Math.min(s.best[id]??6,place);end(s,id)}
+  if(c.results.length===find(id,c).rounds.length){const {place}=standings(c.results).find(r=>r.i===PLAYER);s.best[id]=Math.min(s.best[id]??6,place);end(s,id)}
   write(s);return true
  }
  // All six from first to last. Equal points: who won more often, came second more often
@@ -104,9 +116,9 @@ const cups=(()=>{
  }
  // The world of the next round, when the page is opened with ?cup=<id> and that cup is on.
  function pick(query){
-  const cup=find(query.get('cup')),state=cup&&!query.get('practice')&&read().on[cup.id];if(!state)return null;
+  const id=query.get('cup'),state=!query.get('practice')&&read().on[id],cup=find(id,state);if(!state||!cup)return null;
   const index=state.results.length,round=cup.rounds[index],{about,...look}=looks[round.road][round.look]||{};
   return {...worlds[round.road],...look,mirrored:round.mirrored,round:{cup,index,number:state.number,results:state.results,...round}}
  }
- return {list,looks,points,PLAYER,ROUNDS,find,start,drop,record,standings,pick,on:id=>read().on[id]||null,best:id=>read().best[id]||0,get saved(){return !memory}}
+ return {list,looks,points,PLAYER,ROUNDS,find,start,drop,record,standings,pick,on:id=>read().on[id]||null,best:id=>read().best[id]||0,retry(){if(memory)write(read())},get saved(){return !memory}}
 })();

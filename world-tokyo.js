@@ -38,7 +38,8 @@ addWorld('tokyo',{name:'Tokyo Midnight',label:'Tokyo',length:end,bends,sectors,h
  light:[[0,0,night],[1460,500,ruby],[2900,780,blue],[4690,800,twilight],[6300,900,{...night,stars:0,moon:[-.34,.28,.18],clouds:[0x715288,0x151739,.82]}]],
  colors:{road:0x85829b,line:[0xffb954,0xf5ebff,0xdedff5],sea:[0x080f34,0x163376],
   rail:[0x425679,0xaabdd7,0x4c5872,ice],lamp:[0x282447,0x4a4662,0xfff0cc,0xff9f7e],bend:[0x110e31,0xffc552,0xff682a]},
- areas:[[1490,480,{lamp:[0x371824,0x643a32,0xffd173,0xff592c]}],[3030,510,{lamp:[0x24294b,0x515e7b,0xffdea6,0xff9638]}],[6820,600,{}]],
+ areas:[[1490,480,{road:0x9f7476,line:[0xffbf54,0xffe6c6,0xffc7ba],bend:[0x441225,0xffda73,red],lamp:[0x371824,0x643a32,0xffd173,0xff592c]}],[3030,510,{road:0x6577a3,bend:[ink,ice,violet],lamp:[0x24294b,0x515e7b,0xffdea6,0xff9638]}],[5040,470,{road:0x5b7494,line:[0xffce76,0xb7f8ff,0xdedff5],bend:[ink,ice,0x468fff]}],
+  [6820,600,{road:0x826b95,bend:[ink,0xffdc5e,pink]}]],
  sounds:[{play:'city',from:0,to:3480,level:.58},{play:'crowd',at:[320,12],reach:235,level:.58},
   {play:'crowd',from:1870,to:3100,level:.44},{play:'city',from:3450,to:5400,level:.29},
   {play:'horn',at:[6080,-237],lead:220,level:.4},{play:'city',from:5340,to:end,level:.45},
@@ -101,7 +102,7 @@ function poster(p,i,x,y,z,w,h){
  const col=new T.Color(0xffffff);
  for(const j of [0,1,2,2,3,0]){
   const l=+(j===0||j===3),t=+(j>=2);
-  emit(lettering,p.q(x+(.5-l)*w,y+(t-.5)*h,z),col,(u+2+l*(a-4))/2048,1-(v+2+(1-t)*(b-4))/2048)
+  emit(lettering,p.q(x+(.5-l)*w,y+(t-.5)*h,z),col,(u+2+(world.mirrored?1-l:l)*(a-4))/2048,1-(v+2+(1-t)*(b-4))/2048)
  }
 }
 // Street fronts. Signs on projecting brackets face the approaching driver.
@@ -421,6 +422,49 @@ function finishArch(){
 }
 function build(s){
  if(s===end)finishArch();
+ // Glazed pedestrian links over the department stores. The trusses have
+ // their own internal lighting and the windows reveal silhouettes in transit.
+ if([594,1206,1506].includes(s)){
+  const p=pen(across(s));
+  for(const y of [8.6,13])p.box(0,y,0,34,.55,4.6,ink);
+  for(const y of [8.3,13.3])p.box(0,y,-2.36,34,.15,.25,s===1206?pink:ice,lit);
+  p.box(0,10.8,.7,34,4,.28,0x356696,lit);
+  for(let i=-6;i<=6;i++){
+   const x=i*2.35;
+   p.box(x,10.8,-2.3,.16,4.5,.16,ink);
+   metro.rod(p,[x,9,-2.3],[x+2.35,12.76,-2.3],.15,ink);
+   if(dice(s,i)>.4){
+    p.box(x+.7,9.55,-.4,.51,1.39,.28,ink);
+    p.put('bud',x+.7,10.43,-.4,.25,.28,.26,ink)
+   }
+  }
+ }
+ // Paper carp strung over the river market, their tails split into fins.
+ if([2150,2206,2262,2822,2878].includes(s))festoon(s,9.3,1.4,6,(p,[x,y],b,i)=>{
+  const c=[red,ice,gold][i%3],v=(a,h,z=0)=>[x+.45+a,y-h,z+.19*h];
+  p.face(v(-.41,0),v(.41,0),v(.65,1.1),v(-.65,1.1),c,lit);
+  p.face(v(-.65,1.1),v(.65,1.1),v(.29,2.38),v(-.29,2.38),c);
+  for(const d of [-1,1])p.face(v(0,2.38),v(d*.29,2.38),v(d*.72,3.3),v(0,2.79),c,lit);
+  p.put('dot',x+.37,y-.56,-.08,.32,.32,.1,0xfff9dd,lit);
+  p.put('dot',x+.37,y-.56,-.17,.17,.17,.1,ink)
+ });
+ // The exposed Skyway has a banked wind screen with a travelling edge.
+ if(s>=4540&&s<5040)for(const d of [-1,1]){
+  const edge=(t,h)=>at(t,d*(9.04+out(t,d)+h*.17),h),h=t=>1.9+1.35*cos((t-4540)*.05+d);
+  const a=h(s),b=h(s+2);
+  if(s%6===0)box(s,rim(s,d,9.04+a*.085),a/2,.12,a,.18,0x394780,solid,0,-.17*d);
+  quad(pulse(2+(s-4540)*.083),edge(s,a),edge(s+2,b),edge(s+2,b+.16),edge(s,a+.16),d<0?ice:violet)
+ }
+ // The arcade's pixel gates switch colour in sequence, like equaliser bars.
+ if(s>=8030&&s<=8150&&s%12===0){
+  const n=s/12,p=pen(across(s));
+  p.box(0,10.72,0,32,.42,.68,ink);
+  for(const d of [-1,1]){p.box(d*9.7,5.25,0,.42,10.5,.62,ink);p.box(d*9.7,5.25,-.33,.23,10.5,.07,d<0?pink:ice,pulse(2+n*.48))}
+  for(let i=-10;i<=10;i++){
+   const h=1+floor(3*(.5+.5*cos(i*.7+n*.74))),c=[ice,violet,pink,gold][h-1];
+   for(let j=0;j<h;j++)p.box(i*1.03,10.07-.69*j,0,.91,.58,.55,c,pulse(2+abs(i)*.45+n*.48))
+  }
+ }
  if(s>=end-500&&s<end)for(const d of [-1,1]){
   const l=rim(s,d,9.5),c=d<0?pink:ice;
   box(s+1,l,.27,2.2,.65,2.18,ink);
@@ -578,7 +622,7 @@ function bridge(){
   for(let s=5580;s<6116;s+=4){
    const high=t=>t<5700?7+52*((t-5580)/120)**2:t>5996?7+52*((6116-t)/120)**2:y(t);
    const p=(t,h)=>at(t,d*11.85,h),a=high(s),b=high(s+4),k=floor((s-5580)/20)%7;
-   quad(lit,p(s,a),p(s+4,b),p(s+4,b+.52),p(s,a+.52),colours[k]);
+   quad(pulse(2+(s-5580)*.045),p(s,a),p(s+4,b),p(s+4,b+.52),p(s,a+.52),colours[k]);
    if(s%12===0){
     box(s,d*11.85,a/2,.095,a,.095,colours[k],lit);
     box(s,d*10.4,-.38,4,.85,.85,0x4a5172);

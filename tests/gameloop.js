@@ -279,7 +279,13 @@ soraTest('exhaust pops when lifting at speed',({check})=>{
 });
 soraTest('rail hit and finish effects',({check})=>{
  toggle();
- resetSparks();run.offset=5.6;keys.KeyW=true;step(.01);
+ // The starting straight in Shibuya is 16 m wide. A fixed offset of
+ // 5.6 m is still in the lane there. Measure from the actual right rail.
+ resetSparks();keys.KeyW=true;
+ if(out(run.s,1)>.5){
+  run.offset=5.6;step(.01);check(!run.impact&&!particle,'hit inside a wide road')
+ }
+ run.offset=5.6+out(run.s,1);step(.01);
  check(particle===8&&run.impact===1,'rail burst');
  check(gameloopFakeAudio(()=>bonk(.12)).length===1,'rail thud');
  const tones=gameloopFakeAudio(()=>celebrate(true));

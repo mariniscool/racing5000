@@ -44,9 +44,11 @@ In the time trial you race your own best ride: it drives along as a car of light
 
 Sunset Pass, Sunrise Pass and Tokyo Midnight each hide three places off the road. Look for an unexpected light and steer in. You drive through and come out further on, without losing your ride. Each pays on your first visit. Find all three on one road to unlock its paint, and all nine to unlock Aurora. Choose Secrets for what you found and a hint for the rest. They are open in the time trial only.
 
+Each hidden road has its own set of three badges. Steer through all three in one visit for $4,500 the first time and $1,500 on repeat runs. Your collection appears in Secrets. Missing a badge never slows you down.
+
 ## Cups
 
-Choose Cups for a championship: four races over Sunset Pass and Sunrise Pass against the same five drivers, with 10, 7, 5, 3, 2 and 1 points. The COAST CUP is on EASY, the SUMMIT CUP on MEDIUM and the SORA CUP on HARD. The roads come back in the evening, at dawn, in the rain and mirrored. Every race pays its prize, the first three of a cup win money and a trophy that stands in your garage, and who wins it also gets a paint you can't buy. A cup waits for you between races.
+Choose Cups for a six-race World Tour against the same five drivers. Each road appears twice, including Tokyo Midnight at first light or in a squall. Places earn 10, 7, 5, 3, 2 and 1 points. The COAST CUP is on EASY, the SUMMIT CUP on MEDIUM and the SORA CUP on HARD. The roads come back in the evening, at dawn, in the rain and mirrored. Every race pays its prize. Finish the tour in any position for a bonus. The top three win trophies for the garage and the champion unlocks an exclusive paint. A cup waits for you between races. An older four-race cup keeps its original calendar, scores and prizes until you finish it or start over.
 
 ## Chase
 

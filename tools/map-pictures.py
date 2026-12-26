@@ -13,13 +13,13 @@ import shots
 from browsers import Browsers
 
 # The metres of the large picture, and of one in each of its `sectors`, in their order.
-PLACES = {'sunset': (900, [420, 1580, 3680, 5900, 8740]),
-          'tokyo': (259, [295, 1910, 4090, 5848, 7240]),
-          'sunrise': (5250, [1060, 2420, 4930, 7900, 8760])}
+PLACES = {'sunset': (900, [450, 1590, 3510, 5720, 8440]),
+          'tokyo': (259, [295, 2100, 4090, 5848, 8000]),
+          'sunrise': (5250, [1060, 2420, 4698, 7650, 8820])}
 TAKE = r"""<script>{
 const take=(s,w,h,q)=>{
  document.body.dataset.state=mode='drive';run.s=s;run.speed=52;run.time=run.s/60;
- for(let i=0;i<3;i++)draw();
+ draw();
  return texture(w,h,g=>{g.imageSmoothingQuality='high';g.drawImage(renderer.domElement,0,0,w,h)}).source.data.toDataURL('image/webp',q)
 };
 const [large,areas]=%s,made=[take(large,1120,630,.84),...areas.map(s=>take(s,256,144,.8))];

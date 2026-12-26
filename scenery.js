@@ -11,10 +11,13 @@ stone.made=surface.rock;leaf.made=pine.made=surface.leaf;trunk.made=surface.wood
 let group,buffers,indoor=0,bulk=1/0;
 // Surfaces share the buffer of `solid`: their uv says which it is and how
 // deep it stands in a tunnel. half: half the width of the road, for the pavement.
+// A travelling light, batched with the other bulbs in the section.
+const pulse=phase=>({phase:2+phase});
 function emit(mat,p,color,u=0,v=0,half=7){
-if(mat.kind!==undefined||mat===solid||mat===lit){u=mat.kind??0;v=indoor;if(mat!==lit)mat=solid}
+if(mat.phase!==undefined){u=mat.phase;v=indoor;mat=lit}
+else if(mat.kind!==undefined||mat===solid||mat===lit){u=mat.kind??0;v=indoor;if(mat!==lit)mat=solid}
 let b=buffers.get(mat);if(!b){b={p:[],c:[],uv:[],half:[],bulk:[]};buffers.set(mat,b)}
-b.bulk.push(bulk);b.p.push(p.x,p.y,p.z);b.c.push(color.r,color.g,color.b);b.uv.push(u,v);if(mat===pavement)b.half.push(half)}
+if(b.p.length%9===0)b.bulk.push(bulk);b.p.push(p.x,p.y,p.z);b.c.push(color.r,color.g,color.b);b.uv.push(u,v);if(mat===pavement)b.half.push(half)}
 // In the snow, pale ground and rock are snow.
 const snowed=(made,s,color)=>snowy(s)&&color.g>.2&&made!==surface.plain?surface.snow:made;
 // Group static lights by section. The camera-facing vertices are expanded in view
@@ -76,7 +79,7 @@ indoor=was;bulk=1/0}
 // a hundred equal things don't come up together.
 let luck=0;
 const bulkOf=(geo,w,h,d)=>{if(!geo.boundingBox)geo.computeBoundingBox();luck=(luck+.618)%1;
- const {min:a,max:b}=geo.boundingBox,[,m,l]=[w*(b.x-a.x),h*(b.y-a.y),d*(b.z-a.z)].sort((a,b)=>a-b);return sqrt(m*l)*(1+luck)};
+ const {min:a,max:b}=geo.boundingBox,x=abs(w*(b.x-a.x)),y=abs(h*(b.y-a.y)),z=abs(d*(b.z-a.z));return sqrt(max(x*y,y*z,z*x))*(1+luck)};
 const box=(...args)=>shape(cube,...args);
 function quad(m,a,b,c,d,col,from=0,to=1,endCol=col){
 let t=new T.Color(col),e=new T.Color(endCol);
@@ -110,12 +113,12 @@ for(const [k,{position,color,surface:made}] of Object.entries({...props,...world
 // on the prop's own coordinates (Y up, nose -Z) with `t`, the clock offset by the instance's
 // place. `rot` turns a pair of axes; `orbit` flies a circle of radius r round
 // the instance's origin, banked toward its centre.
-const leafy={value:0},wake={value:new T.Vector4()},animate={clock:skyTime,dusk:night,leafy,wake};
+const leafy={value:0},wake={value:new T.Vector4()},animate={clock:skyTime,dusk:night,leafy,wake,metres:{get value(){return run.s}}};
 function moving(base,key,code){
  const m=base.clone();
  m.onBeforeCompile=shader=>{
   base.onBeforeCompile(shader);Object.assign(shader.uniforms,animate);
-  shader.vertexShader=`uniform float clock,dusk,leafy;uniform vec4 wake;
+  shader.vertexShader=`uniform float clock,dusk,leafy,metres;uniform vec4 wake;
 mat2 rot(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
 vec3 orbit(vec3 p,float r,float a,float bank){p.xy=rot(bank)*p.xy;p.x+=r;p.xz=rot(-a)*p.xz;return p;}
 `+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
@@ -241,13 +244,16 @@ const landmarks=[];
 // gives light is always there: however small, it blooms.
 function sorted(b,m){
  const n=b.p.length/9,small=[],order=[];
- for(let i=0;i<n;i++)(m!==lit&&b.bulk[3*i]<2.2?small:order).push(i);
- const big=order.length;order.push(...small.sort((i,j)=>b.bulk[3*j]-b.bulk[3*i]));
+ for(let i=0;i<n;i++)(m!==lit&&b.bulk[i]<2.2?small:order).push(i);
+ const big=order.length;small.sort((i,j)=>b.bulk[j]-b.bulk[i]);for(const i of small)order.push(i);
  const g=new T.BufferGeometry();
  for(const [key,from,k] of [['position',b.p,9],['color',b.c,9],['uv',b.uv,6]]){
-  const to=new Float32Array(n*k);order.forEach((i,at)=>{for(let j=0;j<k;j++)to[at*k+j]=from[i*k+j]});g.setAttribute(key,new T.BufferAttribute(to,k/3))
+  const to=new Float32Array(n*k);
+  if(!small.length)to.set(from);
+  else for(let at=0;at<n;at++){const src=order[at]*k;for(let j=0;j<k;j++)to[at*k+j]=from[src+j]}
+  g.setAttribute(key,new T.BufferAttribute(to,k/3))
  }
- g.userData={big,small:small.map(i=>b.bulk[3*i])};return g
+ g.userData={big,small:small.map(i=>b.bulk[i])};return g
 }
 // Every frame: how much of each landmark shows from the camera.
 function sift(){

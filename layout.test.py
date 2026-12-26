@@ -181,7 +181,7 @@ check = r"""
 </script>
 """
 # The last round of a cup. Frames without an origin keep nothing, so it is put there first.
-CUP="if(location.search==='?cup=sora'){const {number}=cups.start('sora');for(let i=0;i<3;i++)cups.record('sora',number,i,[2,3,4,5,6,1])}\n"
+CUP="if(location.search==='?cup=sora'){const {number}=cups.start('sora');for(let i=0;i<cups.ROUNDS-1;i++)cups.record('sora',number,i,[2,3,4,5,6,1])}\n"
 hook='const routeParams='
 assert page.count(hook)==1
 page=page.replace(hook,CUP+hook)

@@ -6,7 +6,8 @@ const teal=0x54fcdc,amber=0xffac31,rose=0xff8299,ink=0x17152b;
 function street(id,name,hint,from,to,side,glow,sound,hall){
  const garden=hall===pond;
  const tunnel={glow,tint:0x516080,made:surface.plaster,ring:den.passage(undefined,6.6,12,0)};
- return {id,name,hint,from,to,side,open:true,view:72,half:6,hall:[216,460],
+ const tokens=garden?['BLOSSOM',rose,[0,2.4,-1.2]]:hall===parking?['WHEEL',amber,[-2.2,1.4,2.2]]:['TICKET',teal,[-1.3,-2.6,.5]];
+ return {id,tokens,name,hint,from,to,side,open:true,view:72,half:6,hall:[216,460],
   bends:[[0,152,.25],[160,142,-.42],[302,98,.17]],home:[400,590],
   level:[168,266,440,596,garden?5:-9],sound,
   sky:{...skies.night,ambient:[glow,0x787da6,1.12],haze:[.009,180],sky:[0x201836,0x182338,0x090f22,0x121429]},

@@ -139,7 +139,8 @@ const glowShader=shader=>{
  shader.fragmentShader='flat varying vec2 vKind;\n'+shader.fragmentShader.replace('#include <fog_pars_fragment>','#include <fog_pars_fragment>\n'+grainCode).replace('#include <color_fragment>',`#include <color_fragment>
 vec3 airRay0=(vec4(vAir,0.)*viewMatrix).xyz;${dissolve}
 float shine=max(airDark.z,vKind.y),peak=max(vColor.r,max(vColor.g,vColor.b));
-diffuseColor.rgb*=mix(1.,mix(.75,2.6,shine),smoothstep(.12,.7,peak));`)
+diffuseColor.rgb*=mix(1.,mix(.75,2.6,shine),smoothstep(.12,.7,peak));
+if(vKind.x>1.)diffuseColor.rgb*=.57+1.6*pow(.5+.5*cos(vKind.x-airState.z*3.),4.);`)
 };
 function glowMaterial(o){
  const m=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,...o});
@@ -259,7 +260,8 @@ skin.b=mix(skin.b,.5,.6*race);
 diffuseColor.rgb*=(1.+1.5*race*streak)*(1.-(.16+.16*rush)*seam*near)*2.*skin.b*(.72+.56*cloudy)*(.9+.24*worn)*(1.+.12*track)*(1.-.17*patched)*(1.-.38*tar)*(1.-.45*crack)*(1.-.28*smoothstep(5.6,7.,inner));
 float indoor=${tunnelStretch()};openSky=1.-.93*indoor;
 // Rain soaks the road and stands in its hollows.
-float wet=clamp(${stretches(world.rain)},0.,1.)*(1.-indoor),pool=wet*smoothstep(.5,.62,cloudy+.12*(worn-.5)+.05*track);
+float wet=clamp(${stretches(world.rain)},0.,1.)*(1.-indoor),pool=wet*smoothstep(.48,.65,cloudy+.12*(worn-.5)-.08*track+.08*smoothstep(5.2,6.8,inner));
+ // A film of water remains on raised patches, with deeper pools by the drains.
 diffuseColor.rgb*=1.-.45*wet;
 ${ripples}${blowing}`)
  .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(mix(skin.a,.5,.35*track+.4*tar),.3-.24*pool,wet);')
@@ -279,12 +281,15 @@ if(wet>0.){
  }
  reflectedLight.directSpecular+=streaks*wet*(.12+gloss)*(.5+.9*skin.b)*.6;
  if(mirrored==2.){
-  vec4 q=mirrorMatrix*vec4(place,1.);vec2 at=q.xy/q.w+rough*.012;float blur=.004+.02*(1.-pool);
+  vec4 q=mirrorMatrix*vec4(place,1.);vec2 at=q.xy/max(.001,q.w)+rough*(.008+.014*(1.-pool));
+  // Fade back into the sky reflection where a bank or crest takes the ray off screen.
+  vec2 rim=min(at,1.-at);float valid=smoothstep(.0,.06,min(rim.x,rim.y));
+  float blur=.003+.019*(1.-pool);
   // Drawn out toward the camera by nine soft looks that overlap, or they show as copies.
   float soft=log2(max(blur*.6*float(textureSize(mirror,0).y),1.));
   vec3 m=vec3(0.);for(int i=-4;i<=4;i++)m+=textureLod(mirror,at+vec2(0.,float(i)*.5*blur),soft).rgb*(.2-.04*abs(float(i)));
-  radiance=mix(radiance,m,.92);
-  reflectedLight.directSpecular+=m*wet*(.05+.3*pool);
+  radiance=mix(radiance,m,.92*valid);
+  reflectedLight.directSpecular+=m*wet*valid*(.05+.27*pool+.08*gloss);
  }
 }`)
 };

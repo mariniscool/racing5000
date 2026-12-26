@@ -95,7 +95,7 @@ const driftRun=(()=>{
  // What is stored, repaired: {board: [{score, car, tuned, links}, ...]}, the best first.
  function read(){
   let kept=null;try{kept=JSON.parse(localStorage.getItem(KEY))}catch{}
-  const all={};
+  const all=Object.create(null);
   for(const from of [kept,memory])if(from&&typeof from==='object')for(const [board,list] of Object.entries(from))if(Array.isArray(list))
    (all[board]??=[]).push(...list.filter(x=>Number.isFinite(x?.score)&&x.score>0&&garage.some(c=>c.id===x.car)));
   for(const board in all){
@@ -106,7 +106,7 @@ const driftRun=(()=>{
  }
  const list=()=>read()[world.board]||[];
  function save(run){
-  const all=read();all[world.board]=[...list(),run].sort((a,b)=>b.score-a.score).slice(0,5);
+  const all=read();if(run)all[world.board]=[...(all[world.board]||[]),run].sort((a,b)=>b.score-a.score).slice(0,5);
   try{localStorage.setItem(KEY,JSON.stringify(all));memory=null}catch{memory=all}
  }
  const earned=score=>goals?goals.filter(g=>score>=g).length:0;
@@ -255,7 +255,7 @@ const driftRun=(()=>{
  }
  $('driftGo').onclick=()=>go(1);$('driftTrial').onclick=()=>go(0);
  function go(n){menu.close();choose(n);reset();change('ready');window.draw();$('start').focus()}
- return {levels:[null,{}],choose,restart,started,tick,keepTime,rollOut(){},state,finish,summary,draw,open,list,sound(){},near:()=>false,bumped:()=>null,lights:[],dye,
+ return {retry(){if(memory)save()},levels:[null,{}],choose,restart,started,tick,keepTime,rollOut(){},state,finish,summary,draw,open,list,sound(){},near:()=>false,bumped:()=>null,lights:[],dye,
   // What the drift bar says while the car slides, wherever the nitro has nothing to say.
   get text(){return level&&judge.sliding?'DRIFT · '+Math.round(abs(run.slip)*57.3)+'° · '+Math.round(judge.slid)+' M':''},
   get angle(){return level&&judge.sliding?min(1,abs(run.slip)/.72):0},
