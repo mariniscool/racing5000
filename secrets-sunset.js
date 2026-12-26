@@ -12,7 +12,7 @@ const spots=Array.from({length:26},(_,i)=>{const d=i%2?1:-1;return [1088+i*9.6,d
 const heart=[1172,-20,26,cyan,19];
 const cleft=den.cleft({rock:[0xc98a66,0xb4785c,0xd99c74],floor:[[0xb8a468,0xa8965c],surface.grass],high:15});
 const crystalLight=(from,to)=>[[heart[0],heart[1]+4,9,cyan,64,2.6],...spots.filter(([s])=>s>from-45&&s<to+45).map(([s,l,z,c])=>[s,l,z*.55-2,c,16+2.6*z,1.5])];
-const crystal={id:'crystal',name:'CRYSTAL CAVE',hint:'Something glitters in the cliffs before the harbour',
+const crystal={id:'crystal',tokens:['PRISM',0x66eaff,[-2.2,0,2.4]],name:'CRYSTAL CAVE',hint:'Something glitters in the cliffs before the harbour',
  sound:['falls',.35],
  from:860,to:1504,side:-1,open:true,verge:56,half:6.2,hall:[215,478],
  bends:[[0,170,.22],[180,120,-.42],[300,110,.2]],home:[420,584],level:[165,245,450,590,2],
@@ -78,7 +78,7 @@ function carriage(p,old=false){
 }
 const vine=(s,l,h,long,k)=>{for(let i=0;i<floor(long/.55);i++){const y=h-i*.55,r=.34-.18*i*.55/long,o=.3*sin(i*.8+k),a=dice(i,k)*6;const p=at(s+o,l+.2*cos(i+k),y),g=[0x5c8a3a,0x6f9c40,0x4a7634][floor(3*dice(i,k+1))];quad(surface.leaf,p,p.clone().add(V(r*cos(a),-.3,r*sin(a))),p.clone().add(V(0,-.72,0)),p.clone().add(V(-r*cos(a),-.3,-r*sin(a))),den.paint(p,g,1.1).clone())}};
 let train=[];
-const station={id:'station',name:'LOST STATION',hint:'Old gold light leaks into the city tunnel',
+const station={id:'station',tokens:['CLOCK',0xffbe5b,[2.4,1,-1.7]],name:'LOST STATION',hint:'Old gold light leaks into the city tunnel',
  sound:['wind',.5],
  from:3115,to:3744,side:1,half:5.8,hall:[205,470],
  bends:[[0,170,.22],[190,120,-.27]],home:[415,575],
@@ -165,7 +165,7 @@ function penguin(p,k){
  p.put('ball',0,.5,0,.3,.52,.28,0x1c2436);p.put('ball',0,.46,-.1,.23,.42,.22,0xf4f6fa);p.put('ball',0,1.08,0,.2,.2,.2,0x1c2436);p.put('cone',0,1.05,-.24,.05,.18,.05,0xffa23a,surface.plain,0,-PI/2);
  for(const d of [-1,1]){p.box(d*.31,.55,0,.07,.6,.2,0x1c2436,surface.plain,0,0,d*(.18+.5*dice(k)));p.box(d*.12,.05,-.1,.14,.06,.26,0xffa23a)}
 }
-const frozen={id:'ice',name:'FROZEN SHIP',hint:'Where the road up Snow Peak bends left, the ice does not',
+const frozen={id:'ice',tokens:['SNOWFLAKE',0x9feaff,[0,-2.1,1.3]],name:'FROZEN SHIP',hint:'Where the road up Snow Peak bends left, the ice does not',
  sound:['gale',.45],
  from:7336,to:7904,side:1,open:true,verge:60,half:6.4,hall:[230,446],view:108,
  bends:[[0,170,.22]],home:[186,490],level:[160,238,447,552,63],

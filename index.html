@@ -158,7 +158,7 @@ body:not([data-race="0"]) :is(#record,#shareTime){display:none!important}
 #secretList h3{display:flex;justify-content:space-between;align-items:baseline;margin:0;font:italic 900 clamp(17px,min(1.6vw,3.4vh),28px)/1.1 Pass}#secretList h3 a{font-weight:500;font-size:.68em;text-decoration:underline;text-underline-offset:4px}#secretList h3 a:hover{color:var(--stripe0)}
 #secretList .prize{display:flex;align-items:center;gap:.6em;margin:.5em 0 0;font:500 clamp(12px,.95vw,15px)/1.2 Pass;color:var(--soft)}#secretList .prize i{flex:none;width:2em;height:1em;transform:skewX(-11deg);background:var(--c)}#secretList .prize.own{color:var(--cream)}
 #secretList .places{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:1.2vh}
-#secretList figure{margin:0;min-width:0}#secretList figure>div{aspect-ratio:16/9;display:grid;place-items:center;background:#fff6e814;font:italic 900 clamp(24px,2.4vw,42px)/1 Pass;color:#fff6e84d;overflow:hidden}#secretList img{width:100%;height:100%;object-fit:cover}
+#secretList figcaption small{display:block;color:var(--stripe0);margin-top:4px}#secretList figure{margin:0;min-width:0}#secretList figure>div{aspect-ratio:16/9;display:grid;place-items:center;background:#fff6e814;font:italic 900 clamp(24px,2.4vw,42px)/1 Pass;color:#fff6e84d;overflow:hidden}#secretList img{width:100%;height:100%;object-fit:cover}
 #secretList figcaption{margin-top:7px;font:italic 900 clamp(12px,.95vw,16px)/1.15 Pass}#secretList .hint{font:400 clamp(12px,.88vw,14px)/1.35 var(--text);color:var(--soft)}
 /* The leaderboard. */
 #raceBoard :is(#carTabs,#kitTabs) button{min-height:32px;font-size:clamp(11px,.85vw,14px)}
@@ -251,7 +251,14 @@ body[data-mirrored]>canvas{transform:scaleX(-1)}
 .cups h3{font-size:clamp(19px,2.35vw,42px);line-height:.95;color:var(--hue)}.cups header small{margin-top:4px;font-size:clamp(12px,1vw,17px)}
 .cups p{font:400 clamp(12px,1vw,17px)/1.35 var(--text);color:var(--soft)}.cups b{font:italic 900 1.15em Pass;color:var(--gold)}
 .cups p i{display:inline-block;width:1.5em;height:.85em;margin:0 .35em;transform:skewX(-11deg);background:linear-gradient(100deg,#fffc,transparent 45%),var(--hue);vertical-align:-.06em}
-.rounds{flex:1;min-height:0;display:grid;grid-template:repeat(2,minmax(0,1fr))/repeat(2,minmax(0,1fr));gap:clamp(4px,.45vw,8px)}
+.rounds{flex:1;min-height:0;display:grid;grid-template:repeat(3,minmax(0,1fr))/repeat(2,minmax(0,1fr));gap:clamp(4px,.45vw,8px)}
+.rounds.classic{grid-template-rows:repeat(2,minmax(0,1fr))}
+@media(max-width:1050px), (max-height:620px){
+ .cups .round span{left:4px;bottom:4px;right:3px;font-size:10px}
+ .cups .round b{font-size:12px;top:3px;right:4px}
+ .cups .round.past small{display:none}
+ #cup .came{gap:3px}#cup .came span{width:1.55em}
+}
 .round{position:relative;overflow:hidden;background:#120c20;min-height:0}.round img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.round.turned img{transform:scaleX(-1)}
 .round:after{content:'';position:absolute;inset:0;background:linear-gradient(transparent 34%,#170c26e6)}.round.past img{filter:brightness(.5) saturate(.6)}.round.now{outline:4px solid var(--hue)}
 .round span{position:absolute;z-index:1;left:9px;right:6px;bottom:7px;font-size:clamp(12px,1.1vw,20px);line-height:1.05;text-shadow:0 1px 5px var(--ink)}
@@ -288,7 +295,7 @@ body[data-mirrored]>canvas{transform:scaleX(-1)}
 <div id="clock"><div id="raceHud" hidden><div id="place"></div><p id="ahead"><i id="aheadHue"></i><span id="aheadName"></span><b id="aheadGap"></b></p><p id="behind"><i id="behindHue"></i><span id="behindName"></span><b id="behindGap"></b></p></div><div id="chaseHud" hidden><div id="heat" role="img" aria-label="Heat"></div><p><span>POLICE</span><b id="copGap"></b></p><p><span>TAKEDOWNS</span><b id="downs"></b></p></div><div id="driftHud" hidden><div id="driftScore">0</div><small id="driftGoal"></small></div><small id="lineDelta" hidden></small><div id="record" hidden></div><small>Ride time <b id="earned"></b></small><div id="timer">00:00.00</div></div></div>
 <div id="help"><span><kbd>W</kbd><kbd>↑</kbd> Gas</span><span><kbd>A</kbd><kbd>D</kbd> Steer</span><span><kbd>Space</kbd> Drift, release on green</span><span><kbd>↓</kbd> Brake</span></div>
 <div id="dial"></div>
-<div id="pedalHint"><b>Hold W or ↑ to drive</b></div><div id="count" hidden></div><div id="mirror" hidden><div id="bust"><i id="bustFill"></i><span>BUSTED</span></div></div><div id="chaseNote"></div><div id="driftNote"></div><div id="secretNote" role="status"></div><div id="chain"><b id="chainPot"></b> <i id="chainTimes"></i><div><span id="chainLeft"></span></div></div><div id="held" hidden>BUSTED</div><div id="drift"><small id="coach"></small><div id="slip"></div></div>
+<div id="pedalHint"><b>Hold W or ↑ to drive</b></div><div id="count" hidden></div><div id="mirror" hidden><div id="bust"><i id="bustFill"></i><span>BUSTED</span></div></div><div id="chaseNote"></div><div id="driftNote"></div><div id="secretNote" role="status"><small></small><b></b><span></span></div><div id="chain"><b id="chainPot"></b> <i id="chainTimes"></i><div><span id="chainLeft"></span></div></div><div id="held" hidden>BUSTED</div><div id="drift"><small id="coach"></small><div id="slip"></div></div>
 <dialog id="raceBoard" class="window" aria-labelledby="boardTitle">
 <button id="boardClose" class="close" autofocus>← Back</button>
 <h2 id="boardTitle">Leaderboard</h2><small id="boardScope"></small>
@@ -335,7 +342,7 @@ body[data-mirrored]>canvas{transform:scaleX(-1)}
 <dialog id="secretMenu" class="window" aria-labelledby="secretTitle">
 <button class="close" autofocus>← Back</button>
 <h2 id="secretTitle">Secret places</h2>
-<p>Three on each road, and no sign points to them. Look for light that doesn't belong there and steer in. The first time pays <b id="secretPays"></b>. They are open in the time trial.</p>
+<p>Three on each road, and no sign points to them. Look for light that doesn't belong there and steer in. The first time pays <b id="secretPays"></b>. Collect all three badges in one pass for a bonus. Time trial only.</p>
 <div id="secretList"></div>
 </dialog>
 <dialog id="garage" aria-labelledby="garageName">

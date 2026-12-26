@@ -57,7 +57,7 @@ function twice(s,h,fn){
  const y=2*at(s,0,h).y,was=new Map([...buffers].map(([m,b])=>[m,b.p.length]));fn();
  for(const [m,b] of buffers){
   const from=was.get(m)||0,to=b.p.length;
-  for(let i=from;i<to;i+=3){b.p.push(b.p[i],y-b.p[i+1],b.p[i+2]);const j=i/3;for(let k=0;k<3;k++)b.c.push(b.c[i+k]);b.uv.push(b.uv[2*j],b.uv[2*j+1]);b.bulk.push(b.bulk[j]);if(b.half.length)b.half.push(b.half[j])}
+  for(let i=from;i<to;i+=3){b.p.push(b.p[i],y-b.p[i+1],b.p[i+2]);const j=i/3;for(let k=0;k<3;k++)b.c.push(b.c[i+k]);b.uv.push(b.uv[2*j],b.uv[2*j+1]);if(i%9===0)b.bulk.push(b.bulk[i/9]);if(b.half.length)b.half.push(b.half[j])}
  }
 }
 // A tooth of rock at s, l from height h, long metres up or (below 0) down.
@@ -261,5 +261,38 @@ function loose(make){
  const was=[group,buffers],g=new T.Group();group=g;buffers=new Map();make(azure.pen(new T.Matrix4()));bake(g);
  [group,buffers]=was;group.add(g);g.matrixAutoUpdate=false;g.to=m=>{g.matrix.copy(m);g.matrixWorldNeedsUpdate=true};return g
 }
-return {mend,bay,bake,loose,of,cleft,LANEWAY,noise,wall,twice,tooth,light,paint,skin,cavern,passage,lane,gem,shard,cluster,mere,flood,beam,way,dice}
+// A double-sided enamel badge. The gold rim identifies a collectable even
+// when everything else in the hall is the same colour as its emblem.
+function badge(p,[kind,col]){
+ const dot=(x,y,w,h,c=col,a=0)=>p.put('bud',x,y,-.09,w,h,.06,c,lit,0,0,a);
+ const stroke=(x,y,u,v,w=.084,c=col)=>metro.rod(p,[x,y,-.16],[u,v,-.16],w,c,lit);
+ const spoke=(a,r,from=.03,w=.077)=>stroke(from*cos(a),from*sin(a),r*cos(a),r*sin(a),w);
+ const circle=(r,w,c)=>{for(let i=0;i<16;i++){
+  const a=i*PI/8,b=a+PI/8;stroke(r*cos(a),r*sin(a),r*cos(b),r*sin(b),w,c)
+ }};
+ p.put('drum',0,0,0,.81,.1,.81,0x151531,lit,0,PI/2);
+ circle(.8,.075,0xffd05e);
+ switch(kind){
+  case 'PRISM':
+   for(const d of [-1,1]){stroke(0,.59,d*.42,0);stroke(d*.42,0,0,-.59)}stroke(0,.59,0,-.59,.04);break;
+  case 'CLOCK':
+   circle(.55,.055,col);stroke(0,0,0,.44);stroke(0,0,.28,-.14);break;
+  case 'SNOWFLAKE':
+   for(let j=0;j<6;j++){const a=j*PI/3;spoke(a,.61);for(const d of [-1,1])stroke(.3*cos(a),.3*sin(a),.47*cos(a+d*.38),.47*sin(a+d*.38),.06)}break;
+  case 'CAP':
+   dot(0,.14,.67,.38);stroke(0,-.46,0,.06,.22);break;
+  case 'SUN':
+   dot(0,0,.31,.31);for(let j=0;j<10;j++)spoke(j*PI/5,.62,.4);break;
+  case 'FISH':
+   dot(.12,0,.5,.31);for(const d of [-1,1])stroke(-.22,0,-.53,.24*d,.13);break;
+  case 'BLOSSOM':
+   for(let j=0;j<5;j++){const a=j*PI*.4;dot(.33*sin(a),.33*cos(a),.18,.32,col,-a)}dot(0,0,.15,.15,0xffce61);break;
+  case 'WHEEL':
+   circle(.53,.1,col);for(let j=0;j<5;j++)spoke(j*PI*.4,.47);break;
+  case 'TICKET':
+   for(const d of [-1,1]){stroke(-.48,d*.32,.48,d*.32);stroke(.48*d,-.32,.48*d,.32)}
+   for(let i=-1;i<=1;i++)stroke(.17,.18*i,.17,.18*i+.1,.055)
+ }
+}
+return {badge,mend,bay,bake,loose,of,cleft,LANEWAY,noise,wall,twice,tooth,light,paint,skin,cavern,passage,lane,gem,shard,cluster,mere,flood,beam,way,dice}
 })();

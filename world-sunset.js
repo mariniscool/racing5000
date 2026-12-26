@@ -258,6 +258,51 @@ skyline(cityIn,cityOut-60,[[-1,30,200],[1,250,320,cityIn,quayEnd],[1,30,200,quay
 function build(s){
 const e=s+2,city=town(s);
 if(onPeak(s))summit.build(s);
+ if(s===502||s===574||s===708||s===828){
+  // Windsocks above the take-off field, with white bands and a split tail.
+  const p=azure.pen(azure.stand(s,8.9+out(s,1)));
+  p.box(0,4,0,.15,8,.15,0x514753);p.put('bud',0,8,0,.23,.23,.23,0xff7842,lit);
+  for(let i=0;i<7;i++){
+   const ring=(k,j)=>[.61*k,7.53-.11*k+.053*sin(k)+(.59-.052*k)*sin(j*PI/4),.45*k+(.59-.052*k)*cos(j*PI/4)];
+   for(let j=0;j<8;j++)p.face(ring(i,j),ring(i+1,j),ring(i+1,j+1),ring(i,j+1),i%2?0xfff0ce:0xf04425,surface.plain)
+  }
+ }
+ if([1640,1680,1720,1810,1850].includes(s))festoon(s,8.3,2,18,(p,a,b,i)=>{
+  const [x,y]=a,c=[0x4fecec,0xff7060,0xffbd42,0xfff3cf][(i+s/10)%4];
+  p.face(a,b,[x+.63,y-1.42,.37],[x+.63,y-1.42,.37],c,lit);
+  p.put('dot',x,y,0,.14,.14,.14,0xffd88a,pulse(1+i*.36))
+ });
+ // An open timber avalanche gallery, looking out across the fjord.
+ if(s>=3504&&s<3592&&s%8===0){
+  const p=azure.pen(azure.stand(s,0,0,-PI/2));
+  for(const d of [-1,1]){
+   const x=d*(8.6+out(s,-d));
+   p.box(x,3.3,0,.84,10,.88,0x705038,surface.wood);
+   metro.rod(p,[x,4.4,0],[x*.5,8,0],.54,0x95623c,surface.wood);
+   p.box(x,1,0,1.14,2.1,1.15,0x999389,surface.rock);
+   p.box(x*.86,7.52,0,.75,.22,.46,0xffdb94,lit)
+  }
+  p.box(0,8.12,0,21,.66,.91,0x8c5639,surface.wood);
+  for(const d of [-1,1])strip(s,s+8,0,d*10.4,9.52,0x4f5655,8.38,surface.roof)
+ }
+ // A wave of light runs along the ceiling of the shopping street.
+ if(s>=5710&&s<=5880&&s%10===0){
+  const p=azure.pen(azure.stand(s,0,0,-PI/2)),k=(s-5710)/10;
+  for(const d of [-1,1]){
+   const a=[d*13,12,0],b=[d*4,9+1.75*cos(k*.54+d),0],c=[0,10+1.5*cos(k*.54),0];
+   for(const [u,v] of [[a,b],[b,c]])metro.rod(p,u,v,.24,d<0?0xff398b:0x5aeaff,pulse(1+k*.45))
+  }
+ }
+ // The observatory's approach is a procession of illuminated snow stars.
+ if(s>=8430&&s<8660&&s%28===0)for(const d of [-1,1]){
+  const p=azure.pen(azure.stand(s,d*(8.55+out(s,d)),0,-PI/2));
+  p.box(0,2.6,0,.12,5.2,.12,0x384268);
+  for(let j=0;j<6;j++){
+   const ray=(r,a=0)=>[r*cos(j*PI/3+a),5+r*sin(j*PI/3+a),0];
+   metro.rod(p,ray(0),ray(1.7),.12,0xc0f4ff,lit);
+   for(const a of [-.35,.35])metro.rod(p,ray(.8),ray(1.35,a),.08,0x63cfff,lit)
+  }
+ }
 if(s>=cityIn&&s<quayEnd)freeway(s,e,bayway(s),bayway(e),-1.2);
 if(overpasses.includes(s))overpass(s);
 if((onMarket(s)&&s%12===0||inVillage(s)&&s%24===8||s>quayEnd&&s<cityOut-30&&s%48===0)&&!nearZebra(s))lanterns(s);
@@ -793,7 +838,7 @@ addWorld('sunset',{
  traffic:{seed:11,bus:1,oncoming:[[710],[2990],[4740],[7690]]},
  signs,
  streets,
- rain:[[finalCity,snowIn]],thunder:[[finalCity+80,cityEnd]],neon,
+ rain:[[finalCity-120,snowIn-120,.35,200],[finalCity,snowIn,.65,300]],thunder:[[finalCity+80,cityEnd]],neon,
  snow:[[snowIn,1e5]],
  leaves:s=>!town(s)&&!inValley(s)&&!onBridge(s)&&!onPeak(s),
  // Both cities, the funfair, a ship that leaves the harbour, the woods by day, the waterfall
@@ -824,9 +869,12 @@ addWorld('sunset',{
   trees:[0x2a3f30,0x36503a,0x5a4a2c,0x7a5230,0x24382e]
  },
  // Pine Valley in the daylight: granite and fresh green.
- areas:[[cityOut,240,{portal:[0x74726e,0x7e7c76,0xb0aca4,0xa09c94,0xffc28a],
+ areas:[[1190,340,{road:0x81788e,bend:[0x1a203e,0xffdc81,0xe37547],lamp:[0x2a3046,0x594968,0xffecd3,0xffad74],tunnelLight:[0xffe6ac,0xff8a43,0x48ffe7,0x42cbd8,0xffd791]}],
+  [cityOut,240,{road:0x98989a,rail:[0x484658,0xc7d7de,0x473540,0xff8945],portal:[0x74726e,0x7e7c76,0xb0aca4,0xa09c94,0xffc28a],
   land:{soil:[0x466430,0x64803e],rock:[0x74716c,0x96928a],peak:[0x8c8a90,0xa6a4a8],snow:[0xeef2f8,0xfafcff],shore:0xb8ac94},trees:[0x2a4c36,0x2f5433,0x24442e,0x3d6338]}],
-  [bridgeOut,600,{}]],
+  [bridgeOut,600,{}],
+  [5000,480,{road:0x786987,line:[0xffb354,0xe7fbff,0xdedaff],bend:[0x231332,0x74f4ff,0xff4481],lamp:[0x201c38,0x353056,0xe2f3ff,0x84baff]}],
+  [6830,480,{road:0x8992aa,verge:[0xb6c4df,0xe1e9fa,0xbcc4dd],rail:[0x546388,0xdee6ff,0x4d5576,0x81efff],bend:[0x1e2350,0xffcf65,0xee6434]}]],
  tints:{round:[0xb8463c,0xdc8a48,0x9c3a48,0x7a7a3c,0xd0604e],pine:[0x385840,0x2a4434,0x4d6e4a],cypress:[0x3c5a3e,0x2e4a38,0x5e6a34],rock:[0x8d6a58,0x7a5a4c,0x9a7a66,0x6e5648]}
 });
 })();

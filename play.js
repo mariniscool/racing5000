@@ -681,7 +681,7 @@ function draw(){
  hud('earned','text',mode!=='finish'&&purse.total?'+'+dollars(purse.total):'');
  const driven=max(0,run.s-practiceStart);
  hud('km','text',(driven/1000).toFixed(2));hud('bar','width',driven/metres*100+'%');
- hud('route','text',mode==='ready'?world.name:detour?detour.name:world.district(max(0,s)));
+ hud('route','text',mode==='ready'?world.name:detour?detour.name+(s>=detour.start?' · '+secrets.hits+'/3':''):world.district(max(0,s)));
  const warn=abs(offset)>4.85+out(s,offset)&&!roadAt(s).paved,boosting=max(run.boost,run.pad)>0,miss=run.feedbackTime>0,ride=traffic.bus()?.ride,riding=ride>=0&&ride<RIDE;
  // A flight's air time shows for 1.6 s after landing, unless a drift needs the coach.
  const aired=!run.air&&run.airTime>.3&&run.time-landedAt<1.6&&!run.drifting;
@@ -771,7 +771,7 @@ function tick(now){
  }
  requestAnimationFrame(tick)
 }
-onresize=()=>{resize();maxRatio=renderer.getPixelRatio();draw()};
+onresize=()=>{resize();maxRatio=renderer.getPixelRatio();graphics.shade.resize();draw()};
 // A new graphics level brings its own size cap. Keep any adaptive reduction
 // in proportion, so a slow device doesn't jump back to full size.
 graphics.onLevel=()=>{

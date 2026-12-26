@@ -196,3 +196,19 @@ soraTest('the garage draws within budget and gives the ride back as it was',({ch
   check(off<after.length*.0005,'level '+level+': '+off+' of '+after.length+' values changed by a visit')
  }}finally{renderer.info.autoReset=true;graphics.choose(was)}
 }));
+soraTest('pending garage, discovery and championship writes retry after a tab switch',({check})=>{
+ keepStorage(['sora-cups','sora-secrets',PURSE],()=>{
+  const put=Storage.prototype.setItem;
+  localStorage.removeItem('sora-cups');localStorage.setItem('sora-secrets','[]');secrets.log.forget();
+  const money=wallet.money;
+  try{
+   Storage.prototype.setItem=()=>{throw Error('quota')};
+   wallet.earn(700);cups.start('coast');secrets.log.add('pending');
+   check(!wallet.saved&&!cups.saved,'missed quota failure')
+  }finally{Storage.prototype.setItem=put}
+  localStorage.setItem('sora-secrets','["other"]');
+  window.dispatchEvent(new Event('pagehide'));
+  check(wallet.saved&&wallet.money===money+700&&cups.saved&&cups.on('coast')?.tour,'lost on retry');
+  secrets.log.forget();check(secrets.log.has('pending')&&secrets.log.has('other'),'lost discovery')
+ })
+});

@@ -143,6 +143,15 @@ function gantry(s){
   box(s-.5,l,9.8,5.6,.12,.3,0xfff0c4,lit);flare(group,at(s-.6,l,9.7),4,0xfff0c4,.45)
  })
 }
+// A suspended span, with its feet outside both kerbs. Local x points left.
+function festoon(s,h,sag,count,hang){
+ const p=azure.pen(azure.stand(s,0,0,-PI/2)),edge=d=>d*(8.66+out(s,-d));
+ const knot=i=>{const t=i/count;return [mix(edge(-1),edge(1),t),h+sag*(2*t-1)**2,0]};
+ for(const d of [-1,1]){const x=edge(d);p.box(x,(h+sag-2)/2,0,.14,h+sag+2,.14,0x353048)}
+ for(let i=0;i<count;i++){
+  const a=knot(i),b=knot(i+1);metro.rod(p,a,b,.052,0x342839);hang(p,a,b,i)
+ }
+}
 // Three boards per bend, away from the pedestrian approaches.
 const arrows=new Set();
 for(const [start,len] of bends){
@@ -272,8 +281,18 @@ if(onZebra)edge(d,7,9.5,.01,verge[2],.23);
 else{
  if(!narrow)strip(s,e,d*.06,d*.15,.012,line[0]);
  if(!fork?.gap(s)||s%8<4)strip(s,e,d*(6.28+w),d*(6.4+w),.013,line[1],undefined,undefined,d*(6.28+w2),d*(6.4+w2));
- if(!narrow&&s%10===0&&clear)strip(s,s+3,d*3.1*lane,d*(3.1*lane+.08),.014,line[2]);
+ if(!narrow&&s%10===0&&clear){
+  const l=d*3.1*lane,r=d*3.1*spread(s+3);
+  strip(s,s+3,l,l+d*.105,.014,line[2],undefined,surface.plain,r,r+d*.105)
+ }
  if(o>w||o2>w2)strip(s,e,d*(7+w),d*(7+o),.004,gravel[s/2&1],.02,surface.asphalt,d*(7+w2),d*(7+o2));
+ // Flush painted apex blocks follow the bank. Leave the outside of the
+ // bend to the direction boards, and never paint across a fork or a crossing.
+ const curve=turn(s+1)*d;
+ if(clear&&!t&&!fork&&curve>.075){
+  const inner=6.49+.46*clamp((curve-.075)*7);
+  strip(s,e,d*(6.45+w),d*(inner+w),.016,s&4?line[1]:bend[2],undefined,surface.plain,d*(6.45+w2),d*(inner+w2))
+ }
  if(!fork?.gap(s)){edge(d,7,7.15,0,verge[0],.23);edge(d,7.15,9.5,.23,verge[1])}
 }
 if(fork?.gap(s)){fork.site(s,d);continue}
@@ -294,6 +313,11 @@ if(t){
   indoor=was;
   // None beside the last one, when the length leaves too little between them.
   if(left===16||opened&&into%16===0&&left>22)pillar(s,d,left===16?[-1]:into===16?[1]:[-1,1])
+ }
+ if(!opened&&into%24<6){
+  const k=into%24;
+  edge(d,7.59,7.59,1.9+k*.19,glow[2],2.08+k*.19,lit);
+  edge(d,7.59,7.59,4.35-k*.19,glow[2],4.53-k*.19,lit)
  }
  if(s%8===0){if(!opened)box(s,(7.67+o)*d,3.35,.2,6.7,.16,walls[4]);box(s,d*3*lane,6.49,.38,.07,5,glow[0],lit);flare(group,at(s,d*3*lane,6.3),4,glow[1],.55)}
  continue

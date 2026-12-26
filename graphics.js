@@ -45,7 +45,10 @@ const graphics=(()=>{
  // A lost and restored graphics card takes the picture of the sky with it. Nobody drives on
  // while there is nothing to see, and the shaders are made again.
  renderer.domElement.addEventListener('webglcontextlost',()=>{if(mode==='drive')change('pause')});
- renderer.domElement.addEventListener('webglcontextrestored',()=>{views=[];cold=true;sun.castShadow=renderer.shadowMap.enabled=false;requestAnimationFrame(draw)});
+ renderer.domElement.addEventListener('webglcontextrestored',()=>{
+  for(const view of views)view.dispose();
+  views=[];env?.dispose();env=null;sun.castShadow=renderer.shadowMap.enabled=false;apply();requestAnimationFrame(draw)
+ });
 
  // Sun shadows. Three's own shadow pass draws one map per range, side by side;
  // the surfaces read them with sunShade (sky.js). Every range has a fixed size
@@ -90,12 +93,19 @@ const graphics=(()=>{
    // Three's own lookup stays off: no material has to know about the maps.
    if(i===plan.ranges.length-1)light.castShadow=renderer.shadowMap.enabled=false
   };
+  // Quantise by display size. A change in the adaptive resolution or a
+  // small resize within one step can reuse the existing shadow atlas.
+  function size(level){
+   const {size,ranges}=plans[level],height=innerHeight*screenRatio(level);
+   return min(size,512*Math.ceil(max(2,height*(level===1?4:2)/512)),floor(renderer.capabilities.maxTextureSize/ranges.length))
+  }
+  function resize(){if(plan&&plan.size!==size(level))use(level)}
   function use(level){
    if(shadow.map){shadow.map.dispose();shadow.map=null}
-   plan=plans[level];air.shadeMap.value=none;air.shadeInfo.value.set(0,1,0,0);
+   plan=level?{...plans[level],size:size(level)}:null;air.shadeMap.value=none;air.shadeInfo.value.set(0,1,0,0);
    air.shadeFar.value.fromArray([0,1,2].map(i=>plan?.ranges[i]?.96*(plan.ranges[i][0]+plan.ranges[i][1]):1));
    if(!plan){sun.castShadow=renderer.shadowMap.enabled=false;return}
-   const n=plan.ranges.length;plan.size=min(plan.size,floor(renderer.capabilities.maxTextureSize/n));
+   const n=plan.ranges.length;
    const map=shadow.map=new T.WebGLRenderTarget(n*plan.size,plan.size,{format:T.RedFormat,minFilter:T.NearestFilter,magFilter:T.NearestFilter});
    const depth=map.depthTexture=new T.DepthTexture(n*plan.size,plan.size,T.UnsignedIntType);
    depth.compareFunction=T.LessEqualCompare;depth.minFilter=depth.magFilter=T.LinearFilter;
@@ -135,7 +145,7 @@ const graphics=(()=>{
      gl_FragColor=vec4(0.,0.,0.,a*core);
     }`}));
   car.add(contact);
-  return {use,frame,contact,get ranges(){return plan?plan.ranges:[]}}
+  return {use,resize,frame,contact,get ranges(){return plan?plan.ranges:[]}}
  })();
 
  // The sea on HIGH, or the road where it rains, mirrors the world above it: a
