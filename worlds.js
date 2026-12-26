@@ -122,6 +122,8 @@ const plainWorld={
  // is `lead` metres away: on a 14 m road about 215 from the right and 395 from
  // the left, more on a wider one, or they aren't in the car's lane by then. Leave
  // room to steer round them. Practice uses one place of each group.
+ // For a large junction, span reserves that many metres each way for build()
+ // to supply the cross street and markings. The main asphalt remains.
  crossings:[],        // {at:[s, ...], side, lead}
  // On straight road, 11 m wide or more (one width of 12.5 m or more along a ramp,
  // for a truck in the lane beside it), clear of crossings, tunnels, signs and oncoming cars, as [s, lane]:
@@ -142,7 +144,9 @@ const plainWorld={
  // over the land and drift across the road. thunder: lightning, where it rains. These
  // take a third number, how much of it there is: 1 by default (of snow only how much powder
  // blows). As each fades in and out, let two that touch overlap by some 70 m.
- streets:[],rain:[],snow:[],sand:[],mist:[],thunder:[],
+ // A fourth number gives the distance over which rain or thunder builds from zero.
+ // On elevated roads the mirror can favour the water over wet asphalt.
+ waterMirror:()=>false,streets:[],rain:[],snow:[],sand:[],mist:[],thunder:[],
  // Roads to secret places beside the route, from one place on it to another: secrets.js.
  secrets:[],
  // A coloured light besides the lamp at s, such as a neon sign, that shines on

@@ -14,7 +14,8 @@ from browsers import Browsers
 
 # The road of a place, and how many metres into its hall the picture is taken.
 PLACES = {'crystal': ('sunset', 105), 'station': ('sunset', 75), 'ice': ('sunset', 27),
-          'mushrooms': ('sunrise', 45), 'tomb': ('sunrise', 105), 'sea': ('sunrise', 105)}
+          'mushrooms': ('sunrise', 45), 'tomb': ('sunrise', 105), 'sea': ('sunrise', 105),
+          'platform': ('tokyo', 45), 'pond': ('tokyo', 70), 'parking': ('tokyo', 44)}
 TAKE = r"""<script>{
 secrets.build();const p=secrets.places.find(p=>p.id===%s);take(p);
 document.body.dataset.state=mode='drive';run.s=p.start+%d;run.speed=52;run.time=5;run.offset=1;run.follow=.73;

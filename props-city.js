@@ -301,9 +301,31 @@ void main(){
  }else if(show<4.5){
   // Chevrons that point the way.
   float s=fract(q.y*tall*4.-abs(q.x-.5)*2.-t*.55);c=mix(vec3(.08,.02,.16),tint,smoothstep(0.,.06,s)*smoothstep(.56,.5,s));
- }else{
+ }else if(show<5.5){
   // Blossom falling through the night.
   c=mix(vec3(.28,.06,.3),vec3(.06,.04,.24),q.y);for(int i=0;i<14;i++){float k=float(i),y=1.-fract(t*(.05+.04*noise1(k))+noise1(k+5.)),x=noise1(k+20.)+.09*sin(t*.7+k*2.);vec2 o=(q-vec2(x,y))*vec2(1.,tall);float a=t*.6+k;o=mat2(cos(a),sin(a),-sin(a),cos(a))*o;c+=vec3(1.,.55,.78)*smoothstep(1.,.6,length(o/vec2(.05,.028)));}
+ }else{
+  // Akiba's two pixel mascots: a blinking lucky cat and a rocket with
+  // a trailing exhaust. Sample on a fixed grid with a moving star field.
+  vec2 grid=floor(m*23./min(tall,1.)+.5);
+  float stars=noise1(dot(grid+vec2(0.,floor(t*8.)),vec2(1.,67.)));
+  c=vec3(.035,.008,.12)+.32*tint*step(.5,fract((grid.x+grid.y)*.0625+t*.38));
+  if(stars>.97)c+=vec3(.8);
+  float x=abs(grid.x),y=grid.y-floor(1.3*sin(3.*t)),a=abs(y);
+  vec3 trim=hue(.12*t+q.x*.45);
+  if(show<6.5){
+   if((x<8.&&a<6.&&x+a<12.)||(x<=6.&&y>=5.&&y<x+4.))c=vec3(1.,.52,.25);
+   if(x<6.&&y>=5.&&y<=x+2.)c=vec3(.91,.03,.18);
+   if(a<3.&&x<6.)c=vec3(.045,.012,.16);
+   if(x>=2.&&x<=3.&&a<(fract(t*.48)<.1?1.:2.))c=vec3(.2,1.8,1.5);
+   if(x>=7.&&x<=8.&&a<=2.)c=trim*1.6;
+   if(x<2.&&y==-4.)c=vec3(.18,.01,.16);
+  }else{
+   if(x<=2.&&y<-3.&&y>-10.+mod(floor(t*9.),3.)+x)c=vec3(1.9,.45,.05);
+   if(x<7.&&y<=2.-x&&y>=-6.)c=trim*1.7;
+   if(x<=3.&&y>-5.&&y<=8.-x*1.5)c=y>4.?vec3(1.,.03,.22):vec3(1.,.92,.76);
+   if(x*x+(y-1.)*(y-1.)<5.)c=vec3(.04,.3,1.);
+  }
  }
  // Its lamps show from nearby only.
  vec2 lamps=vec2(1.,tall)*96.*q,w=fwidth(lamps);float near=smoothstep(.55,.2,max(w.x,w.y));vec2 d=fract(lamps)-.5;c*=mix(1.,.72+.6*smoothstep(.5,.25,length(d)),near);
@@ -429,24 +451,24 @@ void main(){vec3 n=normalize(cross(dFdx(ray),dFdy(ray))+vec3(0.,1e-12,0.));float
 }
 // The hanging train of Light City: its hull along the whole line, of which the shader
 // shows only where a train is. `line` has [x, y, z, sideways x, z] every so many metres.
-let hull;
-function skytrain(line,step){
+function skytrain(line,step,tail){
  const pos=[],uv=[],shape=[[-.9,0],[.9,0],[1.35,-.6],[1.35,-2.3],[.95,-2.9],[-.95,-2.9],[-1.35,-2.3],[-1.35,-.6]];
  for(let i=0;i<line.length-1;i++)for(let j=0;j<8;j++){
   const f=(q,[x,y])=>[q[0]+q[3]*x,q[1]+y,q[2]+q[4]*x],[a,b]=[shape[j],shape[(j+1)%8]],v=[[line[i],a,i],[line[i],b,i],[line[i+1],b,i+1],[line[i+1],b,i+1],[line[i+1],a,i+1],[line[i],a,i]];
   for(const [q,s,n] of v){pos.push(...f(q,s));uv.push(-s[1]/2.9,n*step)}
  }
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
- hull??=new T.ShaderMaterial({name:'train',side:T.DoubleSide,fog:false,
+ const hull=new T.ShaderMaterial({name:'train',uniforms:tail?{tail:{get value(){return tail()}}}:{},side:T.DoubleSide,fog:false,
   vertexShader:`varying vec3 ray;varying vec2 lane;void main(){vec4 p=modelMatrix*vec4(position,1.);lane=uv;ray=p.xyz-cameraPosition;gl_Position=projectionMatrix*viewMatrix*p;}`,
-  // One of 54 m in every 430; the inside shows only where it is cut, so there it is
+  // A single paced train or one of 54 m in every 430; the inside shows only where it is cut, so there it is
   // painted as the tail and the nose.
   fragmentShader:`#define LASTING
 #include <air>
 #include <surface>
 varying vec3 ray;varying vec2 lane;
+uniform float tail;
 void main(){
- float x=mod(lane.y-airState.z*31.,430.),h=lane.x;if(x>54.)discard;
+ float x=${tail?'lane.y-tail':'mod(lane.y-airState.z*31.,430.)'},h=lane.x;if(x<0.||x>54.)discard;
  float car=mod(x,18.),w=fwidth(lane.y)+.001;vec3 c;
  if(!gl_FrontFacing)c=h<.52&&h>.14?vec3(1.,.8,.5)*.9:h>.62&&h<.8?vec3(1.6,.1,.16):vec3(.16,.15,.24);
  else{

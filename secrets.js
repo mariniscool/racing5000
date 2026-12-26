@@ -242,7 +242,7 @@ const secrets=(()=>{
    add(id){if(all().has(id))return false;here.add(id);try{localStorage.setItem(KEY,JSON.stringify([...all()]))}catch{}return true},
    found:w=>worlds[w].secrets.filter(({id})=>all().has(id)).length}
  })();
- // The paints for finding them all, those of one road and that of both. Returns what is new.
+ // The paints for finding them all, those of one road and that of all. Returns what is new.
  const roads=Object.keys(worlds).filter(id=>worlds[id].secrets.length),left=id=>worlds[id].secrets.length-log.found(id);
  const prizes=()=>shop.paint.filter(x=>x.secret&&!(x.secret==='all'?roads:[x.secret]).some(left)&&wallet.award('paint',x.id));
  // One that was won but couldn't be stored then.
@@ -251,7 +251,7 @@ const secrets=(()=>{
  const el=(tag,cls,...inside)=>{const e=document.createElement(tag);if(cls)e.className=cls;e.append(...inside);return e};
  function prize(x,road){
   const own=wallet.has('paint',x.id),chip=el('i');chip.style.setProperty('--c','#'+new T.Color(x.color).getHexString());
-  return el('p','prize'+(own?' own':''),chip,own?'The paint '+x.name+' is yours':(road?'All three':'All of both roads')+' win the paint '+x.name)
+  return el('p','prize'+(own?' own':''),chip,own?'The paint '+x.name+' is yours':(road?'All three':'All nine places')+' win the paint '+x.name)
  }
  function list(){
   $('secretPays').textContent=dollars(pay.secret);

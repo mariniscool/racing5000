@@ -309,17 +309,17 @@ function garland(p,w,y){
 }
 // Fireworks over the middle of the frame m: they only show after dark. Each of the
 // bursts climbs, opens and falls with the ride's clock.
-function fireworks(m){
+function fireworks(m,phase=0){
  const bursts=12,sparks=190,at=[],seed=[];
  for(let i=0;i<bursts;i++)for(let j=0;j<sparks;j++){
   const h=2*(j+.5)/sparks-1,a=j*2.39996,r=sqrt(1-h*h);at.push(r*cos(a),h,r*sin(a));seed.push(i,dice(j,i))
  }
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(at,3));g.setAttribute('seed',new T.Float32BufferAttribute(seed,2));
- const o=new T.Points(g,new T.ShaderMaterial({...added,uniforms:{clock:animate.clock},
-  vertexShader:`attribute vec2 seed;uniform float clock;uniform vec4 airDark;varying vec4 spark;
+ const o=new T.Points(g,new T.ShaderMaterial({...added,uniforms:{clock:animate.clock,phase:{value:phase},scale:{value:m.getMaxScaleOnAxis()}},
+  vertexShader:`attribute vec2 seed;uniform float clock,phase,scale;uniform vec4 airDark;varying vec4 spark;
 float dice(vec2 p){return fract(sin(dot(p,vec2(12.99,78.23)))*4375.5);}
 void main(){
- float turn=clock*.27+seed.x*.41+.35,round=floor(turn),t=fract(turn);vec2 id=vec2(seed.x,round);
+ float turn=(clock+phase)*.27+seed.x*.41+.35,round=floor(turn),t=fract(turn);vec2 id=vec2(seed.x,round);
  vec3 mid=vec3((dice(id)-.5)*420.,120.+90.*dice(id+3.),(dice(id+5.)-.5)*130.),p;
  float size=52.+42.*dice(id+7.),pick=dice(id+9.)*4.,open=clamp((t-.2)/.8,0.,1.);
  vec3 hue=pick<1.?vec3(1.,.55,.22):pick<2.?vec3(1.,.3,.45):pick<3.?vec3(.3,.85,1.):vec3(.75,.55,1.);
@@ -329,7 +329,7 @@ void main(){
   spark=vec4(mix(hue*2.4,vec3(1.,.75,.4),smoothstep(.3,.9,open)*.5),pow(1.-open,1.4)*(1.-.6*step(.5,fract(seed.y*31.+t*24.))*smoothstep(.35,.6,open)));
  }
  spark.a*=smoothstep(.3,.7,airDark.z);
- vec4 v=modelViewMatrix*vec4(p,1.);gl_Position=spark.a>.004?projectionMatrix*v:vec4(2.,2.,2.,1.);gl_PointSize=clamp(2400./-v.z,2.,12.);
+ vec4 v=modelViewMatrix*vec4(p,1.);gl_Position=spark.a>.004?projectionMatrix*v:vec4(2.,2.,2.,1.);gl_PointSize=clamp(2400.*scale*scale/-v.z,1.+scale,1.+11.*scale);
 }`,
   fragmentShader:`varying vec4 spark;
 void main(){

@@ -239,6 +239,8 @@ function flank(s,d,ahead,col){
  indoor=was
 }
 const nearZebra=s=>crossings.some(x=>abs(s-x)<=12);
+// A broad cross street supplies its own surface and paint across both verges.
+const junctions=world.crossings.flatMap(({at,span})=>span?at.map(s=>[s-span,s+span]):[]);
 // The road from s to s+2. Its numbers are those of a 14 m road: w and w2 widen
 // it at the near and the far end, and a pair for each side moves the edge.
 function roadStep(s){
@@ -247,8 +249,9 @@ const {line,zebra:stripes,verge,gravel,rail,wall,lamp,bend,tunnel:walls,tunnelLi
 // In a tunnel: how far in, how far to go, the side with a view and whether it is open to it here.
 const tube=bore(s),into=t&&s-tube[0],left=t&&tube[1]-s,view=openSide(s),gallery=view&&into>=16&&left>16;
 const w=half(s)-7,w2=half(e)-7,lane=spread(s),narrow=half(s)<5.5;
-if(crossings.includes(s))zebra(s);
-if(onZebra)for(let n=floor(6.1+w),i=-n;i<=n;i++)strip(s,e,i-.325,i+.325,.028,stripes);
+const junction=within(junctions,s);
+if(crossings.includes(s)&&!junction)zebra(s);
+if(onZebra&&!junction)for(let n=floor(6.1+w),i=-n;i<=n;i++)strip(s,e,i-.325,i+.325,.028,stripes);
 if(gantries.has(s))gantry(s);
 // The asphalt's u counts metres from the centre, 14 to a tile; half the width goes
 // along for the shader.
@@ -258,6 +261,7 @@ for(let i=0,n=tilts[s]===tilts[e]?1:14;i<n;i++){
  const u=2*i/n-1,v=2*(i+1)/n-1,l=u*(7+w),r=v*(7+w),l2=u*(7+w2),r2=v*(7+w2);
  asphalt(s,l,near);asphalt(s,r,near);asphalt(e,r2,far);asphalt(e,r2,far);asphalt(e,l2,far);asphalt(s,l,near)
 }
+if(junction)return;
 // One lane each way has a dashed centre line, two have the double one.
 if(narrow&&!onZebra&&!(s&4))strip(s,e,-.06,.06,.012,line[0]);
 // A strip along the edge on side d, l to r metres out on a 14 m road, h high at r.
