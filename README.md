@@ -42,7 +42,7 @@ In the time trial you race your own best ride: it drives along as a car of light
 
 ## Secret places
 
-Sunset Pass and Sunrise Pass each hide three places off the road. No sign points to them: look for light that doesn't belong there and steer in. You drive through and come out further on, without losing your ride. Each pays the first time, and finding all of a road, or of both, wins a paint that is not for sale. Choose Secrets for what you found and a hint for the rest. They are open in the time trial only.
+Sunset Pass, Sunrise Pass and Tokyo Midnight each hide three places off the road. Look for an unexpected light and steer in. You drive through and come out further on, without losing your ride. Each pays on your first visit. Find all three on one road to unlock its paint, and all nine to unlock Aurora. Choose Secrets for what you found and a hint for the rest. They are open in the time trial only.
 
 ## Cups
 
@@ -99,7 +99,7 @@ Sunset Pass (8.8 km) follows the bay into Harbor City and under its ferris wheel
 
 Sunrise Pass (9.0 km) starts between the giant trees and red gates of Mist Valley, runs through Red Canyon with its stone kings, a city carved in the rock and a sandstorm, follows the Azure Coast into Azure City by night and ends at the lighthouse on Sunrise Cape as the sun comes up.
 
-Tokyo Midnight (9.2 km) starts in the rain at Shibuya. Follow the lanterns through the narrow streets of Asakusa, then climb onto the Skyway beside the train. From the suspension bridge at Rainbow Bay, look across the river to the broadcast tower and the lights of the waterfront. The last sprint takes you past the arcades of Akihabara. Open it directly with `?world=tokyo`.
+Tokyo Midnight (9.2 km) starts in a drizzle at Shibuya’s scramble crossing. Ride past the lanterns and cherry trees of Asakusa, then race a train up the Skyway until it disappears overhead. Look out for container ships crossing Rainbow Bay. A thunderstorm rolls in over the pixel displays of Akihabara. The crowd and fireworks mark the last 500 m. In Time Trial, follow the clues in Secrets to find all three side roads and unlock the Sakura paint. Open it directly with `?world=tokyo`.
 
 ## Traffic
 

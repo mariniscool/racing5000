@@ -22,3 +22,28 @@ soraTest('Tokyo has open water between two banks',({check})=>{
  }
  check(farBank,'empty far bank')
 });
+
+soraTest('Tokyo builds from drizzle to a storm without a dry gap',({check})=>{
+ if(world.id!=='tokyo')return;
+ const rain=s=>showerFX.amid(world.rain,s),storm=s=>showerFX.amid(world.thunder,s);
+ check(rain(0)>0&&rain(0)<.25&&!storm(0),'no drizzle');
+ for(let s=50;s<=total;s+=50){
+  const change=rain(s)-rain(s-50);
+  check(change>=0&&change<.02,'rain jumps at '+s)
+ }
+ check(storm(5800)<storm(7200)&&storm(7200)<storm(8700)&&rain(8700)>=.99,'storm does not build');
+ check(world.waterMirror(5848)&&!world.waterMirror(8700),'wrong reflection plane')
+});
+soraTest('Tokyo has three discoverable places and a train that overtakes the driver',({check})=>{
+ if(world.id!=='tokyo')return;
+ check(secrets.places.length===3&&secrets.places.every(p=>secretPictures[p.id]),'missing place or photo');
+ const train=landmarks.find(g=>g.name==='Skyway train').children.find(o=>o.material.name==='train');
+ const tail=train.material.uniforms.tail,offset=run.s;
+ try{
+  for(const s of [3750,3900,4040]){
+   run.s=s;const back=3480+tail.value;
+   check(back<s&&back+54>s,'train not alongside at '+s)
+  }
+  run.s=4250;check(3480+tail.value>4296,'train still on the track')
+ }finally{run.s=offset}
+});

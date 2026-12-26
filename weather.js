@@ -6,7 +6,7 @@ const showerFX=(()=>{
  // How much of one of them there is at s; it comes and goes over some 100 m.
  // None of it reaches a secret place (secrets.js).
  const hidden=s=>detour!==null&&s>=detour.deep&&s<detour.light;
- const amid=(list,s)=>hidden(s)?0:list.reduce((sum,[a,b,much=1])=>sum+much*smoothstep(a-20,a+90,s)*(1-smoothstep(b-90,b+20,s)),0);
+ const amid=(list,s)=>hidden(s)?0:list.reduce((sum,[a,b,much=1,rise])=>sum+much*(rise?smoothstep(a,a+rise,s):smoothstep(a-20,a+90,s))*(1-smoothstep(b-90,b+20,s)),0);
  // Streaks in a box round the camera. They wrap in world space, so they sweep
  // past the lens in corners: drops that fall, and sand that flies along with the wind.
  const drops=1800,points=new Float32Array(drops*6);

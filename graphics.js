@@ -149,7 +149,7 @@ const graphics=(()=>{
   const flip=(v,n,k)=>v.addScaledVector(n,-2*(v.dot(n)-k));
   function draw(){
    camera.updateMatrixWorld();
-   const road=world.rain.some(([a,b])=>seen.s>a-60&&seen.s<b+20);
+   const road=!world.waterMirror(seen.s)&&world.rain.some(([a,b])=>seen.s>a-60&&seen.s<b+20);
    u.mirrored.value=level<2||seen.inside>.5?0:road?2:water.visible&&terrain.seesWater(camera)?1:0;
    if(!u.mirrored.value)return;
    const w=max(1,renderer.domElement.width>>1),h=max(1,renderer.domElement.height>>1);

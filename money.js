@@ -17,8 +17,8 @@ const shop={
   {id:'chrome',name:'CHROME',color:0xe6e9ee,finish:'chrome',price:35000},
   // Not for sale: for whoever wins that cup (cups.js).
   {id:'coast',name:'COAST WAVE',color:0x18b4d8,finish:'pearl',price:0,cup:'coast'},{id:'summit',name:'ALPENGLOW',color:0xff7f86,finish:'pearl',price:0,cup:'summit'},{id:'sora',name:'SORA GOLD',color:0xffb41e,finish:'gold',price:0,cup:'sora'},
-  // Nor these: for whoever finds every secret place of that road, or of both (secrets.js).
-  {id:'geode',name:'GEODE',color:0x7a3ff0,finish:'pearl',price:0,secret:'sunset'},{id:'glowcap',name:'GLOWCAP',color:0x35e8a4,finish:'pearl',price:0,secret:'sunrise'},{id:'aurora',name:'AURORA',color:0x4fd9ee,finish:'gold',price:0,secret:'all'}],
+  // Nor these: for whoever finds every secret place of that road, or of all (secrets.js).
+  {id:'geode',name:'GEODE',color:0x7a3ff0,finish:'pearl',price:0,secret:'sunset'},{id:'glowcap',name:'GLOWCAP',color:0x35e8a4,finish:'pearl',price:0,secret:'sunrise'},{id:'sakura',name:'SAKURA',color:0xff91bc,finish:'pearl',price:0,secret:'tokyo'},{id:'aurora',name:'AURORA',color:0x4fd9ee,finish:'gold',price:0,secret:'all'}],
  rims:[{id:'own',name:'FACTORY',price:0},
   ...[['steel','STEEL',0xc6ccd4],['black','BLACK',0x191a20],['white','WHITE',0xeeeeea],['bronze','BRONZE',0xa8703a],['gold','GOLD',0xe0ac3c],['red','RED',0xd8283a],['mint','MINT',0x6fe0ba],['pink','PINK',0xf06aa8]].map(([id,name,color])=>({id,name,color,price:3000}))],
  neon:[{id:'own',name:'NONE',price:0},

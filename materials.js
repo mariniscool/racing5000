@@ -196,7 +196,7 @@ void main(){
 // The same for what stands in a section and dissolves with it.
 const streetFront=facade.clone();streetFront.fragmentShader=facade.fragmentShader.replace('void main(){',`void main(){\nvec3 airRay0=ray;${dissolve}`);
 // GLSL: 1 along the given stretches of road, or as much as their third number says, fading over their ends.
-const stretches=(list,fade=22)=>list.map(([a,b,much=1])=>(much===1?'':much.toFixed(2)+'*')+`(smoothstep(${(a-fade).toFixed(1)},${(a+fade).toFixed(1)},along)-smoothstep(${(b-fade).toFixed(1)},${(b+fade).toFixed(1)},along))`).join('+')||'0.';
+const stretches=(list,fade=22)=>list.map(([a,b,much=1,rise])=>(much===1?'':much.toFixed(2)+'*')+`(smoothstep(${(rise?a:a-fade).toFixed(1)},${(a+(rise||fade)).toFixed(1)},along)-smoothstep(${(b-fade).toFixed(1)},${(b+fade).toFixed(1)},along))`).join('+')||'0.';
 // The road. uv is in metres over 14: across from the left kerb of a 14 m road,
 // and along. `halfWidth` is half its width, so everything near the kerb can
 // follow it.

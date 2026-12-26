@@ -30,18 +30,20 @@ addWorld('tokyo',{name:'Tokyo Midnight',label:'Tokyo',length:end,bends,sectors,h
  medals:[15700,13850,12900,12350],drift:[170000,290000,380000,465000],
  pads:[[145,1.65],[805,4.7],[1516,1.65],[2580,1.65],[3280,4.7],[3700,4.7],[4210,1.65],[5640,1.65],[6650,4.7],[7050,1.65],[7720,4.7],[8950,1.65]],
  ramps:[[925,1.65],[4330,4.7],[5800,1.65]],
- crossings:[{at:[320],side:-1,lead:184},{at:[7850],side:-1,lead:214}],
+ crossings:[{at:[320],side:-1,lead:184,span:22},{at:[7850],side:-1,lead:214}],
  traffic:{seed:37,bus:1,oncoming:[[1400],[3180],[5820],[6820],[8730]]},
  signs:[[168,[sectors[1][1].toUpperCase(),market],['SKYWAY',skyway]],[3312,['RAINBOW BAY',bay],['AKIHABARA',arcade]],[6020,['AKIHABARA',arcade],['FINISH',end]]],
- streets:[[0,skyway],[arcade,end]],rain:[[-100,1820],[7170,end+500]],thunder:[[780,1430,.55]],
- light:[[0,0,night],[1460,500,ruby],[2900,780,blue],[4690,800,twilight],[6300,900,night]],
+ streets:[[0,skyway],[arcade,end]],waterMirror:overRiver,
+ rain:[[-100,end+500,.16],[0,end+500,.84,8650]],thunder:[[4650,end+500,1,3970]],
+ light:[[0,0,night],[1460,500,ruby],[2900,780,blue],[4690,800,twilight],[6300,900,{...night,stars:0,moon:[-.34,.28,.18],clouds:[0x715288,0x151739,.82]}]],
  colors:{road:0x85829b,line:[0xffb954,0xf5ebff,0xdedff5],sea:[0x080f34,0x163376],
   rail:[0x425679,0xaabdd7,0x4c5872,ice],lamp:[0x282447,0x4a4662,0xfff0cc,0xff9f7e],bend:[0x110e31,0xffc552,0xff682a]},
  areas:[[1490,480,{lamp:[0x371824,0x643a32,0xffd173,0xff592c]}],[3030,510,{lamp:[0x24294b,0x515e7b,0xffdea6,0xff9638]}],[6820,600,{}]],
  sounds:[{play:'city',from:0,to:3480,level:.58},{play:'crowd',at:[320,12],reach:235,level:.58},
   {play:'crowd',from:1870,to:3100,level:.44},{play:'city',from:3450,to:5400,level:.29},
   {play:'horn',at:[6080,-237],lead:220,level:.4},{play:'city',from:5340,to:end,level:.45},
-  {play:'crowd',at:[7850,11],reach:250,level:.6},{play:'fireworks',at:[9150,30],reach:640,level:.55}],
+  {play:'crowd',at:[7850,11],reach:250,level:.6},{play:'crowd',from:end-500,to:end+60,level:.78},
+  {play:'fireworks',from:end-500,to:end+180,level:.65}],
  surf:s=>ease(s,5130,5470)*(1-ease(s,6500,6850)),rail:s=>high(s)&&!overRiver(s),lamp:s=>!overRiver(s)||s%128===0,neon,
  forest:()=>false,land:riverbed,
  side,build,landmarks,sights:[['Tokyo Tower',0,515],['Pagoda',1940,2090],['Rainbow Bridge',5500,5700],['Bayside wheel',5580,6610],['Broadcast tower',5600,6940]]
@@ -142,7 +144,7 @@ function shop(s,d,setback){
  q.box(-x,5+2*size,0,size+.22,4*size+.22,.52,ink);poster(q,sign,-x,5+2*size,-.28,size,4*size);
  for(const y of [5.4,4.6+4*size])q.box(-x-d*1.35,y,.21,2.8,.14,.12,ink);
  if(k%3===0)metro.machines(pen(stand(s-5,rim(s-5,d,12),.23)),k);
- if(k%4===0)metro.rainy(pen(stand(s+4,rim(s+4,d,9.5),.23,d*1.25)),k)
+ if(!large&&k%4===0)metro.rainy(pen(stand(s+4,rim(s+4,d,9.5),.23,d*1.25)),k)
 }
 // The market has tiled roofs, timber screens and paper lanterns.
 function lantern(p,x,y,z,r,c){
@@ -154,6 +156,10 @@ function teaHouse(s,d){
  const h=6.8+2.7*(k%3===0),shopfront=k%4===0;
  p.box(0,h/2-1,6,15.8,h+2,12,col,surface.wood);
  p.slope(oblong(-8.2,-1.9,8.2,13),h,oblong(-7,4,7,7),h+3.2);
+ if(k%3===0){
+  p.slope(oblong(-8,-2,8,2),6.6,oblong(-7,1,7,2),7.8,ink);
+  for(const x of [-6,-3,0,3,6])lantern(p,x,5.7,-2,.54,red)
+ }
  p.box(0,h,-1.9,16.3,.28,.32,ink);p.box(0,h-.19,-1.87,16.2,.06,.12,gold,lit);
  for(const y of [1.65,4.95]){
   if(shopfront&&y<2){metro.picture(p,metro.front(1),-7.5,7.5,.15,3.2,-.08);continue}
@@ -170,15 +176,71 @@ function teaHouse(s,d){
  if(k%2)azure.person(pen(stand(s-4,rim(s-4,d,9.5),.23,d*1.1)),k);
  const x=rim(s,d,12.6),q=pen(across(s));q.box(-x,4.98,0,1.28,5,.25,ink);poster(q,8+k%4,-x,4.98,-.14,1.2,4.8)
 }
+// Deep eaves, a ridge with turned-up ends, vermilion pillars and a stair
+// between two banks of lanterns. The halls face the approaching avenue.
+function shrine(s,d){
+ const p=pen(stand(s,rim(s,d,27),.25,-d*.43));
+ p.box(0,0,2,34,3,21,0x645565);
+ for(let j=0;j<6;j++)p.box(0,.12+j*.24,-12+j*.62,12,.24+j*.24,.68,0x90808a);
+ p.box(0,5,3,24,7,12,0x933421,surface.wood);
+ for(let j=-4;j<=4;j++){
+  const x=j*3.1;
+  p.box(x,5,-3.18,2.7,4.7,.24,0xffac59,lit);
+  for(let i=-2;i<=2;i++)p.box(x+i*.53,5,-3.37,.12,5,.16,ink);
+  p.put('post',x,5,-6,.43,7.6,.43,0xc52717);
+  p.put('post',x,2,-6,.6,1,.6,ink);
+  lantern(p,x,7,-7,abs(j)===0?1.15:.62,red)
+ }
+ for(let j=0;j<2;j++){
+  const y=8+j*4,w=18-j*4,z=-9+j*2;
+  p.box(0,y+.5,1,1.52*w,2,13,0xc92d21,surface.wood);
+  p.slope(oblong(-w,z,w,12),y,oblong(-w+4,0,w-4,2),y+5,0x28213c);
+  for(const d of [-1,1]){
+   metro.rod(p,[0,y,z],[d*(w-3),y,z],.41,ink);
+   metro.rod(p,[d*(w-3),y,z],[d*w,y+1,z],.42,gold,lit);
+   p.box(d*(w-3)/2,y-.18,z-.24,w-3,.12,.13,0xff962f,lit)
+  }
+  p.box(0,y+5,1,2*w-6,.64,2,ink)
+ }
+ for(const x of [-10,10])for(let i=-2;i<=2;i++)for(let j=0;j<3;j++)lantern(p,x+i*1.14,2+j*1.45,-10,.6,red)
+}
+// Open arcade halls: cabinets under a running light canopy and a pixel
+// mascot facing down the street, visible before the player reaches the doors.
+function gameHall(s,d,k){
+ const p=pen(stand(s,rim(s,d,17),.24)),c=k%2?ice:pink;
+ p.box(0,10,7,15.8,23,14,ink);
+ metro.screen(p,6+k%2,-7.7,7.7,6,21,-.26,c);
+ for(let i=-4;i<=4;i++){
+  const x=i*1.65,hue=palette[(i+k)%6];
+  p.box(x,1.55,-.9,1.46,3.1,1.55,0x211d49);
+  p.box(x,2.18,-1.7,1.17,1.12,.13,hue,lit);
+  p.box(x,1.4,-1.94,1.45,.21,.69,hue);
+  p.put('post',x-.39,1.64,-2.09,.05,.31,.05,ink);
+  p.put('bud',x-.39,1.82,-2.09,.115,.115,.115,red,lit);
+  for(let j=0;j<3;j++)p.box(x+.06+.21*j,1.54,-2,.14,.08,.14,pink,lit)
+ }
+ p.box(0,4.7,-1.56,16,2,3.2,ink);poster(p,19,0,4.7,-3.22,15.6,1.94);
+ metro.screen(p,4,-7.9,7.9,3.33,3.74,-3.32,c);
+ const q=pen(across(s)),x=-rim(s,d,13.2),size=4.5;
+ q.box(x,11,.2,9.5,9.5,1,ink);
+ metro.screen(q,6+k%2,x-size,x+size,6.5,15.5,-.4,c);
+ for(const u of [-1,1])q.box(x+u*4.54,11,-.74,.22,9,.2,c,lit)
+}
 // Alternate shopping streets with open forecourts and views into the city.
 // Leave the temple, station entrances and crossing approaches clear.
-const squares=[[144,1],[704,-1],[1120,1],[1552,-1],[7360,1],[7664,-1],[8096,1],[8560,-1],[8864,1]];
+const shrines=[[1952,1],[2384,-1],[2736,1],[3104,-1]];
+const squares=[[144,1],[704,-1],[1120,1],[1552,-1],[7360,1],[7664,-1],[8096,1],[8560,-1]];
 function frontage(s,d){
  const k=s/16+7*d;
  const squareAt=squares.find(([a,b])=>d===b&&abs(s-a)<44);
  if(squareAt){if(s===squareAt[0])square(s,d);return}
  if(old(s)){
-  if(d<0&&abs(s-2090)<98||d>0&&abs(s-2670)<64||k%8===0){
+  const temple=shrines.find(([m,b])=>d===b&&abs(s-m)<32);
+  if(temple){
+   if(s===temple[0])shrine(s,d);
+   return
+  }
+  if(d<0&&abs(s-2090)<32||k%13===0){
    const garden=pen(stand(s,rim(s,d,13),.24));
    garden.box(0,.35,1,14,.7,1,0x474057);
    for(const x of [-5,5])lantern(garden,x,1.35,1,.46,gold);
@@ -188,8 +250,8 @@ function frontage(s,d){
   teaHouse(s,d);return
  }
  const crossing=min(abs(s-320),abs(s-7850));
- if(crossing<36)return;
- if(k%11===0||k%11===1||s>8&&s<72&&d===1||d<0&&abs(s-510)<60||s>9100&&d>0){
+ if(crossing<(s<market?56:36))return;
+ if(s<end-500&&k%11<2||s>8&&s<72&&d===1||d<0&&abs(s-510)<60){
   const p=pen(stand(s,rim(s,d,15),.24));
   p.box(0,.35,1,13,.7,3,ink);p.box(0,.66,-.52,13,.09,.08,0xffcf87,lit);
   if(k%2)metro.lightTree(p,k);
@@ -198,6 +260,7 @@ function frontage(s,d){
   if(k%2)metro.rainy(pen(stand(s+4,rim(s+4,d,12),.23)),k);
   return
  }
+ if(s>=arcade&&s<end-500&&k%3===0){gameHall(s,d,k);return}
  const setback=4+floor(3*dice(floor(s/80),d))*2;
  if(k%5===1)metro.neonHouse(pen(stand(s,rim(s,d,13+setback),.23),k%13),k,15.6);
  else shop(s,d,setback)
@@ -215,7 +278,9 @@ function square(s,d){
   p.box(i*4,2.5,-.72,.12,4,.09,0xffd998,lit)
  }
  for(let i=0;i<4;i++)p.box(0,.13*(3-i),-2-i*.95,42+i*2,.17,1,0x928093);
- metro.screen(p,electric?1:2,-22,22,6,18,-.6,c,4);
+ if(electric){
+  for(let i=-1;i<=1;i++)metro.screen(p,i===0?1:6+(i>0),15*i-7.3,15*i+7.3,6,21,-.6,i===0?ice:c,2)
+ }else metro.screen(p,2,-22,22,6,18,-.6,c,4);
  poster(p,electric?19:16,0,4.25,-2,18,2.2);
  for(const x of [-24,24]){
   p.box(x,7,-.7,3.8,14,1.8,ink);poster(p,electric?12:0,x,7,-1.62,3.25,13)
@@ -228,14 +293,32 @@ function square(s,d){
  }
 }
 function station(s,d){
- const c=s===320?ice:pink;
+ const scramble=s===320,c=scramble?(d>0?pink:ice):violet;
  for(const j of [-1,1]){
-  const p=pen(stand(s+j*29,rim(s,d,22),.23,d*j*.55),j+4);
-  const line=azure.rounded(-11,0,11,24,4),h=j>0?51:31;
+  const p=pen(stand(s+j*(scramble?42:29),rim(s,d,scramble?29:22),.23,-d*j*.65),j+4);
+  const w=scramble?16:11,line=azure.rounded(-w,0,w,24,4),h=j>0?51:31;
   glass(p,line,-5,h,j<0?4:1,line,true);p.lid(line,h,ink);
   for(let y=5;y<h;y+=8)p.ledge(line,y,.26,.23,c,lit);
-  metro.screen(p,j>0?(d<0?0:3):(d<0?5:2),-9,9,6,23,-.5,c,2.4);
+  metro.screen(p,scramble?j>0?(d<0?0:3):(d<0?5:2):6,-w+1,w-1,6,scramble?30:23,-.5,c,2.4);
+  if(scramble&&j>0)metro.screen(p,d<0?2:1,-15,15,32,45,-.5,gold,2);
   poster(p,j>0?(s===320?17:19):(d<0?21:23),0,4,-.92,16,2)
+ }
+}
+// Six zebra crossings meet at the station. The diagonal paint lies flush
+// with the wet road. Only the original pedestrian steps into traffic.
+function scramble(){
+ const w=half(320),paint=0xfaf2df;
+ for(const d of [-1,1]){
+  const h=320+d*19;
+  for(let i=-6;i<=6;i++)strip(h-2.8,h+2.8,i*1.17-.36,i*1.17+.36,.032,paint);
+  for(let i=-13;i<=13;i++){
+   const s=320+i,l=d*i*(w-1)/13;
+   if(abs(i)>2)strip(s-.33,s+.33,l-2.2,l+2.2,.03,paint,.03,solid,l-2.2+d*.36,l+2.2+d*.36)
+  }
+  for(const j of [-1,1])for(let i=0;i<32;i++){
+   const s=320+j*(24+i%8*1.95),l=rim(s,d,8.5+2.1*floor(i/8));
+   metro.rainy(pen(stand(s,l,.23,dice(i,d)*2-1,.88+.2*dice(i,j))),i+22+d+j)
+  }
  }
 }
 function side(s,d){
@@ -251,15 +334,12 @@ function side(s,d){
   if(s%40===0){box(s,d*4,-36,2.4,69,3.8,0x55618a);box(s,d*4,-2.8,9.8,1.9,4.2,0x647093)}
  }else{
   band(9.5,34,.23,.22,old(s)?0x826176:0x575671,surface.plaster);
-  if(s%16===0&&abs(s-320)>17&&abs(s-7850)>17&&s<end+192){
-   frontage(s,d);
-   if(squares.some(([a,b])=>s===a&&d===b))square(s,d)
-  }
-  if(!nearZebra(s)&&s%8===4){
+  if(s%16===0&&abs(s-7850)>17&&s<end+192)frontage(s,d);
+  if(s<end-500&&!nearZebra(s)&&abs(s-320)>26&&s%8===4){
    box(s,edge(s,7.85),.79,.16,1.15,.16,ink);box(s,edge(s,7.85),1.25,.18,.16,.18,old(s)?gold:c,lit)
   }
  }
- if(c&&!nearZebra(s)&&s%32===0){
+ if(s<end-500&&c&&!nearZebra(s)&&abs(s-320)>26&&s%32===0){
   box(s,x,4,.13,6.65,.15,c,lit);
   if(!high(s))flare(group,at(s,x,4),5,c,.55)
  }
@@ -288,48 +368,106 @@ function marquee(s){
   metro.rod(p,[d*w,10,0],[d*3.1,10,0],.58,c,lit);
   metro.screen(p,4,d*(w+1)-1.5,d*(w+1)+1.5,4,11,-.55,c)
  }
- p.box(0,11,0,7.4,7.4,.7,ink);poster(p,25,0,11,-.38,7.1,7.1)
+ p.box(0,11,0,9.4,9.4,.7,ink);metro.screen(p,s===7950?7:6,-4.5,4.5,6.5,15.5,-.4,pink)
+}
+// Grandstands face the road. A wave of raised light sticks travels along
+// each side of the final straight.
+function supporters(p,k){
+ const c=palette[k],skin=0xf5c299;
+ for(const d of [-1,1]){
+  p.box(.13*d,.41,0,.19,.83,.25,ink);
+  p.box(.38*d,1.51,0,.13,.8,.15,c,surface.plain,0,0,-d*.56)
+ }
+ p.box(0,1.12,0,.52,.7,.33,c);
+ p.put('bud',0,1.68,0,.21,.23,.21,skin);
+ p.put('bud',0,1.79,.04,.22,.17,.22,ink);
+ p.box(.65,2.1,0,.11,.73,.11,c,lit,0,0,-.4)
+}
+function festival(){
+ const seats=[[],[],[]];
+ for(let s=end-500;s<end;s+=2)for(const d of [-1,1]){
+  for(let i=0;i<2;i++){
+   const k=dice(s,i+d*3),x=s+.45+i+.46*k;
+   seats[floor(k*3)].push(stand(x,rim(x,d,9.4+1.35*i),.6+.7*i,k*.7-.35,.88+.24*dice(s,d)))
+  }
+ }
+ seats.forEach((list,k)=>plant(supporters,list,{k,key:'fans',reach:.5,code:`
+  float wave=sin(4.5*clock+float(gl_InstanceID)*.65);
+  transformed.y+=max(0.,wave)*.13*smoothstep(.3,1.,position.y);
+  transformed.x+=.26*wave*smoothstep(1.3,2.,position.y);`}));
+ for(const [s,h,k] of [[8910,6,.22],[9094,5,.24],[end+125,4,.32]]){
+  azure.fireworks(across(s,h).scale(V(k,k*.8,k)),s*.01)
+ }
+}
+function finishArch(){
+ const p=pen(across(end)),w=half(end)+5.6;
+ for(const d of [-1,1]){
+  const c=d<0?pink:ice;
+  p.box(w*d,7.8,0,4.4,16,5.5,ink);
+  for(let i=0;i<3;i++)p.box((w-1.6+i*1.6)*d,7.6,-2.8,.47,15,.22,i===1?gold:c,lit);
+  metro.screen(p,4,d*w-1.6,d*w+1.6,1,13,-3.1,c);
+  for(let j=0;j<3;j++){
+   const r=w+j*1.1,f=t=>[d*r*cos(t),11+r*.68*sin(t),-2+j*1.8];
+   for(let i=0;i<16;i++)metro.rod(p,f(i*PI/32),f((i+1)*PI/32),.68,j===1?gold:c,lit)
+  }
+  for(let i=0;i<4;i++)for(let j=0;j<6;j++)
+   p.box(d*(7.5+i),6+j,-3.04,1,1,.32,(i+j)%2?ink:0xfff1de,lit);
+  for(const y of [2,12,16])flare(group,p.q(w*d,y,-3.5),9,c,1)
+ }
+ p.box(0,9,0,24,7,5.8,ink);
+ quad(finish,at(end-3,-9,5.4),at(end-3,9,5.4),at(end-3,9,12.4),at(end-3,-9,12.4),0xffffff);
+ for(const y of [5.3,12.5])p.box(0,y,-3.25,24,.28,.3,gold,lit);
+ poster(p,22,0,14.4,-1.7,18,2.25)
 }
 function build(s){
- if([7296,8140,9032].includes(s))marquee(s);
- if(s>=8832&&s<9130&&s%48===0){
+ if(s===end)finishArch();
+ if(s>=end-500&&s<end)for(const d of [-1,1]){
+  const l=rim(s,d,9.5),c=d<0?pink:ice;
+  box(s+1,l,.27,2.2,.65,2.18,ink);
+  box(s+1,l+1.4*d,.66,1.45,1.31,2.18,ink);
+  box(s+1,l-d,1,.28,1.22,2.18,ink);
+  box(s+1,l-1.17*d,1.5,.1,.15,2.18,c,lit)
+ }
+ if([7296,7950,8390].includes(s))marquee(s);
+ if(s>=end-500&&s<end-120&&s%48===0){
   const p=pen(across(s)),w=half(s)+3,c=[ice,violet,pink][s/24%3];
   for(const d of [-1,1]){
    metro.rod(p,[d*w,8.5,0],[0,11.3,1.7],.23,c,lit);
    p.box(d*w,4.3,0,.21,8.6,.21,c,lit)
   }
  }
- if([76,362,736,1760,3330,7180,7780,9132].includes(s)){
+ if([76,390,736,1760,3330,7180,7780].includes(s)){
   const p=pen(across(s)),w=half(s)+2.4;
   for(const d of [-1,1]){
    p.box(d*w,5,0,.56,10,.55,ink);p.box(d*w,5,-.32,.19,9,.07,d<0?pink:ice,lit)
   }
   p.box(0,9.5,0,w*2+.6,2.85,.72,ink);
-  poster(p,s===76?16:s===362?17:s===1760?18:s===3330?20:s===7180?19:s===9132?22:23,0,9.5,-.39,w*2.02,2.56)
+  poster(p,s===76?16:s===390?17:s===1760?18:s===3330?20:s===7180?19:23,0,9.5,-.39,w*2.02,2.56)
  }
- if([1848,2036,2420,2640,3012,3030,3048].includes(s))gate(s,s===1848?1.18:1);
- if(old(s)&&s%28===0&&s<3060&&abs(s-2090)>95&&abs(s-2670)>62){
+ if([1848,2036,2420,2692,3012,3030,3048].includes(s))gate(s,s===1848?1.18:1);
+ if(old(s)&&s%28===0&&s<3310&&abs(s-2090)>60&&!forkAt(s,1)){
   const p=pen(across(s)),f=x=>[x,6.9+.023*x*x,0];
   for(let i=-5;i<5;i++){
    const x=i*1.6;metro.rod(p,f(x),f(x+1.6),.045,ink);
-   if(i>-5)lantern(p,x,f(x)[1]-.34,0,.35,i%2?red:gold)
+   if(i>-5)lantern(p,x,f(x)[1]-.44,0,.46,i%4?red:gold)
   }
  }
  // The cross streets at the stations, with signals on both approaches.
+ if(s===320)scramble();
  if(s===320||s===7850)for(const d of [-1,1]){
   station(s,d);
-  const p=pen(stand(s,rim(s,d,9.5),.22));
-  p.box(0,-.13,42,33,.31,84,0x484257);
+  const big=s===320,p=pen(stand(s,rim(s,d,big?7:9.5),big?0:.22));
+  p.box(0,-.15,42,big?44:33,.31,84,0x484257);
   for(let i=0;i<9;i++){
    p.box(0,.04,10+8*i,.2,.02,4,0xffca74);
    for(const j of [-1,1])p.box(j*8,.04,10+8*i,.19,.02,3,0xf5ebff)
   }
-  for(let j=0;j<12;j++)p.box(-8.25+1.5*j,.04,4,.76,.018,4,0xe9e1d6);
-  for(let i=0;i<14;i++){
+  for(let j=0;j<(big?28:12);j++)p.box((big?-20.25:-8.25)+1.5*j,.04,4,.76,.018,4,0xe9e1d6);
+  if(!big)for(let i=0;i<14;i++){
    const j=i<7?-1:1;
    metro.rainy(pen(stand(s+j*(6.8+i%7*2.24),rim(s,d,8.6+1.6*dice(i,d)),.23,d*.3)),i+18+d)
   }
-  for(const x of [-10.7,10.7]){
+  for(const x of big?[-22.5,22.5]:[-10.7,10.7]){
    p.box(x,3,1,.2,6,.2,ink);p.box(x,5.75,-1.7,.2,.26,6,ink);p.box(x,5.32,-3.6,.6,.87,2.45,ink);
    for(let j=0;j<3;j++)p.put('post',x-.34*d,5.32,-4.32+j*.72,.26,.09,.26,j?0x363043:0x33ff9b,j?surface.plain:lit,0,0,PI/2)
   }
@@ -389,28 +527,34 @@ function pagoda(){
  p.put('post',0,44,0,.23,13,.23,gold,lit);
  for(let j=0;j<7;j++)p.put('drum',0,41+j,0,1.6-j*.17,.25,1.6-j*.17,gold,lit)
 }
-// A train sweeps past the expressway. The tracks curve with the road and
-// disappear into a station at each end.
+// The express catches up, runs level for two bends and climbs into the
+// overhead station. Distance keeps the pass in view even after a restart.
 function railway(){
- const line=[],start=3480,stop=5260;
- const point=s=>at(s,-19,8.6),rail=(v,x,y)=>V(v[0]+x*v[3],v[1]+y,v[2]+x*v[4]);
+ const line=[],start=3480,stop=4296;
+ const track=s=>ease(s,4100,4270);
+ const rail=(v,x,y)=>V(v[0]+x*v[3],v[1]+y,v[2]+x*v[4]);
  for(let s=start;s<=stop;s+=4){
-  const q=point(s);line.push([q.x,q.y,q.z,cos(angles[s]),sin(angles[s])]);
+  const k=track(s),l=mix(-13.5,0,k),h=mix(6.6,15,k),q=at(s,l,h);
+  line.push([q.x,q.y,q.z,cos(angles[s]),sin(angles[s])]);
   if(s>start){
    const a=line.at(-2),b=line.at(-1);
    for(const [x,y,z,c] of [[.5,0,.9,0x566796],[.52,.38,.54,ice],[-.5,0,.9,0x505878]])quad(c===ice?lit:solid,rail(a,x,y),rail(b,x,y),rail(b,x,z),rail(a,x,z),c)
   }
   if(s%40===0){
-   const p=pen(stand(s,-23));
-   p.box(0,-29,0,1.3,76,1.4,0x3e4565);p.box(0,9.3,-2,.84,1,6,0x66678a);
-   p.box(0,4,-.78,.44,9,.12,ice,lit)
+   const p=pen(across(s)),y=q.y-centers[s].y+1.1;
+   for(const d of k>0?[-1,1]:[1]){
+    p.box(d*17,y-39,0,1.3,78,1.4,0x3e4565);
+    p.box(d*16.3,y-4,0,.13,7,.2,ice,lit)
+   }
+   p.box(k?0:15,y,0,k?35:6,1,1.2,0x66678a)
   }
  }
- metro.skytrain(line,4);
+ metro.skytrain(line,4,()=>run.s-start-70+57*ease(run.s,3450,3700)+122*ease(run.s,4040,4280));
  for(const s of [start,stop]){
-  const p=pen(stand(s,-19));
-  p.box(0,7,0,30,7.3,8,ink);poster(p,21,0,7,-4.05,29,3.55);
-  for(const y of [4,10])p.box(0,y,-4.15,30,.19,.3,ice,lit)
+  const p=pen(across(s)),x=s===start?13.5:0,y=s===start?6:14;
+  p.box(x,y,0,s===start?8:27,7,30,ink);
+  if(s===stop)poster(p,21,0,y,-15.08,24,3);
+  for(const h of [-3,3])p.box(x,y+h,-15.2,s===start?8:27,.21,.3,ice,lit)
  }
 }
 // A rising and falling ribbon of colour on the suspension cables.
@@ -538,9 +682,10 @@ function balcony(p,line,y,h,c,m){
   p.face([x,y,z],[u,y,v],[u,y+h,v],[x,y+h,z],c,m)
  })
 }
+const windowLight=k=>[0x86cfff,0xffb871,0x78edff,0xd18aff,0xff588c,0xffcc88][floor(6*dice(k,11))];
 function block(frame,k,w,b,h){
  const p=pen(frame),kind=floor(8*dice(k,9)),a=w/2,r=b/2;
- const light=[0x86cfff,0xffb871,0x78edff,0xd18aff,0xff588c,0xffcc88][floor(6*dice(k,11))];
+ const light=windowLight(k);
  const base=oblong(-a,-r,a,r),scale=(line,f)=>line.map(([x,z])=>[f*x,f*z]);
  // Keep the window pattern for each building, varying the lit rooms even on identical floors.
  const wrap=(line,lo,hi,style=floor(8*dice(k,19)),cap=line)=>glass(p,line,lo,hi,8*k+style,cap);
@@ -645,9 +790,66 @@ function harbour(){
  plant(metro.wheel,[f.clone().multiply(new T.Matrix4().setPosition(0,metro.wheelHub,0))],{key:'wheel',code:'transformed.xy=rot(.07*t)*transformed.xy;'});
  metro.fountains(Array.from({length:26},(_,j)=>quay(-500+j*6,farBank-108,-8).multiply(new T.Matrix4().makeScale(3,14+19*sin(j*PI/25),3))))
 }
+// A loaded freighter, bow to local +X. The bridge and navigation lights
+// travel with the hull, even in the reflection.
+function freighter(p){
+ const deck=[[-59,-10],[43,-10],[62,0],[43,10],[-59,10]];
+ p.slope(deck,-2,deck,6,0x243761);p.lid(deck,6,0x424666);
+ p.ledge(deck,1.3,1,.1,0xc83527);p.ledge(deck,5.7,.32,.2,gold,lit);
+ for(let i=0;i<7;i++)for(let j=-1;j<=1;j++)for(let h=0;h<3+floor(3*dice(i,j));h++){
+  const c=[0xb94536,0x338996,0xe3983c,0x685baa,0xf5dbc3][floor(5*dice(10+i*4+h,j))];
+  p.box(i*12-31,7.6+h*3.2,j*5.7,11.75,3.06,5.5,c);
+  if(j&&h===2)p.box(i*12-31,15.4,j*8.52,10.6,.37,.22,gold,lit)
+ }
+ p.box(-48,13,0,13,15,16,0xf4eee2);p.box(-48,21,0,16,4,21,ink);
+ p.box(-48,21,0,16.3,1.6,21.3,0xffe6a3,lit);
+ p.box(-50,26,0,.8,8,.8,0xa9bacd);p.box(-50,30,0,1.1,1,1.1,red,lit);
+ for(const x of [-13,23]){
+  p.box(x,25,0,2,9,2,0xef9158);
+  metro.rod(p,[x,29,0],[x+19,22,0],1.3,0xff9833,lit);
+  metro.rod(p,[x,22,0],[x+19,22,0],.83,gold,lit);
+  p.box(x,30,0,1,1,1,red,lit)
+ }
+ for(const d of [-1,1]){
+  p.box(-45,24,d*9,2,1.2,1.2,d<0?red:0x30ffaa,lit);
+  for(let i=-5;i<5;i++)p.box(i*10,7,d*9,.7,1,.7,0xffcc88,lit)
+ }
+}
+function ferry(p,k){
+ metro.moored(p,k);
+ for(const d of [-1,1])metro.rod(p,[0,1.6,d*5.8],[0,16,-.8],.19,k?ice:gold,lit)
+}
 function shipping(){
  metro.liner(pen(quay(237,235,-8,-PI*.41)));
- for(const d of [-1,1])plant(metro.moored,Array.from({length:9},(_,i)=>quay(d*(85+345*dice(i,d)),-440+i*108,-8,d*(1.15+dice(i)*.67))),{k:d+1})
+ plant(freighter,[quay(-201,288,-8),quay(178,392,-8,PI),quay(-182,-151,-8,PI)],
+  {key:'freight',reach:90,code:'transformed.x+=85.*sin(t*.084);transformed.y+=.21*sin(t);'});
+ for(const d of [-1,1])plant(ferry,Array.from({length:9},(_,i)=>
+  quay(d*(75+56*dice(i,d)+(i>6&&d<0?144:0)),-422+i*110,-8,d*PI/2).scale(V(1.6,1.6,1.6))),
+  {k:d+1,key:'ferry',reach:45,code:'transformed.xy=rot(.06*sin(t))*transformed.xy;transformed.z+=23.*sin(t*.22);transformed.y+=.24*sin(t*1.35);'});
+}
+// Broken columns of window light on the waves, also on levels without
+// a mirror pass. Each begins under the tower that supplies its colour.
+function reflections(){
+ const m=new T.ShaderMaterial({...added,side:T.DoubleSide,vertexColors:true,polygonOffset:true,polygonOffsetUnits:-2,
+  vertexShader:`varying vec2 q;varying vec3 tint;void main(){
+   q=uv;tint=color;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);
+  }`,
+  fragmentShader:`#include <air>
+   varying vec2 q;varying vec3 tint;
+   void main(){
+    float wave=q.y*87.+airState.z*1.8,side=q.x-.5+.13*sin(wave*2.7)+.09*sin(wave*1.5);
+    float intensity=.18+.82*pow(.5+.5*sin(wave+sin(wave*3.4)+side*4.),2.);
+    gl_FragColor=vec4(tint,intensity*(1.-smoothstep(.0,.52,abs(side)))*sqrt(q.y)*.86);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+   }`});
+ const p=pen(quay(0,0,-7.95));
+ for(let i=-32;i<=32;i++){
+  const x=i*54+9*dice(850+i),z=farBank-15;
+  if(abs(x)<65)continue;
+  const w=16+12*dice(i,3),length=420+600*dice(i,4);
+  quad(m,p.q(x-w,0,z-length),p.q(x+w,0,z-length),p.q(x+w,0,z),p.q(x-w,0,z),windowLight(850+i))
+ }
 }
 // The expressways at the foot of the city run along both banks, under the
 // race route. The headlights and tail lights move with their cars.
@@ -706,16 +908,20 @@ function landmarks(){
  landmark('Broadcast tower',beacon);
  landmark('Bayside wheel',harbour);
  landmark('River traffic',shipping);
+ landmark('Window light',reflections,[4500,7350]);
  landmark('Outer bridges',()=>{viaduct(-1010);viaduct(1260)});
  landmark('Skyway train',railway);
  landmark('Interchange',()=>{flyover(3960,16);flyover(4450,22);flyover(4510,13);flyover(4990,16)});
  landmark('Sakura',()=>{
-  const trees=[[],[]];
-  for(let s=1814,i=0;s<3090;s+=24,i++)for(const d of [-1,1]){
-   if(i%3!==1)trees[i%2].push(stand(s,rim(s,d,11.25),.25,dice(i,d)*6,1+.28*dice(i,3)))
+  // Short groups keep trees behind the camera out of the shadow pass.
+  for(let start=1814;start<3350;start+=400){
+   const trees=[];
+   for(let s=start;s<min(start+400,3350);s+=20)for(const d of [-1,1]){
+    if(!forkAt(s,d))trees.push(stand(s,rim(s,d,11.25),.25,dice(s,d)*6,1.18+.48*dice(s,3)))
+   }
+   plant(metro.blossom,trees,{k:floor(start/400)})
   }
-  trees.forEach((list,k)=>plant(metro.blossom,list,{k}))
  });
- landmark('Festival',()=>azure.fireworks(across(end+170,0)),[6980,1e9])
+ landmark('Festival',festival,[8380,1e9])
 }
 })();
