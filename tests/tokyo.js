@@ -47,3 +47,24 @@ soraTest('Tokyo has three discoverable places and a train that overtakes the dri
   run.s=4250;check(3480+tail.value>4296,'train still on the track')
  }finally{run.s=offset}
 });
+
+soraTest('Tokyo frames the station crossing and keeps the crowds out of the racing lanes',({check})=>{
+ if(world.id!=='tokyo')return;
+ const [a,b]=junctions[0],s=(a+b)/2;
+ const crowd=landmarks.find(g=>g.name==='Station crowd'),m=new T.Matrix4(),v=V();
+ const right=V(cos(angles[s]),0,sin(angles[s]));
+ let leftBank=0,rightBank=0;
+ for(const o of crowd.children)if(o.isInstancedMesh)for(let i=0;i<o.count;i++){
+  o.getMatrixAt(i,m);
+  const x=v.setFromMatrixPosition(m).sub(centers[s]).dot(right);
+  check(abs(x)>half(s)+1,'crowd on the course at '+x);
+  if(x<0)leftBank++;else rightBank++
+ }
+ check(leftBank>100&&rightBank>100,'empty station corner');
+ const start=run.s;
+ try{
+  run.s=a-8;draw();
+  const near=at(a+5,0).project(camera),far=at(b-5,0).project(camera);
+  check(near.y>-.6&&far.y<1&&far.y-near.y>(reduceMotion?.12:.22),'crosswalks hidden behind the car or too foreshortened')
+ }finally{run.s=start}
+});

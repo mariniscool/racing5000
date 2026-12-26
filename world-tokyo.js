@@ -3,6 +3,7 @@
 // them the road climbs out of the market, over the roofs and across Tokyo Bay.
 (()=>{
 const end=9200,market=1800,skyway=3400,bay=5340,arcade=7200;
+const crossing=320,squareHalf=36;
 const sectors=[[0,'Shibuya'],[market,'Asakusa'],[skyway,'Skyway'],[bay,'Rainbow Bay'],[arcade,'Akihabara']];
 const bends=[
  [410,160,.81],[610,150,-.98],[1080,180,-.64],[1310,175,1.08],[1570,155,-.49],
@@ -30,7 +31,7 @@ addWorld('tokyo',{name:'Tokyo Midnight',label:'Tokyo',length:end,bends,sectors,h
  medals:[15700,13850,12900,12350],drift:[170000,290000,380000,465000],
  pads:[[145,1.65],[805,4.7],[1516,1.65],[2580,1.65],[3280,4.7],[3700,4.7],[4210,1.65],[5640,1.65],[6650,4.7],[7050,1.65],[7720,4.7],[8950,1.65]],
  ramps:[[925,1.65],[4330,4.7],[5800,1.65]],
- crossings:[{at:[320],side:-1,lead:184,span:22},{at:[7850],side:-1,lead:214}],
+ crossings:[{at:[crossing],side:-1,lead:184,span:squareHalf},{at:[7850],side:-1,lead:214}],
  traffic:{seed:37,bus:1,oncoming:[[1400],[3180],[5820],[6820],[8730]]},
  signs:[[168,[sectors[1][1].toUpperCase(),market],['SKYWAY',skyway]],[3312,['RAINBOW BAY',bay],['AKIHABARA',arcade]],[6020,['AKIHABARA',arcade],['FINISH',end]]],
  streets:[[0,skyway],[arcade,end]],waterMirror:overRiver,
@@ -39,7 +40,7 @@ addWorld('tokyo',{name:'Tokyo Midnight',label:'Tokyo',length:end,bends,sectors,h
  colors:{road:0x85829b,line:[0xffb954,0xf5ebff,0xdedff5],sea:[0x080f34,0x163376],
   rail:[0x425679,0xaabdd7,0x4c5872,ice],lamp:[0x282447,0x4a4662,0xfff0cc,0xff9f7e],bend:[0x110e31,0xffc552,0xff682a]},
  areas:[[1490,480,{lamp:[0x371824,0x643a32,0xffd173,0xff592c]}],[3030,510,{lamp:[0x24294b,0x515e7b,0xffdea6,0xff9638]}],[6820,600,{}]],
- sounds:[{play:'city',from:0,to:3480,level:.58},{play:'crowd',at:[320,12],reach:235,level:.58},
+ sounds:[{play:'city',from:0,to:3480,level:.58},{play:'crowd',at:[crossing,12],reach:235,level:.58},
   {play:'crowd',from:1870,to:3100,level:.44},{play:'city',from:3450,to:5400,level:.29},
   {play:'horn',at:[6080,-237],lead:220,level:.4},{play:'city',from:5340,to:end,level:.45},
   {play:'crowd',at:[7850,11],reach:250,level:.6},{play:'crowd',from:end-500,to:end+60,level:.78},
@@ -128,7 +129,7 @@ function shop(s,d,setback){
   p.box(x+3.65,1.9,-.35,.17,3.6,.2,0xa88fa3)
  }
  const large=s>=arcade,show=large?k%2?1:4:floor(6*dice(k,4));
- const sign=large?[3,5,7,11,12,15][floor(6*dice(k,5))]:floor(16*dice(k,5));
+ const sign=azure.pick(large?[3,5,7,11,12,15]:[0,1,2,5,6,9,10,11,13,14,15],k,5);
  if(kind===0)poster(p,large?25:24,0,12,-.36,13,13);
  else if(kind===3||large&&kind===2)metro.screen(p,show,-7,7,6,min(cut-.45,16),-.8,col,kind===3?1.8:0);
  else if(kind===4){
@@ -137,7 +138,7 @@ function shop(s,d,setback){
  }
  else{
   for(let f=0;f<3&&6+3.55*f<cut;f++)p.box(0,6+3.55*f,-.2,15.9,.13,.25,f?col:0xffe6bc,lit);
-  poster(p,16+(large?(k%3?3:6):k%8),0,4.65,-.45,12,1.5)
+  poster(p,large?(k%3?19:22):[16,17,21,22,23][k%5],0,4.65,-.45,12,1.5)
  }
  if(k%4)p.box(-7.75,cut/2,-.12,.22,cut,.22,col,lit);
  const x=rim(s,d,10.94+setback),q=pen(across(s)),size=1.65+dice(k,13)*1.45;
@@ -249,8 +250,7 @@ function frontage(s,d){
   }
   teaHouse(s,d);return
  }
- const crossing=min(abs(s-320),abs(s-7850));
- if(crossing<(s<market?56:36))return;
+ if(abs(s-crossing)<78||abs(s-7850)<36)return;
  if(s<end-500&&k%11<2||s>8&&s<72&&d===1||d<0&&abs(s-510)<60){
   const p=pen(stand(s,rim(s,d,15),.24));
   p.box(0,.35,1,13,.7,3,ink);p.box(0,.66,-.52,13,.09,.08,0xffcf87,lit);
@@ -292,34 +292,133 @@ function square(s,d){
   for(let j=0;j<4;j++)metro.rainy(pen(stand(s+i*(10+j*2.7),rim(s,d,12+4*dice(s+i,j)),.23,d*j*.4)),s+i+j)
  }
 }
-function station(s,d){
- const scramble=s===320,c=scramble?(d>0?pink:ice):violet;
- for(const j of [-1,1]){
-  const p=pen(stand(s+j*(scramble?42:29),rim(s,d,scramble?29:22),.23,-d*j*.65),j+4);
-  const w=scramble?16:11,line=azure.rounded(-w,0,w,24,4),h=j>0?51:31;
-  glass(p,line,-5,h,j<0?4:1,line,true);p.lid(line,h,ink);
-  for(let y=5;y<h;y+=8)p.ledge(line,y,.26,.23,c,lit);
-  metro.screen(p,scramble?j>0?(d<0?0:3):(d<0?5:2):6,-w+1,w-1,6,scramble?30:23,-.5,c,2.4);
-  if(scramble&&j>0)metro.screen(p,d<0?2:1,-15,15,32,45,-.5,gold,2);
-  poster(p,j>0?(s===320?17:19):(d<0?21:23),0,4,-.92,16,2)
+// The station square. From the avenue the four corners frame the tower.
+// The opposite bank has two different video walls above the shop windows.
+function stationCorner(s,d,j){
+ const w=j>0?20:15,p=pen(stand(s+j*57,d*32,.23,-d*j*.68)),c=d<0?ice:pink;
+ const line=azure.rounded(-w,0,w,29,5),h=j<0?42:d<0?62:49;
+ glass(p,line,-5,h,d>0?3:1,line,true);p.lid(line,h,ink);
+ for(let y=5;y<h;y+=5)p.ledge(line,y,.35,.3,0x8997b1);
+ for(const y of [5,7,h-1])p.ledge(line,y,.23,.4,c,lit);
+ for(let i=-4;i<=4;i++){
+  p.box(i*3,2.4,-.33,2.8,4.4,.15,i%3?0xffbe72:0x84b9ee,lit);
+  p.box(i*3,2.1,-.48,2.26,3.8,.18,0x263957);
+  p.box(i*3,1.9,-.6,.12,3.8,.13,ink)
+ }
+ p.box(0,5.9,-.63,2*w-3,2.17,.54,ink);
+ poster(p,d<0?17:21,0,5.9,-.95,17,2);
+ const top=d<0?33:36,show=j<0?(d<0?5:2):(d<0?0:8);
+ metro.screen(p,show,-w+4,w-4,7.5,top,-.6,c,2.8);
+ if(j>0){
+  for(const a of [-1,1]){
+   const x=a*(w-1.6);
+   p.box(x,21,-.5,4,32,.8,ink);
+   for(let i=0;i<2;i++)poster(p,(i*5+d*3+a+16)%16,x,13.6+i*15,-.94,3.65,14.4)
+  }
+  metro.screen(p,d<0?2:1,-16,16,top+1,h-2,-.6,gold,2);
+  // A second row of slender signboards faces down the avenue.
+  const blades=pen(across(s+77));
+  for(let i=0;i<3;i++){
+   const x=-d*(12.5+i*4.2),y=15+i*8;
+   blades.box(x,y/2,1.1,.42,y,1.6,ink);
+   blades.box(x,y,0,4.1,19,1,ink);poster(blades,[0,14,6,9,1,11][i+(d<0?0:3)],x,y,-.55,3.95,18.8)
+  }
  }
 }
-// Six zebra crossings meet at the station. The diagonal paint lies flush
-// with the wet road. Only the original pedestrian steps into traffic.
-function scramble(){
- const w=half(320),paint=0xfaf2df;
+// A taxi queue behind the stop line on each of the two cross streets.
+function cab(p,x,z,k){
+ const c=[0xffb32e,0x195950,0xececdf,0x312c4b][k%4];
+ p.box(x,.65,z,2.04,.84,4.6,c);p.box(x,1.29,z+.16,1.86,.68,2.65,0x151932);
+ p.box(x,1.65,z+.16,1.9,.13,2.68,c);p.box(x,1.84,z,.76,.26,.38,0xffdb76,lit);
  for(const d of [-1,1]){
-  const h=320+d*19;
-  for(let i=-6;i<=6;i++)strip(h-2.8,h+2.8,i*1.17-.36,i*1.17+.36,.032,paint);
-  for(let i=-13;i<=13;i++){
-   const s=320+i,l=d*i*(w-1)/13;
-   if(abs(i)>2)strip(s-.33,s+.33,l-2.2,l+2.2,.03,paint,.03,solid,l-2.2+d*.36,l+2.2+d*.36)
+  p.box(x+.74*d,.76,z-2.31,.45,.26,.08,0xffe6bb,lit);
+  p.box(x+.99*d,.92,z,.07,.17,4.4,0xfff0cf);
+  for(const q of [-1,1])p.put('post',x+.94*d,.35,z+q*1.52,.38,.24,.38,ink,surface.plain,0,0,PI/2)
+ }
+}
+// One long diagonal like the crossing outside the station, a narrower
+// diagonal through it and four crosswalks connecting the corners.
+function scramble(s){
+ const w=half(s),paint=0x959dac;
+ for(const d of [-1,1]){
+  const p=pen(stand(s,d*w)),h=s+d*(squareHalf-5);
+  p.box(0,-.16,52,2*squareHalf,.32,104,0x464561,surface.asphalt);
+  for(let i=-8;i<=8;i++)strip(h-4.5,h+4.5,i*1.56-.42,i*1.56+.42,.04,paint,.04,lit);
+  for(let i=-16;i<=16;i++)p.box(i*1.52,.026,16,.91,.036,8,paint,lit);
+  // Keep the main diagonal continuous through the centre of the X.
+  const atStripe=(x,z)=>at(s+(x+z)*.71,d*(x-z)*.71,.055);
+  for(let i=-22;i<=22;i++){
+   if(d>0&&abs(i)<5)continue;
+   const a=i*1.36,b=d<0?5.7:3.7;
+   quad(lit,atStripe(a-.36,-b),atStripe(a+.36,-b),atStripe(a+.36,b),atStripe(a-.36,b),paint)
   }
-  for(const j of [-1,1])for(let i=0;i<32;i++){
-   const s=320+j*(24+i%8*1.95),l=rim(s,d,8.5+2.1*floor(i/8));
-   metro.rainy(pen(stand(s,l,.23,dice(i,d)*2-1,.88+.2*dice(i,j))),i+22+d+j)
+  // Taxi lanes, island markings and a yellow kerb turning both corners.
+  for(let i=-4;i<=4;i++)for(let n=0;n<10;n++)p.box(i*5,.026,25+8*n,.16,.03,i?4:8,i?paint:gold);
+  p.box(0,.026,21,42,.03,.48,paint);
+  for(let i=0;i<4;i++)for(let n=0;n<3;n++)cab(p,2.57+i*5,25+n*6+dice(i,d),i+n);
+  for(const j of [-1,1]){
+   stationCorner(s,d,j);
+   p.box(j*(squareHalf+1),.232,9,.55,.04,16,gold,lit);
+   p.box(j*(squareHalf+12),.232,1.3,22,.04,.55,gold,lit);
+   // Green across the race route, red toward the waiting traffic.
+   const x=j*(squareHalf+.65);
+   p.box(x,3.75,.72,.24,7.5,.24,ink);p.box(x,7.4,-2,.25,.3,6,ink);
+   p.box(x,6.8,-3.85,.72,1.24,3.4,ink);p.box(x,6.3,2,3.4,1.24,.72,ink);
+   for(let k=-1;k<=1;k++){
+    p.put('post',x-.39*d,6.8,-3.85+k,.42,.12,.42,k===-1?0x34ffc0:0x363043,k===-1?lit:solid,0,0,PI/2);
+    p.put('post',x+k,6.3,2.42,.42,.12,.42,k===1?red:0x363043,k===1?lit:solid,0,PI/2)
+   }
+  }
+  // Short, spaced race barriers. Keep the whole racing surface clear.
+  for(let i=-4;i<4;i++){
+   const x=(i+.5)*8.9;
+   p.box(x,.5,1.2,4.6,1,.6,ink);
+   for(let k=-2;k<=2;k++)p.box(x+k*.83,.6,.87,.82,.8,.07,k%2?0xa4a4b2:0xd31319,lit,0,0,.26);
+   for(const a of [-1,1])p.box(x+a*2,1.15,1.2,.23,.25,.23,gold,lit)
   }
  }
+}
+// People cross the side streets and gather at the lights. Only the original
+// walker from traffic.js enters the racing lanes.
+function commuters(){
+ const people=Array.from({length:8},()=>[]);
+ for(const d of [-1,1])for(const j of [-1,1]){
+  for(let i=0;i<90;i++){
+   const k=i+j*97,r=i%9,t=floor(i/9),s=crossing+j*(squareHalf+2+t*1.75+dice(k,1));
+   people[floor(8*dice(k,d))].push(stand(s,d*(9.9+r*1.44+dice(k)),.24,dice(k,2)*2-1,.88+.24*dice(k,7)))
+  }
+  // Streams on the diagonal stop at the barriers.
+  for(let i=0;i<30;i++){
+   const k=i+d*23+j*52,x=11+i%6*1.52+dice(k,1);
+   const s=crossing+j*(x+(floor(i/6)-2)*1.8+dice(k,2));
+   people[floor(8*dice(k,3))].push(stand(s,d*x,0,-j*d*.78,.9+.2*dice(k,4)))
+  }
+  for(let i=0;i<90;i++){
+   const k=i+d*113,a=i<40,x=a?20.7+i%5*1.5:10.8+i%10*1.52;
+   const s=crossing+j*(a?2+floor(i/5)*3.1:26+floor((i-40)/10)*1.95);
+   people[floor(8*dice(k,j))].push(stand(s+dice(k),d*(x+dice(k,2)),0,a?PI/2*d*j:j<0?PI:0,.9+.2*dice(k,7)))
+  }
+ }
+ walkers(people)
+}
+function shoppers(){
+ const people=Array.from({length:8},()=>[]);
+ for(const d of [-1,1])for(let a=28;a<market-30;a+=16){
+  const n=1+floor(5*dice(a,d));
+  for(let i=0;i<n;i++){
+   const k=a+i+7*d,s=a+2*i+dice(k,1);
+   if(abs(s-crossing)<58||forkAt(s,d))continue;
+   const lane=dice(k,2),angle=(lane<.5?-1:1)*PI/2;
+   people[floor(8*dice(k,3))].push(stand(s,rim(s,d,9.3+1.65*lane),.24,angle,.88+.24*dice(k,4)))
+  }
+ }
+ walkers(people)
+}
+function walkers(people){
+ people.forEach((list,k)=>plant(k<5?azure.person:metro.rainy,list,{k,key:'commuters',reach:1,code:`
+  float pace=t*5.+float(gl_InstanceID);
+  transformed.y+=.045*abs(sin(pace));
+  transformed.z+=.6*sin(.21*pace)+.22*sign(position.x)*sin(pace)*(1.-smoothstep(.0,.9,position.y));`}))
 }
 function side(s,d){
  const e=s+2,edge=(u,n)=>rim(u,d,n),band=(l,r,y,h,col,m)=>strip(s,e,edge(s,l),edge(s,r),y,col,h,m,edge(e,l),edge(e,r));
@@ -335,11 +434,11 @@ function side(s,d){
  }else{
   band(9.5,34,.23,.22,old(s)?0x826176:0x575671,surface.plaster);
   if(s%16===0&&abs(s-7850)>17&&s<end+192)frontage(s,d);
-  if(s<end-500&&!nearZebra(s)&&abs(s-320)>26&&s%8===4){
+  if(s<end-500&&!nearZebra(s)&&abs(s-crossing)>squareHalf+4&&s%8===4){
    box(s,edge(s,7.85),.79,.16,1.15,.16,ink);box(s,edge(s,7.85),1.25,.18,.16,.18,old(s)?gold:c,lit)
   }
  }
- if(s<end-500&&c&&!nearZebra(s)&&abs(s-320)>26&&s%32===0){
+ if(s<end-500&&c&&!nearZebra(s)&&abs(s-crossing)>squareHalf+4&&s%32===0){
   box(s,x,4,.13,6.65,.15,c,lit);
   if(!high(s))flare(group,at(s,x,4),5,c,.55)
  }
@@ -453,21 +552,28 @@ function build(s){
   }
  }
  // The cross streets at the stations, with signals on both approaches.
- if(s===320)scramble();
- if(s===320||s===7850)for(const d of [-1,1]){
-  station(s,d);
-  const big=s===320,p=pen(stand(s,rim(s,d,big?7:9.5),big?0:.22));
-  p.box(0,-.15,42,big?44:33,.31,84,0x484257);
+ if(s===crossing)scramble(s);
+ if(s===7850)for(const d of [-1,1]){
+  for(const j of [-1,1]){
+   const p=pen(stand(s+j*29,rim(s,d,22),.23,-d*j*.65),j+4);
+   const line=azure.rounded(-11,0,11,24,4),h=j>0?51:31;
+   glass(p,line,-5,h,j<0?4:1,line,true);p.lid(line,h,ink);
+   for(let y=5;y<h;y+=8)p.ledge(line,y,.26,.23,violet,lit);
+   metro.screen(p,6,-10,10,6,23,-.5,violet,2.4);
+   poster(p,j>0?19:(d<0?21:23),0,4,-.92,16,2)
+  }
+  const p=pen(stand(s,rim(s,d,9.5),.22));
+  p.box(0,-.15,42,33,.31,84,0x484257);
   for(let i=0;i<9;i++){
    p.box(0,.04,10+8*i,.2,.02,4,0xffca74);
    for(const j of [-1,1])p.box(j*8,.04,10+8*i,.19,.02,3,0xf5ebff)
   }
-  for(let j=0;j<(big?28:12);j++)p.box((big?-20.25:-8.25)+1.5*j,.04,4,.76,.018,4,0xe9e1d6);
-  if(!big)for(let i=0;i<14;i++){
+  for(let j=0;j<12;j++)p.box(-8.25+1.5*j,.04,4,.76,.018,4,0xe9e1d6);
+  for(let i=0;i<14;i++){
    const j=i<7?-1:1;
    metro.rainy(pen(stand(s+j*(6.8+i%7*2.24),rim(s,d,8.6+1.6*dice(i,d)),.23,d*.3)),i+18+d)
   }
-  for(const x of big?[-22.5,22.5]:[-10.7,10.7]){
+  for(const x of [-10.7,10.7]){
    p.box(x,3,1,.2,6,.2,ink);p.box(x,5.75,-1.7,.2,.26,6,ink);p.box(x,5.32,-3.6,.6,.87,2.45,ink);
    for(let j=0;j<3;j++)p.put('post',x-.34*d,5.32,-4.32+j*.72,.26,.09,.26,j?0x363043:0x33ff9b,j?surface.plain:lit,0,0,PI/2)
   }
@@ -900,6 +1006,8 @@ function flyover(s,y){
 }
 function landmarks(){
  for(let s=0;s<end+400;s+=480)landmark('Skyline '+s,()=>skyline(s),[s-3300,s+1720]);
+ landmark('Station crowd',commuters,[0,580]);
+ landmark('Shopping street',shoppers,[0,market+160]);
  landmark('Tokyo Tower',tower);
  landmark('Pagoda',pagoda);
  landmark('Rainbow Bridge',bridge);
