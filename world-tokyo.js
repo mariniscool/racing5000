@@ -20,7 +20,9 @@ const width=s=>16-2*ease(s,500,620)-4*ease(s,1650,1780)
 const high=s=>s>=skyway&&s<arcade,old=s=>s>=market&&s<skyway;
 const pink=0xff337e,ice=0x44efff,gold=0xffae44,red=0xff4326,violet=0x9762ff,ink=0x181731;
 const overRiver=s=>s>=5240&&s<6720;
-const neon=(s,d)=>overRiver(s)||high(s)&&s%128?null:[old(s)?(d<0?red:gold):high(s)?(d<0?ice:violet):sin(s*.13+d)>0?pink:ice,d*(8.1+out(s,d)),4];
+const spectrum=[ice,ice,violet,violet,pink,pink,gold,gold,pink,violet,ice];
+const neon=(s,d)=>overRiver(s)||high(s)&&s%128||forkAt(s,d)||abs(s-320)<=26||s>=end-500?null:
+ [s>=7974&&s<=8154?spectrum[Math.round((s-7974)/18)]:old(s)?(d<0?red:gold):high(s)?(d<0?ice:violet):sin(s*.13+d)>0?pink:ice,d*(8.1+out(s,d)),4];
 const night={...skies.night,stars:.16,sky:[0x694376,0x17284e,0x050c21,0x101324],peaks:[-1,0,0,0],haze:[.002,260],
  ambient:[0xbba6ff,0x694878,.84],moon:[.22,.25,1.3],stripes:[0xff668a,0xffac60,ice]};
 const blue={...night,sky:[0x326480,0x062941,0x020d20,0x111737],ambient:[0x9abaff,0x435497,.94],haze:[.00145,300],clouds:[0x617ee1,0x1b2451,.26]};
@@ -33,7 +35,7 @@ addWorld('tokyo',{name:'Tokyo Midnight',label:'Tokyo',length:end,bends,sectors,h
  crossings:[{at:[320],side:-1,lead:184,span:22},{at:[7850],side:-1,lead:214}],
  traffic:{seed:37,bus:1,oncoming:[[1400],[3180],[5820],[6820],[8730]]},
  signs:[[168,[sectors[1][1].toUpperCase(),market],['SKYWAY',skyway]],[3312,['RAINBOW BAY',bay],['AKIHABARA',arcade]],[6020,['AKIHABARA',arcade],['FINISH',end]]],
- streets:[[0,skyway],[arcade,end]],waterMirror:overRiver,
+ streets:[[0,skyway],[arcade,end]],waterMirror:s=>ease(s,5160,5320)*(1-ease(s,6640,6800)),
  rain:[[-100,end+500,.16],[0,end+500,.84,8650]],thunder:[[4650,end+500,1,3970]],
  light:[[0,0,night],[1460,500,ruby],[2900,780,blue],[4690,800,twilight],[6300,900,{...night,stars:0,moon:[-.34,.28,.18],clouds:[0x715288,0x151739,.82]}]],
  colors:{road:0x85829b,line:[0xffb954,0xf5ebff,0xdedff5],sea:[0x080f34,0x163376],
@@ -241,7 +243,7 @@ function frontage(s,d){
    if(s===temple[0])shrine(s,d);
    return
   }
-  if(d<0&&abs(s-2090)<32||k%13===0){
+  if(d<0&&s>2010&&s<2122||k%13===0){
    const garden=pen(stand(s,rim(s,d,13),.24));
    garden.box(0,.35,1,14,.7,1,0x474057);
    for(const x of [-5,5])lantern(garden,x,1.35,1,.46,gold);
@@ -336,11 +338,11 @@ function side(s,d){
  }else{
   band(9.5,34,.23,.22,old(s)?0x826176:0x575671,surface.plaster);
   if(s%16===0&&abs(s-7850)>17&&s<end+192)frontage(s,d);
-  if(s<end-500&&!nearZebra(s)&&abs(s-320)>26&&s%8===4){
+  if(c&&!nearZebra(s)&&s%8===4){
    box(s,edge(s,7.85),.79,.16,1.15,.16,ink);box(s,edge(s,7.85),1.25,.18,.16,.18,old(s)?gold:c,lit)
   }
  }
- if(s<end-500&&c&&!nearZebra(s)&&abs(s-320)>26&&s%32===0){
+ if(c&&!nearZebra(s)&&s%32===0){
   box(s,x,4,.13,6.65,.15,c,lit);
   if(!high(s))flare(group,at(s,x,4),5,c,.55)
  }
@@ -455,13 +457,24 @@ function build(s){
   if(s%6===0)box(s,rim(s,d,9.04+a*.085),a/2,.12,a,.18,0x394780,solid,0,-.17*d);
   quad(pulse(2+(s-4540)*.083),edge(s,a),edge(s+2,b),edge(s+2,b+.16),edge(s,a+.16),d<0?ice:violet)
  }
- // The arcade's pixel gates switch colour in sequence, like equaliser bars.
- if(s>=8030&&s<=8150&&s%12===0){
-  const n=s/12,p=pen(across(s));
-  p.box(0,10.72,0,32,.42,.68,ink);
-  for(const d of [-1,1]){p.box(d*9.7,5.25,0,.42,10.5,.62,ink);p.box(d*9.7,5.25,-.33,.23,10.5,.07,d<0?pink:ice,pulse(2+n*.48))}
-  for(let i=-10;i<=10;i++){
-   const h=1+floor(3*(.5+.5*cos(i*.7+n*.74))),c=[ice,violet,pink,gold][h-1];
+ // The lights chase the car through the spectrum, doubling back after gold.
+ // Build the ledge with the road so it follows the bank right up to the fork.
+ if(s>=7974&&s<8172)for(const d of [-1,1])if(!forkAt(s,d)){
+  const x=rim(s,d,7.45),z=rim(s+2,d,7.45);
+  strip(s,s+2,x,x,.23,ink,.57,solid,z,z);
+  strip(s,s+2,x,x+d*.08,.76,d<0?0xc9286c:0x26a6db,.57,pulse(2+(s-7974)*.14),z,z+d*.08)
+ }
+ if(s>=7974&&s<=8154&&s%18===0){
+  const n=(s-7974)/18,p=pen(across(s)),c=spectrum[n];
+  p.box(0,10.72,0,20,.42,.68,ink);
+  // Local x points left. Cantilever from the opposite pavement at a fork.
+  for(const d of [-1,1])if(!forkAt(s,-d)){
+   p.box(d*9.7,5.25,0,.42,10.5,.62,ink);
+   p.box(d*9.7,5.25,-.33,.23,10.5,.07,c,pulse(2+n*.48));
+   metro.rod(p,[d*9.7,7.6,.5],[d*6.4,10.72,.5],.32,ink)
+  }
+  for(let i=-9;i<=9;i++){
+   const h=1+floor(3*(.5+.5*cos(i*.7+n*.74)));
    for(let j=0;j<h;j++)p.box(i*1.03,10.07-.69*j,0,.91,.58,.55,c,pulse(2+abs(i)*.45+n*.48))
   }
  }
@@ -488,8 +501,8 @@ function build(s){
   p.box(0,9.5,0,w*2+.6,2.85,.72,ink);
   poster(p,s===76?16:s===390?17:s===1760?18:s===3330?20:s===7180?19:23,0,9.5,-.39,w*2.02,2.56)
  }
- if([1848,2036,2420,2692,3012,3030,3048].includes(s))gate(s,s===1848?1.18:1);
- if(old(s)&&s%28===0&&s<3310&&abs(s-2090)>60&&!forkAt(s,1)){
+ if([1848,2130,2420,2692,3012,3030,3048].includes(s))gate(s,s===1848?1.18:1);
+ if(old(s)&&s%28===0&&s<3310&&(s<1930||s>2150)&&!forkAt(s,1)){
   const p=pen(across(s)),f=x=>[x,6.9+.023*x*x,0];
   for(let i=-5;i<5;i++){
    const x=i*1.6;metro.rod(p,f(x),f(x+1.6),.045,ink);
@@ -529,7 +542,7 @@ function skyline(from){
   if(!roadClear(o,s,express?90:57,1200))continue;
   const scale=(old(s)&&row<3?.37:.56+.66*dice(floor(s/260),d))*(row===3?1.26:1);
   const h=scale*(18+(row===0?66:170)*dice(k,3)**1.5);
-  block(stand(s,l,-o.y),k,w,b,h)
+  block(stand(s,l,-o.y),k,w,b,h,row>=2)
  }
 }
 // Warm lattice tower at the end of the first avenue. Each face has crossed
@@ -552,7 +565,7 @@ function tower(){
  for(let i=0;i<8;i++)p.put('post',0,147+5*i,0,2.3-.24*i,5.1,2.3-.24*i,i%2?red:0xfff0de,lit)
 }
 function pagoda(){
- const p=pen(stand(2090,-29,-1.1)),trim=0xff762e;
+ const p=pen(stand(2090,-29,-1.1,0,1.3)),trim=0xff762e;
  p.box(0,-4,0,25,11,25,0x575063);
  for(let i=0;i<5;i++){
   const w=12-i*1.22,y=i*7.5+1;
@@ -669,7 +682,7 @@ function waterfront(){
   }
   const peak=max(...peaks.map(([cx,h])=>h*Math.exp(-((x-cx)**2)/24500)));
   const h=row===0?12+32*dice(k,4):24+peak*[0,.25,.64,.87,.72][row]*(.21+.89*dice(k,4));
-  block(o,k,w,b,h)
+  block(o,k,w,b,h,row>=2)
  }
 }
 // One sheet for the whole skyline. Floors, suites and individual windows
@@ -727,7 +740,7 @@ function balcony(p,line,y,h,c,m){
  })
 }
 const windowLight=k=>[0x86cfff,0xffb871,0x78edff,0xd18aff,0xff588c,0xffcc88][floor(6*dice(k,11))];
-function block(frame,k,w,b,h){
+function block(frame,k,w,b,h,distant=false){
  const p=pen(frame),kind=floor(8*dice(k,9)),a=w/2,r=b/2;
  const light=windowLight(k);
  const base=oblong(-a,-r,a,r),scale=(line,f)=>line.map(([x,z])=>[f*x,f*z]);
@@ -737,7 +750,12 @@ function block(frame,k,w,b,h){
   // Round residential towers and elliptical hotels with projecting balconies.
   const line=azure.oval(0,0,a,r,10),lip=scale(line,1.06);
   wrap(line,-9,h,kind?2:6);p.lid(line,h,ink);
-  for(let y=h-5;y>0;y-=kind?12:8)balcony(p,lip,y,1.05,0x60627a);
+  // Group floors into sky lobbies on distant blocks. Individual
+  // overhangs down to the pavement disappear behind the nearer skyline.
+  if(distant){
+   if(h>75)balcony(p,lip,h*.68,1.6,light,lit);
+   if(h>150)balcony(p,lip,h*.65,2.4,ink)
+  }else for(let y=h-5;y>0;y-=kind?12:8)balcony(p,lip,y,1.05,0x60627a);
   balcony(p,lip,h-1,1,light,lit);
   p.put('post',0,h+2,0,a*.6,4,r*.6,ink)
  }else if(kind===2&&h>55){
@@ -961,7 +979,7 @@ function landmarks(){
   for(let start=1814;start<3350;start+=400){
    const trees=[];
    for(let s=start;s<min(start+400,3350);s+=20)for(const d of [-1,1]){
-    if(!forkAt(s,d))trees.push(stand(s,rim(s,d,11.25),.25,dice(s,d)*6,1.18+.48*dice(s,3)))
+    if(!forkAt(s,d)&&!(d<0&&s>=2000&&s<=2100))trees.push(stand(s,rim(s,d,11.25),.25,dice(s,d)*6,1.18+.48*dice(s,3)))
    }
    plant(metro.blossom,trees,{k:floor(start/400)})
   }

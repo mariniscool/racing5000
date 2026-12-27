@@ -44,7 +44,7 @@ In the time trial you race your own best ride: it drives along as a car of light
 
 Sunset Pass, Sunrise Pass and Tokyo Midnight each hide three places off the road. Look for an unexpected light and steer in. You drive through and come out further on, without losing your ride. Each pays on your first visit. Find all three on one road to unlock its paint, and all nine to unlock Aurora. Choose Secrets for what you found and a hint for the rest. They are open in the time trial only.
 
-Each hidden road has its own set of three badges. Steer through all three in one visit for $4,500 the first time and $1,500 on repeat runs. Your collection appears in Secrets. Missing a badge never slows you down.
+Each hidden road has its own set of three badges. Steer through all three in one visit for $4,500 the first time and $1,500 on repeat runs. Collect all nine on one road in a single drive for an extra $3,000. Your collection appears in Secrets. Missing a badge never slows you down.
 
 ## Cups
 

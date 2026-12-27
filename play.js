@@ -356,10 +356,11 @@ const flakes=new T.Points(new T.BufferGeometry().setAttribute('position',new T.F
  uniforms:{clock:skyTime,pixels:heightPixels,amount:{value:0}},transparent:true,depthWrite:false,
  vertexShader:`uniform float clock,pixels,amount;varying float a;
  void main(){
-  vec3 q=position+vec3(1.6*sin(position.y*.7+clock*.8),-2.4*clock,1.6*cos(position.x*.6+clock*.7));
+  float size=fract(position.z*.71),gust=sin(.48*clock+position.x*.035);
+  vec3 q=position+vec3(1.6*sin(position.y*.7+clock*.8)+3.*gust,-(1.7+1.4*size)*clock,1.6*cos(position.x*.6+clock*.7));
   vec3 p=cameraPosition+mod(q-cameraPosition+vec3(30,8,30),vec3(60,24,60))-vec3(30,8,30);
   vec4 v=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*v;
-  gl_PointSize=clamp(pixels*projectionMatrix[1][1]*.07/max(.2,-v.z),1.,10.);
+  gl_PointSize=clamp(pixels*projectionMatrix[1][1]*(.04+.06*size)/max(.2,-v.z),1.,10.);
   a=amount*smoothstep(1.5,4.,-v.z)*(1.-smoothstep(18.,30.,-v.z));
  }`,
  fragmentShader:`#include <air>

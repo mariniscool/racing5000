@@ -187,7 +187,7 @@ function lightBay(){
 // band of warm windows under a snowy dome with its slit turned to the sky, a
 // smaller dome, and a red beacon on a mast.
 const nearObservatory=s=>abs(s-observatoryAt)<66;
-const observatory=s=>summit.observatory(azure.pen(azure.stand(s,-66,14)));
+const observatory=s=>summit.observatory(azure.pen(azure.stand(s,-72,29,0,1.3)));
 // `sides` has [side, metres from the road to the first tower, how much deeper the
 // city is, and to where along the road].
 function skyline(from,to,sides){
@@ -273,17 +273,26 @@ if(onPeak(s))summit.build(s);
   p.put('dot',x,y,0,.14,.14,.14,0xffd88a,pulse(1+i*.36))
  });
  // An open timber avalanche gallery, looking out across the fjord.
- if(s>=3504&&s<3592&&s%8===0){
+ if(s>=3504&&s<=3592&&s%8===0){
+  // Two long openings, each spanning two bays. Keep their centres
+  // free of crossbeams so each gives one steady pool of sunlight.
+  const skylight=s>=3520&&s<3536||s>=3560&&s<3576;
+  const middle=s===3528||s===3568;
   const p=azure.pen(azure.stand(s,0,0,-PI/2));
   for(const d of [-1,1]){
    const x=d*(8.6+out(s,-d));
    p.box(x,3.3,0,.84,10,.88,0x705038,surface.wood);
-   metro.rod(p,[x,4.4,0],[x*.5,8,0],.54,0x95623c,surface.wood);
+   if(!middle)metro.rod(p,[x,4.4,0],[x*.5,8,0],.54,0x95623c,surface.wood);
    p.box(x,1,0,1.14,2.1,1.15,0x999389,surface.rock);
-   p.box(x*.86,7.52,0,.75,.22,.46,0xffdb94,lit)
+   if(!middle)p.box(x*.86,7.52,0,.75,.22,.46,0xffdb94,lit)
   }
-  p.box(0,8.12,0,21,.66,.91,0x8c5639,surface.wood);
-  for(const d of [-1,1])strip(s,s+8,0,d*10.4,9.52,0x4f5655,8.38,surface.roof)
+  if(!middle)p.box(0,8.12,0,21,.66,.91,0x8c5639,surface.wood);
+  if(s<3592)for(const d of [-1,1]){
+   const edge=skylight?6.6:0,h=9.52-edge*1.14/10.4;
+   strip(s,s+8,d*edge,d*10.4,h,0x4f5655,8.38,surface.roof);
+   strip(s,s+8,d*8.6,d*8.6,7.84,0x8c5639,8.62,surface.wood);
+   if(skylight)strip(s,s+8,d*edge,d*edge,8.34,0xb17b50,h,surface.wood)
+  }
  }
  // A wave of light runs along the ceiling of the shopping street.
  if(s>=5710&&s<=5880&&s%10===0){
@@ -332,7 +341,7 @@ function laser(){
   pos.push(k*x,h*(i+j)/n,k*z);const c=k?0:1-(i+j)/n;col.push(light.r*c,light.g*c,light.b*c)
  }
  g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));
- const beam=new T.InstancedMesh(g,detailMats.beam,1);beam.setMatrixAt(0,new T.Matrix4().setPosition(at(observatoryAt,-66,-2)));beam.computeBoundingSphere();group.add(beam)
+ const beam=new T.InstancedMesh(g,detailMats.beam,1);beam.setMatrixAt(0,new T.Matrix4().setPosition(at(observatoryAt,-72,74)));beam.computeBoundingSphere();group.add(beam)
 }
 // Paper lanterns that rise over the valley beyond the finish.
 function lanternsAloft(){
@@ -655,7 +664,7 @@ const taiga=(a,b)=>()=>{
   const edge=9.5+out(s,d);
   if(!(d>0&&onRight(s))&&s<8690)for(let r=0;r<6;r++){
    k++;const e=min(b-1,s+5*dice(k,1)),l=d*[17+4*dice(k,2),24+6*dice(k,2),34+8*dice(k,2),48+16*dice(k,2),70+22*dice(k,2),98+30*dice(k,2)][r];
-   if(dice(k,3)>(s>8300?.28:.42)||onPiste(e,l)||d<0&&(nearObservatory(e)||inVillage(e)&&r<3)||nearArch(e)&&r<2)continue;
+   if(dice(k,3)>(s>8300?.28:.42)||onPiste(e,l)||d<0&&(nearObservatory(e)||inVillage(e)&&r<3||e>8430&&r<3)||nearArch(e)&&r<2)continue;
    const p=at(e,l);if(!roadClear(p,e,r<3?15:18))continue;
    const y=r<3?snowAt(e,l):terrain.ground(p.x,p.z,probe).y-p.y;let size=(.7+.6*dice(k,7))*(r<3?1:1.25);
    // Below the road only tops that leave the view free.
@@ -692,7 +701,7 @@ function village(){
  trees.forEach((list,k)=>plant(summit.feast,list,{k}));
  const fires=[];for(let s=8698;s<8860;s+=18)for(const d of [-1,1])if(abs(s-total)>8)fires.push(stand(s,d*(10+out(s,d)),.2));for(const s of [7740,7820,7930])fires.push(stand(s,-10-out(s,-1),.2));
  plant(summit.bowl,fires);for(const k of [0])plant(summit.flame,fires,{key:'fire',code:summit.flicker});
- summit.iceArch(pen(stand(archAt,0,0,-PI/2)));azure.fireworks(stand(9080,0,20,-PI/2))
+ summit.iceArch(pen(stand(archAt,0,0,-PI/2)));azure.fireworks(stand(9080,130,16,-PI/2,.83))
 }
 // The slope on the hill outside the hairpin, lit for the night: lamps, skiers with
 // torches and a chairlift.
@@ -845,11 +854,11 @@ addWorld('sunset',{
  // at Star Bridge, and the feast on Snow Peak.
  sounds:[{play:'crowd',at:[30,16],reach:140,level:.5},{play:'city',from:cityIn,to:cityOut,level:.5},{play:'horn',at:[1440,96],lead:160,level:.3},{play:'crowd',at:[wheel,30],reach:280,level:.6},
   {play:'birds',from:valley+40,to:bridgeIn,level:.6},{play:'falls',at:[4034,-124],reach:460},{play:'birds',from:bridgeOut+40,to:5250,level:.35},
-  {play:'city',from:finalCity,to:cityEnd,level:.5},{play:'crowd',at:[6500,50],reach:300,level:.5},{play:'fireworks',at:[9080,0],reach:1500,level:.7},{play:'crowd',at:[total+10,14],reach:240,level:.7}],
+  {play:'city',from:finalCity,to:cityEnd,level:.5},{play:'crowd',at:[6500,50],reach:300,level:.5},{play:'fireworks',at:[9080,130],reach:1500,level:.7},{play:'crowd',at:[total+10,14],reach:240,level:.7}],
  // The open bay, a calm harbour, none by the lake, in the streets or on the mountain.
  surf:s=>quay(s)?.4:within(streets,s)||inValley(s)||onPeak(s)?0:onBridge(s)?.3:1,
  rail:(s,d)=>!town(s)&&(d>0&&s>=bridgeOut&&s<finalCity?'wall':true),
- lamp:(s,d)=>d<0||onBridge(s)||town(s),
+ lamp:(s,d)=>d<0&&(s<3504||s>3592)||onBridge(s)||town(s),
  sights:[['Ferris wheel',412,wheel],['Star Bridge',valley+2,pylons[0]],['Waterfall',bridgeIn-20,bridgeOut],['Lighthouse',bridgeIn+20,lighthouseAt],['Light City',4640,gate],['Observatory',8060,total],['Laser',6800,total],['Lanterns',8400,total]],
  // The height of the slopes of Snow Peak beside the road, for what is cut into them.
  slope:snowAt,

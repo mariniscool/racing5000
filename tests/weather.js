@@ -86,3 +86,22 @@ soraTest('what sounds once does so once a ride, and nothing sounds off the road'
   })
  }finally{calls.forEach((o,i)=>o.buffer=buffers[i]);muted=true;reset();change('ready')}
 });
+soraTest('cup lighting changes gradually in open air',({check})=>{
+ if(practice||!cups.looks[world.id])return;
+ const own=[...moments];
+ try{
+  for(const [name,{light}] of Object.entries(cups.looks[world.id])){
+   moments.splice(0,moments.length,...light.map(([from,over,sky])=>({from,over,sky:flatSky(sky)})));
+   let before,peak=0;
+   for(let s=0;s<total;s+=2){
+    setSky(s);
+    const now=['low','mid','top','glow','skyLight','groundLight','cloudLit','cloudShade','look','dark'].flatMap(k=>[...skyNow[k]]);
+    if(before&&!hidden(world,s-2,s))for(let i=0;i<now.length;i++){
+     peak=max(peak,abs(now[i]-before[i])/max(1,abs(before[i]),abs(now[i])))
+    }
+    before=now
+   }
+   check(peak<.007,name+' changes by '+peak+' per 2 m')
+  }
+ }finally{moments.splice(0,moments.length,...own);setSky(run.s)}
+});

@@ -212,6 +212,8 @@ soraTest('shafts and heat haze: haze on HIGH only, none in tunnels',({check})=>{
   graphics.choose(2);view();
   const facing=()=>u.shafts.value>0&&u.flare.value.z>0;
   if(!sunset){
+   // No need to rasterise the whole road looking for daylight on a night map.
+   if(moments.every(({sky})=>sky.dark[2]>0))return;
    const clear=()=>facing()&&!night.value&&!tunnelRanges.some(([a,b])=>place>a-10&&place<b+10);
    while(!clear()&&place<total-50){place+=50;view()}
    if(!clear())return

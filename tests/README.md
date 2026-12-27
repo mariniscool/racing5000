@@ -7,3 +7,11 @@ ready state (`reset()`, `change('ready')`) and runs for each query
 own browser profile. `?cup=sora`, the last round of a cup, runs only the
 tests whose name starts with "cup". Use `sunset` and `practice` to skip queries that
 don't apply, or check what the test needs, such as `crossings.length`.
+
+For a focused run, repeat `--query` or `--suite` for the routes or test files
+you need. For example, after rebuilding the offline page, run
+
+    python3 integration.test.py --query '?world=tokyo' --suite tokyo --suite collections
+
+The core drive always runs. All files still supply helpers. Omit the filters
+to run every case. A timeout reports the query and the last case started.

@@ -40,7 +40,7 @@ function snail(p,k){
  for(let i=0;i<14;i++){const a=i*.62,r=1.5-.09*i;p.put('ball',-.4+r*.75*cos(a),2+r*.75*sin(a),0,.95-.05*i,.95-.05*i,1.05-.03*i,[0xff9ac8,0xb07aff,0x5ab4ff][k%3],i%3===0?lit:surface.plain)}
  for(const z of [-.25,.25]){p.put('stem',2.5,2.4,z,.06,1.1,.06,0xa8b49c,surface.plain,0,0,-.2);p.put('ball',2.62,2.95,z,.13,.13,.13,0xeafff0,lit)}
 }
-const mushrooms={id:'mushrooms',tokens:['CAP',0x65ffbc,[1.6,-1.6,-2.5]],name:'MUSHROOM HOLLOW',hint:'The tunnel out of Mist Valley has a green shine on one wall',
+const mushrooms={id:'mushrooms',tokens:['CAP',0x65ffbc,[2.3,-1.6,-2.5]],name:'MUSHROOM HOLLOW',hint:'The tunnel out of Mist Valley has a green shine on one wall',
  sound:['cicadas',.6],
  from:1395,to:2016,side:1,half:6.2,hall:[205,452],
  bends:[[0,170,.22],[190,120,-.36],[330,110,.16]],home:[415,580],
@@ -104,7 +104,7 @@ function hoard(s,l,y,r,k){
  for(let i=0;i<5;i++){const a=i*1.5+k,q=r*.6*dice(k,i+30);den.shard(at(s+q*cos(a),l+q*sin(a),y+r*.4*(1-q/r)),V(.3*cos(a),1,.3*sin(a)),.5+.3*dice(i,k),.17,new T.Color([0xff3050,0x30e090,0x40a0ff,0xc060ff][i%4]),i,5)}
  if(k%2){p.box(r*.9,.5,-.3,1.7,.9,1.1,0x7a4a28,surface.wood);p.box(r*.9,1.25,.35,1.7,.9,.16,0x7a4a28,surface.wood,0,-.5);p.box(r*.9,1,-.3,1.5,.24,.9,0xffd668,lit);for(const x of [-.6,.6])p.box(r*.9+x,.52,-.3,.14,.95,1.16,GOLD)}
 }
-const tomb={id:'tomb',tokens:['SUN',0xffb33e,[-2.7,2.5,0]],name:'TOMB OF KINGS',hint:'In the tunnel to the coast, old signs glow in the wall',
+const tomb={id:'tomb',tokens:['SUN',0xffb33e,[-2.35,2.5,0]],name:'TOMB OF KINGS',hint:'In the tunnel to the coast, old signs glow in the wall',
  sound:['wind',.55],
  from:4100,to:4896,side:1,half:6.6,hall:[205,602],
  bends:[[0,170,.22],[190,130,-.3]],home:[470,700],

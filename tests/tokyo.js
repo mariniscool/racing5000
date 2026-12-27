@@ -47,3 +47,22 @@ soraTest('Tokyo has three discoverable places and a train that overtakes the dri
   run.s=4250;check(3480+tail.value>4296,'train still on the track')
  }finally{run.s=offset}
 });
+soraTest('the arcade gates and their lights leave the garage turn clear',({check})=>{
+ if(world.id!=='tokyo'||practice)return;
+ const p=secrets.places.find(p=>p.id==='parking'),[a,b]=p.gap;
+ const ray=new T.Raycaster(),walls=[];
+ run.s=a;stream(a);
+ for(const part of parts)part.traverse(o=>{
+  if(o.isMesh&&!o.isInstancedMesh&&(o.material===solid||o.material===lit))walls.push(o)
+ });
+ check(walls.length,'no arcade sections');
+ graphics.lights(a,0);
+ for(let s=a;s<b;s+=2){
+  // At driver height, across the pavement where the two roads meet.
+  const from=at(s,p.side*7.2,1.6),to=at(s,p.side*11,1.6);
+  ray.far=from.distanceTo(to);ray.set(from,to.sub(from).normalize());
+  check(!ray.intersectObjects(walls,false).length,'support across the fork at '+s);
+  const lamp=at(s,p.side*(5.8+out(s,p.side)),7.4);
+  check(!graphics.places.some(o=>o.p.distanceTo(lamp)<.3),'light without a lamp at '+s)
+ }
+});
