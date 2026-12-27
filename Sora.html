@@ -6064,7 +6064,7 @@ const air={
  beamAt:{value:new T.Vector4()},beamWay:{value:V(0,0,-1)},// headlights: place from the camera, strength
  // Sun shadows (graphics.js): maps side by side, from near to far.
  shadeMap:{value:null},shadeMatrix:{value:new Float32Array(48)},shadeInfo:{value:new T.Vector4()},shadeFar:{value:V()},
- surfaces:{value:null}                                   // textures (materials.js)
+ surfaces:{value:null},clouds:{value:null}               // textures (materials.js)
 };
 const airCode=`
 #ifndef AIR
@@ -6208,7 +6208,10 @@ fragmentShader:`#include <air>
 varying vec3 ray;uniform float aurora,solid;uniform vec3 ground,disc,cloudLit,cloudShade,peakFoot,peakLit,peakSnow,moonWay;
 float hash(vec2 p){return fract(sin(dot(mod(p,1000.),vec2(23.53,54.38)))*43758.54);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
-float puffs(vec2 p){float n=0.,a=.53;for(int i=0;i<4;i++){n+=a*noise(p);p=mat2(1.7,1.2,-1.2,1.7)*p+3.1;a*=.5;}return n;}
+uniform sampler2D clouds;
+float puffs(vec2 p){
+ return .72*texture2D(clouds,p).r+.28*texture2D(clouds,mat2(2.4,1.8,-1.8,2.4)*p+.23).r;
+}
 // Straight ridges between peaks every 1/k radians, a V notch where the sun sets
 // (azimuth .37), lower toward the right. Returns height and slope.
 float notch(float a){return mix(.13,1.,smoothstep(.03,.36,abs(a-.37)))*(1.-.6*smoothstep(.55,1.6,a))*(1.+.25*(1.-smoothstep(-.9,-.1,a)));}
@@ -6247,12 +6250,20 @@ void main(){
  float q=distance(d,airSun);
  col+=disc*mix(vec3(1.),vec3(1.,.7,.4),q*q/.0022)*(1.-smoothstep(.042,.047,q));
  if(aurora>0.)col+=aurora*.55*smoothstep(0.,.08,h)*(curtain(d,6.,seconds*.06)+.6*curtain(d,9.,seconds*.05+2.));
- // Clouds in a flat layer, lit on the side of the sun and rimmed near it.
+ // Thin streaks high above the slower banks. Look toward the light at two
+ // distances for a bright lip on the billows and shade under the thicker banks.
  if(h>.015&&airShape.w>0.){
-  vec2 p=d.xz/(h+.1)*.85+seconds*vec2(.004,.0015);float n=puffs(p),shadow=puffs(p+airSun.xz*.22),cover=1.-airShape.w;
-  float mask=smoothstep(cover,cover+.2,n)*smoothstep(.015,.16,h);
-  vec3 c=mix(cloudShade,cloudLit,clamp(.55+(n-shadow)*2.6,0.,1.))+airGlow*exp(-2.6*q)*(1.4-mask);
-  col=mix(col,c,mask*.92);
+  vec2 plane=d.xz/(h+.09),wind=seconds*vec2(.00065,.00024);
+  vec2 p=plane*.16+wind,light=mix(airSun.xz,moonWay.xz,dark);
+  float n=puffs(p),lip=n-puffs(p+.012*light),bank=n-puffs(p+.046*light);
+  float cover=.77-.57*airShape.w,fade=smoothstep(.015,.14,h)*smoothstep(0.,.2,airShape.w);
+  float mask=smoothstep(cover-.07,cover+.075,n),thick=smoothstep(cover,cover+.2,n);
+  float veil=puffs(plane*vec2(.08,.38)+1.8*wind+.37);
+  col=mix(col,cloudLit,.32*fade*smoothstep(.49,.72,veil)*smoothstep(0.,.15,q));
+  float lit=clamp(.54+3.*lip+1.6*bank-.47*thick,0.,1.);
+  vec3 c=mix(cloudShade,cloudLit,lit)+airGlow*exp(-2.8*q)*(1.5-thick);
+  c+=cloudLit*(1.-thick)*smoothstep(.01,.13,lip)*.52;
+  col=mix(col,c,fade*mask*(.72+.25*thick));
  }
  // Three ranges, far to near. Faces that turn toward the sun are lighter and
  // carry snow, and mist fills each valley.
@@ -6342,6 +6353,12 @@ air.surfaces.value=(()=>{
  }
  const {smoothstep:step}=T.MathUtils,smoothstep=(a,b,x)=>step(x,a,b);
  const fbm=(x,y,a,b,k,n=4)=>{let sum=0,amp=.5;for(let o=0;o<n;o++){sum+=amp*noise(x,y,a<<o,b<<o,k+o);amp*=.5}return sum/(1-.5**n)};
+ // A tile for both banks of cloud. Mipmaps soften the wisps near the horizon.
+ const field=new Uint8Array(N*N);
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++)field[y*N+x]=255*fbm(x/N,y/N,8,8,121,5);
+ const clouds=air.clouds.value=new T.DataTexture(field,N,N,T.RedFormat);
+ clouds.wrapS=clouds.wrapT=T.RepeatWrapping;clouds.magFilter=T.LinearFilter;clouds.minFilter=T.LinearMipmapLinearFilter;
+ clouds.generateMipmaps=true;clouds.needsUpdate=true;
  // Distance to the nearest of a by a scattered points, and to the second.
  function cells(x,y,a,k){
   x*=a;y*=a;const i=floor(x),j=floor(y);let p=9,q=9;
@@ -6579,16 +6596,19 @@ float streak=texture(surfaces,vec3(vRoad.x/1.9,vRoad.y/46.,1.)).b-texture(surfac
 float row=floor(along/7.),joint=abs(fract(along/7.)*7.-3.5+.35*sin(lateral*.8+row*2.4));
 float seam=step(.52,fract(sin(row*91.7)*4375.5))*(1.-smoothstep(.05,.05+aa,joint));
 skin.b=mix(skin.b,.5,.6*race);
-diffuseColor.rgb*=(1.+1.5*race*streak)*(1.-(.16+.16*rush)*seam*near)*2.*skin.b*(.72+.56*cloudy)*(.9+.24*worn)*(1.+.12*track)*(1.-.17*patched)*(1.-.38*tar)*(1.-.45*crack)*(1.-.28*smoothstep(5.6,7.,inner));
+// Rubber darkens the wheel paths and smooths the exposed aggregate. Keep the
+// wear in road coordinates so it stays put through bends and changes of speed.
+float polish=track*clamp(.8+1.6*streak+.7*(worn-.5),0.,1.);
+diffuseColor.rgb*=(1.+(.52*near+race)*streak)*(1.-(.16+.16*rush)*seam*near)*2.*skin.b*(.56+.8*cloudy)*(.73+.52*worn)*(1.-.23*polish)*(1.-.21*patched)*(1.-.38*tar)*(1.-.45*crack)*(1.-.36*smoothstep(5.6,7.,inner));
 float indoor=${tunnelStretch()};openSky=1.-.93*indoor;
 // Rain soaks the road and stands in its hollows.
-float wet=clamp(${stretches(world.rain,55)},0.,1.)*(1.-indoor),pool=wet*smoothstep(.48,.65,cloudy+.12*(worn-.5)-.08*track+.08*smoothstep(5.2,6.8,inner));
+float wet=clamp(${stretches(world.rain,55)},0.,1.)*(1.-indoor),pool=wet*smoothstep(.46,.59,cloudy+.38*(worn-.5)-.08*polish+.08*smoothstep(5.2,6.8,inner));
  // A film of water remains on raised patches, with deeper pools by the drains.
 diffuseColor.rgb*=1.-.45*wet;
 ${ripples}${blowing}`)
- .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(mix(skin.a,.5,.35*track+.4*tar),.3-.24*pool,wet);')
+ .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(mix(skin.a,.43,.65*polish+.35*tar),.34-.27*pool,wet);')
  .replace('#include <normal_fragment_maps>',`vec3 up=normalize((vec4(normal,0.)*viewMatrix).xyz);if(up.y<0.)up=-up;
-vec2 rough=(skin.rg*2.-1.)*(1.-.7*race)*(1.-.85*wet)*(1.-pool)/(1.+.02*length(airRay0))+rings;
+vec2 rough=(skin.rg*2.-1.)*(.76-.34*polish)*(1.-.6*race)*(1.-.72*wet)*(1.-pool)/(1.+.02*length(airRay0))+rings;
 normal=normalize((viewMatrix*vec4(up+vec3(rough.x,0.,rough.y)*.8,0.)).xyz);`)
  .replace('#include <lights_fragment_maps>',`#include <lights_fragment_maps>
 // Wet asphalt draws every lamp out into a streak toward the camera.
@@ -6606,12 +6626,12 @@ if(wet>0.){
   vec4 q=mirrorMatrix*vec4(place,1.);vec2 at=q.xy/max(.001,q.w)+rough*(.008+.014*(1.-pool));
   // Fade back into the sky reflection where a bank or crest takes the ray off screen.
   vec2 rim=min(at,1.-at);float valid=mirrorFade*smoothstep(.0,.06,min(rim.x,rim.y));
-  float blur=.003+.019*(1.-pool);
+  float blur=.0015+.021*(1.-pool);
   // Drawn out toward the camera by nine soft looks that overlap, or they show as copies.
   float soft=log2(max(blur*.6*float(textureSize(mirror,0).y),1.));
   vec3 m=vec3(0.);for(int i=-4;i<=4;i++)m+=textureLod(mirror,at+vec2(0.,float(i)*.5*blur),soft).rgb*(.2-.04*abs(float(i)));
-  radiance=mix(radiance,m,.92*valid);
-  reflectedLight.directSpecular+=m*wet*valid*(.05+.27*pool+.08*gloss);
+  radiance=mix(radiance,m,.92*valid*wet);
+  reflectedLight.directSpecular+=m*wet*valid*(.05+.39*pool+.08*gloss);
  }
 }`)
 };
@@ -7618,13 +7638,32 @@ const basic=color=>new T.MeshBasicMaterial({color,side:T.DoubleSide});
 const skin=(color,roughness,metalness,more)=>new T.MeshPhysicalMaterial({color,roughness,metalness,vertexColors:true,...more});
 const teal=skin(0xffffff,.4,.25,{clearcoat:1,clearcoatRoughness:.04}),dark=skin(0xffffff,.3,0,{clearcoat:1,clearcoatRoughness:.08}),
  rubber=skin(0xffffff,.85,0),metal=skin(0xffffff,.3,.85),rim=skin(0xffffff,.32,.8),caliper=rim.clone(),
- glass=skin(0x10131f,.03,0,{transparent:true,opacity:.5,depthWrite:false,envMapIntensity:1.6}),
+ glass=skin(0x10131f,.03,0,{transparent:true,opacity:.56,depthWrite:false,envMapIntensity:2.1}),
  lens=skin(0xffffff,.03,0,{transparent:true,opacity:.12,depthWrite:false,envMapIntensity:2}),
  red=new T.MeshBasicMaterial({color:0xff114c,vertexColors:true}),white=new T.MeshBasicMaterial({color:0xffefc6,vertexColors:true});
+// The sky map can't see the lamps we pass. Catch them in the clear coat and
+// windows as well as in the diffuse light. A broad halo round each narrow
+// highlight keeps the colour moving smoothly across curved panels at speed.
+for(const m of [teal,dark,glass,lens])m.onBeforeCompile=shader=>{
+ shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+ vec3 eye=normalize(airRay),bounce=reflect(eye,airNormal);
+ float edge=1.-clamp(dot(-eye,airNormal),0.,1.);
+ float polish=1.-smoothstep(.42,.62,roughness);
+ for(int i=0;i<${LAMPS};i++){
+  if(lampAt[i].w<=0.)break;
+  vec3 l=lampAt[i].xyz-airRay;float q=dot(l,l);
+  if(q>=900.)continue;
+  l*=inversesqrt(max(q,.001));
+  float miss=max(0.,1.-dot(bounce,l)),fade=1.-q/900.;
+  float shine=(exp(-145.*miss)+.14*exp(-16.*miss))*smoothstep(0.,.25,dot(l,airNormal));
+  outgoingLight+=lampHue[i]*lampAt[i].w*fade*fade*shine*polish*(.18+.65*edge*edge)/(1.+.014*q);
+ }
+ #include <opaque_fragment>`);
+};
 // A colour, and a finish of money.js: roughness, metalness, clear coat and pearl.
 function paintCar(color,finish='gloss'){
  const [rough,metalness,coat,pearl]=finishes[finish];
- teal.color.set(color);teal.roughness=rough;teal.metalness=metalness;teal.clearcoat=coat;
+ teal.color.set(color);teal.roughness=rough;teal.metalness=metalness;teal.clearcoat=coat;teal.envMapIntensity=1+.48*coat*(1-metalness);
  teal.iridescence=pearl;teal.iridescenceIOR=1.9;teal.iridescenceThicknessRange=[180,420]
 }
 // Rims in another colour keep only the light and dark of their own.
@@ -7677,12 +7716,12 @@ function takeCar(id){
  // Which part each mesh shows, for the shape of any car.
  const shown=[];
  const show=(o,where,name,gain)=>{shown.push({o,where,name,gain});return o};
- for(const [name,m,gain] of [['paint',teal],['gloss',dark],['matte',rubber],['metal',metal],['stop',red,[1.3,1,1]],['lamp',white,[2,2,2]],['lens',lens],['glass',glass]])show(mesh(empty,m),'body',name,gain);
+ for(const [name,m,gain] of [['paint',teal],['gloss',dark],['matte',rubber],['metal',metal],['stop',red,[1.85,1.3,1.2]],['lamp',white,[2,2,2]],['lens',lens],['glass',glass]])show(mesh(empty,m),'body',name,gain);
  const blurGeo=new T.CircleGeometry(.25,32).rotateY(PI/2);
  for(const d of [-1,1]){
   // The glow is drawn half a metre toward an eye behind the car, or the curved
   // bumper cuts it off. From the front that would put it in the wheel arches.
-  const glow=flare(body,V(),.95,0xff1146,.76);tail.push(glow);
+  const glow=flare(body,V(),.95,0xff1146,.76);glow.scale.y=.35;tail.push(glow);
   glow.material.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('gl_Position = projectionMatrix * mvPosition;','gl_Position = projectionMatrix * vec4(mvPosition.xyz*(1.+.5*clamp(2.*modelViewMatrix[2].z,0.,1.)/min(mvPosition.z,-1.)),1.);')};
   for(const axle of [0,1]){
    const wheel=new T.Group(),side=new T.Group(),spokes=new T.Group();car.add(wheel);

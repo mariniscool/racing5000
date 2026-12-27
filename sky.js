@@ -50,7 +50,7 @@ const air={
  beamAt:{value:new T.Vector4()},beamWay:{value:V(0,0,-1)},// headlights: place from the camera, strength
  // Sun shadows (graphics.js): maps side by side, from near to far.
  shadeMap:{value:null},shadeMatrix:{value:new Float32Array(48)},shadeInfo:{value:new T.Vector4()},shadeFar:{value:V()},
- surfaces:{value:null}                                   // textures (materials.js)
+ surfaces:{value:null},clouds:{value:null}               // textures (materials.js)
 };
 const airCode=`
 #ifndef AIR
@@ -194,7 +194,10 @@ fragmentShader:`#include <air>
 varying vec3 ray;uniform float aurora,solid;uniform vec3 ground,disc,cloudLit,cloudShade,peakFoot,peakLit,peakSnow,moonWay;
 float hash(vec2 p){return fract(sin(dot(mod(p,1000.),vec2(23.53,54.38)))*43758.54);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
-float puffs(vec2 p){float n=0.,a=.53;for(int i=0;i<4;i++){n+=a*noise(p);p=mat2(1.7,1.2,-1.2,1.7)*p+3.1;a*=.5;}return n;}
+uniform sampler2D clouds;
+float puffs(vec2 p){
+ return .72*texture2D(clouds,p).r+.28*texture2D(clouds,mat2(2.4,1.8,-1.8,2.4)*p+.23).r;
+}
 // Straight ridges between peaks every 1/k radians, a V notch where the sun sets
 // (azimuth .37), lower toward the right. Returns height and slope.
 float notch(float a){return mix(.13,1.,smoothstep(.03,.36,abs(a-.37)))*(1.-.6*smoothstep(.55,1.6,a))*(1.+.25*(1.-smoothstep(-.9,-.1,a)));}
@@ -233,12 +236,20 @@ void main(){
  float q=distance(d,airSun);
  col+=disc*mix(vec3(1.),vec3(1.,.7,.4),q*q/.0022)*(1.-smoothstep(.042,.047,q));
  if(aurora>0.)col+=aurora*.55*smoothstep(0.,.08,h)*(curtain(d,6.,seconds*.06)+.6*curtain(d,9.,seconds*.05+2.));
- // Clouds in a flat layer, lit on the side of the sun and rimmed near it.
+ // Thin streaks high above the slower banks. Look toward the light at two
+ // distances for a bright lip on the billows and shade under the thicker banks.
  if(h>.015&&airShape.w>0.){
-  vec2 p=d.xz/(h+.1)*.85+seconds*vec2(.004,.0015);float n=puffs(p),shadow=puffs(p+airSun.xz*.22),cover=1.-airShape.w;
-  float mask=smoothstep(cover,cover+.2,n)*smoothstep(.015,.16,h);
-  vec3 c=mix(cloudShade,cloudLit,clamp(.55+(n-shadow)*2.6,0.,1.))+airGlow*exp(-2.6*q)*(1.4-mask);
-  col=mix(col,c,mask*.92);
+  vec2 plane=d.xz/(h+.09),wind=seconds*vec2(.00065,.00024);
+  vec2 p=plane*.16+wind,light=mix(airSun.xz,moonWay.xz,dark);
+  float n=puffs(p),lip=n-puffs(p+.012*light),bank=n-puffs(p+.046*light);
+  float cover=.77-.57*airShape.w,fade=smoothstep(.015,.14,h)*smoothstep(0.,.2,airShape.w);
+  float mask=smoothstep(cover-.07,cover+.075,n),thick=smoothstep(cover,cover+.2,n);
+  float veil=puffs(plane*vec2(.08,.38)+1.8*wind+.37);
+  col=mix(col,cloudLit,.32*fade*smoothstep(.49,.72,veil)*smoothstep(0.,.15,q));
+  float lit=clamp(.54+3.*lip+1.6*bank-.47*thick,0.,1.);
+  vec3 c=mix(cloudShade,cloudLit,lit)+airGlow*exp(-2.8*q)*(1.5-thick);
+  c+=cloudLit*(1.-thick)*smoothstep(.01,.13,lip)*.52;
+  col=mix(col,c,fade*mask*(.72+.25*thick));
  }
  // Three ranges, far to near. Faces that turn toward the sun are lighter and
  // carry snow, and mist fills each valley.

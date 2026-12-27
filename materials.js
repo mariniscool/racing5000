@@ -20,6 +20,12 @@ air.surfaces.value=(()=>{
  }
  const {smoothstep:step}=T.MathUtils,smoothstep=(a,b,x)=>step(x,a,b);
  const fbm=(x,y,a,b,k,n=4)=>{let sum=0,amp=.5;for(let o=0;o<n;o++){sum+=amp*noise(x,y,a<<o,b<<o,k+o);amp*=.5}return sum/(1-.5**n)};
+ // A tile for both banks of cloud. Mipmaps soften the wisps near the horizon.
+ const field=new Uint8Array(N*N);
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++)field[y*N+x]=255*fbm(x/N,y/N,8,8,121,5);
+ const clouds=air.clouds.value=new T.DataTexture(field,N,N,T.RedFormat);
+ clouds.wrapS=clouds.wrapT=T.RepeatWrapping;clouds.magFilter=T.LinearFilter;clouds.minFilter=T.LinearMipmapLinearFilter;
+ clouds.generateMipmaps=true;clouds.needsUpdate=true;
  // Distance to the nearest of a by a scattered points, and to the second.
  function cells(x,y,a,k){
   x*=a;y*=a;const i=floor(x),j=floor(y);let p=9,q=9;
@@ -257,16 +263,19 @@ float streak=texture(surfaces,vec3(vRoad.x/1.9,vRoad.y/46.,1.)).b-texture(surfac
 float row=floor(along/7.),joint=abs(fract(along/7.)*7.-3.5+.35*sin(lateral*.8+row*2.4));
 float seam=step(.52,fract(sin(row*91.7)*4375.5))*(1.-smoothstep(.05,.05+aa,joint));
 skin.b=mix(skin.b,.5,.6*race);
-diffuseColor.rgb*=(1.+1.5*race*streak)*(1.-(.16+.16*rush)*seam*near)*2.*skin.b*(.72+.56*cloudy)*(.9+.24*worn)*(1.+.12*track)*(1.-.17*patched)*(1.-.38*tar)*(1.-.45*crack)*(1.-.28*smoothstep(5.6,7.,inner));
+// Rubber darkens the wheel paths and smooths the exposed aggregate. Keep the
+// wear in road coordinates so it stays put through bends and changes of speed.
+float polish=track*clamp(.8+1.6*streak+.7*(worn-.5),0.,1.);
+diffuseColor.rgb*=(1.+(.52*near+race)*streak)*(1.-(.16+.16*rush)*seam*near)*2.*skin.b*(.56+.8*cloudy)*(.73+.52*worn)*(1.-.23*polish)*(1.-.21*patched)*(1.-.38*tar)*(1.-.45*crack)*(1.-.36*smoothstep(5.6,7.,inner));
 float indoor=${tunnelStretch()};openSky=1.-.93*indoor;
 // Rain soaks the road and stands in its hollows.
-float wet=clamp(${stretches(world.rain,55)},0.,1.)*(1.-indoor),pool=wet*smoothstep(.48,.65,cloudy+.12*(worn-.5)-.08*track+.08*smoothstep(5.2,6.8,inner));
+float wet=clamp(${stretches(world.rain,55)},0.,1.)*(1.-indoor),pool=wet*smoothstep(.46,.59,cloudy+.38*(worn-.5)-.08*polish+.08*smoothstep(5.2,6.8,inner));
  // A film of water remains on raised patches, with deeper pools by the drains.
 diffuseColor.rgb*=1.-.45*wet;
 ${ripples}${blowing}`)
- .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(mix(skin.a,.5,.35*track+.4*tar),.3-.24*pool,wet);')
+ .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(mix(skin.a,.43,.65*polish+.35*tar),.34-.27*pool,wet);')
  .replace('#include <normal_fragment_maps>',`vec3 up=normalize((vec4(normal,0.)*viewMatrix).xyz);if(up.y<0.)up=-up;
-vec2 rough=(skin.rg*2.-1.)*(1.-.7*race)*(1.-.85*wet)*(1.-pool)/(1.+.02*length(airRay0))+rings;
+vec2 rough=(skin.rg*2.-1.)*(.76-.34*polish)*(1.-.6*race)*(1.-.72*wet)*(1.-pool)/(1.+.02*length(airRay0))+rings;
 normal=normalize((viewMatrix*vec4(up+vec3(rough.x,0.,rough.y)*.8,0.)).xyz);`)
  .replace('#include <lights_fragment_maps>',`#include <lights_fragment_maps>
 // Wet asphalt draws every lamp out into a streak toward the camera.
@@ -284,12 +293,12 @@ if(wet>0.){
   vec4 q=mirrorMatrix*vec4(place,1.);vec2 at=q.xy/max(.001,q.w)+rough*(.008+.014*(1.-pool));
   // Fade back into the sky reflection where a bank or crest takes the ray off screen.
   vec2 rim=min(at,1.-at);float valid=mirrorFade*smoothstep(.0,.06,min(rim.x,rim.y));
-  float blur=.003+.019*(1.-pool);
+  float blur=.0015+.021*(1.-pool);
   // Drawn out toward the camera by nine soft looks that overlap, or they show as copies.
   float soft=log2(max(blur*.6*float(textureSize(mirror,0).y),1.));
   vec3 m=vec3(0.);for(int i=-4;i<=4;i++)m+=textureLod(mirror,at+vec2(0.,float(i)*.5*blur),soft).rgb*(.2-.04*abs(float(i)));
-  radiance=mix(radiance,m,.92*valid);
-  reflectedLight.directSpecular+=m*wet*valid*(.05+.27*pool+.08*gloss);
+  radiance=mix(radiance,m,.92*valid*wet);
+  reflectedLight.directSpecular+=m*wet*valid*(.05+.39*pool+.08*gloss);
  }
 }`)
 };
