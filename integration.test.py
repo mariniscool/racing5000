@@ -6,6 +6,8 @@ without touching the player's records. SORA_JOBS sets another number
 Build the game first with python3 build.py.
 """
 from pathlib import Path
+import argparse
+import subprocess
 import tempfile
 import sys
 import shutil
@@ -13,7 +15,12 @@ import shutil
 ROOT = Path(__file__).resolve().parent
 sys.path.append(str(ROOT/'tools'))
 from browsers import Browsers
-browser = sys.argv[1] if len(sys.argv)>1 else next(
+parser=argparse.ArgumentParser(description=__doc__)
+parser.add_argument('browser',nargs='?')
+parser.add_argument('--query',action='append',help='run only this URL query (repeatable)')
+parser.add_argument('--suite',action='append',help='run only this tests/*.js file by stem (repeatable)')
+args=parser.parse_args()
+browser = args.browser or next(
     (p for p in ('chromium','google-chrome','microsoft-edge') if shutil.which(p)), None)
 if not browser:
     raise SystemExit('Pass the path to a Chromium-based browser.')
@@ -37,8 +44,8 @@ prelude = r"""
 <script>
 // Area regression tests in tests/*.js call soraTest(name, fn). Each runs
 // after the core session from a fresh ready state, in every query below.
-const soraTests=[];
-function soraTest(name,fn){soraTests.push([name,fn])}
+const soraTests=[];let soraEnabled=true;
+function soraTest(name,fn){if(soraEnabled)soraTests.push([name,fn])}
 // Tests of Sunset Pass's own places check sunset first; the rest runs in every world.
 const sunset=world.id==='sunset';
 const [,cityIn,valley,finalCity]=sunset?sectorStarts:[];
@@ -86,10 +93,20 @@ function soraKeys({nitro=false,dodge=soraDodge()}={}){
 }
 </script>
 """
+if args.query:
+    if set(args.query)-LEVELS.keys():
+        parser.error('unknown query, choose from '+', '.join(LEVELS))
+    LEVELS={q:LEVELS[q] for q in args.query}
+files=sorted((ROOT/'tests').glob('*.js'))
+if args.suite and set(args.suite)-{p.stem for p in files}:
+    parser.error('unknown suite, choose from '+', '.join(p.stem for p in files))
 area_tests=''
-for test in sorted((ROOT/'tests').glob('*.js')):
+for test in files:
     code=test.read_text(encoding='utf-8')
     assert '</script' not in code.lower(), test
+    # Load shared helpers even for a focused run.
+    enabled='true' if not args.suite or test.stem in args.suite else 'false'
+    code='soraEnabled='+enabled+';\n'+code
     area_tests+='<script>\n'+code+'\n</script>\n'
 checks = prelude + area_tests + r"""
 <script>
@@ -164,6 +181,7 @@ function testSession(){
  for(const [name,fn] of soraTests){
   if(world.round&&!name.startsWith('cup'))continue;
   reset();change('ready');clearInput();held={};muted=true;
+  console.log('SORA_CASE',name);
   fn({check:(ok,label)=>check(ok,name+': '+label),sim});
  }
  check(!renderer.getContext().getError(),'WebGL');
@@ -183,7 +201,12 @@ def session(pool,query):
               '--use-angle=swiftshader','--enable-unsafe-swiftshader',
               '--window-size=760,480','--screenshot='+work+'/check.png',
               path.as_uri()+query]
-        run=pool.run(args,1800)
+        try:
+            run=pool.run(args,1800)
+        except subprocess.TimeoutExpired as e:
+            log=(e.stderr or b'').decode(errors='replace')
+            cases=[line for line in log.splitlines() if 'SORA_CASE' in line]
+            raise SystemExit(query+' timed out after 1800 s at '+(cases[-1] if cases else 'startup or core drive')) from e
     output=[line for line in run.stderr.splitlines() if 'CONSOLE' in line and 'SORA_TEST_OK' in line]
     if run.returncode or not output:
         raise SystemExit(query+' failed\n'+run.stderr[-2000:])
@@ -191,6 +214,6 @@ def session(pool,query):
 details={}
 with Browsers() as pool:
     for query,(count,world,start,time,detail) in zip(LEVELS,pool.map(lambda query:session(pool,query),LEVELS)):
-        print(query,count,world,start,f'{float(time):.2f}')
+        print(query,count,world,start,f'{float(time):.2f}',flush=True)
         if details.setdefault(world,detail)!=detail:
             raise SystemExit(query+' has other roadside detail than an earlier load of the same world')

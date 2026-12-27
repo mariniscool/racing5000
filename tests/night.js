@@ -37,7 +37,7 @@ soraTest('light comes only from lamps that stand there, and never switches on in
   graphics.choose(1);
   let before=new Map();
   for(let s=practiceStart;s<practiceEnd-10;s+=2){
-   graphics.lighting(s,0);
+   graphics.lights(s,0);
    for(const o of graphics.places)if(!o.indoor&&o.power>9){
     const side=[-1,1].find(d=>at(o.s,d*(5.8+out(o.s,d)),7.4).distanceTo(o.p)<.5);
     if(!side||!world.lamp(o.s,side)||nearZebra(o.s))bad.push('no lamp at '+o.s)

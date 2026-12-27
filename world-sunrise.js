@@ -308,6 +308,34 @@ function waterfall(s,turned){
  for(const k of [0,1]){plant(mist.streak,drops.filter((_,i)=>i%2===k),{k,key:'fall',reach:60,code:'float age=fract(t*.42);transformed.y=transformed.y*(.4+age)-age*age;'});plant(mist.foam,spray.filter((_,i)=>i%2===k),{k,key:'spray',code:'float age=fract(t*.55);transformed=transformed*(.4+age)*smoothstep(1.,.6,age)+vec3(0.,3.4*age*(1.6-age),-2.4*age);'})}
  const arc=mist.rainbow(36);arc.matrixAutoUpdate=false;arc.matrix.copy(face).multiply(new T.Matrix4().makeRotationY(-.1)).multiply(move(2,24,46));arc.castShadow=false;group.add(arc)
 }
+// A small flock climbs through the span as the car clears the first gate.
+// Position follows the approach, wingbeats follow the clock, so even a
+// standing start at the gate leaves the whole crossing in view.
+function herons(){
+ const birds=[];
+ for(let i=-4;i<=4;i++){
+  const s=219+4*i+dice(i,3),h=8+.52*abs(i)+1.6*dice(i,7);
+  birds.push(azure.stand(s,0,h,-PI/2,.83+.14*dice(i,5)).setPosition(at(s,-2.7*abs(i),h)))
+ }
+ azure.plant(p=>{
+  const white=0xfff9df,slate=0x304258;
+  p.put('bud',0,0,0,.98,.25,.25,white);
+  p.put('bud',-1,.24,0,.39,.2,.17,white);
+  p.face([-1,.36,0],[-1.95,.28,0],[-1,.21,0],[-.62,.21,0],0xee9837);
+  for(const d of [-1,1]){
+   const wing=(x,t)=>[x,.5*sin(PI*t),d*t*2.35];
+   p.face(wing(-.6,0),wing(-.56,.55),wing(.5,.55),wing(.6,0),white);
+   p.face(wing(-.56,.55),wing(.3,1),wing(.72,.93),wing(.5,.55),slate)
+  }
+ },birds,{key:'herons',reach:90,code:`
+  float span=abs(transformed.z),side=clamp((metres-139.)*.27,-34.,34.);
+  transformed.y+=span*(.4*sin(6.4*t)+.12)+.19*side;
+  transformed.xz=rot(.65+.16*sin(t))*transformed.xz;
+  transformed.z-=.73*side;
+  transformed.x-=side;
+  transformed*=smoothstep(0.,75.,metres)*(1.-smoothstep(225.,290.,metres));
+ `})
+}
 // The red suspension bridge over the gorge: two gates, cables with lanterns and
 // ropes down to the deck.
 function hangingBridge([a,b]){
@@ -604,33 +632,52 @@ function cape(){
 // A formation crosses the last headland, climbing away as the driver rounds
 // the lighthouse. Each smoke ribbon follows the path of its own tail.
 function flypast(){
- const make=p=>{
+ const frame=azure.stand(8992,0,39,-PI/2),reach=620;
+ // Cross the vista before the last straight. Bend the whole formation,
+ // including the trails, along the same shallow pull-up.
+ const flight=`
+  transformed*=1.68*smoothstep(8460.,8560.,metres);
+  transformed.x+=clamp((8824.-metres)*1.46,-390.,390.);
+  transformed.y+=.00086*transformed.x*transformed.x;
+ `;
+ const pos=[],rgba=[],index=[];
+ azure.plant(p=>{
   for(const d of [-1,0,1]){
    const x=17*abs(d),y=8*d,z=11*d,c=[0x23b7db,0xfff9df,0xe64635][d+1];
    p.put('bud',x,y,z,8,1.3,1.38,c);
    p.put('bud',x-1.6,y+1,z,2.4,.74,.85,0x243650);
    for(const e of [-1,1]){
-    p.face([x-3,y,z],[x+2,y,z+e*9],[x+3.4,y,z+e*9],[x+2,y,z],c,surface.plain);
-    p.face([x+4,y,z],[x+6,y,z+e*3],[x+7,y,z+e*3],[x+7,y,z],c,surface.plain);
-    p.box(x+2.7,y,z+e*9,1.5,.25,.24,c,lit)
+    p.face([x-3,y,z],[x+2,y-e*3,z+e*9],[x+3.4,y-e*3,z+e*9],[x+2,y,z],c,surface.plain);
+    p.face([x+4,y,z],[x+6,y-e,z+e*3],[x+7,y-e,z+e*3],[x+7,y,z],c,surface.plain);
+    p.box(x+2.7,y-e*3,z+e*9,1.5,.25,.24,c,lit)
    }
    p.face([x+3,y,z],[x+6,y+3,z],[x+7,y+3,z],[x+7,y,z],c);
-   const trail=(i,k)=>[x+6+i*7,y+k*(.48+i*.09),z];
-   for(let i=0;i<19;i++)p.face(trail(i,-1),trail(i,1),trail(i+1,1),trail(i+1,-1),c,lit)
+   // Feather both edges and disperse the oldest smoke. One transparent
+   // mesh for all three plumes, with no particle updates on the CPU.
+   const colour=new T.Color(c).multiplyScalar(1.38);
+   for(let i=0;i<=32;i++){
+    const t=i/32,w=(.52+3.6*t)*(1-.67*t*t),a=1-T.MathUtils.smoothstep(t,.24,1);
+    const n=pos.length/3;
+    for(const k of [-1,-.46,.46,1]){
+     pos.push(x+6+115*t,y+w*k+t*sin(i*.61+d),z);
+     rgba.push(colour.r,colour.g,colour.b,abs(k)===1?0:a)
+    }
+    if(i)for(let j=n;j<n+3;j++)index.push(j-4,j-3,j,j,j-3,j+1)
+   }
   }
- };
- azure.plant(make,[azure.stand(9008,0,25,-PI/2)],{key:'flypast',reach:540,code:`
-  float x=clamp((8840.-metres)*1.58,-420.,420.);
-  transformed*=smoothstep(8500.,8620.,metres);
-  transformed.x+=x;
-  transformed.y+=.00072*transformed.x*transformed.x;
- `})
+ },[frame],{key:'flypast',reach,code:flight});
+ const g=new T.BufferGeometry();
+ g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+ g.setAttribute('color',new T.Float32BufferAttribute(rgba,4));g.setIndex(index);
+ const smoke=new T.MeshBasicMaterial({vertexColors:true,transparent:true,side:T.DoubleSide,depthWrite:false,forceSinglePass:true});
+ const trails=new T.InstancedMesh(g,moving(smoke,'trails',flight),1);
+ trails.setMatrixAt(0,frame);trails.computeBoundingSphere();trails.boundingSphere.radius+=reach;group.add(trails)
 }
 // Balloons that rise with the sun beyond the finish.
 function balloons(){
  const {plant,stand}=azure,a=angles[total],o=at(total);
  // Where each floats: how far beyond the finish, to the side and up.
- const places=[[300,-120,58],[420,60,120],[520,-40,60],[640,210,95],[700,-260,150],[780,90,40],[860,-90,170],[960,300,130],[1050,20,95],[1120,-330,80],[1240,170,190],[1350,-160,120],[380,190,46],[560,-210,100],[900,-420,60]];
+ const places=[[300,-120,90],[420,60,120],[520,-40,88],[640,210,95],[700,-260,150],[780,90,85],[860,-90,170],[960,300,130],[1050,20,95],[1120,-330,80],[1240,170,190],[1350,-160,120],[380,190,76],[560,-210,100],[900,-420,60]];
  for(const k of [0,1,2,3,4])plant(azure.balloon,places.filter((_,i)=>i%5===k).map(([f,l,h],i)=>new T.Matrix4().makeRotationY(k+i).scale(V(1.7,1.7,1.7)).setPosition(o.x+sin(a)*f+cos(a)*l,h,o.z-cos(a)*f+sin(a)*l)),{k,key:'float',code:'transformed+=vec3(3.*sin(t*.05),2.*sin(t*.13),0.);'})
 }
 const quarters=[['city east',cityFrom-40,7300],['city',7300,7620],['city west',7620,7960],['city end',7960,cityTo]];
@@ -639,7 +686,7 @@ const quarters=[['city east',cityFrom-40,7300],['city',7300,7620],['city west',7
 // comes in.
 function landmarks(){
  const green=(name,make)=>landmark(name,make,[-1e9,1480]),red=(name,make,from=1250)=>landmark(name,make,[from,4180]),blue=(name,make)=>landmark(name,make,[4700,1e9]);
- green('waterfall',()=>waterfall(215,-.6));green('bridge',()=>hangingBridge(bridges[0]));
+ green('waterfall',()=>waterfall(215,-.6));green('bridge',()=>hangingBridge(bridges[0]));green('Herons',herons);
  for(const [a,b] of [[-40,300],[300,700],[700,1100]])green('jungle '+a,jungle(a,b));
  green('blossoms',blossoms(-40,150,12));green('blossoms 2',blossoms(1060,1375,13));green('red gates',redGates);
  // Small things come in while they are smaller than a pixel.

@@ -72,7 +72,7 @@ vec3 airColor(vec3 d){
 float hazeAmount(vec3 ray){
  float far=length(ray),end=0.;
 #ifdef LASTING
- end=smoothstep(1650.,2000.,far);far=min(far,mix(far,160.+.2*far,smoothstep(-8.,30.,cameraPosition.y+ray.y)));
+ end=smoothstep(1650.,2000.,far);far=min(far,mix(far,155.+.15*far,smoothstep(-8.,30.,cameraPosition.y+ray.y)));
 #endif
  float q=far*airShape.y;
  return max(end,1.-exp(-q*q*exp(-max(cameraPosition.y+ray.y-12.,0.)*airShape.z)-.25*q*exp(-max(cameraPosition.y+ray.y,0.)*airShape.z)));
@@ -272,11 +272,11 @@ seaFloor.wrapS=seaFloor.wrapT=T.RepeatWrapping;seaFloor.minFilter=seaFloor.magFi
 // toward the horizon) over a body that turns lighter where the floor is near.
 // On HIGH it also mirrors the world above it (graphics.js).
 const water=new T.Mesh(new T.PlaneGeometry(9000,20000),new T.ShaderMaterial({fog:false,
-uniforms:{mirror:{value:null},mirrored:{value:0},mirrorMatrix:{value:new T.Matrix4()},seaFloor:{value:seaFloor},
+uniforms:{mirror:{value:null},mirrored:{value:0},mirrorFade:{value:1},mirrorMatrix:{value:new T.Matrix4()},seaFloor:{value:seaFloor},
  deep:{value:new T.Color(world.colors.sea[0])},shallow:{value:new T.Color(world.colors.sea[1])}},
 vertexShader:`varying vec3 p;void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
 fragmentShader:`#include <air>
-varying vec3 p;uniform sampler2D mirror,seaFloor;uniform mat4 mirrorMatrix;uniform float mirrored;uniform vec3 deep,shallow;
+varying vec3 p;uniform sampler2D mirror,seaFloor;uniform mat4 mirrorMatrix;uniform float mirrored,mirrorFade;uniform vec3 deep,shallow;
 // The slope of one travelling wave, faded out before it gets finer than a pixel.
 vec2 wave(vec2 dir,float k,float speed,float slope){float ph=dot(p.xz,dir)*k+airState.z*speed;
 return dir*slope*cos(ph)*(1.-smoothstep(.5,1.5,fwidth(ph)));}
@@ -293,7 +293,7 @@ void main(){
  // Waves that stand against the light let some of it through.
  body+=shallow*light*.35*max(0.,.5*dot(v.xz,g)*6.);
  vec3 col=airColor(r);
- if(mirrored==1.){vec4 q=mirrorMatrix*vec4(p,1.);vec4 m=texture2D(mirror,q.xy/q.w+(swell+.3*(g-swell))*vec2(.16,.34));m.a=min(m.a,1.);col=col*(1.-m.a)+m.rgb;}
+ if(mirrored==1.){vec4 q=mirrorMatrix*vec4(p,1.);vec4 m=texture2D(mirror,q.xy/q.w+(swell+.3*(g-swell))*vec2(.16,.34));m.a=min(m.a,1.);col=mix(col,col*(1.-m.a)+m.rgb,mirrorFade);}
  // The sun or moon breaks up into glitter on the waves.
  float s=max(dot(r,sunWay),0.);col+=sunTint*shade*(pow(s,420.)*9.+pow(s,60.)*.25);
  col=mix(body,col,.02+.98*pow(1.-clamp(dot(-v,n),0.,1.),5.));

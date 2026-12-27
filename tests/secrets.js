@@ -1,14 +1,20 @@
 // The secret places (secrets.js): ways in, the ride through them, what they cost and pay.
 // Drives past place p as a bot does, into it when `into`, in what car whatever. The other
 // traffic is out of the way.
-function secretRide(p,{into=true,nitro=false,each=()=>{}}={}){
+function secretRide(p,{into=true,nitro=false,reaction=null,each=()=>{}}={}){
  const {tick}=traffic;reset();change('ready');clearInput();toggle();traffic.flow().length=0;traffic.tick=()=>null;
  run.s=p.from-420;run.speed=60;run.time=20;
- const {bumps,wrecks}=run;let steps=0;
+ const {bumps,wrecks}=run;let steps=0,next=0,since=-1,target=0;
  try{
   while(mode==='drive'&&(detour||run.s<p.to+60)&&steps++<6000){
    const wants=into&&!detour&&run.s>p.gap[0]-300&&run.s<p.leave+4,aim=p.side*(run.s<p.gap[0]?3.4:6.6),soon=run.offset+.3*run.lateral;
-   soraKeys({nitro,dodge:wants?{KeyD:soon<aim-.25,KeyA:soon>aim+.25}:null});step(.01);each()
+   if(reaction!==null&&detour===p&&run.s>=p.start){
+    if(since<0)since=steps;
+    if(next<3&&steps-since>=reaction)target=p.badges[next].l;
+    soraKeys({nitro,dodge:{KeyD:soon<target-.22,KeyA:soon>target+.22}})
+   }else soraKeys({nitro,dodge:wants?{KeyD:soon<aim-.25,KeyA:soon>aim+.25}:null});
+   step(.01);each()
+   if(detour===p&&next<3&&run.s>=p.badges[next].s){next++;since=steps}
   }
  }finally{traffic.tick=tick}
  return {time:steps/100,ok:mode==='drive'&&run.bumps===bumps&&run.wrecks===wrecks}
@@ -39,12 +45,12 @@ soraTest('a secret place joins the route where it leaves it, and steers gently',
 });
 soraTest('a car on the edge goes in, one in its lane drives on, and the camera glides',({check})=>{
  if(!openRoad.length)return;
- const enter=(p,o,steer)=>{
+ const enter=(p,o,steer)=>withoutPicture(()=>{
   reset();change('ready');clearInput();toggle();traffic.flow().length=0;run.s=p.leave-1;run.speed=60;run.time=20;run.offset=o*p.side;run.steer=steer*p.side;keys.KeyW=true;
   draw();const from=camera.position.clone();let far=0,last=from;
   for(let i=0;i<30;i++){step(.01);draw();far=max(far,camera.position.distanceTo(last));last=camera.position.clone()}
   return [detour===p,far]
- };
+ });
  for(const p of openRoad){
   const [inside,far]=enter(p,5.6,0);check(inside&&far<1.1,p.id+': '+(inside?'the camera jumps '+far.toFixed(2)+' m':'the edge does not go in'));
   check(enter(p,3.6,1)[0],p.id+' leaves out who steers for it');

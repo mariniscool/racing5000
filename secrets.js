@@ -115,12 +115,12 @@ const secrets=(()=>{
  for(const p of places){p.shine=(p.signal?.(p)||[]).map(lamp);along(p,()=>{p.bright=p.lamps(p).map(lamp)})}
  // Three forgiving lines to aim for. Only the player's lateral position at the
  // crossing counts, independent of how often the scene happens to be drawn.
- let hits=0,passed=0;
- for(const p of places)p.badges=p.tokens[2].map((l,i)=>({s:mix(p.start,p.end,.18+.33*i),l}));
+ let hits=0,passed=0,sets=0;
+ for(const p of places)p.badges=p.tokens[2].map((l,i)=>({s:mix(p.start,p.end,.215+.33*i),l}));
  function badges(p){
   for(const b of p.badges){
    b.object=den.loose(q=>den.badge(q,p.tokens));
-   b.base=azure.stand(b.s,0,0,-PI/2).multiply(new T.Matrix4().makeTranslation(-b.l,1.5,0));
+   b.base=azure.stand(b.s,0,0,-PI/2).setPosition(at(b.s,b.l,1.5));
    b.object.to(b.base)
   }
  }
@@ -134,10 +134,13 @@ const secrets=(()=>{
     if(audio&&!muted)note(72+hits*3,.32,.045,audio.currentTime,fxBus)
    }
    if(hits===3){
-    const first=log.add('set-'+p.id),n=first?pay.set:pay.repeat;
+    const first=log.add('set-'+p.id),n=first?pay.set:pay.repeat,sweep=++sets===places.length;
     purse.bonus('SECRET SET',n);
+    if(sweep)purse.bonus('ALL NINE',pay.sweep);
     const [a,b,c]=$('secretNote').children;
-    a.textContent=first?'NEW COLLECTION':'COLLECTION';b.textContent=p.tokens[0]+' 3 / 3';c.textContent='+'+dollars(n);seen=p;seenAt=d.time
+    a.textContent=sweep?'ALL NINE':first?'NEW COLLECTION':'COLLECTION';
+    b.textContent=p.tokens[0]+' 3 / 3';
+    c.textContent='+'+dollars(n)+(sweep?' +'+dollars(pay.sweep):'');seen=p;seenAt=d.time
    }
   }
  }
@@ -216,7 +219,7 @@ const secrets=(()=>{
   collect(detour,d,s0);
   if(d.s>=detour.to){const seen=view(d.s);take(null);ease(seen,d.s);d.safe=max(d.safe,1.6)}
  }
- function reset(){take(null);hits=passed=0;taken=[];jolt.eye.set(0,0,0);jolt.look.set(0,0,0);seen=null}
+ function reset(){take(null);hits=passed=sets=0;taken=[];jolt.eye.set(0,0,0);jolt.look.set(0,0,0);seen=null}
  // The landmarks that stand where the way out of a place runs, which has to be dark.
  function stands(p){
   if(p.inWay)return p.inWay;
@@ -307,7 +310,7 @@ const secrets=(()=>{
   return el('p','prize'+(own?' own':''),chip,own?'The paint '+x.name+' is yours':(road?'All three':'All nine places')+' win the paint '+x.name)
  }
  function list(){
-  $('secretPays').textContent=dollars(pay.secret);
+  $('secretPays').textContent=dollars(pay.secret);$('secretSweep').textContent=dollars(pay.sweep);
   $('secretList').replaceChildren(...roads.map(id=>{
    const w=worlds[id],head=el('h3','',w.name);
    if(w.id===world.id||world.round)head.append(el('small','',log.found(id)+' / '+w.secrets.length));else{const a=el('a','','Go there ↗');a.href=w.query;head.append(a)}

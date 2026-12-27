@@ -1,11 +1,15 @@
 // Game loop, HUD and audio cue regressions (play.js, crash.js).
 // tick() is driven with synthetic timestamps; requestAnimationFrame is
 // stubbed meanwhile so the real loop is not scheduled twice.
+// Keep the full simulation, camera, scene and HUD updates in checks which
+// never sample the screen. Always restore the renderer before pixel tests.
+function withoutPicture(fn){
+ const {render,lighting}=graphics;graphics.render=()=>{};graphics.lighting=graphics.lights;
+ try{return fn()}finally{graphics.render=render;graphics.lighting=lighting}
+}
 function gameloopFrames(times){
- // These tests are about time, so the frames aren't drawn: on a processor that
- // would take minutes.
- const raf=window.requestAnimationFrame,{render}=graphics;window.requestAnimationFrame=()=>0;graphics.render=()=>{};
- try{for(const t of times)tick(t)}finally{window.requestAnimationFrame=raf;graphics.render=render}
+ const raf=window.requestAnimationFrame;window.requestAnimationFrame=()=>0;
+ try{withoutPicture(()=>{for(const t of times)tick(t)})}finally{window.requestAnimationFrame=raf}
 }
 const gameloopSteady=(from,count,ms)=>Array.from({length:count},(_,i)=>from+(i+1)*ms);
 // A minimal stand-in for the Web Audio graph that records oscillators, and counts the
@@ -123,7 +127,7 @@ const soraStraight=(s,length=260)=>{
 };
 // The camera only follows: whatever happens to the car, it stays level, and from
 // one frame to the next it moves as evenly as the car does.
-soraTest('the camera is calm, with no setting for it',({check})=>{
+soraTest('the camera is calm, with no setting for it',({check})=>withoutPicture(()=>{
  check(!$('motion')&&localStorage.getItem('sora-motion')===null,'the camera motion setting is still there');
  const up=V(),level=()=>{up.set(1,0,0).applyQuaternion(camera.quaternion);return abs(up.y)<1e-9};
  // Behind the car, in metres along the road, across it and above it.
@@ -146,7 +150,7 @@ soraTest('the camera is calm, with no setting for it',({check})=>{
  crashFX.begin('car',40);crashing=true;mode='crash';
  for(let i=0;i<20;i++){crashFX.advance(.1);draw();check(camera.position.distanceTo(p)<.02&&camera.quaternion.angleTo(q)<.01&&camera.fov===fov,'the crash moved the camera')}
  }finally{crashFX.stop();crashing=false;graphics.choose(was)}
-});
+}));
 soraTest('a boost shows and sounds without any setting',({check})=>{
  const s=soraStraight(practiceStart,40),sim=t=>{for(let i=0;i<t*100;i++){step(.01);run.s=s}};
  toggle();run.s=s;run.speed=70;run.surge=1;keys.KeyW=true;sim(.3);draw();
@@ -189,7 +193,7 @@ soraTest('the tyres howl through a drift and the boost sounds as long as it pull
  }finally{mode='ready';[squealBus,scrubBus,tyreBus,spool,squeals,rocketBus,rocket,puff,shot,slid,bite,turbo,haul]=saved}
 });
 
-soraTest('too fast into a bend is a crash that puts the car back on the road',({check})=>{
+soraTest('too fast into a bend is a crash that puts the car back on the road',({check})=>withoutPicture(()=>{
  const bend=bends.map(([s,len])=>s+.45*len).find(s=>s>practiceStart+70&&s<practiceEnd-60&&abs(turn(s))>.18);
  if(!bend)return;
  const side=-Math.sign(turn(bend)),s0=bend-60,level=graphics.chosen;
@@ -207,7 +211,7 @@ soraTest('too fast into a bend is a crash that puts the car back on the road',({
  for(let i=0;i<200;i++)step(.01);draw();
  check(run.speed>20&&!crashFX.wall&&!crashFX.root.visible,'the smoke stays, at '+run.speed);
  }finally{graphics.choose(level)}
-});
+}));
 
 soraTest('nobody runs into a car that gets back on the road after a crash',({check})=>{
  const calm=(who,crowd)=>{
