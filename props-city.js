@@ -304,6 +304,28 @@ void main(){
  }else if(show<5.5){
   // Blossom falling through the night.
   c=mix(vec3(.28,.06,.3),vec3(.06,.04,.24),q.y);for(int i=0;i<14;i++){float k=float(i),y=1.-fract(t*(.05+.04*noise1(k))+noise1(k+5.)),x=noise1(k+20.)+.09*sin(t*.7+k*2.);vec2 o=(q-vec2(x,y))*vec2(1.,tall);float a=t*.6+k;o=mat2(cos(a),sin(a),-sin(a),cos(a))*o;c+=vec3(1.,.55,.78)*smoothstep(1.,.6,length(o/vec2(.05,.028)));}
+ }else if(show>7.5){
+  // The station's Shiba Inu. Ears, cream cheeks and a blinking face
+  // move together against the turning sunburst.
+  float a=atan(m.y,m.x)+.22*t;
+  c=mix(vec3(.69,.025,.048),vec3(1.,.165,.048),smoothstep(-.1,.1,sin(a*16.)));
+  c=mix(c,vec3(1.,.59,.13),1.-smoothstep(.38,.39,length(m)));
+  a=.15*sin(t*1.6);vec2 p=mat2(cos(a),sin(a),-sin(a),cos(a))*m;
+  p.y+=.035+.023*sin(t*2.7);p.x=abs(p.x);
+  vec3 fur=vec3(.99,.31,.045),dark=vec3(.034,.009,.023);
+  float ear=p.y+abs(p.x-.216)*1.75;
+  if(ear<.355&&p.y>.09)c=fur;
+  if(ear<.285&&p.y>.1)c=vec3(.48,.063,.045);
+  if(length(p*vec2(.84,1.))<.26){
+   c=fur;
+   if(p.y<-.12+.08*cos(p.x*19.)||length(p-vec2(.255,-.142))<.139)c=vec3(1.,.87,.62);
+   if(length((p-vec2(.114,.112))*vec2(.61,1.))<.024)c=vec3(1.,.86,.52);
+   float blink=smoothstep(.02,.08,abs(fract(.38*t)-.5));
+   if(length((p-vec2(.122,.032))*vec2(1.,mix(4.,.85,blink)))<.03)c=dark;
+   if(blink>.5&&length(p-vec2(.114,.043))<.009)c=vec3(1.);
+   if(length((p-vec2(0.,-.068))*vec2(.65,1.))<.032)c=dark;
+   if(p.y<-.097&&abs(length(p-vec2(.052,-.09))-.053)<.008)c=dark;
+  }
  }else{
   // Akiba's two pixel mascots: a blinking lucky cat and a rocket with
   // a trailing exhaust. Sample on a fixed grid with a moving star field.
