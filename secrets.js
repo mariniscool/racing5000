@@ -113,12 +113,43 @@ const secrets=(()=>{
  // Lamps are kept as graphics.js wants them.
  const lamp=([s,l,h,color,power=8,reach=150])=>{const {r,g,b}=new T.Color(color);return {s,p:at(s,l,h),r,g,b,power,reach,indoor:true}};
  for(const p of places){p.shine=(p.signal?.(p)||[]).map(lamp);along(p,()=>{p.bright=p.lamps(p).map(lamp)})}
+ // Three forgiving lines to aim for. Only the player's lateral position at the
+ // crossing counts, independent of how often the scene happens to be drawn.
+ let hits=0,passed=0,sets=0;
+ for(const p of places)p.badges=p.tokens[2].map((l,i)=>({s:mix(p.start,p.end,.215+.33*i),l}));
+ function badges(p){
+  for(const b of p.badges){
+   b.object=den.loose(q=>den.badge(q,p.tokens));
+   b.base=azure.stand(b.s,0,0,-PI/2).setPosition(at(b.s,b.l,1.5));
+   b.object.to(b.base)
+  }
+ }
+ function collect(p,d,s0){
+  if(passed===3||d.s<p.start||!open())return;
+  for(const {s,l} of p.badges){
+   if(s0>=s||d.s<s)continue;
+   passed++;
+   if(abs(d.offset-l)<=2.15){
+    hits++;
+    if(audio&&!muted)note(72+hits*3,.32,.045,audio.currentTime,fxBus)
+   }
+   if(hits===3){
+    const first=log.add('set-'+p.id),n=first?pay.set:pay.repeat,sweep=++sets===places.length;
+    purse.bonus('SECRET SET',n);
+    if(sweep)purse.bonus('ALL NINE',pay.sweep);
+    const [a,b,c]=$('secretNote').children;
+    a.textContent=sweep?'ALL NINE':first?'NEW COLLECTION':'COLLECTION';
+    b.textContent=p.tokens[0]+' 3 / 3';
+    c.textContent='+'+dollars(n)+(sweep?' +'+dollars(pay.sweep):'');seen=p;seenAt=d.time
+   }
+  }
+ }
  // ---- Building. A place is made in pieces, in idle time once the world stands, or at once
  // when the car gets near. Each piece is a group with a mesh per material.
  const queue=places.flatMap(p=>{
   // The rock round the end of a tunnel is the first thing to stand in the way.
   const [,end=1e9]=tunnelRanges.find(([a,b])=>p.door>a&&p.door<b)||[];p.plug=min(p.start,max(p.deep+13,end-12+p.sill-p.door));
-  return [[p,true,'fence',...p.gap,fence,true],[p,true,'plug',p.plug,p.plug,plug],...p.mouth(p).map(m=>[p,true,...m]),...p.make(p).map(m=>[p,false,...m])]
+  return [[p,true,'fence',...p.gap,fence,true],[p,true,'plug',p.plug,p.plug,plug],...p.mouth(p).map(m=>[p,true,...m]),...p.make(p).map(m=>[p,false,...m]),[p,false,'collection',p.start,p.end,badges]]
  });
  // What closes it in a contest.
  function fence({gap:[a,b],side:d}){
@@ -134,14 +165,28 @@ const secrets=(()=>{
   if(name==='plug')for(const o of group.children)o.material=p.veil=new T.MeshBasicMaterial({color:p.air,transparent:true,fog:false,side:T.DoubleSide});
   group.visible=false;scene.add(group);p.groups.push(group);cold.push(group);[group,buffers,indoor,seed]=kept
  }
- function build(s){for(let i=0;i<queue.length;)if(s>queue[i][0].from-700&&s<queue[i][0].to)raise(queue.splice(i,1)[0]);else i++}
+ // Leave inaccessible rooms unbuilt behind their fences. Switching back
+ // to time trial lets the idle builder resume the same queue.
+ const needed=([,entry])=>entry||open();
+ function build(s){
+  for(let i=0;i<queue.length;){
+   const item=queue[i],[p]=item;
+   if(s>p.from-700&&s<p.to&&needed(item))raise(queue.splice(i,1)[0]);else i++
+  }
+ }
  // Each is drawn once in idle time as well, and again at another level, which has shaders of
  // its own.
  let idle=false,cold=[],level=-1;
  function spare(){
   if(graphics.level!==level){level=graphics.level;cold=places.flatMap(p=>p.groups)}
-  if(idle||!queue.length&&!cold.length)return;idle=true;
-  const next=()=>{idle=false;if(queue.length)raise(queue.shift());else if(cold.length)graphics.warm(cold.shift());spare()};
+  const visible=g=>g.userData.entry||open();
+  if(idle||!queue.some(needed)&&!cold.some(visible))return;idle=true;
+  const next=()=>{
+   idle=false;
+   const i=queue.findIndex(needed),j=cold.findIndex(visible);
+   if(i>=0)raise(queue.splice(i,1)[0]);else if(j>=0)graphics.warm(cold.splice(j,1)[0]);
+   spare()
+  };
   if(typeof requestIdleCallback==='function')requestIdleCallback(next,{timeout:4000});else setTimeout(next,60)
  }
  // ---- The ride.
@@ -152,7 +197,7 @@ const secrets=(()=>{
  const ease=([eye,look],s)=>{const [eye2,look2]=view(s);jolt.eye.copy(eye).sub(eye2);jolt.look.copy(look).sub(look2)};
  function enter(p,d){
   const h=heading(d.s),seen=view(d.s),here=at(d.s,d.offset);
-  take(p);taken.push(p.k);toRoad(here,d.s,spot);
+  hits=passed=0;take(p);taken.push(p.k);toRoad(here,d.s,spot);
   const {s,offset}=d,turned=heading(spot.x)-h,most=half(spot.x)-1.9;
   d.s=spot.x;d.offset=clamp(spot.y,-most,most);d.follow=d.offset*.73;d.contact=false;
   // The car looks and drives on as it did; the new road turns away under it.
@@ -171,9 +216,10 @@ const secrets=(()=>{
   // none of them wins time on a drive with nitro.
   d.s=s0+(d.s-s0)/(1.04*max(1,detour.stretch));
   if(s0<detour.start&&d.s>=detour.start)found(detour);
+  collect(detour,d,s0);
   if(d.s>=detour.to){const seen=view(d.s);take(null);ease(seen,d.s);d.safe=max(d.safe,1.6)}
  }
- function reset(){take(null);taken=[];jolt.eye.set(0,0,0);jolt.look.set(0,0,0);seen=null}
+ function reset(){take(null);hits=passed=sets=0;taken=[];jolt.eye.set(0,0,0);jolt.look.set(0,0,0);seen=null}
  // The landmarks that stand where the way out of a place runs, which has to be dark.
  function stands(p){
   if(p.inWay)return p.inWay;
@@ -193,7 +239,13 @@ const secrets=(()=>{
    const on=detour===p;
    for(const g of p.groups){const {from,to,entry}=g.userData;g.visible=entry?s>p.gap[0]-330&&s<p.deep+110&&(on||s<p.door+30)&&!(g.userData.fence&&open())&&!(g.userData.plug&&on&&s>p.deep+12):on&&to>s-24&&from<s+330}
    if(p.veil)p.veil.opacity=on?clamp(1-(s-p.deep)/12,0,1):1;
-   if(on)p.move?.(skyTime.value,s,p)
+   if(on){
+    p.move?.(skyTime.value,s,p);
+    for(const b of p.badges)if(b.object){
+     b.object.visible=s<b.s+1;
+     b.object.matrix.copy(b.base);b.object.matrix.elements[13]+=.17*sin(skyTime.value*3+b.s);b.object.matrixWorldNeedsUpdate=true
+    }
+   }
   }
   if(inner){
    for(const p of parts)p.visible=outside&&p.visible&&p.userData.s>=detour.to-1;
@@ -207,7 +259,6 @@ const secrets=(()=>{
  }
  function found(p){
   const fresh=!practice&&log.add(p.id),won=fresh?prizes():[];seen=p;seenAt=run.time;
-  $('secretNote').innerHTML='<small></small><b></b><span></span>';
   const [a,b,c]=$('secretNote').children;a.textContent=fresh?'SECRET FOUND':'SECRET PLACE';b.textContent=p.name;c.textContent=fresh?log.found(world.id)+' / '+places.length+' · +'+dollars(pay.secret)+won.map(x=>' · NEW PAINT '+x.name).join(''):'';
   if(fresh)purse.bonus('SECRET PLACE',pay.secret);
   if(audio&&!muted){const t=audio.currentTime;(fresh?[62,69,74,78,81,86]:[69,74]).forEach((key,i)=>note(key,1.5,.05,t+.09*i,fxBus))}
@@ -238,8 +289,13 @@ const secrets=(()=>{
   const KEY='sora-secrets',here=new Set();
   const read=()=>{try{const a=JSON.parse(localStorage.getItem(KEY));return Array.isArray(a)?a.filter(x=>typeof x==='string'):[]}catch{return []}};
   const all=()=>new Set([...read(),...here]);
-  return {has:id=>all().has(id),forget(){here.clear()},
-   add(id){if(all().has(id))return false;here.add(id);try{localStorage.setItem(KEY,JSON.stringify([...all()]))}catch{}return true},
+  let dirty=false;
+  function retry(){
+   if(!dirty)return;
+   try{localStorage.setItem(KEY,JSON.stringify([...all()]));dirty=false}catch{}
+  }
+  return {retry,has:id=>all().has(id),forget(){here.clear();dirty=false},
+   add(id){if(all().has(id))return false;here.add(id);dirty=true;retry();return true},
    found:w=>worlds[w].secrets.filter(({id})=>all().has(id)).length}
  })();
  // The paints for finding them all, those of one road and that of all. Returns what is new.
@@ -254,17 +310,17 @@ const secrets=(()=>{
   return el('p','prize'+(own?' own':''),chip,own?'The paint '+x.name+' is yours':(road?'All three':'All nine places')+' win the paint '+x.name)
  }
  function list(){
-  $('secretPays').textContent=dollars(pay.secret);
+  $('secretPays').textContent=dollars(pay.secret);$('secretSweep').textContent=dollars(pay.sweep);
   $('secretList').replaceChildren(...roads.map(id=>{
    const w=worlds[id],head=el('h3','',w.name);
    if(w.id===world.id||world.round)head.append(el('small','',log.found(id)+' / '+w.secrets.length));else{const a=el('a','','Go there ↗');a.href=w.query;head.append(a)}
    return el('section','',head,prize(shop.paint.find(x=>x.secret===id),true),el('div','places',...w.secrets.map(p=>{
     if(!log.has(p.id))return el('figure','',el('div','','?'),el('figcaption','hint',p.hint));
-    const img=el('img');img.src=secretPictures[p.id];img.alt='';return el('figure','',el('div','',img),el('figcaption','',p.name))
+    const img=el('img');img.src=secretPictures[p.id];img.alt='';return el('figure','',el('div','',img),el('figcaption','',p.name,el('small','',p.tokens[0]+(log.has('set-'+p.id)?' · 3 / 3':' · COLLECT 3'))))
    })))
   }),el('section','',prize(shop.paint.find(x=>x.secret==='all'),false)))
  }
- return {places,skies:flat,list,get tally(){return roads.reduce((n,id)=>n+log.found(id),0)+' / '+roads.reduce((n,id)=>n+worlds[id].secrets.length,0)},step:tick,draw,reset,jolt,log,LANE,
+ return {places,skies:flat,list,get hits(){return hits},get tally(){return roads.reduce((n,id)=>n+log.found(id),0)+' / '+roads.reduce((n,id)=>n+worlds[id].secrets.length,0)},step:tick,draw,reset,jolt,log,LANE,
   lamps:from=>places.flatMap(p=>[...p.shine,...detour===p?p.bright:[]]).filter(l=>l.s>=from&&l.s<from+32+l.reach),
   // Before this s nothing of the world is in sight, and which list of lamps is on.
   get beyond(){return deep(run.s)?detour.to:-1e9},get sees(){return detour?2*detour.k+1+deep(run.s):0},

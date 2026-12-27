@@ -139,7 +139,8 @@ const glowShader=shader=>{
  shader.fragmentShader='flat varying vec2 vKind;\n'+shader.fragmentShader.replace('#include <fog_pars_fragment>','#include <fog_pars_fragment>\n'+grainCode).replace('#include <color_fragment>',`#include <color_fragment>
 vec3 airRay0=(vec4(vAir,0.)*viewMatrix).xyz;${dissolve}
 float shine=max(airDark.z,vKind.y),peak=max(vColor.r,max(vColor.g,vColor.b));
-diffuseColor.rgb*=mix(1.,mix(.75,2.6,shine),smoothstep(.12,.7,peak));`)
+diffuseColor.rgb*=mix(1.,mix(.75,2.6,shine),smoothstep(.12,.7,peak));
+if(vKind.x>1.)diffuseColor.rgb*=.57+1.6*pow(.5+.5*cos(vKind.x-airState.z*3.),4.);`)
 };
 function glowMaterial(o){
  const m=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,...o});
@@ -178,10 +179,10 @@ void main(){
  vec3 c,n=flatNormal(ray),v=normalize(ray);float dusk=airDark.z;vec2 spot;
  // Window cells 2.6 m wide, 3.8 m a floor; past a pixel they blend to their average.
  vec2 cell=face/vec2(2.6,3.8),w=max(fwidth(cell),1e-4),part=between(cell,w,vec2(.14,.22),vec2(.86,.84));vec4 skin=surfaceAt(5,ray+cameraPosition,n,spot);
- if(face.x<0.)c=tint*mix(.8,3.,dusk)*(face.x<-2.5?step(fract(airState.z*.6),.5):1.);
+ if(face.x<0.)c=tint*mix(.8,3.,dusk)*(face.x<-2.5?smoothstep(.15,.83,cos(airState.z*3.77+tint.g*64.)):1.);
  else{
   float aa=clamp(1.5-2.5*max(w.x,w.y),0.,1.),r=hash(floor(cell)+floor(tint.rb*900.));
-  float roof=step(.7,abs(n.y)),pane=part.x*part.y*(1.-roof),on=mix(.1+.5*dusk,step(.9-.5*dusk,r),aa);
+  float roof=step(.7,abs(n.y)),pane=part.x*part.y*(1.-roof),on=mix(.1+.5*dusk,smoothstep(.86-.5*dusk,.94-.5*dusk,r),aa);
   vec3 wall=tint*skin.b*lightOn(ray,bumped(n,skin,aa))*1.7;
   // Glass: each pane hangs a hair out of true, so the reflection breaks up.
   vec3 bent=normalize(n+aa*.015*vec3(r-.5,hash(floor(cell)+7.)-.5,.5-r)),d=reflect(v,bent);float fresnel=.12+.88*pow(1.-min(abs(dot(v,n)),1.),4.);
@@ -201,7 +202,7 @@ const stretches=(list,fade=22)=>list.map(([a,b,much=1,rise])=>(much===1?'':much.
 // and along. `halfWidth` is half its width, so everything near the kerb can
 // follow it.
 const pavement=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide});
-const roadUniforms={mirror:water.material.uniforms.mirror,mirrored:water.material.uniforms.mirrored,mirrorMatrix:water.material.uniforms.mirrorMatrix,
+const roadUniforms={mirror:water.material.uniforms.mirror,mirrorFade:water.material.uniforms.mirrorFade,mirrored:water.material.uniforms.mirrored,mirrorMatrix:water.material.uniforms.mirrorMatrix,
  brakes:{value:V()},rush:{value:0}};
 // Rings where drops fall in the pools: one in every cell of two grids, each time at another spot.
 const ripples=!world.rain.length?'vec2 rings=vec2(0.);':`vec2 rings=vec2(0.);
@@ -231,7 +232,7 @@ pavement.onBeforeCompile=shader=>{
  Object.assign(shader.uniforms,roadUniforms);
  shader.vertexShader='attribute float halfWidth;varying vec3 vRoad;\n'+shader.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nvRoad=vec3(uv*14.-vec2(7.,0.),halfWidth);');
  shader.fragmentShader=shader.fragmentShader
- .replace('#include <common>','#define SURFACE\nvarying vec3 vRoad;uniform sampler2D mirror;uniform float mirrored,rush;uniform mat4 mirrorMatrix;\n#include <common>')
+ .replace('#include <common>','#define SURFACE\nvarying vec3 vRoad;uniform sampler2D mirror;uniform float mirrored,mirrorFade,rush;uniform mat4 mirrorMatrix;\n#include <common>')
  .replace('#include <lights_pars_begin>','#include <lights_pars_begin>\n#include <surface>')
  .replace('#include <color_fragment>',`#include <color_fragment>
 vec3 airRay0=(vec4(-vViewPosition,0.)*viewMatrix).xyz,place=airRay0+cameraPosition;
@@ -259,7 +260,8 @@ skin.b=mix(skin.b,.5,.6*race);
 diffuseColor.rgb*=(1.+1.5*race*streak)*(1.-(.16+.16*rush)*seam*near)*2.*skin.b*(.72+.56*cloudy)*(.9+.24*worn)*(1.+.12*track)*(1.-.17*patched)*(1.-.38*tar)*(1.-.45*crack)*(1.-.28*smoothstep(5.6,7.,inner));
 float indoor=${tunnelStretch()};openSky=1.-.93*indoor;
 // Rain soaks the road and stands in its hollows.
-float wet=clamp(${stretches(world.rain)},0.,1.)*(1.-indoor),pool=wet*smoothstep(.5,.62,cloudy+.12*(worn-.5)+.05*track);
+float wet=clamp(${stretches(world.rain,55)},0.,1.)*(1.-indoor),pool=wet*smoothstep(.48,.65,cloudy+.12*(worn-.5)-.08*track+.08*smoothstep(5.2,6.8,inner));
+ // A film of water remains on raised patches, with deeper pools by the drains.
 diffuseColor.rgb*=1.-.45*wet;
 ${ripples}${blowing}`)
  .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(mix(skin.a,.5,.35*track+.4*tar),.3-.24*pool,wet);')
@@ -279,12 +281,15 @@ if(wet>0.){
  }
  reflectedLight.directSpecular+=streaks*wet*(.12+gloss)*(.5+.9*skin.b)*.6;
  if(mirrored==2.){
-  vec4 q=mirrorMatrix*vec4(place,1.);vec2 at=q.xy/q.w+rough*.012;float blur=.004+.02*(1.-pool);
+  vec4 q=mirrorMatrix*vec4(place,1.);vec2 at=q.xy/max(.001,q.w)+rough*(.008+.014*(1.-pool));
+  // Fade back into the sky reflection where a bank or crest takes the ray off screen.
+  vec2 rim=min(at,1.-at);float valid=mirrorFade*smoothstep(.0,.06,min(rim.x,rim.y));
+  float blur=.003+.019*(1.-pool);
   // Drawn out toward the camera by nine soft looks that overlap, or they show as copies.
   float soft=log2(max(blur*.6*float(textureSize(mirror,0).y),1.));
   vec3 m=vec3(0.);for(int i=-4;i<=4;i++)m+=textureLod(mirror,at+vec2(0.,float(i)*.5*blur),soft).rgb*(.2-.04*abs(float(i)));
-  radiance=mix(radiance,m,.92);
-  reflectedLight.directSpecular+=m*wet*(.05+.3*pool);
+  radiance=mix(radiance,m,.92*valid);
+  reflectedLight.directSpecular+=m*wet*valid*(.05+.27*pool+.08*gloss);
  }
 }`)
 };

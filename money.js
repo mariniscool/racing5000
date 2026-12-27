@@ -38,13 +38,14 @@ const pay={
  ride:[5000,8000,10000,12500,15000],// without a medal, then BRONZE to SORA
  best:4000,daily:5000,
  race:[null,[8000,6500,5500,4500,4000,3500],[18000,13000,10000,8000,6500,5000],[32000,23000,17000,12000,9000,7000]],
- // The first three of a cup, on top of what its four races paid.
+ // The first three of a four-race cup. A longer tour also pays a finishing bonus.
+ tour:[null,[30000,18000,12000,6000,4000,3000],[67500,40500,27000,12000,9000,6000],[120000,72000,48000,22000,15000,10000]],
  cup:[null,[20000,12000,8000],[45000,27000,18000],[80000,48000,32000]],
  // A chase: for reaching the line, and on the way for every police car that is out, every
  // roadblock passed or jumped, and every time none of them can keep up.
  chase:[null,8000,15000,22000],drift:[4000,8000,12000,18000,25000],takedown:500,roadblock:300,jump:1000,lost:500,
  // A secret place, the first time.
- secret:10000
+ secret:10000,set:4500,repeat:1500,sweep:3000
 };
 const wallet=(()=>{
  const KEY='sora-garage',START=10000;
@@ -79,7 +80,7 @@ const wallet=(()=>{
  const level=(s,car,part)=>{const n=plain(s.parts[car])[part];return Number.isInteger(n)?Math.min(3,Math.max(0,n)):0};
  const item=(kind,id)=>shop[kind].find(x=>x.id===id);
  return {
-  get money(){return read().money},get saved(){return !memory},
+  get money(){return read().money},retry(){if(memory)write(read())},get saved(){return !memory},
   earn(n){if(n>0)change(s=>{s.money+=Math.round(n)})},
   owns:car=>shop.cars[car]===0||read().cars.includes(car),
   has:(kind,id)=>id==='own'||read()[kind].includes(id),

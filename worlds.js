@@ -145,8 +145,8 @@ const plainWorld={
  // take a third number, how much of it there is: 1 by default (of snow only how much powder
  // blows). As each fades in and out, let two that touch overlap by some 70 m.
  // A fourth number gives the distance over which rain or thunder builds from zero.
- // On elevated roads the mirror can favour the water over wet asphalt.
- waterMirror:()=>false,streets:[],rain:[],snow:[],sand:[],mist:[],thunder:[],
+ // The mirror fades from wet asphalt (0) to water (1) on elevated roads.
+ waterMirror:()=>0,streets:[],rain:[],snow:[],sand:[],mist:[],thunder:[],
  // Roads to secret places beside the route, from one place on it to another: secrets.js.
  secrets:[],
  // A coloured light besides the lamp at s, such as a neon sign, that shines on

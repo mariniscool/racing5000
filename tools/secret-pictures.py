@@ -19,7 +19,7 @@ PLACES = {'crystal': ('sunset', 105), 'station': ('sunset', 75), 'ice': ('sunset
 TAKE = r"""<script>{
 secrets.build();const p=secrets.places.find(p=>p.id===%s);take(p);
 document.body.dataset.state=mode='drive';run.s=p.start+%d;run.speed=52;run.time=5;run.offset=1;run.follow=.73;
-for(let i=0;i<3;i++)draw();
+draw();
 const small=texture(400,225,g=>{g.imageSmoothingQuality='high';g.drawImage(renderer.domElement,0,0,400,225)}).source.data.toDataURL('image/webp',.82);
 mode='ready';document.body.textContent=JSON.stringify([small])
 }</script>"""
@@ -28,7 +28,7 @@ mode='ready';document.body.textContent=JSON.stringify([small])
 def take(browser, name):
     road, metres = PLACES[name]
     page = (shots.ROOT / 'index.html').read_text(encoding='utf-8')
-    page = page.replace('<head>', '<head>' + shots.PRELUDE % (shots.ROOT.as_uri(), 2), 1)
+    page = page.replace('<head>', '<head>' + shots.PRELUDE.replace('1280','640').replace('720','360') % (shots.ROOT.as_uri(), 2), 1)
     return shots.load(browser, page.replace('</body>', TAKE % (json.dumps(name), metres) + '</body>', 1), '?world=' + road)[0]
 
 

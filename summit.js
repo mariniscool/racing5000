@@ -81,16 +81,16 @@ const summit=(()=>{
  // slit stands open, with a smaller dome, a stair with lamps and a mast.
  function observatory(p){
   const stone=0xb4aecb,pale=0xe6e2f2,n=24,ring=(r,y,h,c,made=surface.plain)=>p.put('tube',0,y,0,r,h,r,c,made);
-  p.put('drum',0,-14,0,33,28,33,0x5a5470,surface.rock);
+  p.put('drum',0,-24,0,33,48,33,0x5a5470,surface.rock);
   // It stands on a crag of its own, above the trees.
   for(let i=0;i<22;i++){const a=i*2*PI/22,k=azure.dice(i,3),x=(33+3*k)*cos(a),z=(33+3*k)*sin(a);p.put('bud',x,-13+3*k,z,6.5,11+4*k,6.5,[0x5a5470,0x676180,0x4e4862][i%3],surface.rock,i);p.put('bud',x,-2.6+6*k,z,5,1.7,5,pale,surface.snow,i)}
   p.put('drum',0,.3,0,34,.6,34,pale,surface.snow);for(let i=0;i<40;i++){const a=i*PI/20;p.put('stem',33*cos(a),1.2,33*sin(a),.09,1.5,.09,0x3a3650);if(i%4===0)p.put('ball',33*cos(a),2.3,33*sin(a),.36,.4,.36,0xffd08a,lit)}ring(33,1.9,.12,0x3a3650);
   p.put('drum',0,8,0,21,16,21,stone,surface.plaster);p.put('drum',0,16.6,0,22.4,1.2,22.4,pale,surface.plaster);ring(22.5,15.8,.4,0xffb868,lit);ring(21.3,.9,1.2,0x7a7490,surface.rock);
   for(let i=0;i<n;i++){const a=(i+.5)*2*PI/n,c=cos(a),s=sin(a);p.box(21.1*s,8,21.1*c,1.3,15,.9,pale,surface.plaster,a);const b=i*2*PI/n;for(const [y,h] of [[4.4,3.8],[11.2,4.6]]){p.box(21*sin(b),y,21*cos(b),2.7,h,.3,0xffb45e,lit,b);p.box(21.15*sin(b),y,21.15*cos(b),.16,h,.2,0x3a3650,surface.plain,b);p.box(21.15*sin(b),y+.4,21.15*cos(b),2.7,.16,.2,0x3a3650,surface.plain,b)}}
   // The dome in strips; the one that looks over the road is open.
-  const R=20.6,m=9,q=(i,j)=>{const a=i*2*PI/n,e=j*PI/2/m;return [R*cos(e)*sin(a),17.2+R*sin(e),R*cos(e)*cos(a)]},open=n/2-3;
+  const R=20.6,m=9,q=(i,j)=>{const a=i*2*PI/n,e=j*PI/2/m;return [R*cos(e)*sin(a),17.2+R*sin(e),R*cos(e)*cos(a)]},open=n/2-5;
   for(let i=0;i<n;i++)for(let j=0;j<m;j++)if(!(abs(i-open)<1&&j>0))p.face(q(i,j),q(i+1,j),q(i+1,j+1),q(i,j+1),(i+j)%2?0xe2e2f0:0xd0d0e4,surface.plaster);
-  for(let i=0;i<n;i+=2)for(let j=0;j<m;j++){const [a,b]=[q(i,j),q(i,j+1)].map(v=>[v[0]*1.012,17.2+(v[1]-17.2)*1.012,v[2]*1.012]);metro.rod(p,a,b,.3,0x9a96b4)}
+  for(let i=0;i<n;i+=2)for(let j=0;j<m;j++){const [a,b]=[q(i,j),q(i,j+1)].map(v=>[v[0]*1.012,17.2+(v[1]-17.2)*1.012,v[2]*1.012]);metro.rod(p,a,b,.38,i%4?0x9a96b4:0x79dfff,i%4?solid:lit)}
   p.put('ball',0,22,0,15,13,15,0x2a5a58,lit);p.put('tube',0,17.6,0,20.9,.7,20.9,0x58ffa0,lit);
   {const a=(open+.5)*2*PI/n,e=.72,o=[cos(e)*sin(a),sin(e),cos(e)*cos(a)];metro.rod(p,[o[0]*8,18+o[1]*8,o[2]*8],[o[0]*24,18+o[1]*24,o[2]*24],4,0xf4f2fa);metro.rod(p,[o[0]*23.6,18+o[1]*23.6,o[2]*23.6],[o[0]*24.4,18+o[1]*24.4,o[2]*24.4],4.4,0x3a3650);metro.rod(p,[o[0]*24.2,18+o[1]*24.2,o[2]*24.2],[o[0]*24.6,18+o[1]*24.6,o[2]*24.6],3.2,0x9affc8,lit)}
   p.put('drum',-27,4,-12,8,8,8,stone,surface.plaster);p.put('tube',-27,8.2,-12,8.3,.5,8.3,0xffb868,lit);p.put('dome',-27,8.4,-12,8,7.6,8,0xdadaea,surface.plaster);for(let i=0;i<7;i++)p.box(-27+8*sin(i*.9),4.2,-12+8*cos(i*.9),1.8,3,.3,0xffb45e,lit,i*.9);

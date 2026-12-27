@@ -45,7 +45,10 @@ const graphics=(()=>{
  // A lost and restored graphics card takes the picture of the sky with it. Nobody drives on
  // while there is nothing to see, and the shaders are made again.
  renderer.domElement.addEventListener('webglcontextlost',()=>{if(mode==='drive')change('pause')});
- renderer.domElement.addEventListener('webglcontextrestored',()=>{views=[];cold=true;sun.castShadow=renderer.shadowMap.enabled=false;requestAnimationFrame(draw)});
+ renderer.domElement.addEventListener('webglcontextrestored',()=>{
+  for(const view of views)view.dispose();
+  views=[];env?.dispose();env=null;sun.castShadow=renderer.shadowMap.enabled=false;apply();requestAnimationFrame(draw)
+ });
 
  // Sun shadows. Three's own shadow pass draws one map per range, side by side;
  // the surfaces read them with sunShade (sky.js). Every range has a fixed size
@@ -90,12 +93,19 @@ const graphics=(()=>{
    // Three's own lookup stays off: no material has to know about the maps.
    if(i===plan.ranges.length-1)light.castShadow=renderer.shadowMap.enabled=false
   };
+  // Quantise by display size. A change in the adaptive resolution or a
+  // small resize within one step can reuse the existing shadow atlas.
+  function size(level){
+   const {size,ranges}=plans[level],height=innerHeight*screenRatio(level);
+   return min(size,512*Math.ceil(max(2,height*(level===1?4:2)/512)),floor(renderer.capabilities.maxTextureSize/ranges.length))
+  }
+  function resize(){if(plan&&plan.size!==size(level))use(level)}
   function use(level){
    if(shadow.map){shadow.map.dispose();shadow.map=null}
-   plan=plans[level];air.shadeMap.value=none;air.shadeInfo.value.set(0,1,0,0);
+   plan=level?{...plans[level],size:size(level)}:null;air.shadeMap.value=none;air.shadeInfo.value.set(0,1,0,0);
    air.shadeFar.value.fromArray([0,1,2].map(i=>plan?.ranges[i]?.96*(plan.ranges[i][0]+plan.ranges[i][1]):1));
    if(!plan){sun.castShadow=renderer.shadowMap.enabled=false;return}
-   const n=plan.ranges.length;plan.size=min(plan.size,floor(renderer.capabilities.maxTextureSize/n));
+   const n=plan.ranges.length;
    const map=shadow.map=new T.WebGLRenderTarget(n*plan.size,plan.size,{format:T.RedFormat,minFilter:T.NearestFilter,magFilter:T.NearestFilter});
    const depth=map.depthTexture=new T.DepthTexture(n*plan.size,plan.size,T.UnsignedIntType);
    depth.compareFunction=T.LessEqualCompare;depth.minFilter=depth.magFilter=T.LinearFilter;
@@ -135,7 +145,7 @@ const graphics=(()=>{
      gl_FragColor=vec4(0.,0.,0.,a*core);
     }`}));
   car.add(contact);
-  return {use,frame,contact,get ranges(){return plan?plan.ranges:[]}}
+  return {use,resize,frame,contact,get ranges(){return plan?plan.ranges:[]}}
  })();
 
  // The sea on HIGH, or the road where it rains, mirrors the world above it: a
@@ -149,7 +159,11 @@ const graphics=(()=>{
   const flip=(v,n,k)=>v.addScaledVector(n,-2*(v.dot(n)-k));
   function draw(){
    camera.updateMatrixWorld();
-   const road=!world.waterMirror(seen.s)&&world.rain.some(([a,b])=>seen.s>a-60&&seen.s<b+20);
+   // One target, two planes. Fade to the sky at the handoff so the old
+   // reflection never jumps to the new plane on the approaches to a bridge.
+   const wet=world.rain.some(([a,b])=>seen.s>a-60&&seen.s<b+20);
+   const sea=wet?world.waterMirror(seen.s):1,road=sea<.5;
+   u.mirrorFade.value=abs(2*sea-1)*(1-clamp(2*seen.inside));
    u.mirrored.value=level<2||seen.inside>.5?0:road?2:water.visible&&terrain.seesWater(camera)?1:0;
    if(!u.mirrored.value)return;
    const w=max(1,renderer.domElement.width>>1),h=max(1,renderer.domElement.height>>1);
@@ -403,7 +417,7 @@ const graphics=(()=>{
    const {lamp,tunnelLight}=colorsAt(i);
    if(tunnel(i)){if(i%16===0)add(i,0,6,tunnelLight[1],7*gloom(i),160,true);continue}
    if(i%32||nearZebra(i))continue;
-   const sides=[-1,1].filter(d=>world.lamp(i,d));
+   const sides=[-1,1].filter(d=>world.lamp(i,d)&&!forkAt(i,d)?.gap(i));
    for(const d of sides)add(i,d*(5.8+out(i,d)),7.4,lamp[3],15,sides.length>1?104:168);
    for(const d of [-1,1]){const extra=world.neon(i,d);if(extra)add(i,extra[1],extra[2],extra[0],9,72,false,0)}
   }})
@@ -442,15 +456,18 @@ const graphics=(()=>{
  }
  // Every frame, before render(): the sky and the lights of this moment.
  function lighting(s,inside){
+  updateEnv(s);lights(s,inside);
+  // Once the level's environment is ready.
+  if(cold){cold=false;compile(scene)}
+ }
+ function lights(s,inside){
   seen.s=s;seen.inside=inside;
-  updateEnv(s);setSky(s,inside);
+  setSky(s,inside);
   renderer.toneMappingExposure=skyNow.look[0];
   const {deep,shallow}=water.material.uniforms,{sea}=colorsAt(s);deep.value.set(sea[0]);shallow.value.set(sea[1]);
   findLamps(s);placeLights(camera.position);
   const lamps=skyNow.dark[2];
   for(const o of tailGlow)o.material.opacity*=.25+.75*lamps;
-  // Once the level's environment is ready.
-  if(cold){cold=false;compile(scene)}
  }
  // Has the shaders of all in o made beforehand, also of what is hidden or out of sight: the
  // browser does that beside the game, but a frame that needs one at once waits for it.
@@ -482,7 +499,7 @@ const graphics=(()=>{
  apply();
  // The light and exposure of a room of its own, off the road (showroom.js).
  function indoors(sky){seen.s=seen.inside=0;mixSky(sky,sky,1);renderer.toneMappingExposure=skyNow.look[0];water.material.uniforms.mirrored.value=0}
- return {indoors,warm,compile,set onLevel(f){onLevel=f},tune,choose,lower,restore,lighting,render,rear,settled,stats,names,shade,post,places,
+ return {indoors,warm,compile,set onLevel(f){onLevel=f},tune,choose,lower,restore,lighting,lights,render,rear,settled,stats,names,shade,post,places,
   // crash.js: the paint of a car part, and how much brighter than white fire is.
   carMaterial:m=>m,look:{get fire(){return level?4:1}},
   get level(){return level},get chosen(){return chosen},get env(){return env},get envMap(){return env&&env.texture}}

@@ -134,5 +134,8 @@
  window.addEventListener('keyup',e=>{keys[e.code]=held[e.code]=false});
  function suspend(){held={};clearInput();pause();ambience.away=true}
  window.addEventListener('blur',suspend);window.addEventListener('focus',()=>{ambience.away=false});
- document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend()});
+ // Retry a failed write on the next visit to this tab, or before it leaves.
+ function savePending(){wallet.retry();cups.retry();secrets.log.retry();driftRun.retry()}
+ window.addEventListener('pagehide',savePending);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();savePending()});
 })();

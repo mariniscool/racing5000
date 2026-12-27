@@ -21,7 +21,9 @@ const width=s=>16-2*ease(s,500,620)-4*ease(s,1650,1780)
 const high=s=>s>=skyway&&s<arcade,old=s=>s>=market&&s<skyway;
 const pink=0xff337e,ice=0x44efff,gold=0xffae44,red=0xff4326,violet=0x9762ff,ink=0x181731;
 const overRiver=s=>s>=5240&&s<6720;
-const neon=(s,d)=>overRiver(s)||high(s)&&s%128?null:[old(s)?(d<0?red:gold):high(s)?(d<0?ice:violet):sin(s*.13+d)>0?pink:ice,d*(8.1+out(s,d)),4];
+const spectrum=[ice,ice,violet,violet,pink,pink,gold,gold,pink,violet,ice];
+const neon=(s,d)=>overRiver(s)||high(s)&&s%128||forkAt(s,d)||abs(s-crossing)<=squareHalf+4||s>=end-500?null:
+ [s>=7974&&s<=8154?spectrum[Math.round((s-7974)/18)]:old(s)?(d<0?red:gold):high(s)?(d<0?ice:violet):sin(s*.13+d)>0?pink:ice,d*(8.1+out(s,d)),4];
 const night={...skies.night,stars:.16,sky:[0x694376,0x17284e,0x050c21,0x101324],peaks:[-1,0,0,0],haze:[.002,260],
  ambient:[0xbba6ff,0x694878,.84],moon:[.22,.25,1.3],stripes:[0xff668a,0xffac60,ice]};
 const blue={...night,sky:[0x326480,0x062941,0x020d20,0x111737],ambient:[0x9abaff,0x435497,.94],haze:[.00145,300],clouds:[0x617ee1,0x1b2451,.26]};
@@ -34,12 +36,13 @@ addWorld('tokyo',{name:'Tokyo Midnight',label:'Tokyo',length:end,bends,sectors,h
  crossings:[{at:[crossing],side:-1,lead:184,span:squareHalf},{at:[7850],side:-1,lead:214}],
  traffic:{seed:37,bus:1,oncoming:[[1400],[3180],[5820],[6820],[8730]]},
  signs:[[168,[sectors[1][1].toUpperCase(),market],['SKYWAY',skyway]],[3312,['RAINBOW BAY',bay],['AKIHABARA',arcade]],[6020,['AKIHABARA',arcade],['FINISH',end]]],
- streets:[[0,skyway],[arcade,end]],waterMirror:overRiver,
+ streets:[[0,skyway],[arcade,end]],waterMirror:s=>ease(s,5160,5320)*(1-ease(s,6640,6800)),
  rain:[[-100,end+500,.16],[0,end+500,.84,8650]],thunder:[[4650,end+500,1,3970]],
  light:[[0,0,night],[1460,500,ruby],[2900,780,blue],[4690,800,twilight],[6300,900,{...night,stars:0,moon:[-.34,.28,.18],clouds:[0x715288,0x151739,.82]}]],
  colors:{road:0x85829b,line:[0xffb954,0xf5ebff,0xdedff5],sea:[0x080f34,0x163376],
   rail:[0x425679,0xaabdd7,0x4c5872,ice],lamp:[0x282447,0x4a4662,0xfff0cc,0xff9f7e],bend:[0x110e31,0xffc552,0xff682a]},
- areas:[[1490,480,{lamp:[0x371824,0x643a32,0xffd173,0xff592c]}],[3030,510,{lamp:[0x24294b,0x515e7b,0xffdea6,0xff9638]}],[6820,600,{}]],
+ areas:[[1490,480,{road:0x9f7476,line:[0xffbf54,0xffe6c6,0xffc7ba],bend:[0x441225,0xffda73,red],lamp:[0x371824,0x643a32,0xffd173,0xff592c]}],[3030,510,{road:0x6577a3,bend:[ink,ice,violet],lamp:[0x24294b,0x515e7b,0xffdea6,0xff9638]}],[5040,470,{road:0x5b7494,line:[0xffce76,0xb7f8ff,0xdedff5],bend:[ink,ice,0x468fff]}],
+  [6820,600,{road:0x826b95,bend:[ink,0xffdc5e,pink]}]],
  sounds:[{play:'city',from:0,to:3480,level:.58},{play:'crowd',at:[crossing,12],reach:235,level:.58},
   {play:'crowd',from:1870,to:3100,level:.44},{play:'city',from:3450,to:5400,level:.29},
   {play:'horn',at:[6080,-237],lead:220,level:.4},{play:'city',from:5340,to:end,level:.45},
@@ -102,7 +105,7 @@ function poster(p,i,x,y,z,w,h){
  const col=new T.Color(0xffffff);
  for(const j of [0,1,2,2,3,0]){
   const l=+(j===0||j===3),t=+(j>=2);
-  emit(lettering,p.q(x+(.5-l)*w,y+(t-.5)*h,z),col,(u+2+l*(a-4))/2048,1-(v+2+(1-t)*(b-4))/2048)
+  emit(lettering,p.q(x+(.5-l)*w,y+(t-.5)*h,z),col,(u+2+(world.mirrored?1-l:l)*(a-4))/2048,1-(v+2+(1-t)*(b-4))/2048)
  }
 }
 // Street fronts. Signs on projecting brackets face the approaching driver.
@@ -241,7 +244,7 @@ function frontage(s,d){
    if(s===temple[0])shrine(s,d);
    return
   }
-  if(d<0&&abs(s-2090)<32||k%13===0){
+  if(d<0&&s>2010&&s<2122||k%13===0){
    const garden=pen(stand(s,rim(s,d,13),.24));
    garden.box(0,.35,1,14,.7,1,0x474057);
    for(const x of [-5,5])lantern(garden,x,1.35,1,.46,gold);
@@ -434,11 +437,11 @@ function side(s,d){
  }else{
   band(9.5,34,.23,.22,old(s)?0x826176:0x575671,surface.plaster);
   if(s%16===0&&abs(s-7850)>17&&s<end+192)frontage(s,d);
-  if(s<end-500&&!nearZebra(s)&&abs(s-crossing)>squareHalf+4&&s%8===4){
+  if(c&&!nearZebra(s)&&s%8===4){
    box(s,edge(s,7.85),.79,.16,1.15,.16,ink);box(s,edge(s,7.85),1.25,.18,.16,.18,old(s)?gold:c,lit)
   }
  }
- if(s<end-500&&c&&!nearZebra(s)&&abs(s-crossing)>squareHalf+4&&s%32===0){
+ if(c&&!nearZebra(s)&&s%32===0){
   box(s,x,4,.13,6.65,.15,c,lit);
   if(!high(s))flare(group,at(s,x,4),5,c,.55)
  }
@@ -520,6 +523,60 @@ function finishArch(){
 }
 function build(s){
  if(s===end)finishArch();
+ // Glazed pedestrian links over the department stores. The trusses have
+ // their own internal lighting and the windows reveal silhouettes in transit.
+ if([594,1206,1506].includes(s)){
+  const p=pen(across(s));
+  for(const y of [8.6,13])p.box(0,y,0,34,.55,4.6,ink);
+  for(const y of [8.3,13.3])p.box(0,y,-2.36,34,.15,.25,s===1206?pink:ice,lit);
+  p.box(0,10.8,.7,34,4,.28,0x356696,lit);
+  for(let i=-6;i<=6;i++){
+   const x=i*2.35;
+   p.box(x,10.8,-2.3,.16,4.5,.16,ink);
+   metro.rod(p,[x,9,-2.3],[x+2.35,12.76,-2.3],.15,ink);
+   if(dice(s,i)>.4){
+    p.box(x+.7,9.55,-.4,.51,1.39,.28,ink);
+    p.put('bud',x+.7,10.43,-.4,.25,.28,.26,ink)
+   }
+  }
+ }
+ // Paper carp strung over the river market, their tails split into fins.
+ if([2150,2206,2262,2822,2878].includes(s))festoon(s,9.3,1.4,6,(p,[x,y],b,i)=>{
+  const c=[red,ice,gold][i%3],v=(a,h,z=0)=>[x+.45+a,y-h,z+.19*h];
+  p.face(v(-.41,0),v(.41,0),v(.65,1.1),v(-.65,1.1),c,lit);
+  p.face(v(-.65,1.1),v(.65,1.1),v(.29,2.38),v(-.29,2.38),c);
+  for(const d of [-1,1])p.face(v(0,2.38),v(d*.29,2.38),v(d*.72,3.3),v(0,2.79),c,lit);
+  p.put('dot',x+.37,y-.56,-.08,.32,.32,.1,0xfff9dd,lit);
+  p.put('dot',x+.37,y-.56,-.17,.17,.17,.1,ink)
+ });
+ // The exposed Skyway has a banked wind screen with a travelling edge.
+ if(s>=4540&&s<5040)for(const d of [-1,1]){
+  const edge=(t,h)=>at(t,d*(9.04+out(t,d)+h*.17),h),h=t=>1.9+1.35*cos((t-4540)*.05+d);
+  const a=h(s),b=h(s+2);
+  if(s%6===0)box(s,rim(s,d,9.04+a*.085),a/2,.12,a,.18,0x394780,solid,0,-.17*d);
+  quad(pulse(2+(s-4540)*.083),edge(s,a),edge(s+2,b),edge(s+2,b+.16),edge(s,a+.16),d<0?ice:violet)
+ }
+ // The lights chase the car through the spectrum, doubling back after gold.
+ // Build the ledge with the road so it follows the bank right up to the fork.
+ if(s>=7974&&s<8172)for(const d of [-1,1])if(!forkAt(s,d)){
+  const x=rim(s,d,7.45),z=rim(s+2,d,7.45);
+  strip(s,s+2,x,x,.23,ink,.57,solid,z,z);
+  strip(s,s+2,x,x+d*.08,.76,d<0?0xc9286c:0x26a6db,.57,pulse(2+(s-7974)*.14),z,z+d*.08)
+ }
+ if(s>=7974&&s<=8154&&s%18===0){
+  const n=(s-7974)/18,p=pen(across(s)),c=spectrum[n];
+  p.box(0,10.72,0,20,.42,.68,ink);
+  // Local x points left. Cantilever from the opposite pavement at a fork.
+  for(const d of [-1,1])if(!forkAt(s,-d)){
+   p.box(d*9.7,5.25,0,.42,10.5,.62,ink);
+   p.box(d*9.7,5.25,-.33,.23,10.5,.07,c,pulse(2+n*.48));
+   metro.rod(p,[d*9.7,7.6,.5],[d*6.4,10.72,.5],.32,ink)
+  }
+  for(let i=-9;i<=9;i++){
+   const h=1+floor(3*(.5+.5*cos(i*.7+n*.74)));
+   for(let j=0;j<h;j++)p.box(i*1.03,10.07-.69*j,0,.91,.58,.55,c,pulse(2+abs(i)*.45+n*.48))
+  }
+ }
  if(s>=end-500&&s<end)for(const d of [-1,1]){
   const l=rim(s,d,9.5),c=d<0?pink:ice;
   box(s+1,l,.27,2.2,.65,2.18,ink);
@@ -543,8 +600,8 @@ function build(s){
   p.box(0,9.5,0,w*2+.6,2.85,.72,ink);
   poster(p,s===76?16:s===390?17:s===1760?18:s===3330?20:s===7180?19:23,0,9.5,-.39,w*2.02,2.56)
  }
- if([1848,2036,2420,2692,3012,3030,3048].includes(s))gate(s,s===1848?1.18:1);
- if(old(s)&&s%28===0&&s<3310&&abs(s-2090)>60&&!forkAt(s,1)){
+ if([1848,2130,2420,2692,3012,3030,3048].includes(s))gate(s,s===1848?1.18:1);
+ if(old(s)&&s%28===0&&s<3310&&(s<1930||s>2150)&&!forkAt(s,1)){
   const p=pen(across(s)),f=x=>[x,6.9+.023*x*x,0];
   for(let i=-5;i<5;i++){
    const x=i*1.6;metro.rod(p,f(x),f(x+1.6),.045,ink);
@@ -591,7 +648,7 @@ function skyline(from){
   if(!roadClear(o,s,express?90:57,1200))continue;
   const scale=(old(s)&&row<3?.37:.56+.66*dice(floor(s/260),d))*(row===3?1.26:1);
   const h=scale*(18+(row===0?66:170)*dice(k,3)**1.5);
-  block(stand(s,l,-o.y),k,w,b,h)
+  block(stand(s,l,-o.y),k,w,b,h,row>=2)
  }
 }
 // Warm lattice tower at the end of the first avenue. Each face has crossed
@@ -614,7 +671,7 @@ function tower(){
  for(let i=0;i<8;i++)p.put('post',0,147+5*i,0,2.3-.24*i,5.1,2.3-.24*i,i%2?red:0xfff0de,lit)
 }
 function pagoda(){
- const p=pen(stand(2090,-29,-1.1)),trim=0xff762e;
+ const p=pen(stand(2090,-29,-1.1,0,1.3)),trim=0xff762e;
  p.box(0,-4,0,25,11,25,0x575063);
  for(let i=0;i<5;i++){
   const w=12-i*1.22,y=i*7.5+1;
@@ -684,7 +741,7 @@ function bridge(){
   for(let s=5580;s<6116;s+=4){
    const high=t=>t<5700?7+52*((t-5580)/120)**2:t>5996?7+52*((6116-t)/120)**2:y(t);
    const p=(t,h)=>at(t,d*11.85,h),a=high(s),b=high(s+4),k=floor((s-5580)/20)%7;
-   quad(lit,p(s,a),p(s+4,b),p(s+4,b+.52),p(s,a+.52),colours[k]);
+   quad(pulse(2+(s-5580)*.045),p(s,a),p(s+4,b),p(s+4,b+.52),p(s,a+.52),colours[k]);
    if(s%12===0){
     box(s,d*11.85,a/2,.095,a,.095,colours[k],lit);
     box(s,d*10.4,-.38,4,.85,.85,0x4a5172);
@@ -731,7 +788,7 @@ function waterfront(){
   }
   const peak=max(...peaks.map(([cx,h])=>h*Math.exp(-((x-cx)**2)/24500)));
   const h=row===0?12+32*dice(k,4):24+peak*[0,.25,.64,.87,.72][row]*(.21+.89*dice(k,4));
-  block(o,k,w,b,h)
+  block(o,k,w,b,h,row>=2)
  }
 }
 // One sheet for the whole skyline. Floors, suites and individual windows
@@ -789,7 +846,7 @@ function balcony(p,line,y,h,c,m){
  })
 }
 const windowLight=k=>[0x86cfff,0xffb871,0x78edff,0xd18aff,0xff588c,0xffcc88][floor(6*dice(k,11))];
-function block(frame,k,w,b,h){
+function block(frame,k,w,b,h,distant=false){
  const p=pen(frame),kind=floor(8*dice(k,9)),a=w/2,r=b/2;
  const light=windowLight(k);
  const base=oblong(-a,-r,a,r),scale=(line,f)=>line.map(([x,z])=>[f*x,f*z]);
@@ -799,7 +856,12 @@ function block(frame,k,w,b,h){
   // Round residential towers and elliptical hotels with projecting balconies.
   const line=azure.oval(0,0,a,r,10),lip=scale(line,1.06);
   wrap(line,-9,h,kind?2:6);p.lid(line,h,ink);
-  for(let y=h-5;y>0;y-=kind?12:8)balcony(p,lip,y,1.05,0x60627a);
+  // Group floors into sky lobbies on distant blocks. Individual
+  // overhangs down to the pavement disappear behind the nearer skyline.
+  if(distant){
+   if(h>75)balcony(p,lip,h*.68,1.6,light,lit);
+   if(h>150)balcony(p,lip,h*.65,2.4,ink)
+  }else for(let y=h-5;y>0;y-=kind?12:8)balcony(p,lip,y,1.05,0x60627a);
   balcony(p,lip,h-1,1,light,lit);
   p.put('post',0,h+2,0,a*.6,4,r*.6,ink)
  }else if(kind===2&&h>55){
@@ -1025,7 +1087,7 @@ function landmarks(){
   for(let start=1814;start<3350;start+=400){
    const trees=[];
    for(let s=start;s<min(start+400,3350);s+=20)for(const d of [-1,1]){
-    if(!forkAt(s,d))trees.push(stand(s,rim(s,d,11.25),.25,dice(s,d)*6,1.18+.48*dice(s,3)))
+    if(!forkAt(s,d)&&!(d<0&&s>=2000&&s<=2100))trees.push(stand(s,rim(s,d,11.25),.25,dice(s,d)*6,1.18+.48*dice(s,3)))
    }
    plant(metro.blossom,trees,{k:floor(start/400)})
   }

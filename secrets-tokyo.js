@@ -6,7 +6,8 @@ const teal=0x54fcdc,amber=0xffac31,rose=0xff8299,ink=0x17152b;
 function street(id,name,hint,from,to,side,glow,sound,hall){
  const garden=hall===pond;
  const tunnel={glow,tint:0x516080,made:surface.plaster,ring:den.passage(undefined,6.6,12,0)};
- return {id,name,hint,from,to,side,open:true,view:72,half:6,hall:[216,460],
+ const tokens=garden?['BLOSSOM',rose,[0,2.4,-1.2]]:hall===parking?['WHEEL',amber,[-1,1.4,2.2]]:['TICKET',teal,[-1.3,-2.35,.15]];
+ return {id,tokens,name,hint,from,to,side,open:true,view:72,half:6,hall:[216,460],
   bends:[[0,152,.25],[160,142,-.42],[302,98,.17]],home:[400,590],
   level:[168,266,440,596,garden?5:-9],sound,
   sky:{...skies.night,ambient:[glow,0x787da6,1.12],haze:[.009,180],sky:[0x201836,0x182338,0x090f22,0x121429]},
@@ -47,6 +48,8 @@ function alley(s,d,p){
  const band=(a,b,y,col,m)=>quad(m,f(s,a(s),y),f(s,b(s),y),f(s+2,b(s+2),y),f(s+2,a(s+2),y),col);
  band(edge,lane,-.01,0x54516d,surface.asphalt);
  band(lane,()=>36,.22,0x625772,surface.plaster);
+ // Reflectors follow the outside curb into the colour of the door.
+ if(s>=p.gap[0]&&s<p.door&&s%6===0)band(lane,t=>lane(t)+.32,.24,p.tokens[1],lit);
  quad(surface.plaster,f(s,lane(s),-.02),f(s,lane(s),.22),f(s+2,lane(s+2),.22),f(s+2,lane(s+2),-.02),0x55435b)
 }
 // The hall closes against both tunnel mouths. Keep the floor a step below

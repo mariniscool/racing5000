@@ -15,25 +15,28 @@ from browsers import Browsers
 
 # The name of a picture, as `picture` in cups.js, and the metres where it is taken.
 PLACES = {'sunrise': 5250, 'sunrise-evening': 1780, 'sunrise-dawn': 110,
-          'sunset': 900, 'sunset-day': 3860, 'sunset-rain': 5900,
+          'sunset': 900, 'sunset-day': 3510, 'sunset-rain': 5720,
           # Its letters show, so they have to be turned as in a mirrored round.
-          'sunset-rain-mirrored': 5900}
-LIGHT = "<script>{const {about,...look}=cups.looks[%s][%s];Object.assign(worlds[%s],look,{mirrored:%s})}</script>"
+          'sunset-rain-mirrored': 5720,
+          'tokyo': 295, 'tokyo-firstlight': 5540, 'tokyo-squall': 4130,
+          'tokyo-mirrored': 295, 'tokyo-firstlight-mirrored': 5540, 'tokyo-squall-mirrored': 4130}
+LIGHT = "<script>{const {about,...look}=cups.looks[%s][%s]||{};Object.assign(worlds[%s],look,{mirrored:%s})}</script>"
 TAKE = r"""<script>{
 document.body.dataset.state=mode='drive';run.s=%d;run.speed=52;run.time=run.s/60;
-for(let i=0;i<3;i++)draw();
+draw();
 const small=texture(480,270,g=>{g.imageSmoothingQuality='high';g.drawImage(renderer.domElement,0,0,480,270)}).source.data.toDataURL('image/webp',.82);
 mode='ready';document.body.textContent=JSON.stringify([small])
 }</script>"""
 
 
 def take(browser, name):
-    road, look, mirrored = (name.split('-') + ['', ''])[:3]
+    mirrored = name.endswith('-mirrored')
+    road, _, look = name.removesuffix('-mirrored').partition('-')
     page = (shots.ROOT / 'index.html').read_text(encoding='utf-8')
-    page = page.replace('<head>', '<head>' + shots.PRELUDE % (shots.ROOT.as_uri(), 2), 1)
-    if look:
+    page = page.replace('<head>', '<head>' + shots.PRELUDE.replace('1280','640').replace('720','360') % (shots.ROOT.as_uri(), 2), 1)
+    if look or mirrored:
         loads = '<script src="cups.js"></script>'
-        page = page.replace(loads, loads + LIGHT % tuple(map(json.dumps, (road, look, road, bool(mirrored)))), 1)
+        page = page.replace(loads, loads + LIGHT % tuple(map(json.dumps, (road, look, road, mirrored))), 1)
     return shots.load(browser, page.replace('</body>', TAKE % PLACES[name] + '</body>', 1), '?world=' + road)[0]
 
 

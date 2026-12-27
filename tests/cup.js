@@ -14,6 +14,10 @@ soraTest('cups count points and break ties',({check})=>{
  const wins=[[1,2,3,4,5,6],[6,3,1,2,4,5]];
  check(of(wins,0).points===11&&of(wins,1).points===12,'sums');
  for(const c of cups.list)check(c.rounds.length===cups.ROUNDS&&c.rounds.every(r=>worlds[r.road]&&cupPictures[r.picture])&&shop.paint.some(p=>p.id===c.paint&&p.cup===c.id)&&pay.cup[c.level]&&rivals.levels[c.level],c.id+' lacks something');
+ for(const c of cups.list)for(const w of Object.values(worlds).filter(w=>!w.hidden)){
+  check(c.rounds.filter(r=>r.road===w.id).length===2,c.id+' misses '+w.id);
+  check(pay.tour[c.level].length===6&&pay.tour[c.level].every((n,i,a)=>n>0&&(!i||n<a[i-1])),'tour prizes')
+ }
  // A look may change the light and the weather, never the road or the race.
  for(const looks of Object.values(cups.looks))for(const [name,look] of Object.entries(looks))check(Object.keys(look).every(k=>['about','light','rain','thunder','mist'].includes(k)),name+' changes '+Object.keys(look))
 });
@@ -27,10 +31,10 @@ soraTest('cups keep every round once, whatever is stored',({check})=>{
   const pick=q=>cups.pick(new URLSearchParams(q));
   const now=pick('cup=coast');check(now.round.index===1&&now.id==='sunset'&&!now.mirrored&&now.board===worlds.sunset.board,'the next round is '+now.round.index);
   check(!pick('cup=sora')&&!pick('cup=none')&&!pick('cup=coast&practice=1')&&!pick(''),'a page without a cup');
-  for(let i=1;i<4;i++)check(cups.record('coast',number,i,[2,3,4,5,6,1]),'round '+(i+1));
+  for(let i=1;i<cups.ROUNDS;i++)check(cups.record('coast',number,i,[2,3,4,5,6,1]),'round '+(i+1));
   check(!cups.on('coast')&&cups.best('coast')===1&&cups.on('summit'),'the end of a cup');
   const again=cups.start('coast');check(again.number>number&&!again.results.length,'the same cup again');
-  for(let i=0;i<4;i++)cups.record('coast',again.number,i,results[0]);check(cups.best('coast')===1,'a worse cup took the best place');
+  for(let i=0;i<cups.ROUNDS;i++)cups.record('coast',again.number,i,results[0]);check(cups.best('coast')===1,'a worse cup took the best place');
   for(const junk of ['','null','7','[]','{"on":5,"best":[]}','{"on":{"coast":{"number":"x","results":[]}}}','{"on":{"coast":{"number":2,"results":[[1,2]]}},"best":{"coast":9},"count":-1}','{"on":{"coast":{"number":2,"results":[[1,2,3,4,5,6],[1,2,3,4,5,6],[1,2,3,4,5,6],[1,2,3,4,5,6]]}}}']){
    put(junk);check(!cups.on('coast')&&!cups.best('coast')&&cups.start('coast').number>0,'stored '+junk)
   }
@@ -52,7 +56,7 @@ soraTest('cups are chosen on a page of their own',({check})=>{
  const go=cup.go;let to='';cup.go=url=>to=url;
  try{inCups(()=>{
   $('cupBtn').click();const cards=[...document.querySelectorAll('#cup .cups section')],button=(id,cls='.go')=>document.querySelector('#cup .'+id+' '+cls);
-  check($('cup').open&&cards.length===3&&document.querySelectorAll('#cup .round img').length===12,'the choice of cups');
+  check($('cup').open&&cards.length===3&&document.querySelectorAll('#cup .round img').length===18,'the choice of cups');
   // The game rests under the menu.
   $('cup').dispatchEvent(new KeyboardEvent('keydown',{code:'KeyW',bubbles:true}));check(mode==='ready','the ride started under the menu');
   button('summit').click();check(to==='?cup=summit'&&cups.on('summit')&&!cups.on('coast'),'started '+to);
@@ -93,7 +97,7 @@ soraTest('cup light keeps a full race within 800,000 triangles on MEDIUM',({chec
   graphics.choose(1);race.choose(2);reset();change('ready');toggle();for(let i=0;i<300;i++)step(.01);
   for(const [name,{light}] of Object.entries(cups.looks[world.id])){
    moments.splice(0,moments.length,...light.map(([from,over,sky])=>({from,over,sky:flatSky(sky)})));
-   for(const s of world.id==='sunrise'?[800,5040,6880,7040,7080,7200,7214,7280]:[80,3860,4200,6310,6320,6880,7320]){
+   for(const s of world.id==='tokyo'?[320,560,1940,2480,2720,4040,5848,7840,8040,8130,8940]:world.id==='sunrise'?[140,165,800,5040,6880,7040,7080,7200,7214,7280,8840]:[80,2930,3014,3520,3860,4200,6310,6320,6880,7320,8570]){
     run.s=s;rivals.field.forEach((r,i)=>Object.assign(r.d,{s:s+8+i*14,offset:i%2?3:-3,y:0,air:false}));
     const {calls,triangles}=frameCost();check(calls<=350&&triangles<=8e5,name+': '+calls+' draw calls and '+triangles+' triangles at '+s)
    }
@@ -142,4 +146,22 @@ soraTest('cup and prize-giving: the last round from start to paint',({check,sim}
   cup.show('podium');cup.show('menu');check(car.parent===scene&&!podium.open,'back from the podium');
   $('cupClose').click();$('start').click();check(cup.page==='standings','start after the cup');$('cupClose').click()
  }finally{cup.go=go;graphics.choose(was)}
+});
+soraTest('cup saves resume the right calendar, including both visits to Tokyo',({check})=>{
+ inCups(()=>{
+  for(const c of cups.list){
+   const q=new URLSearchParams('cup='+c.id),win=[2,3,4,5,6,1];
+   localStorage.setItem('sora-cups',JSON.stringify({on:{[c.id]:{number:8,results:[win,win]}},count:8}));
+   const old=cups.pick(q);
+   check(old.round.cup.rounds.length===4&&old.id!=='tokyo'&&old.round.index===2,'lost original round');
+   for(let i=2;i<4;i++)check(cups.record(c.id,8,i,win),'old finish');
+   const {number}=cups.start(c.id);
+   for(const [i,r] of c.rounds.entries()){
+    const w=cups.pick(q);
+    check(w.round.number===number&&w.round.index===i&&w.id===r.road&&w.mirrored===r.mirrored&&w.board===worlds[r.road].board,'resuming '+c.id+' '+i);
+    check(cups.record(c.id,number,i,win)&&!cups.record(c.id,number,i,win),'double finish')
+   }
+   check(!cups.pick(q)&&cups.best(c.id)===1,'tour did not finish')
+  }
+ })
 });
