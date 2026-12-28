@@ -41,7 +41,7 @@ air.surfaces.value=(()=>{
   plain(x,y){const n=fbm(x,y,32,32,1,3);return [n*.12,.94+.12*n,.62+.2*n]},
   rock(x,y){
    const warp=fbm(x,y,3,3,3),twist=fbm(x,y,5,5,13),n=fbm(x,y,8,8,9,5),bed=abs(2*((y*4+warp*2.6)%1)-1),[p,q]=cells(x+.22*warp,y+.2*twist,5,21),crack=clamp((q-p)*9+1.2*n-.35);
-   return [(.55*n+.3*bed+.25*p)*(.6+.4*crack),(.5+.66*n+.2*bed)*(.8+.2*crack),.78+.2*n]
+   return [(.55*n+.3*bed+.25*p)*(.6+.4*crack),(.44+.78*n+.22*bed)*(.69+.31*crack),.78+.2*n]
   },
   grass(x,y){
    const clump=fbm(x,y,6,6,31,3),blade=noise(x,y,128,40,35)*.6+noise(y,x,96,56,37)*.4;
@@ -49,7 +49,7 @@ air.surfaces.value=(()=>{
   },
   leaf(x,y){
    const n=fbm(x,y,6,6,43,4),clump=smoothstep(.3,.75,.6*noise(x,y,44,52,47)+.4*noise(y,x,80,72,49));
-   return [clump*.6+n*.6,.42+.5*clump+.62*n,.78]
+   return [clump*.6+n*.6,.32+.65*clump+.69*n,.78]
   },
   wood(x,y){const plank=floor(y*8),g=noise(x,y,6,128,51+plank)*.6+noise(x,y,14,64,57)*.4,gap=clamp(abs(2*((y*8)%1)-1)*-14+14);return [(.4*g+.6)*gap,(.72+.42*g+.12*hash(plank,3,59))*(.45+.55*gap),.72+.2*g]},
   plaster(x,y){const n=fbm(x,y,24,24,61,4),stain=fbm(x,y,5,3,65,3);return [n*.4,.76+.18*n+.3*stain,.84+.1*n]},
@@ -61,7 +61,7 @@ air.surfaces.value=(()=>{
   sand(x,y){const n=fbm(x,y,6,6,91,4),wave=.5+.5*sin(2*PI*(y*18+fbm(x,y,4,4,95,2)*3)),g=hash(floor(x*256),floor(y*256),97);return [.5*n+.35*wave,.8+.2*n+.08*wave+.12*g,.9]},
   asphalt(x,y){
    const n=fbm(x,y,9,9,105,4),grit=hash(floor(x*256),floor(y*256),109),fine=noise(x,y,96,96,111),stone=smoothstep(.52,.8,.6*fine+.4*grit);
-   return [.5*fine+.3*grit,.74+.2*n+.16*(grit-.5)+.3*stone*hash(floor(x*96),floor(y*96),113),.7+.2*n-.2*stone]
+   return [.5*fine+.3*grit,.62+.32*n+.3*(grit-.5)+.44*stone*hash(floor(x*96),floor(y*96),113),.7+.2*n-.2*stone]
   }
  },bump={plain:.4,rock:3.4,grass:2,leaf:2.6,wood:1.5,plaster:.8,roof:3,snow:1.6,sand:1.5,asphalt:.7};
  layers.forEach((name,layer)=>{
@@ -194,7 +194,14 @@ void main(){
   // Glass: each pane hangs a hair out of true, so the reflection breaks up.
   vec3 bent=normalize(n+aa*.015*vec3(r-.5,hash(floor(cell)+7.)-.5,.5-r)),d=reflect(v,bent);float fresnel=.12+.88*pow(1.-min(abs(dot(v,n)),1.),4.);
   vec3 glass=tint*.05+airColor(vec3(d.x,abs(d.y),d.z))*fresnel+sunTint*sunShade(ray,n)*pow(max(dot(d,sunWay),0.),60.)*1.4;
-  glass+=on*mix(vec3(1.,.58,.3),vec3(.45,.75,1.),step(.72,fract(r*13.)))*(.25+1.5*dusk)*(.6+.4*fract(r*37.));
+  // Recessed frames, a centre mullion and partly lowered shades. Integrate
+  // the bars across a pixel and fade small details before the windows shrink.
+  float detail=1.-smoothstep(.045,.18,max(w.x,w.y));
+  vec2 bars=between(cell,w,vec2(.48,.69),vec2(.52,.72));
+  float top=.84-.4*fract(r*19.),blind=smoothstep(.54,.83,r)*smoothstep(top-w.y,top+w.y,fract(cell.y));
+  glass+=on*(1.-.68*detail*blind)*mix(vec3(1.,.58,.3),vec3(.45,.75,1.),step(.72,fract(r*13.)))*(.25+1.5*dusk)*(.6+.4*fract(r*37.));
+  vec2 inset=between(cell,w,vec2(.17,.24),vec2(.83,.8));
+  glass=mix(glass,wall*.34,.86*detail*max(max(bars.x,bars.y),1.-inset.x*inset.y));
   c=mix(wall,glass,pane);
  }
  gl_FragColor=vec4(haze(c,ray),1.);
@@ -206,8 +213,8 @@ const streetFront=facade.clone();streetFront.fragmentShader=facade.fragmentShade
 // GLSL: 1 along the given stretches of road, or as much as their third number says, fading over their ends.
 const stretches=(list,fade=22)=>list.map(([a,b,much=1,rise])=>(much===1?'':much.toFixed(2)+'*')+`(smoothstep(${(rise?a:a-fade).toFixed(1)},${(a+(rise||fade)).toFixed(1)},along)-smoothstep(${(b-fade).toFixed(1)},${(b+fade).toFixed(1)},along))`).join('+')||'0.';
 // The road. uv is in metres over 14: across from the left kerb of a 14 m road,
-// and along. `halfWidth` is half its width, so everything near the kerb can
-// follow it.
+// and along. The magnitude of `halfWidth` follows the kerb and its sign
+// distinguishes a painted stripe from the asphalt below.
 const pavement=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide});
 const roadUniforms={mirror:water.material.uniforms.mirror,mirrorFade:water.material.uniforms.mirrorFade,mirrored:water.material.uniforms.mirrored,mirrorMatrix:water.material.uniforms.mirrorMatrix,
  rear:{value:null},brakes:{value:new T.Vector4()},rush:{value:0}};
@@ -244,13 +251,14 @@ pavement.onBeforeCompile=shader=>{
  .replace('#include <color_fragment>',`#include <color_fragment>
 vec3 airRay0=(vec4(-vViewPosition,0.)*viewMatrix).xyz,place=airRay0+cameraPosition;
 ${dissolve}
-float lateral=vRoad.x,along=vRoad.y,wide=vRoad.z/7.,inner=abs(lateral)+7.-vRoad.z;
+float lateral=vRoad.x,along=vRoad.y,width=abs(vRoad.z),wide=width/7.,inner=abs(lateral)+7.-width;
+float paint=step(vRoad.z,0.);
 vec4 skin=texture(surfaces,vec3(vRoad.xy/surfaceSize[9],9.));
 float worn=texture(surfaces,vec3(vRoad.yx*vec2(.031,.083),1.)).b,cloudy=texture(surfaces,vec3(vRoad.xy/31.+.3,5.)).b;
 // Tyres polish two tracks in every lane, of which a narrow road has one each
 // way; the kerb gathers dirt.
 float path=abs(lateral+.085*sin(along*.13)+.18*(cloudy-.5));
-float track=vRoad.z<5.49?abs(abs(path-3.5*wide)-.78):min(abs(abs(path-1.62*wide)-.78),abs(abs(path-4.72*wide)-.78));track=exp(-track*track*8.);
+float track=width<5.49?abs(abs(path-3.5*wide)-.78):min(abs(abs(path-1.62*wide)-.78),abs(abs(path-4.72*wide)-.78));track=exp(-track*track*8.);
 // Repairs: one lane wide, up to 11 m long, newer and darker, sealed with tar.
 float lane=3.15*wide;vec2 cell=vec2(floor(lateral/lane),floor(along/13.)),in_=vec2(fract(lateral/lane)*lane,fract(along/13.)*13.);
 float pick=fract(sin(dot(cell,vec2(12.99,78.23)))*4375.5),longer=4.+7.*fract(pick*17.);
@@ -264,15 +272,20 @@ float near=1.-smoothstep(14.,75.,length(airRay0)),race=rush*near;
 float streak=texture(surfaces,vec3(vRoad.x/1.9,vRoad.y/46.,1.)).b-texture(surfaces,vec3(vRoad.x/6.1+.4,vRoad.y/71.,5.)).b;
 float row=floor(along/7.),joint=abs(fract(along/7.)*7.-3.5+.35*sin(lateral*.8+row*2.4));
 float seam=step(.52,fract(sin(row*91.7)*4375.5))*(1.-smoothstep(.05,.05+aa,joint));
-skin.b=mix(skin.b,.5,.6*race);
+// Polished aggregate and flecks of missing paint. The same tracks pass
+// through the paint, which catches more light even under a thin film of rain.
+float chip=smoothstep(.28,.43,skin.b+.35*(worn-.5));
+skin.b=mix(skin.b,.44,.55*race);
+vec3 enamel=diffuseColor.rgb*(.54+.62*chip)*(1.-.23*track);
 diffuseColor.rgb*=(1.+(.52+race)*streak)*(1.-(.16+.16*rush)*seam*near)*2.*skin.b*(.56+.8*cloudy)*(.8+.4*worn)*(1.-.21*track)*(1.-.17*patched)*(1.-.38*tar)*(1.-.45*crack)*(1.-.28*smoothstep(5.6,7.,inner));
 float indoor=${tunnelStretch()};openSky=1.-.93*indoor;
 // Rain soaks the road and stands in its hollows.
 float wet=clamp(${stretches(world.rain,55)},0.,1.)*(1.-indoor),pool=wet*smoothstep(.48,.65,cloudy+.12*(worn-.5)-.08*track+.08*smoothstep(5.2,6.8,inner));
  // A film of water remains on raised patches, with deeper pools by the drains.
-diffuseColor.rgb*=1.-.45*wet;
+diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.45*wet),enamel*(1.-.21*wet),paint);
+totalEmissiveRadiance+=paint*enamel*(.25*airDark.z+.12*indoor);
 ${ripples}${blowing}`)
- .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(mix(skin.a,.42,.55*track+.4*tar),.3-.24*pool,wet);')
+ .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(mix(skin.a,.42,max(.55*track+.4*tar,.68*paint)),.3-.24*pool,wet);')
  .replace('#include <normal_fragment_maps>',`vec3 up=normalize((vec4(normal,0.)*viewMatrix).xyz);if(up.y<0.)up=-up;
 vec2 rough=(skin.rg*2.-1.)*(1.-.7*race)*(1.-.85*wet)*(1.-pool)/(1.+.02*length(airRay0))+rings;
 normal=normalize((viewMatrix*vec4(up+vec3(rough.x,0.,rough.y)*.8,0.)).xyz);`)
