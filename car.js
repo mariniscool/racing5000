@@ -34,11 +34,13 @@ const teal=skin(0xffffff,.4,.25,{clearcoat:1,clearcoatRoughness:.04}),dark=skin(
 // and softer surrounds on the windows and polished panels. Work in metres
 // from the reflected ray so the highlights grow as a light passes overhead.
 for(const m of [teal,dark,glass,lens])m.onBeforeCompile=shader=>{
- shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+ // Keep the drops on the body as it turns, even in a reflection.
+ shader.vertexShader='varying vec3 panel;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\npanel=position;');
+ shader.fragmentShader='varying vec3 panel;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
  vec3 eye=normalize(airRay),bounce=reflect(eye,airNormal);
  float edge=1.-clamp(dot(-eye,airNormal),0.,1.);
  float polish=1.-smoothstep(.42,.62,roughness);
- vec3 gleam=vec3(0.);
+ vec3 gleam=vec3(0.),wash=vec3(0.);
  for(int i=0;i<${LAMPS};i++){
   if(lampAt[i].w<=0.)break;
   vec3 l=lampAt[i].xyz-airRay;float along=dot(l,bounce);
@@ -47,9 +49,34 @@ for(const m of [teal,dark,glass,lens])m.onBeforeCompile=shader=>{
   float radius=.48+.055*along;
   float d=dot(off,off)/(radius*radius);
   float power=lampAt[i].w*smoothstep(0.,2.,along)*(1.-smoothstep(12.,32.,along));
-  gleam+=lampHue[i]*power*(exp(-d*1.6)+.19*exp(-d*.13));
+  vec3 light=lampHue[i]*power;
+  gleam+=light*(exp(-d*1.6)+.19*exp(-d*.13));
+  // A broad, softer reflection of the lit surroundings of each lamp.
+  wash+=light*exp(-dot(off,off)/(.12*along*along+.8));
  }
- outgoingLight+=gleam*polish*(.085+.26*edge*edge);
+ // The bright band of sky above the horizon follows the curves of the
+ // body. At grazing angles glass picks up more of the sky than the cabin.
+ float rim=edge*edge,band=1.-smoothstep(.0,.21,abs(bounce.y-.13));
+ vec3 sky=openSky*mix(airLow,skyLight,.35);
+ vec3 sheen=sky*(.15*band+.27*rim)*smoothstep(.0,.24,airNormal.y);
+ #ifndef OPAQUE
+  sheen+=radiance*(.09+.18*rim)+sky*.12*smoothstep(.15,.95,bounce.y);
+ #endif
+ // Let the paint colour show through the brighter daytime sky.
+ outgoingLight+=polish*(sheen*mix(.52,1.,airDark.z)+gleam*(.085+.26*rim)+wash*(.012+.036*rim));
+ // A bead has a shaded centre and a bright lip. Fade it before its
+ // footprint falls below a pixel, so distant reflections don't sparkle.
+ if(airState.w>0.&&polish>0.){
+  vec2 uv=vec2(panel.x,panel.z-.65*panel.y)*17.;
+  vec3 h=fract(floor(uv).xyx*vec3(.1031,.103,.0973));
+  h+=dot(h,h.yzx+33.33);h=fract((h.xxy+h.yzz)*h.zyx);
+  vec2 p=fract(uv)-.5-.54*(h.xy-.5);
+  float aa=max(.025,.5*length(fwidth(uv))),r=.06+.14*h.z;
+  float bead=(1.-smoothstep(r-aa,r+aa,length(p)))*(1.-smoothstep(.12,.38,aa));
+  float wet=polish*airState.w*smoothstep(.06,.55,airNormal.y)*bead;
+  float lip=smoothstep(-.04,.1,p.y-.35*p.x);
+  outgoingLight+=wet*(lip*(.48*skyLight+.042*wash+.1*gleam)-.42*outgoingLight);
+ }
  #include <opaque_fragment>`);
 };
 // A colour, and a finish of money.js: roughness, metalness, clear coat and pearl.
