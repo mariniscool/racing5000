@@ -45,7 +45,7 @@ const air={
  sunWay:{value:V()},sunTint:{value:V()},                 // toward the light, and its strength
  skyLight:{value:skyNow.skyLight},groundLight:{value:skyNow.groundLight},
  // 1 while the camera is in a tunnel, how far the road shows, and the clock for
- // clouds, stars and waves.
+ // clouds, stars and waves. The last component is rain on the car.
  airState:{value:new T.Vector4(0,400,0)},
  // Lamps near the camera, nearest first: place from the camera and strength.
  lampAt:{value:new Float32Array(4*LAMPS)},lampHue:{value:new Float32Array(3*LAMPS)},
