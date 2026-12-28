@@ -346,14 +346,14 @@ function scramble(s){
  for(const d of [-1,1]){
   const p=pen(stand(s,d*w)),h=s+d*(squareHalf-5);
   p.box(0,-.16,52,2*squareHalf,.32,104,0x464561,surface.asphalt);
-  for(let i=-8;i<=8;i++)strip(h-4.5,h+4.5,i*1.56-.42,i*1.56+.42,.04,paint,.04,lit);
+  for(let i=-8;i<=8;i++)stripe(h-4.5,h+4.5,i*1.56-.42,i*1.56+.42,.04,0xf2f1ff);
   for(let i=-16;i<=16;i++)p.box(i*1.52,.026,16,.91,.036,8,paint,lit);
   // Keep the main diagonal continuous through the centre of the X.
-  const atStripe=(x,z)=>at(s+(x+z)*.71,d*(x-z)*.71,.055);
+  const atStripe=(x,z)=>[s+(x+z)*.71,d*(x-z)*.71];
   for(let i=-22;i<=22;i++){
    if(d>0&&abs(i)<5)continue;
    const a=i*1.36,b=d<0?5.7:3.7;
-   quad(lit,atStripe(a-.36,-b),atStripe(a+.36,-b),atStripe(a+.36,b),atStripe(a-.36,b),paint)
+   roadPaint(atStripe(a-.36,-b),atStripe(a+.36,-b),atStripe(a+.36,b),atStripe(a-.36,b),.055,0xf2f1ff)
   }
   // Taxi lanes, island markings and a yellow kerb turning both corners.
   for(let i=-4;i<=4;i++)for(let n=0;n<10;n++)p.box(i*5,.026,25+8*n,.16,.03,i?4:8,i?paint:gold);

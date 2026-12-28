@@ -3,7 +3,7 @@
 // straight to the screen, without sun shadows or reflections. MEDIUM and HIGH
 // compute the frame in high contrast and turn it into a picture at the end,
 // with bloom, light shafts and the world's colour correction. MEDIUM has sun
-// shadows up to 160 m, HIGH as far as you can tell, and reflections in sea and rain.
+// shadows up to 160 m, HIGH adds contact shadows, distant shadows and reflections in sea and rain.
 // Nothing here reads or writes the simulation, so ranked runs are unchanged.
 const graphics=(()=>{
  const names=['LOW','MEDIUM','HIGH'];
@@ -13,7 +13,7 @@ const graphics=(()=>{
  const stats={targets:0,envBuilds:0,postFrames:0,mirrorFrames:0,shadowFrames:0};
  // Where the camera is, from lighting().
  const seen={s:0,inside:0};
- const tune={threshold:1.05,near:.5,far:.45,vignette:.2,shafts:.5,flare:.8,haze:.0006};
+ const tune={contact:.92,threshold:1.05,near:.44,far:.31,vignette:.18,shafts:.45,flare:.56,haze:.0006};
  renderer.toneMapping=T.CustomToneMapping;
 
  // The sky as every shiny surface reflects it, on LOW only the car: a picture of
@@ -212,7 +212,9 @@ const graphics=(()=>{
    uniform sampler2D frame;uniform vec2 texel;uniform float threshold,exposure;varying vec2 coord;
    vec3 pick(vec2 o){
     vec3 c=texture2D(frame,coord+o*texel).rgb*exposure;if(any(isnan(c)))c=vec3(0.);c=min(c,vec3(24.));float v=max(c.r,max(c.g,c.b));
-    return c*max(v-threshold,0.)/max(v,1e-4)/(1.+.12*v);
+    // Ease into the halo so a small lamp doesn't blink at the threshold.
+    float excess=v-threshold,knee=clamp(excess+.4,0.,.8);
+    return c*max(excess,knee*knee/1.6)/max(v,1e-4)/(1.+.12*v);
    }
    void main(){gl_FragColor=vec4((pick(vec2(-1.,-1.))+pick(vec2(1.,-1.))+pick(vec2(-1.,1.))+pick(vec2(1.,1.)))*.25,1.);}`);
   const blur=pass({src:{value:null},dir:{value:new T.Vector2()}},`
@@ -243,12 +245,61 @@ const graphics=(()=>{
     }
     gl_FragColor=vec4(sum/float(samples),1.);
    }`);
-  const add=pass({frame:{value:null},near:{value:null},far:{value:null},rays:{value:null},shafts:{value:0},exposure:{value:1},
+  // HIGH: contact shadows at half resolution, in the spare target of the first
+  // bloom blur. Reconstruct the visible surface from the resolved camera depth.
+  const depth={value:null},lensInfo={value:new T.Vector4()};
+  const depthCode=`
+   uniform highp sampler2D depth;uniform vec4 lensInfo;
+   float metres(vec2 uv){return 1./mix(lensInfo.z,lensInfo.w,texture2D(depth,uv).r);}`;
+  const occlusion=pass({depth,lensInfo},`${depthCode}
+   varying vec2 coord;
+   vec3 point(vec2 uv){return vec3((uv-.5)*lensInfo.xy,-1.)*metres(uv);}
+   // At a silhouette take the neighbour on the same side of the edge.
+   vec3 tangentAt(vec3 p,vec2 uv,vec2 stepUV){
+    vec3 a=p-point(uv-stepUV),b=point(uv+stepUV)-p;
+    return abs(a.z)<abs(b.z)?a:b;
+   }
+   void main(){
+    vec2 size=vec2(textureSize(depth,0)),uv=(floor(coord*size)+.5)/size;
+    vec3 p=point(uv);float z=-p.z;
+    if(z>85.){gl_FragColor=vec4(0.,z,0.,1.);return;}
+    vec3 dx=tangentAt(p,uv,vec2(1./size.x,0.)),dy=tangentAt(p,uv,vec2(0.,1./size.y));
+    vec3 n=normalize(cross(dx,dy)+vec3(0.,0.,1e-12));
+    // A spiral in metres, with a different starting angle per pixel.
+    float a=6.283*fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+    vec2 dir=vec2(cos(a),sin(a)),radius=1.35/(z*lensInfo.xy);
+    float sum=0.;
+    for(int i=0;i<16;i++){
+     float t=(float(i)+1.)/16.;
+     vec2 q=clamp(uv+dir*radius*t*t,vec2(0.),1.-.5/size);
+     vec3 v=point((floor(q*size)+.5)/size)-p;
+     float d=dot(v,v);
+     sum+=max(0.,(dot(n,v)-.012)*inversesqrt(d+.0001)-.06)*max(0.,1.-d*.45);
+     dir=mat2(-.7374,.6755,-.6755,-.7374)*dir;
+    }
+    gl_FragColor=vec4(min(.56,sum*.135)*(1.-smoothstep(42.,85.,z)),z,0.,1.);
+   }`);
+  const add=pass({depth,lensInfo,contact:{value:null},shade:{value:0},frame:{value:null},near:{value:null},far:{value:null},rays:{value:null},shafts:{value:0},exposure:{value:1},
    haze:{value:new T.Vector4()},flare:{value:new T.Vector4()},strength:{value:new T.Vector2()},
    lift:{value:skyNow.lift},gamma:{value:skyNow.gamma},gain:{value:skyNow.gain},saturation:{value:1},vignette:{value:0},aspect:{value:1}},`
    uniform sampler2D frame,near,far,rays;uniform vec2 strength;uniform vec3 lift,gamma,gain;uniform vec4 haze,flare;
    uniform float vignette,aspect,shafts,exposure,saturation;varying vec2 coord;flat varying float shown;
    ${toneCode}
+   ${depthCode}
+   uniform sampler2D contact;uniform float shade;
+   // Keep the shadows off the sky and off objects in front of them.
+   float shadowAt(vec2 uv){
+    float z=metres(uv);if(z>85.)return 0.;
+    vec2 size=vec2(textureSize(contact,0)),base=floor(uv*size)+.5;
+    float sum=0.,weight=.01;
+    for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){
+     vec2 q=base+vec2(x,y),w=1.5-abs(q-uv*size);
+     vec2 tap=texture2D(contact,q/size).rg;
+     float k=w.x*w.y*(1.-smoothstep(.06,.22+.012*z,abs(tap.g-z)));
+     sum+=tap.r*k;weight+=k;
+    }
+    return sum/weight;
+   }
    // A ghost of the sun on the line from it through the centre of the lens: a
    // small disc with a brighter rim, like a reflection between lens elements.
    vec3 ghost(float at,float r,vec3 tint){float l=length((coord-mix(flare.xy,vec2(.5),at))*vec2(aspect,1.));return tint*(1.-smoothstep(.88*r,r,l))*(.35+.65*smoothstep(.45*r,.92*r,l));}
@@ -261,7 +312,9 @@ const graphics=(()=>{
       *(1.-smoothstep(.04,.18,abs(coord.x-haze.x)*aspect));
      at.x+=band*haze.z*(sin(coord.y*190.+haze.w*6.)+.5*sin(coord.y*83.-haze.w*3.7+coord.x*31.));
     }
-    vec3 c=texture2D(frame,at).rgb*exposure+texture2D(near,coord).rgb*strength.x+texture2D(far,coord).rgb*strength.y;
+    vec3 c=texture2D(frame,at).rgb*exposure;
+    if(shade>0.)c*=1.-shadowAt(at)*shade*(1.-smoothstep(.52,1.6,max(c.r,max(c.g,c.b))));
+    c+=texture2D(near,coord).rgb*strength.x+texture2D(far,coord).rgb*strength.y;
     if(shafts>0.)c+=texture2D(rays,coord).rgb*shafts;
     if(shown>0.){
      vec2 d=(coord-flare.xy)*vec2(aspect,1.);
@@ -295,19 +348,20 @@ const graphics=(()=>{
   // The frame itself, four samples a pixel, and pairs at half, quarter and
   // eighth size. They exist only above LOW.
   let frame=null,pairs=[],size='';
-  function release(){if(frame)frame.dispose();for(const t of pairs.flat())t.dispose();frame=null;pairs=[];size=''}
+  function release(){if(frame)frame.dispose();for(const t of pairs.flat())t.dispose();frame=null;pairs=[];size='';depth.value=add.uniforms.contact.value=null;add.uniforms.shade.value=0}
   function fit(w,h){
    const key=w+'x'+h+level;if(key===size)return;release();size=key;
    frame=target({depthBuffer:true,samples:4});frame.setSize(w,h);
+   if(level>1)frame.depthTexture=new T.DepthTexture(w,h,T.UnsignedIntType);
    pairs=(level>1?[1,2,3]:[2,3]).map(k=>[0,1].map(()=>{const t=target();t.setSize(max(1,w>>k),max(1,h>>k));return t}));
    stats.targets++
   }
   const mixer=pass({a:{value:null},b:{value:null},t:{value:0}},'uniform sampler2D a,b;uniform float t;varying vec2 coord;void main(){gl_FragColor=mix(texture2D(a,coord),texture2D(b,coord),t);}');
   function blend(a,b,t,to){const u=mixer.uniforms;u.a.value=a.texture;u.b.value=b.texture;u.t.value=t;draw(mixer,to);renderer.setRenderTarget(null)}
   function draw(material,to){quad.material=material;renderer.setRenderTarget(to);renderer.render(layer,lens)}
-  function spread([from,via],px){
-   blur.uniforms.src.value=from.texture;blur.uniforms.dir.value.set(px/from.width,0);draw(blur,via);
-   blur.uniforms.src.value=via.texture;blur.uniforms.dir.value.set(0,px/from.height);draw(blur,from)
+  function spread([from,via],x,y=x){
+   blur.uniforms.src.value=from.texture;blur.uniforms.dir.value.set(x/from.width,0);draw(blur,via);
+   blur.uniforms.src.value=via.texture;blur.uniforms.dir.value.set(0,y/from.height);draw(blur,from)
   }
   function begin(){if(!level)return;fit(renderer.domElement.width,renderer.domElement.height);renderer.setRenderTarget(frame)}
   function end(){
@@ -316,11 +370,14 @@ const graphics=(()=>{
    const w=frame.width,h=frame.height,clear=renderer.autoClear,high=level>1,exposure=skyNow.look[0];
    renderer.autoClear=false;
    bright.uniforms.frame.value=frame.texture;bright.uniforms.threshold.value=tune.threshold;bright.uniforms.exposure.value=exposure;
-   bright.uniforms.texel.value.set((high?.75:1.5)/w,(high?.75:1.5)/h);
+   // Four bilinear taps cover a 4x4 block on MEDIUM, a 2x2 on HIGH.
+   bright.uniforms.texel.value.set((high?.5:1)/w,(high?.5:1)/h);
    draw(bright,pairs[0][0]);spread(pairs[0],1);
    for(let i=1;i<pairs.length;i++){
     blur.uniforms.src.value=pairs[i-1][0].texture;blur.uniforms.dir.value.set(0,0);draw(blur,pairs[i][0]);
-    spread(pairs[i],1.6)
+    // Leave the tight halo round. Stretch just the outer glow of night lights.
+    const nightGlow=i===pairs.length-1?max(skyNow.dark[2],seen.inside):0;
+    spread(pairs[i],1.6+1.3*nightGlow,1.6-.7*nightGlow)
    }
    const u=add.uniforms,last=pairs.at(-1),shaft=last[1];
    u.frame.value=frame.texture;u.near.value=pairs[0][0].texture;u.far.value=last[0].texture;u.exposure.value=exposure;
@@ -347,6 +404,13 @@ const graphics=(()=>{
    if(heat>0&&probe.copy(road).applyMatrix4(camera.matrixWorldInverse).z<0){probe.copy(road).project(camera);u.haze.value.set(.5+.5*probe.x,.5+.5*probe.y,heat,skyTime.value)}
    else u.haze.value.z=0;
    u.saturation.value=skyNow.look[1];u.vignette.value=tune.vignette;u.aspect.value=w/h;
+   depth.value=frame.depthTexture;u.shade.value=high?tune.contact:0;
+   u.contact.value=high?pairs[0][1].texture:null;
+   if(high){
+    const m=camera.projectionMatrix.elements;
+    lensInfo.value.set(2/m[0],2/m[5],1/camera.near,1/camera.far);
+    draw(occlusion,pairs[0][1])
+   }
    u.strength.value.set(tune.near,tune.far);
    draw(add,null);
    renderer.autoClear=clear

@@ -37,7 +37,9 @@ function momentAt(s){
 const skyNow={};
 for(const k in moments[0].sky)if(k!=='beam')skyNow[k]=new Float32Array(moments[0].sky[k]);
 const LAMPS=19;
+const cloudField={value:null}; // Repeating noise made with the surfaces in materials.js.
 const air={
+ cloudField,
  airLow:{value:skyNow.low},airMid:{value:skyNow.mid},airTop:{value:skyNow.top},airGlow:{value:skyNow.glow},airShape:{value:skyNow.shape},airDark:{value:skyNow.dark},
  airSun:{value:V()},                                     // toward the disc
  sunWay:{value:V()},sunTint:{value:V()},                 // toward the light, and its strength
@@ -50,7 +52,7 @@ const air={
  beamAt:{value:new T.Vector4()},beamWay:{value:V(0,0,-1)},// headlights: place from the camera, strength
  // Sun shadows (graphics.js): maps side by side, from near to far.
  shadeMap:{value:null},shadeMatrix:{value:new Float32Array(48)},shadeInfo:{value:new T.Vector4()},shadeFar:{value:V()},
- surfaces:{value:null},clouds:{value:null}               // textures (materials.js)
+ surfaces:{value:null}                                   // textures (materials.js)
 };
 const airCode=`
 #ifndef AIR
@@ -58,6 +60,8 @@ const airCode=`
 uniform vec3 airLow,airMid,airTop,airGlow,airSun,sunWay,sunTint,skyLight,groundLight,lampHue[${LAMPS}],beamWay;
 uniform vec4 airShape,airDark,airState,lampAt[${LAMPS}],beamAt,shadeInfo;
 uniform mat4 shadeMatrix[3];uniform vec3 shadeFar;uniform highp sampler2DShadow shadeMap;
+uniform sampler2D cloudField;
+vec2 cloudDrift(){return airState.z*vec2(.0006,.0002);}
 // How much sun and sky reaches a surface: 0 deep inside a tunnel.
 float openSky=1.;
 // The sky without clouds, sun or mountains, for a direction. Haze takes this
@@ -98,6 +102,14 @@ float sunShade(vec3 ray,vec3 n){
    sum+=texture(shadeMap,vec3((q.x+float(x)*step+float(i))/shadeInfo.x,q.y+float(y)*step,q.z));
   shade+=left*w*(sum/9.-1.);left*=1.-w;
   if(left<.01)break;
+ }
+ // Project broad cloud shadows onto the land and sea. The field stays
+ // anchored in the world even in the mirror, and drifts with the sky.
+ if(shadeInfo.x>0.&&airSun.y>0.&&airShape.w>0.){
+  vec3 p=cameraPosition+ray;
+  vec2 at=(p.xz-sunWay.xz*p.y/max(.2,sunWay.y))/1050.+cloudDrift();
+  float cover=textureLod(cloudField,at,2.).r+airShape.w;
+  shade*=1.-.48*smoothstep(.84,1.13,cover)*smoothstep(0.,.09,airSun.y);
  }
  return shade;
 }
@@ -194,10 +206,7 @@ fragmentShader:`#include <air>
 varying vec3 ray;uniform float aurora,solid;uniform vec3 ground,disc,cloudLit,cloudShade,peakFoot,peakLit,peakSnow,moonWay;
 float hash(vec2 p){return fract(sin(dot(mod(p,1000.),vec2(23.53,54.38)))*43758.54);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
-uniform sampler2D clouds;
-float puffs(vec2 p){
- return .72*texture2D(clouds,p).r+.28*texture2D(clouds,mat2(2.4,1.8,-1.8,2.4)*p+.23).r;
-}
+float puffs(vec2 p){return texture2D(cloudField,p).r;}
 // Straight ridges between peaks every 1/k radians, a V notch where the sun sets
 // (azimuth .37), lower toward the right. Returns height and slope.
 float notch(float a){return mix(.13,1.,smoothstep(.03,.36,abs(a-.37)))*(1.-.6*smoothstep(.55,1.6,a))*(1.+.25*(1.-smoothstep(-.9,-.1,a)));}
@@ -236,20 +245,22 @@ void main(){
  float q=distance(d,airSun);
  col+=disc*mix(vec3(1.),vec3(1.,.7,.4),q*q/.0022)*(1.-smoothstep(.042,.047,q));
  if(aurora>0.)col+=aurora*.55*smoothstep(0.,.08,h)*(curtain(d,6.,seconds*.06)+.6*curtain(d,9.,seconds*.05+2.));
- // Thin streaks high above the slower banks. Look toward the light at two
- // distances for a bright lip on the billows and shade under the thicker banks.
+ // Thin streaks high above the lower banks. Look into each bank toward
+ // the light twice: a neighbouring billow can shade all but its fine rim.
  if(h>.015&&airShape.w>0.){
-  vec2 plane=d.xz/(h+.09),wind=seconds*vec2(.00065,.00024);
-  vec2 p=plane*.16+wind,light=mix(airSun.xz,moonWay.xz,dark);
-  float n=puffs(p),lip=n-puffs(p+.012*light),bank=n-puffs(p+.046*light);
-  float cover=.77-.57*airShape.w,fade=smoothstep(.015,.14,h)*smoothstep(0.,.2,airShape.w);
-  float mask=smoothstep(cover-.07,cover+.075,n),thick=smoothstep(cover,cover+.2,n);
-  float veil=puffs(plane*vec2(.08,.38)+1.8*wind+.37);
-  col=mix(col,cloudLit,.32*fade*smoothstep(.49,.72,veil)*smoothstep(0.,.15,q));
-  float lit=clamp(.54+3.*lip+1.6*bank-.47*thick,0.,1.);
-  vec3 c=mix(cloudShade,cloudLit,lit)+airGlow*exp(-2.8*q)*(1.5-thick);
-  c+=cloudLit*(1.-thick)*smoothstep(.01,.13,lip)*.52;
-  col=mix(col,c,fade*mask*(.72+.25*thick));
+  vec2 p=d.xz/(h+.13)*.14+cloudDrift();
+  float height=smoothstep(.02,.16,h),cover=airShape.w;
+  float wisps=puffs(p*vec2(.95,3.8)+seconds*.0004+.08*puffs(p*2.));
+  col=mix(col,cloudLit,.38*height*cover*smoothstep(.48,.8,wisps));
+  vec2 light=mix(airSun.xz,moonWay.xz,smoothstep(.0,.15,-airSun.y));
+  p+=.045*(puffs(p*2.3)-.5);
+  float detail=puffs(p.yx*6.3)-.5,n=puffs(p)+.23*detail;
+  float depth=n+cover-.96,mask=smoothstep(-.045,.055,depth)*height;
+  float side=n-.65*puffs(p+.016*light)-.35*puffs(p+.048*light);
+  float lit=clamp(.54+3.1*side-1.6*depth+.4*detail,0.,1.);
+  float rim=1.-smoothstep(.0,.12,depth),back=exp(-3.2*q);
+  vec3 c=mix(cloudShade,cloudLit,lit)+airGlow*back*(.26+1.6*rim);
+  col=mix(col,c,mask*(.93-.62*exp(-13.*q)));
  }
  // Three ranges, far to near. Faces that turn toward the sun are lighter and
  // carry snow, and mist fills each valley.
@@ -258,10 +269,15 @@ void main(){
  float top=.01-.018*i+amp*(crest(a,6.+5.*i,i).x+.22*crest(a,21.+12.*i,i+5.).x),depth=top-h;
  if(depth>0.){
  // Facet edges run down from every peak and saddle, away from the sun.
- vec2 face=crest(a+depth*sign(.37-a)*1.3,6.+5.*i,i);float lit=step(0.,face.y*(a-.37));
- vec3 c=mix(peakFoot,peakLit,.25+.5*lit)*(1.-.3*i);
+ // Long gullies below the skyline break up both the light and the snow line.
+ float ridge=a+depth*sign(.37-a)*1.3;
+ vec2 face=crest(ridge,6.+5.*i,i);
+ float rock=textureLod(cloudField,vec2(ridge*3.,h+i*.27),0.).r-.5;
+ float lit=smoothstep(-.4,.4,face.y*(a-.37)+rock*2.);
+ vec3 c=mix(peakFoot,peakLit,.16+.62*lit+.25*rock)*(1.-.3*i);
  float snow=min(top-(.12-.035*i)*size,.07*size)*(.6+.8*crest(a,40.,i+9.).x);
- if(i<2.&&depth<snow)c=mix(peakFoot,peakSnow,.35+.65*lit);
+ if(i<2.)c=mix(c,mix(peakFoot,peakSnow,.28+.72*lit),
+  smoothstep(-.002,.002,snow*(1.+1.9*rock)-depth));
  col=mix(c,airColor(normalize(vec3(d.x,.012,d.z))),(.72-.16*i)*(1.-smoothstep(-.015,max(top*.8,-.014),h)));}}
  // The reflections on the car and the road see the ground too.
  col=mix(col,ground*(skyLight+sunTint*.5)*.32,solid*(1.-smoothstep(-.06,.02,h)));
@@ -295,6 +311,11 @@ void main(){
  vec3 ray=p-cameraPosition,v=normalize(ray);
  vec2 swell=wave(vec2(.8,.6),.23,.9,.05)+wave(vec2(-.53,.85),.61,1.5,.045)+wave(vec2(.28,-.96),1.37,2.2,.04),
   g=swell+wave(vec2(.97,.24),2.9,3.,.034)+wave(vec2(-.45,-.89),6.1,4.3,.028)+wave(vec2(.6,-.8),11.3,5.8,.022);
+ // Two drifting scales of chop break up the long waves. Mipmaps settle
+ // them into a smooth reflection where they are too small to see.
+ vec2 chop=vec2(texture2D(cloudField,p.xz/23.+airState.z*vec2(.014,.028)).r,
+                texture2D(cloudField,p.zx/14.-airState.z*vec2(.022,.012)).r)-.5;
+ g+=chop*.24;
  vec3 n=normalize(vec3(-g.x,1.,-g.y)),r=reflect(v,n);r.y=abs(r.y);
  // Metres of water, up to 24; the bottom shows through the first few.
  float depth=24.*(1.-texture2D(seaFloor,(p.xz/16.+.5)/256.).r),clear=exp(-depth*.22);
@@ -304,13 +325,13 @@ void main(){
  // Waves that stand against the light let some of it through.
  body+=shallow*light*.35*max(0.,.5*dot(v.xz,g)*6.);
  vec3 col=airColor(r);
- if(mirrored==1.){vec4 q=mirrorMatrix*vec4(p,1.);vec4 m=texture2D(mirror,q.xy/q.w+(swell+.3*(g-swell))*vec2(.16,.34));m.a=min(m.a,1.);col=mix(col,col*(1.-m.a)+m.rgb,mirrorFade);}
+ if(mirrored==1.){vec4 q=mirrorMatrix*vec4(p,1.);vec4 m=texture2D(mirror,q.xy/q.w+(swell+.55*(g-swell))*vec2(.095,.27));m.a=min(m.a,1.);col=mix(col,col*(1.-m.a)+m.rgb,mirrorFade);}
  // The sun or moon breaks up into glitter on the waves.
  float s=max(dot(r,sunWay),0.);col+=sunTint*shade*(pow(s,420.)*9.+pow(s,60.)*.25);
  col=mix(body,col,.02+.98*pow(1.-clamp(dot(-v,n),0.,1.),5.));
  // Foam that rolls in where the water ends.
- float line=.5+.5*sin(depth*3.2-airState.z*1.1+sin(p.x*.31+p.z*.23)*1.6);
- col=mix(col,vec3(.9)*light,.5*(1.-smoothstep(.6,2.6,depth))*smoothstep(.55,.95,line));
+ float line=.5+.5*sin(depth*3.2-airState.z*1.1+sin(p.x*.31+p.z*.23)*1.6+chop.y*5.);
+ col=mix(col,vec3(.9)*light,.68*(1.-smoothstep(.6,3.2,depth))*smoothstep(.42,.91,line+chop.x));
  gl_FragColor=vec4(haze(col,ray),1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>

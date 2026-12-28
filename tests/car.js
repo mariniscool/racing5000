@@ -67,6 +67,27 @@ soraTest('wheels turn and steer, the brake stands still and the tail lights answ
  keys.KeyS=false;draw();check(red.color.getHex()===calm,'brake lights stay on');
 }));
 
+// A black panel isolates the reflection from the lamp's diffuse light.
+soraTest('only polished panels catch a passing lamp',({check})=>{
+ if(!sunset||practice)return;
+ const panel=new T.PlaneGeometry(2,2),room=new T.Scene(),eye=new T.PerspectiveCamera(45,1,.1,10);
+ panel.setAttribute('color',new T.BufferAttribute(new Float32Array(12),3));
+ room.add(new T.Mesh(panel,teal));eye.position.z=2;
+ const to=new T.WebGLRenderTarget(1,1),pixel=new Uint8Array(4),a=air.lampAt.value,c=air.lampHue.value;
+ const lamps=a.slice(),hues=c.slice(),beam=air.beamAt.value.w;
+ function sample(x,finish){
+  paintCar(0,finish);a.set([x,0,3,6,0,0,0,0]);c.set([1,0,0]);
+  renderer.render(room,eye);renderer.readRenderTargetPixels(to,0,0,1,1,pixel);return pixel[0]
+ }
+ try{
+  air.beamAt.value.w=0;renderer.setRenderTarget(to);
+  const lit=sample(0,'gloss');
+  check(lit>80&&sample(6,'gloss')<lit*.1&&sample(0,'matte')<lit*.1,'lamp reflection on paint');
+ }finally{
+  renderer.setRenderTarget(null);to.dispose();panel.dispose();a.set(lamps);c.set(hues);air.beamAt.value.w=beam;dress()
+ }
+});
+
 soraTest('new paint covers the whole car at every level, and survives a crash',({check})=>inCars(()=>{
  const was=graphics.chosen,color=teal.color.getHex();
  const painted=()=>carMeshes(body).filter(o=>o.material.color.getHex()===0xd8452e).length;
