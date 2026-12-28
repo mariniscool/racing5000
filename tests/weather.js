@@ -24,6 +24,7 @@ soraTest('weather comes where the world has it, and never on LOW',({check})=>{
     // In full view of a bolt, when its time has come.
     skyTime.value=showerFX.strike(3).at+.05;frame(s,run);
     const wet=amid(world.rain,s)>0,sand=amid(world.sand,s),storm=amid(world.thunder,s)>.2,label=' on level '+level+' at '+s;
+    check(air.airState.value.w===(level?clamp(rain.material.uniforms.amount.value):0),'water on car'+label);
     if(!level)return check(![rain,spray,splash,grains,veil,bolt].some(o=>o.visible),'weather'+label);
     check(rain.visible===wet&&splash.visible===wet,'rain'+label);
     check(!grains.visible||sand>0,'sand'+label);

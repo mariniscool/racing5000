@@ -296,6 +296,7 @@ const showerFX=(()=>{
   // Drawn once without a drop at a new level, or the first rain waits for its shaders.
   const first=on&&warm!==graphics.level;warm=graphics.level;
   rain.amount.value=wet*(1-air.airState.value.x);rain.o.visible=spray.visible=splash.visible=on&&(wet>0||first&&world.rain.length>0);
+  air.airState.value.w=on?clamp(rain.amount.value):0;
   grains.amount.value=min(sand,1);grains.o.visible=on&&(sand>.01||first&&world.sand.length>0);
   veil.visible=hazy||first&&world.sand.length+world.mist.length>0;banks.instanceCount=graphics.level>1?BANKS:BANKS*.7;
   if(splash.visible){const h=heading(s);deck.road.value.copy(at(s,0));deck.runs.value.set(sin(h),(at(s+12).y-at(s).y)/12,-cos(h));deck.lay.value.set(between(tilts,s),(between(tilts,min(s+20,total))-between(tilts,s))/20,(heading(s+24)-h)/48);deck.reach.value=half(s);deck.gone.value=s}
