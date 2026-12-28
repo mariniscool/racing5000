@@ -250,6 +250,15 @@ function flank(s,d,ahead,col){
 const nearZebra=s=>crossings.some(x=>abs(s-x)<=12);
 // A broad cross street supplies its own surface and paint across both verges.
 const junctions=world.crossings.flatMap(({at,span})=>span?at.map(s=>[s-span,s+span]):[]);
+// A negative width marks paint. It shares the asphalt's texture coordinates
+// and reflections, including where a stripe runs diagonally across the road.
+function roadPaint(a,b,c,d,h,col){
+ const color=new T.Color(col);
+ for(const [s,l] of [a,b,c,c,d,a])emit(pavement,at(s,l,h),color,.5+l/14,s/14,-half(s))
+}
+function stripe(s,e,l,r,y,col,l2=l,r2=r){
+ roadPaint([s,l],[s,r],[e,r2],[e,l2],y,col)
+}
 // The road from s to s+2. Its numbers are those of a 14 m road: w and w2 widen
 // it at the near and the far end, and a pair for each side moves the edge.
 function roadStep(s){
@@ -260,7 +269,7 @@ const tube=bore(s),into=t&&s-tube[0],left=t&&tube[1]-s,view=openSide(s),gallery=
 const w=half(s)-7,w2=half(e)-7,lane=spread(s),narrow=half(s)<5.5;
 const junction=within(junctions,s);
 if(crossings.includes(s)&&!junction)zebra(s);
-if(onZebra&&!junction)for(let n=floor(6.1+w),i=-n;i<=n;i++)strip(s,e,i-.325,i+.325,.028,stripes);
+if(onZebra&&!junction)for(let n=floor(6.1+w),i=-n;i<=n;i++)stripe(s,e,i-.325,i+.325,.028,stripes);
 if(gantries.has(s))gantry(s);
 // The asphalt's u counts metres from the centre, 14 to a tile; half the width goes
 // along for the shader.
@@ -272,18 +281,18 @@ for(let i=0,n=tilts[s]===tilts[e]?1:14;i<n;i++){
 }
 if(junction)return;
 // One lane each way has a dashed centre line, two have the double one.
-if(narrow&&!onZebra&&!(s&4))strip(s,e,-.06,.06,.012,line[0]);
+if(narrow&&!onZebra&&!(s&4))stripe(s,e,-.06,.06,.012,line[0]);
 // A strip along the edge on side d, l to r metres out on a 14 m road, h high at r.
 const edge=(d,l,r,y,col,h,m)=>{const o=out(s,d),o2=out(e,d);strip(s,e,d*(l+o),d*(r+o),y,col,h,m,d*(l+o2),d*(r+o2))};
 for(const d of [-1,1]){
 const o=out(s,d),o2=out(e,d),fork=forkAt(s,d);
 if(onZebra)edge(d,7,9.5,.01,verge[2],.23);
 else{
- if(!narrow)strip(s,e,d*.06,d*.15,.012,line[0]);
- if(!fork?.gap(s)||s%8<4)strip(s,e,d*(6.28+w),d*(6.4+w),.013,line[1],undefined,undefined,d*(6.28+w2),d*(6.4+w2));
+ if(!narrow)stripe(s,e,d*.06,d*.15,.012,line[0]);
+ if(!fork?.gap(s)||s%8<4)stripe(s,e,d*(6.28+w),d*(6.4+w),.013,line[1],d*(6.28+w2),d*(6.4+w2));
  if(!narrow&&s%10===0&&clear){
   const l=d*3.1*lane,r=d*3.1*spread(s+3);
-  strip(s,s+3,l,l+d*.105,.014,line[2],undefined,surface.plain,r,r+d*.105)
+  stripe(s,s+3,l,l+d*.105,.014,line[2],r,r+d*.105)
  }
  if(o>w||o2>w2)strip(s,e,d*(7+w),d*(7+o),.004,gravel[s/2&1],.02,surface.asphalt,d*(7+w2),d*(7+o2));
  // Flush painted apex blocks follow the bank. Leave the outside of the
@@ -291,7 +300,7 @@ else{
  const curve=turn(s+1)*d;
  if(clear&&!t&&!fork&&curve>.075){
   const inner=6.49+.46*clamp((curve-.075)*7);
-  strip(s,e,d*(6.45+w),d*(inner+w),.016,s&4?line[1]:bend[2],undefined,surface.plain,d*(6.45+w2),d*(inner+w2))
+  stripe(s,e,d*(6.45+w),d*(inner+w),.016,s&4?line[1]:bend[2],d*(6.45+w2),d*(inner+w2))
  }
  if(!fork?.gap(s)){edge(d,7,7.15,0,verge[0],.23);edge(d,7.15,9.5,.23,verge[1])}
 }

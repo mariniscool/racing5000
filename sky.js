@@ -284,11 +284,11 @@ seaFloor.wrapS=seaFloor.wrapT=T.RepeatWrapping;seaFloor.minFilter=seaFloor.magFi
 // toward the horizon) over a body that turns lighter where the floor is near.
 // On HIGH it also mirrors the world above it (graphics.js).
 const water=new T.Mesh(new T.PlaneGeometry(9000,20000),new T.ShaderMaterial({fog:false,
-uniforms:{mirror:{value:null},mirrored:{value:0},mirrorFade:{value:1},mirrorMatrix:{value:new T.Matrix4()},seaFloor:{value:seaFloor},
+uniforms:{cloudField,mirror:{value:null},mirrored:{value:0},mirrorFade:{value:1},mirrorMatrix:{value:new T.Matrix4()},seaFloor:{value:seaFloor},
  deep:{value:new T.Color(world.colors.sea[0])},shallow:{value:new T.Color(world.colors.sea[1])}},
 vertexShader:`varying vec3 p;void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
 fragmentShader:`#include <air>
-varying vec3 p;uniform sampler2D mirror,seaFloor;uniform mat4 mirrorMatrix;uniform float mirrored,mirrorFade;uniform vec3 deep,shallow;
+varying vec3 p;uniform sampler2D mirror,seaFloor,cloudField;uniform mat4 mirrorMatrix;uniform float mirrored,mirrorFade;uniform vec3 deep,shallow;
 // The slope of one travelling wave, faded out before it gets finer than a pixel.
 vec2 wave(vec2 dir,float k,float speed,float slope){float ph=dot(p.xz,dir)*k+airState.z*speed;
 return dir*slope*cos(ph)*(1.-smoothstep(.5,1.5,fwidth(ph)));}
@@ -296,6 +296,11 @@ void main(){
  vec3 ray=p-cameraPosition,v=normalize(ray);
  vec2 swell=wave(vec2(.8,.6),.23,.9,.05)+wave(vec2(-.53,.85),.61,1.5,.045)+wave(vec2(.28,-.96),1.37,2.2,.04),
   g=swell+wave(vec2(.97,.24),2.9,3.,.034)+wave(vec2(-.45,-.89),6.1,4.3,.028)+wave(vec2(.6,-.8),11.3,5.8,.022);
+ // Two drifting scales of chop break up the long waves. Mipmaps settle
+ // them into a smooth reflection where they are too small to see.
+ vec2 chop=vec2(texture2D(cloudField,p.xz/23.+airState.z*vec2(.014,.028)).r,
+                texture2D(cloudField,p.zx/14.-airState.z*vec2(.022,.012)).r)-.5;
+ g+=chop*.24;
  vec3 n=normalize(vec3(-g.x,1.,-g.y)),r=reflect(v,n);r.y=abs(r.y);
  // Metres of water, up to 24; the bottom shows through the first few.
  float depth=24.*(1.-texture2D(seaFloor,(p.xz/16.+.5)/256.).r),clear=exp(-depth*.22);
@@ -305,13 +310,13 @@ void main(){
  // Waves that stand against the light let some of it through.
  body+=shallow*light*.35*max(0.,.5*dot(v.xz,g)*6.);
  vec3 col=airColor(r);
- if(mirrored==1.){vec4 q=mirrorMatrix*vec4(p,1.);vec4 m=texture2D(mirror,q.xy/q.w+(swell+.3*(g-swell))*vec2(.16,.34));m.a=min(m.a,1.);col=mix(col,col*(1.-m.a)+m.rgb,mirrorFade);}
+ if(mirrored==1.){vec4 q=mirrorMatrix*vec4(p,1.);vec4 m=texture2D(mirror,q.xy/q.w+(swell+.55*(g-swell))*vec2(.095,.27));m.a=min(m.a,1.);col=mix(col,col*(1.-m.a)+m.rgb,mirrorFade);}
  // The sun or moon breaks up into glitter on the waves.
  float s=max(dot(r,sunWay),0.);col+=sunTint*shade*(pow(s,420.)*9.+pow(s,60.)*.25);
  col=mix(body,col,.02+.98*pow(1.-clamp(dot(-v,n),0.,1.),5.));
  // Foam that rolls in where the water ends.
- float line=.5+.5*sin(depth*3.2-airState.z*1.1+sin(p.x*.31+p.z*.23)*1.6);
- col=mix(col,vec3(.9)*light,.5*(1.-smoothstep(.6,2.6,depth))*smoothstep(.55,.95,line));
+ float line=.5+.5*sin(depth*3.2-airState.z*1.1+sin(p.x*.31+p.z*.23)*1.6+chop.y*5.);
+ col=mix(col,vec3(.9)*light,.68*(1.-smoothstep(.6,3.2,depth))*smoothstep(.42,.91,line+chop.x));
  gl_FragColor=vec4(haze(col,ray),1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>

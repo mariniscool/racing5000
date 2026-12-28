@@ -20,7 +20,7 @@ P pauses, R restarts, M toggles the sound and N controls the optional music.
 
 Choose Practice and pick one of the five sectors of the road, such as Harbor City on Sunset Pass or Red Canyon on Sunrise Pass. Only that sector is driven. Practice rides have changing traffic and don't count for the leaderboard. On a full ride the traffic pattern is the same every time. After the finish you see your sector times.
 
-In the settings you can choose the graphics quality and read how drifting works. LOW draws the same world in the same light, without sun shadows. MEDIUM adds shadows near the car, bloom, light shafts and reflections on the car; HIGH shows shadows far into the distance and mirrors the world in the sea and on wet roads.
+In the settings you can choose the graphics quality and read how drifting works. LOW draws the same world in the same light, without sun shadows. MEDIUM adds shadows near the car, bloom, light shafts and reflections on the car; HIGH adds soft shadows where objects meet, extends shadows into the distance and mirrors the world in the sea and on wet roads.
 
 ## Cars
 
