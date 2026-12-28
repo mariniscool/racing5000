@@ -274,20 +274,21 @@ float row=floor(along/7.),joint=abs(fract(along/7.)*7.-3.5+.35*sin(lateral*.8+ro
 float seam=step(.52,fract(sin(row*91.7)*4375.5))*(1.-smoothstep(.05,.05+aa,joint));
 // Polished aggregate and flecks of missing paint. The same tracks pass
 // through the paint, which catches more light even under a thin film of rain.
+float polish=track*clamp(.8+1.6*streak+.7*(worn-.5),0.,1.);
 float chip=smoothstep(.28,.43,skin.b+.35*(worn-.5));
 skin.b=mix(skin.b,.44,.55*race);
-vec3 enamel=diffuseColor.rgb*(.54+.62*chip)*(1.-.23*track);
-diffuseColor.rgb*=(1.+(.52+race)*streak)*(1.-(.16+.16*rush)*seam*near)*2.*skin.b*(.56+.8*cloudy)*(.8+.4*worn)*(1.-.21*track)*(1.-.17*patched)*(1.-.38*tar)*(1.-.45*crack)*(1.-.28*smoothstep(5.6,7.,inner));
+vec3 enamel=diffuseColor.rgb*(.54+.62*chip)*(1.-.23*polish);
+diffuseColor.rgb*=(1.+(.52*near+race)*streak)*(1.-(.16+.16*rush)*seam*near)*2.*skin.b*(.56+.8*cloudy)*(.73+.52*worn)*(1.-.23*polish)*(1.-.21*patched)*(1.-.38*tar)*(1.-.45*crack)*(1.-.36*smoothstep(5.6,7.,inner));
 float indoor=${tunnelStretch()};openSky=1.-.93*indoor;
 // Rain soaks the road and stands in its hollows.
-float wet=clamp(${stretches(world.rain,55)},0.,1.)*(1.-indoor),pool=wet*smoothstep(.48,.65,cloudy+.12*(worn-.5)-.08*track+.08*smoothstep(5.2,6.8,inner));
+float wet=clamp(${stretches(world.rain,55)},0.,1.)*(1.-indoor),pool=wet*smoothstep(.46,.59,cloudy+.38*(worn-.5)-.08*polish+.08*smoothstep(5.2,6.8,inner));
  // A film of water remains on raised patches, with deeper pools by the drains.
 diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.45*wet),enamel*(1.-.21*wet),paint);
 totalEmissiveRadiance+=paint*enamel*(.25*airDark.z+.12*indoor);
 ${ripples}${blowing}`)
- .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(mix(skin.a,.42,max(.55*track+.4*tar,.68*paint)),.3-.24*pool,wet);')
+ .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(mix(skin.a,.42,max(.65*polish+.35*tar,.68*paint)),.3-.24*pool,wet);')
  .replace('#include <normal_fragment_maps>',`vec3 up=normalize((vec4(normal,0.)*viewMatrix).xyz);if(up.y<0.)up=-up;
-vec2 rough=(skin.rg*2.-1.)*(1.-.7*race)*(1.-.85*wet)*(1.-pool)/(1.+.02*length(airRay0))+rings;
+vec2 rough=(skin.rg*2.-1.)*(.76-.34*polish)*(1.-.6*race)*(1.-.72*wet)*(1.-pool)/(1.+.02*length(airRay0))+rings;
 normal=normalize((viewMatrix*vec4(up+vec3(rough.x,0.,rough.y)*.8,0.)).xyz);`)
  .replace('#include <lights_fragment_maps>',`#include <lights_fragment_maps>
 // Wet asphalt draws every lamp out into a streak toward the camera.
@@ -296,7 +297,7 @@ if(wet>0.){
  // In smooth pools a lamp holds its shape. On wet grit the reflection
  // stretches, broken into short glints across the direction of travel.
  float broken=texture(surfaces,vec3(vRoad.xy*vec2(.31,1.8),9.)).b-.4;
- float film=clamp(pool+.24*track+.32*paint,0.,1.);
+ float film=clamp(pool+.24*polish+.32*paint,0.,1.);
  vec2 spread=mix(vec2(.027,.21),vec2(.014,.075),film);
  vec3 streaks=vec3(0.);
  for(int i=0;i<${LAMPS};i++){
@@ -327,7 +328,7 @@ if(wet>0.){
   // Drawn out toward the camera by nine soft looks that overlap, or they show as copies.
   float soft=log2(max(blur*.6*float(textureSize(mirror,0).y),1.));
   vec3 m=vec3(0.);for(int i=-4;i<=4;i++)m+=textureLod(mirror,at+vec2(0.,float(i)*.5*blur),soft).rgb*(.2-.04*abs(float(i)));
-  radiance=mix(radiance,m,.92*valid);
+  radiance=mix(radiance,m,.92*valid*wet);
   reflectedLight.directSpecular+=m*wet*valid*(.05+.27*pool+.08*gloss)*mix(.4+1.3*skin.b,1.,pool);
  }
 }`)

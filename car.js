@@ -55,7 +55,7 @@ for(const m of [teal,dark,glass,lens])m.onBeforeCompile=shader=>{
 // A colour, and a finish of money.js: roughness, metalness, clear coat and pearl.
 function paintCar(color,finish='gloss'){
  const [rough,metalness,coat,pearl]=finishes[finish];
- teal.color.set(color);teal.roughness=rough;teal.metalness=metalness;teal.clearcoat=coat;
+ teal.color.set(color);teal.roughness=rough;teal.metalness=metalness;teal.clearcoat=coat;teal.envMapIntensity=1+.48*coat*(1-metalness);
  teal.iridescence=pearl;teal.iridescenceIOR=1.9;teal.iridescenceThicknessRange=[180,420]
 }
 // Rims in another colour keep only the light and dark of their own.
@@ -108,7 +108,7 @@ function takeCar(id){
  // Which part each mesh shows, for the shape of any car.
  const shown=[];
  const show=(o,where,name,gain)=>{shown.push({o,where,name,gain});return o};
- for(const [name,m,gain] of [['paint',teal],['gloss',dark],['matte',rubber],['metal',metal],['stop',red,[1.3,1,1]],['lamp',white,[2,2,2]],['lens',lens],['glass',glass]])show(mesh(empty,m),'body',name,gain);
+ for(const [name,m,gain] of [['paint',teal],['gloss',dark],['matte',rubber],['metal',metal],['stop',red,[1.85,1.3,1.2]],['lamp',white,[2,2,2]],['lens',lens],['glass',glass]])show(mesh(empty,m),'body',name,gain);
  const blurGeo=new T.CircleGeometry(.25,32).rotateY(PI/2);
  for(const d of [-1,1]){
   // The glow is drawn half a metre toward an eye behind the car, or the curved

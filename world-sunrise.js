@@ -759,7 +759,8 @@ function build(s){
   p.face([0,h,0],[0,h-1.5,0],[2.5*d,h-1.14,.5],[3.6*d,h-.25,.35],s%48?0x179ba8:0xff6633,surface.plain)
  }
 }
-const flat={peaks:[-1,0,0,0]},day=from=>({...skies.noon,sun:[from,.95,0xfff6e2,12],light:[from,.85,0xfff0d6,4.1],haze:[.0006,300],...flat});
+// Keep the low sun warm but confine its glow to the disc's surroundings.
+const flat={peaks:[-1,0,0,0]},clearSky=ground=>({...flat,sky:[0xa2dcff,0x459fec,0x1556b4,ground],clouds:[0xfffbf4,0xa9c8ef,.18],glow:[0xffdfac,.25,6]});
 const limestone={slope:0x8a9a50,portal:[0xc4ab8a,0xccb494,0xe4d8c0,0xd6c8ac,0xffc28a],
    land:{soil:[0x74934a,0x93a75a],rock:[0xc4ab8a,0xd8c4a4],peak:[0xcdbb9e,0xe0d2b8],shore:0xe6d5ad},
    trees:[0x4a7038,0x5c8242,0x3a5c34,0x6f8f4c,0x4f7a3e]};
@@ -819,11 +820,13 @@ addWorld('sunrise',{name:'Sunrise Pass',length:9000,board:'sunrise3',
  // what comes next. The sun sinks into the sea from the Sea Gallery on, Azure City has
  // its night, and in the tunnel under the cape the day breaks, straight ahead of the
  // finish. Below 0 the peaks are gone.
- light:[[0,0,{...skies.morning,sun:[.62,.24,0xffe2b0,9],light:[1.35,.5,0xffd09a,3.9],haze:[.0017,40],...flat}],
-  [1410,110,{...skies.afternoon,sun:[-.62,.3,0xffd890,12],light:[-1.8,.62,0xffd29c,4.4],sky:[0xffe0b4,0x8fc4dc,0x1c68b4,0xa86a48],glow:[0xffc880,.5,2.7],ambient:[0xa4c0ff,0xb87a58,1.7],haze:[.0008,260],gain:[1.01,1,.98],lamps:.5,...flat}],[3340,420,{...skies.sandstorm,sun:[-2.2,.8,0xffd9a0,1.5],light:[-2.2,.8,0xffc888,2]}],
-  [4120,110,day(-1.9)],
-  [5850,600,{...skies.sunset,sun:[-.75,.1,0xffc070,10],light:[-1,.4,0xff9a58,3.7],haze:[.0007,160],...flat}],
-  [6600,450,{...skies.night,sun:[-.75,-.16,0xff9a58,0],light:[-.75,.8,...skies.night.light.slice(2)],haze:[.0007,160],...flat}],[8330,140,{...skies.sunrise,haze:[.0005,160],...flat}]],
+ light:[[0,0,{...skies.morning,sun:[.62,.24,0xffe2b0,9],light:[1.35,.5,0xffd09a,3.9],haze:[.0017,40],...clearSky(0x7c7a66)}],
+  [1410,110,{...skies.afternoon,sun:[-.62,.3,0xffd890,12],light:[-1.8,.62,0xffd29c,4.4],ambient:[0xa4c0ff,0xb87a58,1.7],haze:[.0008,260],gain:[1.01,1,.98],lamps:.5,...clearSky(0xa86a48)}],
+  [3340,420,{...skies.sandstorm,sun:[-2.2,.8,0xffd9a0,1.5],light:[-2.2,.8,0xffc888,2],sky:[0xe6b87c,0x83bce4,0x377ac6,0xb88250]}],
+  [4120,110,{...skies.noon,sun:[-1.9,.95,0xfff6e2,12],light:[-1.9,.85,0xfff0d6,4.1],haze:[.0006,300],...clearSky(0x8b9278)}],
+  [5850,600,{...skies.sunset,sun:[-.75,.1,0xffc070,10],light:[-1,.4,0xff9a58,3.7],haze:[.0007,160],sky:[0x93c6f4,0x397ddd,0x142e80,0x4a2c44],clouds:[0xffdfc4,0x6080b5,.18],glow:[0xffae56,.45,6],...flat}],
+  [6600,450,{...skies.night,sun:[-.75,-.16,0xff9a58,0],light:[-.75,.8,...skies.night.light.slice(2)],haze:[.0007,160],...flat}],
+  [8330,140,{...skies.sunrise,haze:[.0005,160],...clearSky(0x7c6a5c)}]],
  areas:[
   [1410,130,{road:0xb08d77,line:[0xffcf73,0xffedd5,0xf5dfc2],bend:[0x44242a,0xffda73,0xcf4026],rail:[0x78483c,0xcf9378,0x5d3633,0xffdb63],slope:0xb8683f,portal:[0xb07a54,0xb98660,0xd8c4a4,0xc9b492,0xffc28a],sea:[0x086a80,0x4fe6d4],
    land:{soil:[0xc0603a,0xd58a5a],rock:[0x96523c,0xbd8260],peak:[0xd58a5a,0xe0a274],shore:0xdcc79c}}],
