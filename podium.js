@@ -254,7 +254,7 @@ const podium=(()=>{
  }
  function leave(){
   if(!open)return;
-  open=false;scene.add(car,sky,water,sun,ambient);Object.assign(graphics.tune,was);for(const g of tailGlow)g.visible=true;
+  open=false;scene.add(car,sky,water,sun,ambient);Object.assign(graphics.tune,was);tailGlow.visible=true;
   if(bus)bus.gain.setTargetAtTime(0,audio.currentTime,.12);
   window.draw()
  }

@@ -530,8 +530,6 @@ const graphics=(()=>{
   renderer.toneMappingExposure=skyNow.look[0];
   const {deep,shallow}=water.material.uniforms,{sea}=colorsAt(s);deep.value.set(sea[0]);shallow.value.set(sea[1]);
   findLamps(s);placeLights(camera.position);
-  const lamps=skyNow.dark[2];
-  for(const o of tailGlow)o.material.opacity*=.25+.75*lamps;
  }
  // Has the shaders of all in o made beforehand, also of what is hidden or out of sight: the
  // browser does that beside the game, but a frame that needs one at once waits for it.

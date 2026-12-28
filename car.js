@@ -27,7 +27,7 @@ const basic=color=>new T.MeshBasicMaterial({color,side:T.DoubleSide});
 const skin=(color,roughness,metalness,more)=>new T.MeshPhysicalMaterial({color,roughness,metalness,vertexColors:true,...more});
 const teal=skin(0xffffff,.4,.25,{clearcoat:1,clearcoatRoughness:.04}),dark=skin(0xffffff,.3,0,{clearcoat:1,clearcoatRoughness:.08}),
  rubber=skin(0xffffff,.85,0),metal=skin(0xffffff,.3,.85),rim=skin(0xffffff,.32,.8),caliper=rim.clone(),
- glass=skin(0x10131f,.03,0,{transparent:true,opacity:.66,depthWrite:false,envMapIntensity:2.4}),
+ glass=skin(0x10131f,.03,0,{transparent:true,opacity:.74,depthWrite:false,envMapIntensity:3.2}),
  lens=skin(0xffffff,.03,0,{transparent:true,opacity:.12,depthWrite:false,envMapIntensity:2}),
  red=new T.MeshBasicMaterial({color:0xff114c,vertexColors:true}),white=new T.MeshBasicMaterial({color:0xffefc6,vertexColors:true});
 // The sky map misses the lamps along the road. Reflect their bright cores
@@ -57,13 +57,13 @@ for(const m of [teal,dark,glass,lens])m.onBeforeCompile=shader=>{
  // The bright band of sky above the horizon follows the curves of the
  // body. At grazing angles glass picks up more of the sky than the cabin.
  float rim=edge*edge,band=1.-smoothstep(.0,.21,abs(bounce.y-.13));
- vec3 sky=openSky*mix(airLow,skyLight,.35);
- vec3 sheen=sky*(.15*band+.27*rim)*smoothstep(.0,.24,airNormal.y);
+ vec3 sky=openSky*mix(airColor(bounce),skyLight,.35);
+ vec3 sheen=sky*(.15*band+(.17+.16*max(dot(airNormal,sunWay),0.))*rim)*smoothstep(.0,.24,airNormal.y);
  #ifndef OPAQUE
   sheen+=radiance*(.09+.18*rim)+sky*.12*smoothstep(.15,.95,bounce.y);
  #endif
  // Let the paint colour show through the brighter daytime sky.
- outgoingLight+=polish*(sheen*mix(.52,1.,airDark.z)+gleam*(.085+.26*rim)+wash*(.012+.036*rim));
+ outgoingLight+=polish*(sheen*mix(.52,1.,airDark.z)+gleam*(.105+.32*rim)+wash*(.012+.036*rim));
  // A bead has a shaded centre and a bright lip. Fade it before its
  // footprint falls below a pixel, so distant reflections don't sparkle.
  if(airState.w>0.&&polish>0.){
@@ -178,5 +178,24 @@ function takeCar(id){
  }
  onCar(wear)
 }
-// The red pool of the tail lamps on the road; play.js lays it there.
-const tailGlow=[-1,1].map(()=>{let glow=mesh(new T.PlaneGeometry(1.38,2.77),new T.MeshBasicMaterial({map:spriteTex,transparent:true,color:0xff1349,depthWrite:false,blending:T.AdditiveBlending}),car);glow.rotation.x=-PI/2;return glow});
+// Two tail lamps in one footprint. Light fans out behind the bumper and
+// catches the grit of the road. play.js lays the plane on the road or ramp.
+const tailGlow=mesh(new T.PlaneGeometry(5,4),new T.ShaderMaterial({
+ transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false,
+ uniforms:{brakes:roadUniforms.brakes,night,surfaces:air.surfaces},
+ vertexShader:`varying vec2 p,place;
+ void main(){
+  p=vec2(position.x,.85-position.y);
+  vec4 world=modelMatrix*vec4(position,1.);place=world.xz;
+  gl_Position=projectionMatrix*viewMatrix*world;
+ }`,
+ fragmentShader:`uniform vec4 brakes;uniform float night;uniform highp sampler2DArray surfaces;
+ varying vec2 p,place;
+ void main(){
+  float grit=texture(surfaces,vec3(place/2.4,9.)).b;
+  float x=(abs(p.x)-brakes.x)/(.38+.24*max(p.y,0.));
+  float beam=exp(-x*x-1.42*max(p.y,0.))*smoothstep(-.4,.15,p.y)*(1.-smoothstep(1.9,2.8,p.y));
+  float power=brakes.w*mix(.07,.55,night)*beam*clamp(.25+1.7*grit,.4,1.4);
+  gl_FragColor=vec4(1.,.009,.065,power);
+  #include <colorspace_fragment>
+ }`}),car);

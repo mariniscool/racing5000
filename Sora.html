@@ -6242,18 +6242,18 @@ return mix(vec3(.02,1.,.32),vec3(.6,.06,.85),smoothstep(0.,1.2,y))*smoothstep(-.
 *(.3+.7*rays)*(.35+.65*smoothstep(-.7,.7,sin(x*.4-t)))*smoothstep(.35,.7,-u.y);}
 void main(){
  vec3 d=normalize(ray),col=airColor(d);float h=d.y,a=atan(d.x,-d.z),seconds=airState.z,dark=airDark.x;
+ float mq=distance(d,moonWay),moon=airDark.w;
  // The Milky Way, a mottled band with a dark lane. Stars sit one to a cell
  // of a grid at a random spot: mostly faint, a few bright, warm or blue,
  // twinkling and denser in the band.
  if(dark>0.){vec2 p=vec2(a,h);
  float mw=dot(d,normalize(vec3(.3,1.,.31))),band=exp(-mw*mw*40.)*(.4+.6*noise(p*vec2(8.,16.))+.3*noise(p*vec2(23.,41.)));
  float lane=(mw+.025*noise(p*11.))*24.;band*=1.-.7*exp(-lane*lane);
- float shown=smoothstep(.12,.36,h)*dark;col+=shown*band*vec3(.035,.03,.07);
+ float shown=smoothstep(.12,.36,h)*dark*(1.-min(moon,1.)*(1.-smoothstep(.06,.17,mq)));col+=shown*band*vec3(.035,.03,.07);
  vec2 g=p*150.,c=floor(g),f=g-c-.25-.5*vec2(hash(c+5.),hash(c+7.));float b=pow(hash(c+3.),7.),px=fwidth(g.y);
  col+=shown*step(hash(c),.03+.12*band)*(.3+4.*b)*(.7+.3*sin(seconds*(1.+3.*hash(c+9.))+6.3*hash(c)))
  *exp(-dot(f,f)/(px*px*(.5+.5*b)))*(1.-smoothstep(.2,.6,px))*mix(vec3(.6,.75,1.),vec3(1.,.75,.5),hash(c+11.));}
  // The moon: lit from the sun's side, a few dark seas and a halo.
- float mq=distance(d,moonWay),moon=airDark.w;
  if(mq<.07&&moon>0.){vec3 mx=normalize(cross(moonWay,vec3(0,1,0))),my=cross(mx,moonWay);vec2 m=vec2(dot(d,mx),dot(d,my))/.06;float r=dot(m,m);
  vec3 n=m.x*mx+m.y*my-sqrt(max(1.-r,0.))*moonWay;float lit=smoothstep(-.02,.25,dot(n,normalize(airSun-.6*moonWay)));
  col+=moon*(1.-.3*smoothstep(.45,.7,noise(m*2.6+4.)))*(lit*vec3(2.4,2.2,1.8)+.03*vec3(.4,.5,1.))*(1.-smoothstep(.9,1.,r));}
@@ -6267,17 +6267,21 @@ void main(){
  if(h>.015&&airShape.w>0.){
   vec2 p=d.xz/(h+.13)*.14+cloudDrift();
   float height=smoothstep(.02,.16,h),cover=airShape.w;
-  float wisps=puffs(p*vec2(.95,3.8)+seconds*.0004+.08*puffs(p*2.));
-  col=mix(col,cloudLit,.38*height*cover*smoothstep(.48,.8,wisps));
+  vec2 high=p*vec2(.88,4.6)+seconds*.0004+.08*puffs(p*2.);
+  float wisps=.72*puffs(high)+.28*puffs(high*vec2(1.7,3.4));
+  col=mix(col,cloudLit,.53*height*cover*smoothstep(.47,.76,wisps));
   vec2 light=mix(airSun.xz,moonWay.xz,smoothstep(.0,.15,-airSun.y));
   p+=.045*(puffs(p*2.3)-.5);
-  float detail=puffs(p.yx*6.3)-.5,n=puffs(p)+.23*detail;
-  float depth=n+cover-.96,mask=smoothstep(-.045,.055,depth)*height;
-  float side=n-.65*puffs(p+.016*light)-.35*puffs(p+.048*light);
-  float lit=clamp(.54+3.1*side-1.6*depth+.4*detail,0.,1.);
-  float rim=1.-smoothstep(.0,.12,depth),back=exp(-3.2*q);
-  vec3 c=mix(cloudShade,cloudLit,lit)+airGlow*back*(.26+1.6*rim);
-  col=mix(col,c,mask*(.93-.62*exp(-13.*q)));
+  float detail=puffs(p.yx*6.3)-.5,n=puffs(p)+.22*detail+.09*(puffs(p*14.)-.5);
+  float depth=n+cover-.96,mask=smoothstep(-.04,.05,depth)*height;
+  float side=n-.68*puffs(p+.016*light)-.32*puffs(p+.048*light);
+  // Dense cores stay in shade. Only exposed edges catch the light that
+  // passes through the thin fringe, gold by day and cool in moonlight.
+  float lit=smoothstep(-.08,.88,.48+3.6*side-2.1*depth+.45*detail);
+  float rim=(1.-smoothstep(.0,.105,depth))*smoothstep(-.12,.06,side);
+  vec3 back=airGlow*exp(-3.2*q)+moon*vec3(.21,.36,.78)*exp(-5.*mq);
+  vec3 c=mix(cloudShade,cloudLit,lit)+back*(.19+2.25*rim);
+  col=mix(col,c,mask*(.95-.64*exp(-13.*q)-.36*moon*exp(-15.*mq)));
  }
  // Three ranges, far to near. Faces that turn toward the sun are lighter and
  // carry snow, and mist fills each valley.
@@ -7702,7 +7706,7 @@ const basic=color=>new T.MeshBasicMaterial({color,side:T.DoubleSide});
 const skin=(color,roughness,metalness,more)=>new T.MeshPhysicalMaterial({color,roughness,metalness,vertexColors:true,...more});
 const teal=skin(0xffffff,.4,.25,{clearcoat:1,clearcoatRoughness:.04}),dark=skin(0xffffff,.3,0,{clearcoat:1,clearcoatRoughness:.08}),
  rubber=skin(0xffffff,.85,0),metal=skin(0xffffff,.3,.85),rim=skin(0xffffff,.32,.8),caliper=rim.clone(),
- glass=skin(0x10131f,.03,0,{transparent:true,opacity:.66,depthWrite:false,envMapIntensity:2.4}),
+ glass=skin(0x10131f,.03,0,{transparent:true,opacity:.74,depthWrite:false,envMapIntensity:3.2}),
  lens=skin(0xffffff,.03,0,{transparent:true,opacity:.12,depthWrite:false,envMapIntensity:2}),
  red=new T.MeshBasicMaterial({color:0xff114c,vertexColors:true}),white=new T.MeshBasicMaterial({color:0xffefc6,vertexColors:true});
 // The sky map misses the lamps along the road. Reflect their bright cores
@@ -7732,13 +7736,13 @@ for(const m of [teal,dark,glass,lens])m.onBeforeCompile=shader=>{
  // The bright band of sky above the horizon follows the curves of the
  // body. At grazing angles glass picks up more of the sky than the cabin.
  float rim=edge*edge,band=1.-smoothstep(.0,.21,abs(bounce.y-.13));
- vec3 sky=openSky*mix(airLow,skyLight,.35);
- vec3 sheen=sky*(.15*band+.27*rim)*smoothstep(.0,.24,airNormal.y);
+ vec3 sky=openSky*mix(airColor(bounce),skyLight,.35);
+ vec3 sheen=sky*(.15*band+(.17+.16*max(dot(airNormal,sunWay),0.))*rim)*smoothstep(.0,.24,airNormal.y);
  #ifndef OPAQUE
   sheen+=radiance*(.09+.18*rim)+sky*.12*smoothstep(.15,.95,bounce.y);
  #endif
  // Let the paint colour show through the brighter daytime sky.
- outgoingLight+=polish*(sheen*mix(.52,1.,airDark.z)+gleam*(.085+.26*rim)+wash*(.012+.036*rim));
+ outgoingLight+=polish*(sheen*mix(.52,1.,airDark.z)+gleam*(.105+.32*rim)+wash*(.012+.036*rim));
  // A bead has a shaded centre and a bright lip. Fade it before its
  // footprint falls below a pixel, so distant reflections don't sparkle.
  if(airState.w>0.&&polish>0.){
@@ -7853,8 +7857,27 @@ function takeCar(id){
  }
  onCar(wear)
 }
-// The red pool of the tail lamps on the road; play.js lays it there.
-const tailGlow=[-1,1].map(()=>{let glow=mesh(new T.PlaneGeometry(1.38,2.77),new T.MeshBasicMaterial({map:spriteTex,transparent:true,color:0xff1349,depthWrite:false,blending:T.AdditiveBlending}),car);glow.rotation.x=-PI/2;return glow});
+// Two tail lamps in one footprint. Light fans out behind the bumper and
+// catches the grit of the road. play.js lays the plane on the road or ramp.
+const tailGlow=mesh(new T.PlaneGeometry(5,4),new T.ShaderMaterial({
+ transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false,
+ uniforms:{brakes:roadUniforms.brakes,night,surfaces:air.surfaces},
+ vertexShader:`varying vec2 p,place;
+ void main(){
+  p=vec2(position.x,.85-position.y);
+  vec4 world=modelMatrix*vec4(position,1.);place=world.xz;
+  gl_Position=projectionMatrix*viewMatrix*world;
+ }`,
+ fragmentShader:`uniform vec4 brakes;uniform float night;uniform highp sampler2DArray surfaces;
+ varying vec2 p,place;
+ void main(){
+  float grit=texture(surfaces,vec3(place/2.4,9.)).b;
+  float x=(abs(p.x)-brakes.x)/(.38+.24*max(p.y,0.));
+  float beam=exp(-x*x-1.42*max(p.y,0.))*smoothstep(-.4,.15,p.y)*(1.-smoothstep(1.9,2.8,p.y));
+  float power=brakes.w*mix(.07,.55,night)*beam*clamp(.25+1.7*grit,.4,1.4);
+  gl_FragColor=vec4(1.,.009,.065,power);
+  #include <colorspace_fragment>
+ }`}),car);
 
 </script><script>
 'use strict';
@@ -10041,8 +10064,6 @@ const graphics=(()=>{
   renderer.toneMappingExposure=skyNow.look[0];
   const {deep,shallow}=water.material.uniforms,{sea}=colorsAt(s);deep.value.set(sea[0]);shallow.value.set(sea[1]);
   findLamps(s);placeLights(camera.position);
-  const lamps=skyNow.dark[2];
-  for(const o of tailGlow)o.material.opacity*=.25+.75*lamps;
  }
  // Has the shaders of all in o made beforehand, also of what is hidden or out of sight: the
  // browser does that beside the game, but a frame that needs one at once waits for it.
@@ -14650,13 +14671,9 @@ function draw(){
  if(detour)inside=detour.inside(s);
  const flareStrength=braking?1:.42;
  roadUniforms.brakes.value.w=car.visible&&tail[0].visible?flareStrength*fade:0;
- const reach=model.shape.tail[2]+.44702;
- for(let j=0;j<2;j++){
-   let x=(j?1:-1)*(model.shape.tail[0]+.03);
-   const glow=tailGlow[j];
-   glow.position.set(x*cos(yaw)-reach*sin(yaw),.086-lift-reach*slope,reach*cos(yaw)+x*sin(yaw));
-   glow.rotation.x=tilt;glow.rotation.z=-yaw;glow.material.opacity=flareStrength*(.46+.32*night.value)*fade
- }
+ const reach=model.shape.tail[2]+.85;
+ tailGlow.position.set(-reach*sin(yaw),.086-lift-reach*slope,reach*cos(yaw));
+ tailGlow.rotation.set(tilt,0,-yaw);
  underglow.position.y=.045-lift;underglow.rotation.set(tilt,0,-yaw);underglow.material.uniforms.power.value=fade*(.45+1.05*max(night.value,min(1,inside)));
  // How far the road shows, and where it dissolves (materials.js).
  const sight=renderer.getPixelRatio()<min(.7,maxRatio*.75)?270:395+further();air.airState.value.y=sight;
@@ -14971,7 +14988,7 @@ const showroom=(()=>{
    w.rotation.order='YXZ';w.rotation.y=z<0?-.32:0;w.position.set(x,model.shape.fit.radius,z);spokes.visible=true;blur.visible=false
   }
   const {contact}=graphics.shade;contact.position.y=.012;contact.rotation.set(-PI/2,0,0);contact.scale.setScalar(1);contact.material.uniforms.core.value=.8;
-  for(const g of tailGlow)g.visible=false;
+  tailGlow.visible=false;
   for(const f of tail)f.material.opacity=.5;
   underglow.position.y=.02;underglow.rotation.set(-PI/2,0,0);underglow.material.uniforms.power.value=1.5
  }
@@ -15144,7 +15161,7 @@ const showroom=(()=>{
   // In practice it may be the one that is tried.
   if(!wallet.owns(model.id)&&(model.id!==home||!practice))takeCar(practice||wallet.owns(home)?home:'coupe');
   mirror.setSize(1,1);dress();open=false;scene.add(car,sky,water,sun,ambient);Object.assign(graphics.tune,was);
-  for(const g of tailGlow)g.visible=true;
+  tailGlow.visible=true;
   delete document.body.dataset.garage;paint();
   if(dirty||mode==='crash'||run.car!==model.id){reset();change('ready')}
   // What is left to save for after the shopping.
@@ -15415,7 +15432,7 @@ const podium=(()=>{
  }
  function leave(){
   if(!open)return;
-  open=false;scene.add(car,sky,water,sun,ambient);Object.assign(graphics.tune,was);for(const g of tailGlow)g.visible=true;
+  open=false;scene.add(car,sky,water,sun,ambient);Object.assign(graphics.tune,was);tailGlow.visible=true;
   if(bus)bus.gain.setTargetAtTime(0,audio.currentTime,.12);
   window.draw()
  }

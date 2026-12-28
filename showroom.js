@@ -194,7 +194,7 @@ const showroom=(()=>{
    w.rotation.order='YXZ';w.rotation.y=z<0?-.32:0;w.position.set(x,model.shape.fit.radius,z);spokes.visible=true;blur.visible=false
   }
   const {contact}=graphics.shade;contact.position.y=.012;contact.rotation.set(-PI/2,0,0);contact.scale.setScalar(1);contact.material.uniforms.core.value=.8;
-  for(const g of tailGlow)g.visible=false;
+  tailGlow.visible=false;
   for(const f of tail)f.material.opacity=.5;
   underglow.position.y=.02;underglow.rotation.set(-PI/2,0,0);underglow.material.uniforms.power.value=1.5
  }
@@ -367,7 +367,7 @@ const showroom=(()=>{
   // In practice it may be the one that is tried.
   if(!wallet.owns(model.id)&&(model.id!==home||!practice))takeCar(practice||wallet.owns(home)?home:'coupe');
   mirror.setSize(1,1);dress();open=false;scene.add(car,sky,water,sun,ambient);Object.assign(graphics.tune,was);
-  for(const g of tailGlow)g.visible=true;
+  tailGlow.visible=true;
   delete document.body.dataset.garage;paint();
   if(dirty||mode==='crash'||run.car!==model.id){reset();change('ready')}
   // What is left to save for after the shopping.
