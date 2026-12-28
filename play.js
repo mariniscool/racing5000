@@ -663,7 +663,8 @@ function draw(){
  for(const t of tunnelRanges)
    inside+=gloom(t[0])*clamp((s-t[0]+6)/12)*clamp((t[1]-s+6)/12);
  if(detour)inside=detour.inside(s);
-  const flareStrength=braking?1:.42;
+ const flareStrength=braking?1:.42;
+ roadUniforms.brakes.value.w=car.visible&&tail[0].visible?flareStrength*fade:0;
  const reach=model.shape.tail[2]+.44702;
  for(let j=0;j<2;j++){
    let x=(j?1:-1)*(model.shape.tail[0]+.03);

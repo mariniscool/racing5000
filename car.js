@@ -27,9 +27,31 @@ const basic=color=>new T.MeshBasicMaterial({color,side:T.DoubleSide});
 const skin=(color,roughness,metalness,more)=>new T.MeshPhysicalMaterial({color,roughness,metalness,vertexColors:true,...more});
 const teal=skin(0xffffff,.4,.25,{clearcoat:1,clearcoatRoughness:.04}),dark=skin(0xffffff,.3,0,{clearcoat:1,clearcoatRoughness:.08}),
  rubber=skin(0xffffff,.85,0),metal=skin(0xffffff,.3,.85),rim=skin(0xffffff,.32,.8),caliper=rim.clone(),
- glass=skin(0x10131f,.03,0,{transparent:true,opacity:.5,depthWrite:false,envMapIntensity:1.6}),
+ glass=skin(0x10131f,.03,0,{transparent:true,opacity:.66,depthWrite:false,envMapIntensity:2.4}),
  lens=skin(0xffffff,.03,0,{transparent:true,opacity:.12,depthWrite:false,envMapIntensity:2}),
  red=new T.MeshBasicMaterial({color:0xff114c,vertexColors:true}),white=new T.MeshBasicMaterial({color:0xffefc6,vertexColors:true});
+// The sky map misses the lamps along the road. Reflect their bright cores
+// and softer surrounds on the windows and polished panels. Work in metres
+// from the reflected ray so the highlights grow as a light passes overhead.
+for(const m of [teal,dark,glass,lens])m.onBeforeCompile=shader=>{
+ shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+ vec3 eye=normalize(airRay),bounce=reflect(eye,airNormal);
+ float edge=1.-clamp(dot(-eye,airNormal),0.,1.);
+ float polish=1.-smoothstep(.42,.62,roughness);
+ vec3 gleam=vec3(0.);
+ for(int i=0;i<${LAMPS};i++){
+  if(lampAt[i].w<=0.)break;
+  vec3 l=lampAt[i].xyz-airRay;float along=dot(l,bounce);
+  if(along<=0.||along>=32.)continue;
+  vec3 off=l-bounce*along;
+  float radius=.48+.055*along;
+  float d=dot(off,off)/(radius*radius);
+  float power=lampAt[i].w*smoothstep(0.,2.,along)*(1.-smoothstep(12.,32.,along));
+  gleam+=lampHue[i]*power*(exp(-d*1.6)+.19*exp(-d*.13));
+ }
+ outgoingLight+=gleam*polish*(.085+.26*edge*edge);
+ #include <opaque_fragment>`);
+};
 // A colour, and a finish of money.js: roughness, metalness, clear coat and pearl.
 function paintCar(color,finish='gloss'){
  const [rough,metalness,coat,pearl]=finishes[finish];
@@ -91,7 +113,7 @@ function takeCar(id){
  for(const d of [-1,1]){
   // The glow is drawn half a metre toward an eye behind the car, or the curved
   // bumper cuts it off. From the front that would put it in the wheel arches.
-  const glow=flare(body,V(),.95,0xff1146,.76);tail.push(glow);
+  const glow=flare(body,V(),.8,0xff1146,.76);glow.scale.y=.35;tail.push(glow);
   glow.material.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('gl_Position = projectionMatrix * mvPosition;','gl_Position = projectionMatrix * vec4(mvPosition.xyz*(1.+.5*clamp(2.*modelViewMatrix[2].z,0.,1.)/min(mvPosition.z,-1.)),1.);')};
   for(const axle of [0,1]){
    const wheel=new T.Group(),side=new T.Group(),spokes=new T.Group();car.add(wheel);
@@ -119,6 +141,7 @@ function takeCar(id){
    o.geometry=shell.get(name)
   }
   tail.forEach((glow,i)=>glow.position.set((2*i-1)*x,y,z+.03));
+  roadUniforms.rear.value=body.matrixWorld;roadUniforms.brakes.value.set(x,y,z,0);
   for(const {position,userData:u} of wheels){
    u.x=u.d*fit.track;u.z=fit.axles[u.axle];position.set(u.x,fit.radius,u.z);
    u.blur.scale.setScalar(fit.rim/.25)
