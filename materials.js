@@ -293,14 +293,20 @@ normal=normalize((viewMatrix*vec4(up+vec3(rough.x,0.,rough.y)*.8,0.)).xyz);`)
 // Wet asphalt draws every lamp out into a streak toward the camera.
 if(wet>0.){
  vec3 eye=normalize(airRay),bounce=reflect(eye,normalize(up+vec3(rough.x,0.,rough.y)*.05));float gloss=.04+.96*pow(1.-clamp(dot(-eye,up),0.,1.),5.);
+ // In smooth pools a lamp holds its shape. On wet grit the reflection
+ // stretches, broken into short glints across the direction of travel.
+ float broken=texture(surfaces,vec3(vRoad.xy*vec2(.31,1.8),9.)).b-.4;
+ float film=clamp(pool+.24*track+.32*paint,0.,1.);
+ vec2 spread=mix(vec2(.027,.21),vec2(.014,.075),film);
  vec3 streaks=vec3(0.);
  for(int i=0;i<${LAMPS};i++){
   if(lampAt[i].w<=0.)break;
   vec3 l=normalize(lampAt[i].xyz-airRay);
-  float x=(l.x*bounce.z-l.z*bounce.x)/.022,y=(l.y-bounce.y)/.16;
+  float x=(l.x*bounce.z-l.z*bounce.x)/spread.x,y=(l.y-bounce.y)/spread.y;
   streaks+=lampHue[i]*lampAt[i].w*exp(-x*x-y*y)*step(0.,dot(l.xz,bounce.xz));
  }
- reflectedLight.directSpecular+=streaks*wet*(.12+gloss)*(.5+.9*skin.b)*.6;
+ float glints=mix(clamp(.76+3.6*broken+.9*(skin.b-.4),.18,1.6),1.65,film);
+ reflectedLight.directSpecular+=streaks*wet*(.12+gloss)*glints*.6;
  // The rear lamps reflected just behind the car. A smooth pool keeps the
  // red bars short, the wet grain draws them out toward the viewer.
  if(brakes.w>0.&&length(airRay)<12.){
