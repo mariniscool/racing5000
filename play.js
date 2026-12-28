@@ -665,13 +665,9 @@ function draw(){
  if(detour)inside=detour.inside(s);
  const flareStrength=braking?1:.42;
  roadUniforms.brakes.value.w=car.visible&&tail[0].visible?flareStrength*fade:0;
- const reach=model.shape.tail[2]+.44702;
- for(let j=0;j<2;j++){
-   let x=(j?1:-1)*(model.shape.tail[0]+.03);
-   const glow=tailGlow[j];
-   glow.position.set(x*cos(yaw)-reach*sin(yaw),.086-lift-reach*slope,reach*cos(yaw)+x*sin(yaw));
-   glow.rotation.x=tilt;glow.rotation.z=-yaw;glow.material.opacity=flareStrength*(.46+.32*night.value)*fade
- }
+ const reach=model.shape.tail[2]+.85;
+ tailGlow.position.set(-reach*sin(yaw),.086-lift-reach*slope,reach*cos(yaw));
+ tailGlow.rotation.set(tilt,0,-yaw);
  underglow.position.y=.045-lift;underglow.rotation.set(tilt,0,-yaw);underglow.material.uniforms.power.value=fade*(.45+1.05*max(night.value,min(1,inside)));
  // How far the road shows, and where it dissolves (materials.js).
  const sight=renderer.getPixelRatio()<min(.7,maxRatio*.75)?270:395+further();air.airState.value.y=sight;

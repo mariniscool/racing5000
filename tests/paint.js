@@ -19,3 +19,27 @@ soraTest('a lamp crosses glossy paint and leaves matte paint alone',({check})=>{
   renderer.setRenderTarget(null);target.dispose();panel.dispose();lamps.set(positions);hues.set(colours);dress()
  }
 });
+
+soraTest('two pools of tail light fan out and brighten under braking',({check})=>{
+ if(world.id!=='test')return;
+ const room=new T.Scene(),eye=new T.OrthographicCamera(-2.5,2.5,2,-2,.1,10);
+ const target=new T.WebGLRenderTarget(101,81),pixels=new Uint8Array(101*81*4);
+ const brakes=roadUniforms.brakes.value,was=brakes.w,dusk=night.value;
+ room.add(new T.Mesh(tailGlow.geometry,tailGlow.material));eye.position.z=2;
+ const sample=(x,y)=>pixels[4*(101*y+Math.round(50+20*x))];
+ function light(power){
+  brakes.w=power;renderer.setRenderTarget(target);renderer.render(room,eye);
+  renderer.readRenderTargetPixels(target,0,0,101,81,pixels);
+  return sample(brakes.x,52)
+ }
+ try{
+  night.value=1;
+  const dim=light(.42),bright=light(1);
+  check(dim>0&&bright>2*dim,'brake light strength');
+  check(sample(-brakes.x,52)>40&&sample(0,52)<bright*.4,'tail lights run together');
+  check(sample(brakes.x,30)<bright*.5&&!sample(brakes.x,80),'light ahead of the lamps or no falloff');
+  check(!light(0),'light remains after a crash')
+ }finally{
+  renderer.setRenderTarget(null);target.dispose();brakes.w=was;night.value=dusk
+ }
+});

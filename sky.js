@@ -225,18 +225,18 @@ return mix(vec3(.02,1.,.32),vec3(.6,.06,.85),smoothstep(0.,1.2,y))*smoothstep(-.
 *(.3+.7*rays)*(.35+.65*smoothstep(-.7,.7,sin(x*.4-t)))*smoothstep(.35,.7,-u.y);}
 void main(){
  vec3 d=normalize(ray),col=airColor(d);float h=d.y,a=atan(d.x,-d.z),seconds=airState.z,dark=airDark.x;
+ float mq=distance(d,moonWay),moon=airDark.w;
  // The Milky Way, a mottled band with a dark lane. Stars sit one to a cell
  // of a grid at a random spot: mostly faint, a few bright, warm or blue,
  // twinkling and denser in the band.
  if(dark>0.){vec2 p=vec2(a,h);
  float mw=dot(d,normalize(vec3(.3,1.,.31))),band=exp(-mw*mw*40.)*(.4+.6*noise(p*vec2(8.,16.))+.3*noise(p*vec2(23.,41.)));
  float lane=(mw+.025*noise(p*11.))*24.;band*=1.-.7*exp(-lane*lane);
- float shown=smoothstep(.12,.36,h)*dark;col+=shown*band*vec3(.035,.03,.07);
+ float shown=smoothstep(.12,.36,h)*dark*(1.-min(moon,1.)*(1.-smoothstep(.06,.17,mq)));col+=shown*band*vec3(.035,.03,.07);
  vec2 g=p*150.,c=floor(g),f=g-c-.25-.5*vec2(hash(c+5.),hash(c+7.));float b=pow(hash(c+3.),7.),px=fwidth(g.y);
  col+=shown*step(hash(c),.03+.12*band)*(.3+4.*b)*(.7+.3*sin(seconds*(1.+3.*hash(c+9.))+6.3*hash(c)))
  *exp(-dot(f,f)/(px*px*(.5+.5*b)))*(1.-smoothstep(.2,.6,px))*mix(vec3(.6,.75,1.),vec3(1.,.75,.5),hash(c+11.));}
  // The moon: lit from the sun's side, a few dark seas and a halo.
- float mq=distance(d,moonWay),moon=airDark.w;
  if(mq<.07&&moon>0.){vec3 mx=normalize(cross(moonWay,vec3(0,1,0))),my=cross(mx,moonWay);vec2 m=vec2(dot(d,mx),dot(d,my))/.06;float r=dot(m,m);
  vec3 n=m.x*mx+m.y*my-sqrt(max(1.-r,0.))*moonWay;float lit=smoothstep(-.02,.25,dot(n,normalize(airSun-.6*moonWay)));
  col+=moon*(1.-.3*smoothstep(.45,.7,noise(m*2.6+4.)))*(lit*vec3(2.4,2.2,1.8)+.03*vec3(.4,.5,1.))*(1.-smoothstep(.9,1.,r));}
@@ -250,17 +250,21 @@ void main(){
  if(h>.015&&airShape.w>0.){
   vec2 p=d.xz/(h+.13)*.14+cloudDrift();
   float height=smoothstep(.02,.16,h),cover=airShape.w;
-  float wisps=puffs(p*vec2(.95,3.8)+seconds*.0004+.08*puffs(p*2.));
-  col=mix(col,cloudLit,.38*height*cover*smoothstep(.48,.8,wisps));
+  vec2 high=p*vec2(.88,4.6)+seconds*.0004+.08*puffs(p*2.);
+  float wisps=.72*puffs(high)+.28*puffs(high*vec2(1.7,3.4));
+  col=mix(col,cloudLit,.53*height*cover*smoothstep(.47,.76,wisps));
   vec2 light=mix(airSun.xz,moonWay.xz,smoothstep(.0,.15,-airSun.y));
   p+=.045*(puffs(p*2.3)-.5);
-  float detail=puffs(p.yx*6.3)-.5,n=puffs(p)+.23*detail;
-  float depth=n+cover-.96,mask=smoothstep(-.045,.055,depth)*height;
-  float side=n-.65*puffs(p+.016*light)-.35*puffs(p+.048*light);
-  float lit=clamp(.54+3.1*side-1.6*depth+.4*detail,0.,1.);
-  float rim=1.-smoothstep(.0,.12,depth),back=exp(-3.2*q);
-  vec3 c=mix(cloudShade,cloudLit,lit)+airGlow*back*(.26+1.6*rim);
-  col=mix(col,c,mask*(.93-.62*exp(-13.*q)));
+  float detail=puffs(p.yx*6.3)-.5,n=puffs(p)+.22*detail+.09*(puffs(p*14.)-.5);
+  float depth=n+cover-.96,mask=smoothstep(-.04,.05,depth)*height;
+  float side=n-.68*puffs(p+.016*light)-.32*puffs(p+.048*light);
+  // Dense cores stay in shade. Only exposed edges catch the light that
+  // passes through the thin fringe, gold by day and cool in moonlight.
+  float lit=smoothstep(-.08,.88,.48+3.6*side-2.1*depth+.45*detail);
+  float rim=(1.-smoothstep(.0,.105,depth))*smoothstep(-.12,.06,side);
+  vec3 back=airGlow*exp(-3.2*q)+moon*vec3(.21,.36,.78)*exp(-5.*mq);
+  vec3 c=mix(cloudShade,cloudLit,lit)+back*(.19+2.25*rim);
+  col=mix(col,c,mask*(.95-.64*exp(-13.*q)-.36*moon*exp(-15.*mq)));
  }
  // Three ranges, far to near. Faces that turn toward the sun are lighter and
  // carry snow, and mist fills each valley.
