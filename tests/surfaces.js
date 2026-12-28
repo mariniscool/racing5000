@@ -28,6 +28,24 @@ soraTest('contact shadows darken nearby surfaces on HIGH only',({check})=>{
  }finally{tune.contact=strength;graphics.choose(was);reset()}
 });
 
+soraTest('cloud cover softens the sun on the starting straight',({check})=>{
+ if(!sunset||practice||world.round)return;
+ const was=graphics.chosen,gl=renderer.getContext();
+ try{
+  graphics.choose(1);draw();
+  const w=gl.drawingBufferWidth,h=floor(gl.drawingBufferHeight/5),pixels=new Uint8Array(w*h*4);
+  const roadLight=cover=>{
+   skyNow.shape[3]=cover;graphics.render();
+   gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+   let sum=0;
+   for(let i=0;i<pixels.length;i+=4)sum+=pixels[i]+pixels[i+1]+pixels[i+2];
+   return sum/(w*h*3)
+  };
+  const clear=roadLight(0),overcast=roadLight(1);
+  check(clear>overcast+1,'road brightness '+clear+' under clear skies, '+overcast+' under clouds')
+ }finally{graphics.choose(was);reset();draw()}
+});
+
 soraTest('road paint follows the width of the asphalt',({check})=>{
  stream(run.s);
  let paint=0,road=0;

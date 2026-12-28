@@ -37,7 +37,9 @@ function momentAt(s){
 const skyNow={};
 for(const k in moments[0].sky)if(k!=='beam')skyNow[k]=new Float32Array(moments[0].sky[k]);
 const LAMPS=19;
+const cloudField={value:null}; // Repeating noise made with the surfaces in materials.js.
 const air={
+ cloudField,
  airLow:{value:skyNow.low},airMid:{value:skyNow.mid},airTop:{value:skyNow.top},airGlow:{value:skyNow.glow},airShape:{value:skyNow.shape},airDark:{value:skyNow.dark},
  airSun:{value:V()},                                     // toward the disc
  sunWay:{value:V()},sunTint:{value:V()},                 // toward the light, and its strength
@@ -58,6 +60,8 @@ const airCode=`
 uniform vec3 airLow,airMid,airTop,airGlow,airSun,sunWay,sunTint,skyLight,groundLight,lampHue[${LAMPS}],beamWay;
 uniform vec4 airShape,airDark,airState,lampAt[${LAMPS}],beamAt,shadeInfo;
 uniform mat4 shadeMatrix[3];uniform vec3 shadeFar;uniform highp sampler2DShadow shadeMap;
+uniform sampler2D cloudField;
+vec2 cloudDrift(){return airState.z*vec2(.0006,.0002);}
 // How much sun and sky reaches a surface: 0 deep inside a tunnel.
 float openSky=1.;
 // The sky without clouds, sun or mountains, for a direction. Haze takes this
@@ -98,6 +102,14 @@ float sunShade(vec3 ray,vec3 n){
    sum+=texture(shadeMap,vec3((q.x+float(x)*step+float(i))/shadeInfo.x,q.y+float(y)*step,q.z));
   shade+=left*w*(sum/9.-1.);left*=1.-w;
   if(left<.01)break;
+ }
+ // Project broad cloud shadows onto the land and sea. The field stays
+ // anchored in the world even in the mirror, and drifts with the sky.
+ if(shadeInfo.x>0.&&airSun.y>0.&&airShape.w>0.){
+  vec3 p=cameraPosition+ray;
+  vec2 at=(p.xz-sunWay.xz*p.y/max(.2,sunWay.y))/1050.+cloudDrift();
+  float cover=textureLod(cloudField,at,2.).r+airShape.w;
+  shade*=1.-.48*smoothstep(.84,1.13,cover)*smoothstep(0.,.09,airSun.y);
  }
  return shade;
 }
@@ -186,16 +198,14 @@ function setSky(s,inside){
 setSky(0);
 // The dome: clouds, the sun, stars, the moon, an aurora and mountains beyond
 // the land, over airColor.
-const cloudField={value:null}; // Repeating layers of noise made with the surfaces in materials.js.
 const skyMaterial=()=>new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,
-uniforms:{aurora,cloudField,ground:{value:skyNow.ground},solid:{value:0},disc:{value:skyNow.disc},cloudLit:{value:skyNow.cloudLit},cloudShade:{value:skyNow.cloudShade},
+uniforms:{aurora,ground:{value:skyNow.ground},solid:{value:0},disc:{value:skyNow.disc},cloudLit:{value:skyNow.cloudLit},cloudShade:{value:skyNow.cloudShade},
  peakFoot:{value:skyNow.peakFoot},peakLit:{value:skyNow.peakLit},peakSnow:{value:skyNow.peakSnow},moonWay:{value:V()}},
 vertexShader:`varying vec3 ray;void main(){ray=position;gl_Position=(projectionMatrix*modelViewMatrix*vec4(position,1.)).xyww;}`,
 fragmentShader:`#include <air>
 varying vec3 ray;uniform float aurora,solid;uniform vec3 ground,disc,cloudLit,cloudShade,peakFoot,peakLit,peakSnow,moonWay;
 float hash(vec2 p){return fract(sin(dot(mod(p,1000.),vec2(23.53,54.38)))*43758.54);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
-uniform sampler2D cloudField;
 float puffs(vec2 p){return texture2D(cloudField,p).r;}
 // Straight ridges between peaks every 1/k radians, a V notch where the sun sets
 // (azimuth .37), lower toward the right. Returns height and slope.
@@ -238,7 +248,7 @@ void main(){
  // Thin streaks high above the lower banks. Look into each bank toward
  // the light twice: a neighbouring billow can shade all but its fine rim.
  if(h>.015&&airShape.w>0.){
-  vec2 p=d.xz/(h+.13)*.14+seconds*vec2(.0006,.0002);
+  vec2 p=d.xz/(h+.13)*.14+cloudDrift();
   float height=smoothstep(.02,.16,h),cover=airShape.w;
   float wisps=puffs(p*vec2(.95,3.8)+seconds*.0004+.08*puffs(p*2.));
   col=mix(col,cloudLit,.38*height*cover*smoothstep(.48,.8,wisps));
@@ -259,10 +269,15 @@ void main(){
  float top=.01-.018*i+amp*(crest(a,6.+5.*i,i).x+.22*crest(a,21.+12.*i,i+5.).x),depth=top-h;
  if(depth>0.){
  // Facet edges run down from every peak and saddle, away from the sun.
- vec2 face=crest(a+depth*sign(.37-a)*1.3,6.+5.*i,i);float lit=step(0.,face.y*(a-.37));
- vec3 c=mix(peakFoot,peakLit,.25+.5*lit)*(1.-.3*i);
+ // Long gullies below the skyline break up both the light and the snow line.
+ float ridge=a+depth*sign(.37-a)*1.3;
+ vec2 face=crest(ridge,6.+5.*i,i);
+ float rock=textureLod(cloudField,vec2(ridge*3.,h+i*.27),0.).r-.5;
+ float lit=smoothstep(-.4,.4,face.y*(a-.37)+rock*2.);
+ vec3 c=mix(peakFoot,peakLit,.16+.62*lit+.25*rock)*(1.-.3*i);
  float snow=min(top-(.12-.035*i)*size,.07*size)*(.6+.8*crest(a,40.,i+9.).x);
- if(i<2.&&depth<snow)c=mix(peakFoot,peakSnow,.35+.65*lit);
+ if(i<2.)c=mix(c,mix(peakFoot,peakSnow,.28+.72*lit),
+  smoothstep(-.002,.002,snow*(1.+1.9*rock)-depth));
  col=mix(c,airColor(normalize(vec3(d.x,.012,d.z))),(.72-.16*i)*(1.-smoothstep(-.015,max(top*.8,-.014),h)));}}
  // The reflections on the car and the road see the ground too.
  col=mix(col,ground*(skyLight+sunTint*.5)*.32,solid*(1.-smoothstep(-.06,.02,h)));
@@ -284,11 +299,11 @@ seaFloor.wrapS=seaFloor.wrapT=T.RepeatWrapping;seaFloor.minFilter=seaFloor.magFi
 // toward the horizon) over a body that turns lighter where the floor is near.
 // On HIGH it also mirrors the world above it (graphics.js).
 const water=new T.Mesh(new T.PlaneGeometry(9000,20000),new T.ShaderMaterial({fog:false,
-uniforms:{cloudField,mirror:{value:null},mirrored:{value:0},mirrorFade:{value:1},mirrorMatrix:{value:new T.Matrix4()},seaFloor:{value:seaFloor},
+uniforms:{mirror:{value:null},mirrored:{value:0},mirrorFade:{value:1},mirrorMatrix:{value:new T.Matrix4()},seaFloor:{value:seaFloor},
  deep:{value:new T.Color(world.colors.sea[0])},shallow:{value:new T.Color(world.colors.sea[1])}},
 vertexShader:`varying vec3 p;void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
 fragmentShader:`#include <air>
-varying vec3 p;uniform sampler2D mirror,seaFloor,cloudField;uniform mat4 mirrorMatrix;uniform float mirrored,mirrorFade;uniform vec3 deep,shallow;
+varying vec3 p;uniform sampler2D mirror,seaFloor;uniform mat4 mirrorMatrix;uniform float mirrored,mirrorFade;uniform vec3 deep,shallow;
 // The slope of one travelling wave, faded out before it gets finer than a pixel.
 vec2 wave(vec2 dir,float k,float speed,float slope){float ph=dot(p.xz,dir)*k+airState.z*speed;
 return dir*slope*cos(ph)*(1.-smoothstep(.5,1.5,fwidth(ph)));}

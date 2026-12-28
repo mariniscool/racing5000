@@ -212,7 +212,9 @@ const graphics=(()=>{
    uniform sampler2D frame;uniform vec2 texel;uniform float threshold,exposure;varying vec2 coord;
    vec3 pick(vec2 o){
     vec3 c=texture2D(frame,coord+o*texel).rgb*exposure;if(any(isnan(c)))c=vec3(0.);c=min(c,vec3(24.));float v=max(c.r,max(c.g,c.b));
-    return c*max(v-threshold,0.)/max(v,1e-4)/(1.+.12*v);
+    // Ease into the halo so a small lamp doesn't blink at the threshold.
+    float excess=v-threshold,knee=clamp(excess+.4,0.,.8);
+    return c*max(excess,knee*knee/1.6)/max(v,1e-4)/(1.+.12*v);
    }
    void main(){gl_FragColor=vec4((pick(vec2(-1.,-1.))+pick(vec2(1.,-1.))+pick(vec2(-1.,1.))+pick(vec2(1.,1.)))*.25,1.);}`);
   const blur=pass({src:{value:null},dir:{value:new T.Vector2()}},`
@@ -357,9 +359,9 @@ const graphics=(()=>{
   const mixer=pass({a:{value:null},b:{value:null},t:{value:0}},'uniform sampler2D a,b;uniform float t;varying vec2 coord;void main(){gl_FragColor=mix(texture2D(a,coord),texture2D(b,coord),t);}');
   function blend(a,b,t,to){const u=mixer.uniforms;u.a.value=a.texture;u.b.value=b.texture;u.t.value=t;draw(mixer,to);renderer.setRenderTarget(null)}
   function draw(material,to){quad.material=material;renderer.setRenderTarget(to);renderer.render(layer,lens)}
-  function spread([from,via],px){
-   blur.uniforms.src.value=from.texture;blur.uniforms.dir.value.set(px/from.width,0);draw(blur,via);
-   blur.uniforms.src.value=via.texture;blur.uniforms.dir.value.set(0,px/from.height);draw(blur,from)
+  function spread([from,via],x,y=x){
+   blur.uniforms.src.value=from.texture;blur.uniforms.dir.value.set(x/from.width,0);draw(blur,via);
+   blur.uniforms.src.value=via.texture;blur.uniforms.dir.value.set(0,y/from.height);draw(blur,from)
   }
   function begin(){if(!level)return;fit(renderer.domElement.width,renderer.domElement.height);renderer.setRenderTarget(frame)}
   function end(){
@@ -368,11 +370,14 @@ const graphics=(()=>{
    const w=frame.width,h=frame.height,clear=renderer.autoClear,high=level>1,exposure=skyNow.look[0];
    renderer.autoClear=false;
    bright.uniforms.frame.value=frame.texture;bright.uniforms.threshold.value=tune.threshold;bright.uniforms.exposure.value=exposure;
-   bright.uniforms.texel.value.set((high?.75:1.5)/w,(high?.75:1.5)/h);
+   // Four bilinear taps cover a 4x4 block on MEDIUM, a 2x2 on HIGH.
+   bright.uniforms.texel.value.set((high?.5:1)/w,(high?.5:1)/h);
    draw(bright,pairs[0][0]);spread(pairs[0],1);
    for(let i=1;i<pairs.length;i++){
     blur.uniforms.src.value=pairs[i-1][0].texture;blur.uniforms.dir.value.set(0,0);draw(blur,pairs[i][0]);
-    spread(pairs[i],1.6)
+    // Leave the tight halo round. Stretch just the outer glow of night lights.
+    const nightGlow=i===pairs.length-1?max(skyNow.dark[2],seen.inside):0;
+    spread(pairs[i],1.6+1.3*nightGlow,1.6-.7*nightGlow)
    }
    const u=add.uniforms,last=pairs.at(-1),shaft=last[1];
    u.frame.value=frame.texture;u.near.value=pairs[0][0].texture;u.far.value=last[0].texture;u.exposure.value=exposure;
