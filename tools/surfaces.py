@@ -115,6 +115,114 @@ def blades():
         near=gaussian_filter(light*full,9)/np.maximum(gaussian_filter(full,9),1e-3);light=np.where(full>0,light,np.where(gaussian_filter(full,9)>1e-3,near,.5))
         for to,v in zip(out,(light,full,np.asarray(bloom,float)/255)):to[at]=np.asarray(Image.fromarray(v.astype(np.float32),'F').resize((N//2,N//2),Image.BOX))
     light,full,bloom=out;return bloom*2-1,np.zeros((N,N)),light*1.7,1-full,np.ones((N,N,3))
+def sprays(kind):
+    """Four sprays to grow trees from, each a disc that fills its square: the middle is where it
+    sits on its branch. `sprig`: oval leaves, lobed ones, blossom and small round leaves.
+    `bough`: spruce, pine, cypress and spruce under snow, their stems pointing up. Roughness is
+    where nothing grows."""
+    M=1024;R=M/2;d=np.random.default_rng(23 if kind=='sprig' else 29);out=[np.zeros((N,N)) for _ in range(4)];tint=np.ones((N,N,3))
+    for k in range(4):
+        sheets=[Image.new('L',(M,M),v) for v in (0,0,128,128)]+[Image.new('RGB',(M,M),(128,128,128))];pens=[ImageDraw.Draw(v) for v in sheets]
+        rnd=lambda a=0,b=1:a+(b-a)*d.random()
+        def put(shape,points,light,sx=0,sy=0,hue=(1,1,1),**more):
+            fills=(int(np.clip(light,0,1)*255),255,int(128+127*np.clip(sx,-1,1)),int(128+127*np.clip(sy,-1,1)),tuple(int(np.clip(c,0,2)*127.5) for c in hue))
+            for pen,v in zip(pens,fills):getattr(pen,shape)([(R+x*R,R-y*R) for x,y in points],fill=v,**more)
+        def line(a,b,w,light,**o):put('line',[a,b],light,width=max(1,int(w*R)),**o)
+        def leaf(x,y,a,l,w,light,lobes=0,hue=None):
+            """A leaf from its stalk at x,y toward a, folded along its rib and tilted its own way."""
+            c,s=np.cos(a),np.sin(a);tx,ty=rnd(-.55,.55),rnd(-.35,.65);hue=hue or (rnd(.86,1.2),rnd(.94,1.06),rnd(.7,1.05))
+            t=np.linspace(0,1,15);half=np.sin(np.pi*t**.82)**.85*(1-.12*t)
+            if lobes:
+                # Five pointed fingers round the end of the stalk.
+                f=[(0,.0),(.05,.34),(-.12,.78),(.2,.62),(.33,.98),(.46,.55),(.64,.62),(.7,.3),(1,0)];t=np.array([v[0] for v in f]);half=np.array([v[1] for v in f])
+            bow=rnd(-.12,.12)*np.sin(np.pi*t);at=lambda i,q:(x+l*(t[i]*c)-(bow[i]*l+q*half[i]*w)*s,y+l*(t[i]*s)+(bow[i]*l+q*half[i]*w)*c)
+            for q,e in((-1,.86),(1,1.1)):put('polygon',[at(i,0) for i in range(len(t))]+[at(i,q) for i in range(len(t)-1,-1,-1)],light*e,tx-q*s*.3,ty+q*c*.3,hue)
+            line(at(0,0),at(len(t)-1,0),.006,light*1.3,sx=tx,sy=ty,hue=hue)
+        if kind=='sprig' and k!=2:
+            # Twigs from the middle outward, leaves on both sides: the lower layers in the dark.
+            size,wide,gap,lobes=[(.2,.05,.095,0),(.215,.112,.135,1),0,(.118,.045,.06,0)][k]
+            for deep in range(3):
+                for i in range(9):
+                    a=i*2*np.pi/9+deep*.23+rnd(-.2,.2);reach=rnd(.66,.97)-size*.55;bend=rnd(-.5,.5);n=int(reach/gap);x=y=0;light=[.25,.44,.7][deep]
+                    pts=[(0,0)]
+                    for j in range(1,n+1):
+                        b=a+bend*j/n;x+=np.cos(b)*reach/n;y+=np.sin(b)*reach/n;pts.append((x,y))
+                    for j in range(n):line(pts[j],pts[j+1],.012*(1.2-j/n),light*.6,hue=(1.2,.9,.8))
+                    for j in range(1,n+1):
+                        b=a+bend*j/n
+                        if j<n*.25 and deep==2 and rnd()<.5:continue
+                        for q in(-1,1):leaf(*pts[j],b+q*rnd(.55,1.15),size*rnd(.75,1.15),wide*rnd(.85,1.2),light*rnd(.8,1.22)*(.82+.24*j/n),lobes)
+                    leaf(x,y,b+rnd(-.3,.3),size*1.05,wide,light*1.15,lobes)
+        elif kind=='sprig':
+            for deep in range(3):
+                for i in range(7):
+                    a=i*.9+deep*.4+rnd(-.2,.2);r=rnd(.7,.9);line((0,0),(r*np.cos(a),r*np.sin(a)),.012,.24,hue=(1,.85,.8))
+                for i in range([80,74,62][deep]):
+                    a=rnd(0,6.283);r=.88*np.sqrt(rnd());r*=1-.14*(np.sin(a*5+1)*.5+.5);x,y=r*np.cos(a),r*np.sin(a);s=rnd(.075,.112);turn=rnd(0,6);flat=rnd(.6,1);lean=rnd(0,3.14);light=[.42,.64,.86][deep]*rnd(.86,1.1);tx,ty=rnd(-.4,.4),rnd(-.2,.5);hue=(rnd(.96,1.06),rnd(.92,1.05),rnd(.96,1.06))
+                    for j in range(5):
+                        b=turn+j*1.2566;px,py=np.cos(b),np.sin(b)*flat;cx,cy=px*np.cos(lean)-py*np.sin(lean),px*np.sin(lean)+py*np.cos(lean);ox,oy=-cy,cx
+                        put('polygon',[(x+s*(cx*u*1.05+ox*v*.52),y+s*(cy*u*1.05+oy*v*.52)) for u,v in((.1,0),(.42,-.72),(.78,-.95),(1,-.5),(.93,0),(1,.5),(.78,.95),(.42,.72))],light*(.92+.12*(j%2)),tx+cx*.4,ty+cy*.4,hue)
+                    put('ellipse',[(x-s*.2,y+s*.2),(x+s*.2,y-s*.2)],light*.62,tx,ty,(1.25,.7,.75))
+        elif k in(0,3):
+            # A bough that tapers to its tip, twigs lined with needles.
+            def needles(a,b,light,n,l,spread=.75):
+                dx,dy=b[0]-a[0],b[1]-a[1];w=np.arctan2(dy,dx)
+                for j in range(n):
+                    t=(j+rnd())/n
+                    for q in(-1,1):
+                        e=w+q*rnd(spread*.55,spread*1.25);m=l*rnd(.7,1.15)*(1-.35*t);p=(a[0]+dx*t,a[1]+dy*t);line(p,(p[0]+m*np.cos(e),p[1]+m*np.sin(e)),.0085,light*(.66+.62*t)*rnd(.75,1.25),sx=rnd(-.5,.5),sy=rnd(-.3,.6),hue=(rnd(.85,1.15),1,rnd(.8,1.1)))
+                line(a,b,.012,light*.7,hue=(1.3,.9,.7))
+            reach=lambda t:.84*(1-t)**.8*(.5+.5*min(1,t*5))+.05
+            for deep in range(3):
+                light=np.array([.09,.25,.7])[deep]*(.72 if k==3 else 1);stem=lambda t:(.07*np.sin(t*3+deep),-.97+1.86*t)
+                for i in range(9):
+                    t=.02+.95*(i+deep*.4+rnd(0,.4))/9.6;a=stem(t);l=reach(t)*rnd(.74,1.12)*(1.08 if deep==0 else 1)
+                    for q in(-1,1):
+                        w=np.pi/2-q*rnd(.8,1.02)*(1-.3*t);b=(a[0]+l*np.cos(w),a[1]+l*np.sin(w));needles(a,b,light*rnd(.85,1.15),int(l*105)+4,.07)
+                        for u in(.3,.55,.78):
+                            if l>.28 and rnd()<.8:c=(a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u);v=w+q*rnd(-.8,-.45)*(1 if u>.5 or rnd()<.5 else -1);g=l*(1.02-u)*rnd(.4,.62);needles(c,(c[0]+g*np.cos(v),c[1]+g*np.sin(v)),light*rnd(.9,1.25),int(g*105)+3,.062)
+                needles(stem(.02),stem(1),light,85,.075)
+            if k==3:
+                for i in range(15):
+                    t=.06+.9*i/15;a=stem(t);l=.94*reach(t)
+                    for q in(-1,1):
+                        w=np.pi/2-q*rnd(.74,.98)*(1-.3*t)
+                        for j in range(int(l*30)):
+                            u=(j+rnd())/(l*30);s=rnd(.022,.05)*(1.15-.5*u);x,y=a[0]+l*u*np.cos(w)+rnd(-.012,.012),a[1]+l*u*np.sin(w)+rnd(-.012,.012)
+                            if rnd()<.86:put('ellipse',[(x-s,y+s*.8),(x+s,y-s*.8)],rnd(.86,1),rnd(-.25,.25),rnd(-.1,.5))
+                for j in range(46):
+                    a=stem(j/46);s=rnd(.026,.05);put('ellipse',[(a[0]-s,a[1]+s),(a[0]+s,a[1]-s)],rnd(.88,1),rnd(-.2,.2),rnd(-.1,.4))
+        elif k==1:
+            # Pine: long needles in bunches round the ends of a few twigs.
+            for deep in range(3):
+                light=[.2,.42,.7][deep]
+                for i in range(9 if deep else 7):
+                    a=i*2.4+deep;r=[.5,.56,.46][deep]*np.sqrt((i+.4)/8);x,y=r*np.cos(a),r*np.sin(a);line((0,-.3),(x,y),.02,light*.5,hue=(1.3,.9,.7))
+                    for j in range(120):
+                        b=rnd(0,6.283);l=rnd(.24,.42);m=rnd(.0,.05);p=(x+m*np.cos(b),y+m*np.sin(b));q=(x+l*np.cos(b),y+l*np.sin(b)-.05);line(p,q,.0085,light*rnd(.62,1.4)*(.75+.35*np.sin(b)),sx=np.cos(b)*.5,sy=np.sin(b)*.5+.15,hue=(rnd(.85,1.2),1,rnd(.75,1.05)))
+        else:
+            # Cypress: flat scaly fronds that branch and branch again, all reaching up.
+            def frond(x,y,a,l,w,light,order):
+                n=max(3,int(l/.075));px,py=x,y
+                for j in range(n):
+                    a+=rnd(-.07,.07);qx,qy=px+l/n*np.cos(a),py+l/n*np.sin(a);t=j/n;line((px,py),(qx,qy),w*(1-.55*t),light*(.72+.5*t)*rnd(.85,1.15),sx=rnd(-.4,.4),sy=rnd(-.2,.6),hue=(rnd(.85,1.2),1,rnd(.75,1.05)))
+                    if order:
+                        for q in(-1,1):
+                            if rnd()<.8:frond(px,py,a+q*rnd(.4,.7),l*(.36-.16*t)*rnd(.6,1.2),w*.74,light*rnd(.85,1.15),order-1)
+                    px,py=qx,qy
+            for deep in range(3):
+                for i in range(4):
+                    x=(i-1.5)*.24+rnd(-.05,.05);frond(x*.5,-.93+abs(x)*.3,np.pi/2-x*1.25+rnd(-.1,.1),(1.72-abs(x)*1.1)*rnd(.8,1),.026,[.2,.42,.7][deep],2)
+        at=np.s_[k//2*N//2:(k//2+1)*N//2,k%2*N//2:(k%2+1)*N//2]
+        tone,full,sx,sy=[np.asarray(v,float)/255 for v in sheets[:4]];hue=np.asarray(sheets[4],float)/127.5
+        # Nothing touches the rim of the disc, and what stands round a leaf keeps its colour, so
+        # that no dark edge shows from afar.
+        yy,xx=np.mgrid[0:M,0:M]/R-1;full=full*(np.hypot(xx,yy)<.985)
+        body=gaussian_filter(full,7);spread=lambda v,rest:np.where(full>0,v,np.where(body>1e-3,gaussian_filter(v*full,7)/np.maximum(body,1e-3),rest))
+        small=lambda v:np.asarray(Image.fromarray(v.astype(np.float32),'F').resize((N//2,N//2),Image.BOX))
+        for to,v in zip(out,(spread(sx,.5),1-spread(sy,.5),spread(tone,.4),full)):to[at]=small(v)
+        for c in range(3):tint[(*at,c)]=small(spread(hue[...,c],1))
+    sx,sy,tone,full=out;return sx*2-1,sy*2-1,tone*1.7,1-full,tint
 P,A=photos/'polyhaven',photos/'ambientcg'
 have=lambda name,d='diff',**k:scan(scans/f'{name}_2k_jpg/{name}_{d}_2k.jpg',scans/f'{name}_2k_jpg/{name}_nor_2k.jpg',scans/f'{name}_2k_jpg/{name}_rough_2k.jpg',**k)
 y,x=np.mgrid[0:N,0:N]/N
@@ -152,14 +260,16 @@ layers={
  'steel':scan(P/'concrete_floor_worn_001_diff_1k.jpg',bump=.7,contrast=1.2,roughness=.42,colour=.3),
  'sward':blades(),
  'concrete':scan(A/'Concrete034_1K-JPG_Color.jpg',bump=2.2,contrast=1.5,even=.6,roughness=.82,colour=.4),
- 'gravel':scan(P/'grass_path_3_diff_1k.jpg',bump=1.5,contrast=1.05,even=.95,roughness=.9,colour=.5)}
+ 'gravel':scan(P/'grass_path_3_diff_1k.jpg',bump=1.5,contrast=1.05,even=.95,roughness=.9,colour=.5),
+ 'sprig':sprays('sprig'),
+ 'bough':sprays('bough')}
 def data(pixels,quality,mode):
     f=io.BytesIO();Image.fromarray((np.clip(pixels,0,1)*255+.5).astype(np.uint8),mode).convert('RGB').save(f,'WEBP',quality=quality,method=6);return 'data:image/webp;base64,'+b64encode(f.getvalue()).decode()
 out=["// The textures of materials.js, made by tools/surfaces.py. Don't edit by hand. Scans by Poly Haven\n// and ambientCG (CC0): a grey picture of four squares (slope, slope, tone, roughness) and one of colour.\nconst surfacePictures={\n"]
 sheet=[]
 for name,(sx,sy,tone,rough,hue) in layers.items():
-    if name not in('leaf','needle','sward'):sx,sy=sx-sx.mean(),sy-sy.mean()
+    if name not in('leaf','needle','sward','sprig','bough'):sx,sy=sx-sx.mean(),sy-sy.mean()
     grey=np.block([[sx*.5+.5,sy*.5+.5],[tone/2,rough]]);small=np.clip(hue,0,2)/2;small=np.asarray(Image.fromarray((small*255).astype(np.uint8)).resize((128,128),Image.LANCZOS))/255
-    a,b=data(grey,{'leaf':90,'needle':72,'sward':88}.get(name,74),'L'),data(small,80,'RGB');out.append(f"{name}:['{a}','{b}'],\n");print(name,len(a)//1000,len(b)//1000,'kB tone',round(tone.mean(),2),tone.min().round(2),tone.max().round(2));sheet.append(grey)
+    a,b=data(grey,{'leaf':90,'needle':72,'sward':88,'sprig':86,'bough':80}.get(name,74),'L'),data(small,80,'RGB');out.append(f"{name}:['{a}','{b}'],\n");print(name,len(a)//1000,len(b)//1000,'kB tone',round(tone.mean(),2),tone.min().round(2),tone.max().round(2));sheet.append(grey)
 out.append('};\n');Path(__file__).resolve().parent.parent.joinpath('surfaces.js').write_text(''.join(out))
-if len(sys.argv)>2:Image.fromarray((np.clip(np.block([[s[::2,::2] for s in (sheet+[sheet[0]]*4)[i:i+7]] for i in range(0,28,7)]),0,1)*255).astype(np.uint8)).save(sys.argv[2])
+if len(sys.argv)>2:Image.fromarray((np.clip(np.block([[s[::2,::2] for s in (sheet+[sheet[0]]*2)[i:i+7]] for i in range(0,28,7)]),0,1)*255).astype(np.uint8)).save(sys.argv[2])

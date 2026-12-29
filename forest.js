@@ -14,10 +14,26 @@ const forest=(()=>{
  // A model to stand in a forest: its row in the pictures, its height and its mean colour.
  function kind(make,k=1){
   const known=kinds.find(o=>o.make===make&&o.k===k);if(known)return known;
-  const [,g]=azure.cast(make,k).find(([m])=>m===solid),{position:p,color:c}=g.attributes,mean=new T.Color(0);let wide=0,low=0,high=0;
-  for(let i=0;i<p.count;i++){wide=max(wide,Math.hypot(p.getX(i),p.getZ(i)));low=min(low,p.getY(i));high=max(high,p.getY(i));mean.r+=c.getX(i)/p.count;mean.g+=c.getY(i)/p.count;mean.b+=c.getZ(i)/p.count}
+  const [,g]=azure.cast(make,k).find(([m])=>m===solid),{position:p,color:c,uv}=g.attributes,mean=new T.Color(0),sprays=[];let wide=0,low=0,high=0,n=0;
+  for(let i=0;i<p.count;i++){
+   const leafy=uv.getY(i)>=CARD,r=leafy?uv.getX(i)%1*4%1*6:0,x=p.getX(i),y=p.getY(i),z=p.getZ(i);if(leafy&&i%3===0)sprays.push(x,y,z,r*r);
+   wide=max(wide,Math.hypot(x,z)+.9*r);low=min(low,y-r);high=max(high,y+.8*r)
+  }
+  // How much of the sky the leaves above and beside it leave to each spray and piece of wood:
+  // this is what gives a crown its depth.
+  for(let i=0;i<p.count;i+=3){
+   const x=p.getX(i),y=p.getY(i),z=p.getZ(i),out=Math.hypot(x,z)||1,leafy=uv.getY(i)>=CARD;let shade=0;
+   for(let j=0;j<sprays.length;j+=4){
+    const a=sprays[j]-x,b=sprays[j+1]-y,d=sprays[j+2]-z,l=a*a+b*b+d*d,up=(a*x/out+b*1.3+d*z/out)*.6;
+    if(up>0&&l>1e-4)shade+=sprays[j+3]*up/((l+sprays[j+3])*sqrt(l))
+   }
+   const light=.3+.9/(1+.24*shade);for(let q=i;q<i+3;q++)c.setXYZ(q,c.getX(q)*light,c.getY(q)*light,c.getZ(q)*light);
+   if(leafy){n++;mean.r+=c.getX(i);mean.g+=c.getY(i);mean.b+=c.getZ(i)}
+  }
+  mean.multiplyScalar(1/max(1,n));
   const row=kinds.length,room=.02*(high-low);if(row===MOST)throw Error('forest: too many kinds of trees');
-  sizes[row].set(wide*1.03,low-room,high+room,high);const own={make,k,g,row,mean,wide,high,painted:false};kinds.push(own);return own
+  // A giant is more than its picture for a smaller part of the way it shows.
+  const near=min(high,16+.22*high);sizes[row].set(wide*1.03,low-room,high+room,near);const own={make,k,g,row,mean,wide,high,near,painted:false};kinds.push(own);return own
  }
 
  // The pictures: every kind in a row of its own, turned a twelfth further each time.
@@ -28,8 +44,10 @@ const forest=(()=>{
   shader.fragmentShader='uniform float part;\n'+shader.fragmentShader.replace(dissolve,'').replace('gl_FragColor.a=min(cover,1.);','cover=min(cover,1.);gl_FragColor=vec4((part<.5?sqrt(min(diffuseColor.rgb/1.5,1.)):normal*.5+.5)*cover,cover);')
  };
  portrait.customProgramCacheKey=()=>'portrait';
+ // Not before the leaves are there (materials.js).
+ let ready=false;addEventListener('load',()=>ready=true);
  function paint(){
-  if(!kinds.length||targets[0]&&kinds.every(o=>o.painted))return;
+  if(!ready||!kinds.length||targets[0]&&kinds.every(o=>o.painted))return;
   if(!targets[0]||targets[0].height!==kinds.length*H)for(const i of [0,1]){
    targets[i]?.dispose();targets[i]=new T.WebGLRenderTarget(SIDES*W,kinds.length*H,{samples:4,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter});targets[i].scissorTest=true;
    for(const o of kinds)o.painted=false
@@ -68,7 +86,7 @@ vec4 seen(sampler2D pictures){return mix(texture2D(pictures,vec2((turned.x+on.x)
 uniform vec3 eye;uniform float reach,whole;attribute vec3 tint;varying vec3 ray,paint;flat varying vec3 facing;flat varying float shown,deep;
 void main(){
  vec3 p=planted(facing);vec4 size=sizes[int(look.x)];float away=distance(spot.xyz,eye)/(spot.w*size.w*reach);
- shown=look.z<.5||whole>.5?1.:smoothstep(.86,1.,away);deep=spot.w*size.x;paint=tint;ray=p-cameraPosition;
+ shown=look.z<.5||whole>.5?1.:smoothstep(.93,1.,away);deep=spot.w*size.x;paint=tint;ray=p-cameraPosition;
  gl_Position=shown>0.?projectionMatrix*viewMatrix*vec4(p,1.):vec4(2.,2.,2.,1.);
 }`,
   fragmentShader:`${lasting?'#define LASTING\n':''}#include <air>
@@ -107,12 +125,12 @@ void main(){vec3 toEye;gl_Position=projectionMatrix*viewMatrix*vec4(planted(toEy
  // Trees along the road, in the landmark that is being built (azure.plant with `tree`):
  // models g of make(k) at `places`, a matrix each, in their own `tints`.
  function plant(make,places,{k,tints,detail}){
-  const own=kind(make,k),{g,row,high,wide}=own,n=places.length,at=new Float32Array(n*4),white=new T.Color(1,1,1),colors=tints?.map(c=>new T.Color(c));g.userData={};
-  const tall={value:high},m=moving(lasting.get(solid),'wood',`float up=max(transformed.y,0.)/tall;transformed.xz+=.011*tall*up*up*vec2(sin(t*1.1)+.4*sin(t*2.7),.6*cos(t*.9));
- gone=smoothstep(.86,1.,distance(instanceMatrix[3].xyz,eye)/(length(instanceMatrix[1].xyz)*tall*reach));`),build=m.onBeforeCompile;
+  const {g,row,high,wide,near:size}=kind(make,k),n=places.length,at=new Float32Array(n*4),white=new T.Color(1,1,1),colors=tints?.map(c=>new T.Color(c));g.userData={};
+  const tall={value:high},close={value:size},m=moving(lasting.get(solid),'wood',`float up=max(transformed.y,0.)/tall;transformed.xz+=.011*tall*up*up*vec2(sin(t*1.1)+.4*sin(t*2.7),.6*cos(t*.9));
+ gone=smoothstep(.93,1.,distance(instanceMatrix[3].xyz,eye)/(length(instanceMatrix[1].xyz)*close*reach));`),build=m.onBeforeCompile;
   m.onBeforeCompile=shader=>{
-   build(shader);Object.assign(shader.uniforms,{tall,eye:shared.eye,reach:shared.reach});
-   shader.vertexShader='uniform float tall,reach;uniform vec3 eye;varying float gone;\n'+shader.vertexShader;
+   build(shader);Object.assign(shader.uniforms,{tall,close,eye:shared.eye,reach:shared.reach});
+   shader.vertexShader='uniform float tall,close,reach;uniform vec3 eye;varying float gone;\n'+shader.vertexShader;
    shader.fragmentShader='varying float gone;\n'+shader.fragmentShader.replace('bool card=vKind.y>4000.;','if(grain(gl_FragCoord.xy)<gone)discard;\nbool card=vKind.y>4000.;')
   };
   const near=new T.InstancedMesh(g,m,n),trees=places.map((p,i)=>{
@@ -124,7 +142,7 @@ void main(){vec3 toEye;gl_Position=projectionMatrix*viewMatrix*vec4(planted(toEy
   const pictures=far(trees,true,1),box=new T.Box3();for(const [x,y,z,s] of trees)box.expandByPoint(leafSpot.set(x-wide*s,y,z-wide*s)).expandByPoint(leafSpot.set(x+wide*s,y+high*s,z+wide*s));
   pictures.geometry.boundingSphere=box.getBoundingSphere(new T.Sphere());
   for(const o of [near,pictures]){o.userData.detail=detail;group.add(o)}
-  woods.push({near,at,places,colors,high,wide,group})
+  woods.push({near,at,places,colors,size,wide,group})
  }
  // Every frame: the models of what is near. Behind the camera nothing is.
  const last=V(1e9,0,0),ahead=V();let level=-1;
@@ -132,8 +150,8 @@ void main(){vec3 toEye;gl_Position=projectionMatrix*viewMatrix*vec4(planted(toEy
   paint();
   shared.eye.value.copy(p);if(level===graphics.level&&last.distanceToSquared(p)<6)return;
   level=graphics.level;last.copy(p);shared.reach.value=[3.5,5,8][level];camera.getWorldDirection(ahead);
-  for(const {near,at,places,colors,high,wide,group} of woods){
-   if(!group.visible)continue;let n=0;const far=(high*shared.reach.value)**2;
+  for(const {near,at,places,colors,size,wide,group} of woods){
+   if(!group.visible)continue;let n=0;const far=(size*shared.reach.value)**2;
    for(let i=0;i<places.length;i++){
     const j=i*4,x=at[j]-p.x,y=at[j+1]-p.y,z=at[j+2]-p.z,k=at[j+3];
     if(x*x+y*y+z*z>far*k*k||x*ahead.x+z*ahead.z<-wide*k-9)continue;

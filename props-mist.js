@@ -11,13 +11,21 @@ function giant(p,k){
  const at=(i,j)=>{const [y,f]=rings[i],a=2*PI*j/n,ridge=i<3?1+(j%2?-.13:.2)*(3-i)/2:1;return [r*f*ridge*cos(a),y,r*f*ridge*sin(a)]};
  for(let i=0;i<rings.length-1;i++)for(let j=0;j<n;j++)p.face(at(i,j),at(i,j+1),at(i+1,j+1),at(i+1,j),bark[(j+k)%3],surface.bark);
  if(!plain)for(let i=0;i<5;i++){const a=i*1.26+k,c=cos(a),s=sin(a),l=4.4+1.8*dice(k,i+3);p.face([r*.7*c,4.6,r*.7*s],[l*c-.35*s,-1,l*s+.35*c],[r*.9*c-.6*s,-1,r*.9*s+.6*c],[r*.7*c,4.6,r*.7*s],bark[i%3],surface.bark);p.face([r*.7*c,4.6,r*.7*s],[l*c-.35*s,-1,l*s+.35*c],[r*.9*c+.6*s,-1,r*.9*s-.6*c],[r*.7*c,4.6,r*.7*s],bark[(i+1)%3],surface.bark);if(i%2)p.put('bud',1.7*r*c,.4,1.7*r*s,1.1,.5,1.1,moss[i%3],surface.leaf)}
- // Foliage in tiers of flat clumps, wider below.
- const tiers=plain?4:6;
- for(let i=0;i<tiers;i++){
-  const t=i/(tiers-1),y=h*(.5+.5*t),w=8.2*(1-.72*t),m=plain?2:t>.8?1:3;
-  for(let j=0;j<m;j++){const a=j*2*PI/m+i*1.9+k,o=m>1?w*.5:0;p.put('bud',o*cos(a),y+1.2*dice(i,j+k),o*sin(a),w*(m>1?.72:1),2.5+.8*dice(k,i+j),w*(m>1?.72:1),leaves[(i+j+k)%4],surface.tuft,a);if(!plain&&m>1&&j<2)p.put('stem',o*.45*cos(a),y-.6,o*.45*sin(a),.22,o*.9,.22,bark[0],surface.bark,-a,0,PI/2-.35)}
+ // Boughs in whorls down to the middle of the trunk, sprays all along them, drooping under
+ // their own weight.
+ const whorls=plain?11:17,step=plain?2.6:1.75,c=new T.Color(),way=V();
+ for(let i=0;i<whorls;i++){
+  const t=i/whorls,y=h*(.4+.6*t**.9),l=8.4*(1-t)**.75+1.2,m=Math.round((plain?5:5.5)+2.5*(1-t));
+  for(let j=0;j<m;j++){
+   const a=i*2.4+k+(j+.6*dice(i,j+k))*2*PI/m,long=l*(.72+.42*dice(k+i,j)),u=cos(a),v=sin(a),n=Math.ceil(long/step);if(!plain&&i<9)p.put('stem',.3*long*u,y-.06*long,.3*long*v,.05+.02*long,.6*long,.05+.02*long,bark[0],surface.bark,-a,0,PI/2+.2);
+   for(let o=0;o<n;o++){
+    // Toward its tip a bough gets narrower; its sprays stand to the left and right of it.
+    const q=long-(o+.45)*step,side=o?(o%2?1:-1)*(.35+.22*o)*min(1,step/2):0,wide=(plain?4.3:2.9)*(.86+.28*dice(i+k,j+o*9))*(.72+.28*(1-t));if(q<.6)break;
+    spray(p.q(q*u-side*v,y-.012*q*q-.12*q+.5*dice(j,o+i),q*v+side*u),way.set(u-.4*side*v,.78,v+.4*side*u).applyMatrix3(leafWay.setFromMatrix4(p.m)).normalize(),wide,c.set(leaves[(i+j+k)%4]).multiplyScalar((1-.07*o)*(.9+.2*dice(k+i,j+o*7))),surface.spruce)
+   }
+  }
  }
- p.put('bud',0,h+2.4,0,1.9,3.4,1.9,leaves[k%4],surface.tuft)
+ spray(p.q(0,h+1,0),way.set(0,1,0),2.6,c.set(leaves[k%4]),surface.spruce)
 }
 function fern(p,k){for(let i=0;i<8;i++){const a=i*.785+.3*dice(k,i),r=1.1+.5*dice(k,i+9),c=cos(a),s=sin(a),f=(t,w,y)=>[r*t*c-w*s,y,r*t*s+w*c];p.face(f(.1,0,0),f(.55,.2,.75),f(1,0,.5),f(.55,-.2,.75),[0x5f9c3e,0x78b04a,0x4b8a38][(i+k)%3],surface.leaf)}}
 function stone(p,k){p.put('bud',0,.4,0,1.7,1.2,1.4,pick(stones,k),surface.moss,k);p.put('bud',.1,1.05,0,1.35,.65,1.1,moss[k%3],surface.leaf,k);p.put('bud',1.6,.1,.6,.8,.6,.7,pick(stones,k,2),surface.moss,k)}
@@ -55,10 +63,10 @@ function blossom(p,k){
  const lean=.9*(dice(k,1)-.5),knee=[lean,2.1,.6*(dice(k,2)-.5)],fork=[lean*.2,3.9,0];limb([0,-1.4,0],knee,.5,.36);limb(knee,fork,.36,.3);
  for(let i=0;i<5;i++){
   const a=i*1.2566+k+.5*dice(k,i+3),r=2.7+1.1*dice(k,i+9),y=5.4+1.5*dice(k,i+15),x=r*cos(a),z=r*sin(a),w=2.1+.7*dice(k,i+21);
-  limb(fork,[x*.8,y-.3,z*.8],.2,.07);p.put('bud',x,y,z,w,1.35+.4*dice(k,i+27),w,pink[(i+k)%4],surface.tuft,a);
-  if(i%2)p.put('bud',x*1.45,y-1.1,z*1.45,1.25,.8,1.25,pink[(i+k+1)%4],surface.tuft,a)
+  limb(fork,[x*.8,y-.3,z*.8],.2,.07);p.put('bud',x,y,z,w,1.35+.4*dice(k,i+27),w,pink[(i+k)%4],surface.petals,a);
+  if(i%2)p.put('bud',x*1.45,y-1.1,z*1.45,1.25,.8,1.25,pink[(i+k+1)%4],surface.petals,a)
  }
- p.put('bud',.3,7.7,0,2.7,1.6,2.6,pink[(k+1)%4],surface.tuft,k);p.put('bud',-.5,8.9,.4,1.6,1,1.5,pink[(k+3)%4],surface.tuft,k)
+ p.put('bud',.3,7.7,0,2.7,1.6,2.6,pink[(k+1)%4],surface.petals,k);p.put('bud',-.5,8.9,.4,1.6,1,1.5,pink[(k+3)%4],surface.petals,k)
 }
 // A stone tower of the temple, in tiers that shrink, some 24 m high.
 // Every side has a calm face near the top.

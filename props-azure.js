@@ -33,7 +33,7 @@ function pen(m,cell=0){
  // A ready form, w by h by d, with its middle at x, y, z.
  function put(name,x,y,z,w,h,d,col,made=surface.plain,ry=0,rx=0,rz=0){
   const p=(name==='box'?cube:form(name)).attributes.position,c=new T.Color(col);
-  if(made.kind%1===.25&&(name==='bud'||name==='ball')){foliage(place.compose(pos.set(x,y,z),spin.setFromEuler(turn.set(rx,ry,rz,'YXZ')),size.set(1,1,1)).premultiply(m),w,h,d,col,made,x*3.1+y*1.7+z);return}
+  if(made.cell!==undefined&&(name==='bud'||name==='ball')){foliage(place.compose(pos.set(x,y,z),spin.setFromEuler(turn.set(rx,ry,rz,'YXZ')),size.set(1,1,1)).premultiply(m),w,h,d,col,made,x*3.1+y*1.7+z);return}
   place.compose(pos.set(x,y,z),spin.setFromEuler(turn.set(rx,ry,rz,'YXZ')),size.set(w,h,d)).premultiply(m);
   bulk=bulkOf(name==='box'?cube:form(name),w,h,d);for(let i=0;i<p.count;i++)emit(made,v.fromBufferAttribute(p,i).applyMatrix4(place),c);bulk=1/0
  }
@@ -301,7 +301,7 @@ function tub(p){
 }
 // A slim cypress and a round tree beside it.
 function cypress(p){
- p.put('bud',0,4.6,0,1.15,5.2,1.15,0x3f6a3a,surface.tuft);p.put('stem',2.6,1.2,.8,.16,2.8,.16,0x7a5a3c,surface.wood);p.put('bud',2.6,3.4,.8,1.9,1.6,1.9,0x6a8f4a,surface.tuft)
+ p.put('bud',0,4.6,0,1.15,5.2,1.15,0x3f6a3a,surface.cypress);p.put('stem',2.6,1.2,.8,.16,2.8,.16,0x7a5a3c,surface.wood);p.put('bud',2.6,3.4,.8,1.9,1.6,1.9,0x6a8f4a,surface.aspen)
 }
 function bench(p){
  for(const x of [-.8,.8])p.box(x,.22,0,.12,.44,.5,0x3a444e);for(let i=0;i<3;i++)p.box(0,.47,-.18+.18*i,2,.06,.14,0x2f7fb0,surface.wood);for(let i=0;i<2;i++)p.box(0,.7+.2*i,.27+.03*i,2,.14,.05,0x2f7fb0,surface.wood)
@@ -418,11 +418,11 @@ function skiff(p,k){
 function pine(p,k){
  const h=8+3*dice(k,1),x=.9*(dice(k,2)-.5);p.put('stem',x*.6,h*.42,0,.3,h*.86,.3,0x8a5a3c,surface.wood,0,0);
  for(let i=0;i<4;i++){const a=i*1.57+k,c=cos(a),n=sin(a);p.face([x*.6-.16*n,h*.66,.16*c],[x*.6+.16*n,h*.66,-.16*c],[x+1.9*c+.1*n,h-.2,1.9*n-.1*c],[x+1.9*c-.1*n,h-.2,1.9*n+.1*c],0x7a4e34,surface.wood)}
- for(let i=0;i<6;i++){const a=i*1.26+k,r=i?2.3+.5*dice(k,i):0;p.put('bud',x+r*cos(a),h+(i?-.25+.4*dice(k,i+7):.55),r*sin(a),2.1+.5*dice(k,i+3),.95,2.1+.5*dice(k,i+4),[0x4c7f3a,0x5a8f42,0x3f7034][i%3],surface.tuft)}
+ for(let i=0;i<6;i++){const a=i*1.26+k,r=i?2.3+.5*dice(k,i):0;p.put('bud',x+r*cos(a),h+(i?-.25+.4*dice(k,i+7):.55),r*sin(a),2.1+.5*dice(k,i+3),.95,2.1+.5*dice(k,i+4),[0x4c7f3a,0x5a8f42,0x3f7034][i%3],surface.pine)}
 }
 // Bougainvillea over the edge of a wall, x along it.
 function drape(p,k){
- for(let i=0;i<15;i++){const x=4.4*dice(k,i)-2.2,y=(1-(x/2.6)**2)*2.8*dice(k,i+20),r=.5+.3*dice(k,i+40);p.put('bud',x,.2-y,-.12,r,r*.85,.32,i%4?[0xd8408a,0xf08a3c,0xc03078][k%3]:0x5a8f3f,surface.tuft)}
+ for(let i=0;i<15;i++){const x=4.4*dice(k,i)-2.2,y=(1-(x/2.6)**2)*2.8*dice(k,i+20),r=.5+.3*dice(k,i+40);p.put('bud',x,.2-y,-.12,r,r*.85,.32,i%4?[0xd8408a,0xf08a3c,0xc03078][k%3]:0x5a8f3f,i%4?surface.petals:surface.tuft)}
 }
 // A lemon tree.
 function lemon(p,k){

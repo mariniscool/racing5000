@@ -205,7 +205,7 @@ const plainWorld={
   verge:[0x77777c,0x55565a,0x8a8a8e],            // kerb, shoulder, the two lowered at a crossing
   gravel:[0x867965,0x817460],                    // the soft shoulder, by turns
   wall:[0xa39c90,0x989185,0xc4bdb0],             // a wall's stones, by turns, and its coping
-  rail:[0x6c7178,0xb4b9be,0x4a4e55,0xffbd66],    // beam, its top edge, posts, reflectors
+  rail:[0xaab0b4,0xb4b9be,0x4a4e55,0xffbd66],    // beam, its top edge, posts, reflectors
   lamp:[0x34373d,0x30333a,0xfff0c4,0xffb070],    // post, arm, bulb, glow
   bend:[0x26282e,0xffbd5a,0xff5d19],             // arrow boards: board, arrow, glow
   // Road, wall, lower band, upper band, ribs, ceiling, its sides, beams.

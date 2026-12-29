@@ -7,7 +7,7 @@
 // Pass `solid` and the shape picks its own surface (stone is rock, a wide strip
 // is grass ...), or name one: box(s,l,y,w,h,d,colour,surface.wood).
 const surface={};
-['plain','rock','grass','leaf','wood','stain','roof','snow','sand','asphalt','veins','bark','needle','moss','sandstone','brick','ashlar','litter','heath','plaster','steel','sward','concrete','gravel'].forEach((name,kind)=>surface[name]={kind});
+['plain','rock','grass','leaf','wood','stain','roof','snow','sand','asphalt','veins','bark','needle','moss','sandstone','brick','ashlar','litter','heath','plaster','steel','sward','concrete','gravel','sprig','bough'].forEach((name,kind)=>surface[name]={kind});
 // The textures of surfaces.js, a layer for each surface; they all repeat seamlessly. `surfaces`
 // holds the slope of the bumps in red and green, light and dark in blue (half is the plain
 // colour) and roughness in alpha, `hues` how the colour differs beside that. The page's
@@ -43,9 +43,10 @@ const surface={};
   skins.needsUpdate=hues.needsUpdate=true
  })
 }
-// Foliage, a quarter over its kind: leaves, needles, and needles under snow. fuller() turns
-// each triangle into a card of leaves of its own, larger and out of line with its neighbours.
-surface.tuft={kind:surface.leaf.kind+.25};surface.spruce={kind:surface.needle.kind+.25};surface.frost={kind:surface.snow.kind+.25};
+// Foliage is made of cards with a painted spray on them, four to a layer: oval leaves, lobed
+// ones, blossom and small round leaves, then spruce, pine, cypress and spruce under snow. Every
+// triangle of such a surface becomes one (fuller()), and foliage() makes whole crowns of them.
+[['tuft','sprig'],['maple','sprig'],['petals','sprig'],['aspen','sprig'],['spruce','bough'],['pine','bough'],['cypress','bough'],['frost','bough']].forEach(([name,of],i)=>surface[name]={kind:surface[of].kind,cell:i%4});
 // Steam and spray: ragged at the edges, but no leaves.
 surface.puff={kind:surface.snow.kind+.28};
 // Half a palm frond: `rib` for the triangle along its rib and `edge` for the one along its
@@ -53,34 +54,51 @@ surface.puff={kind:surface.snow.kind+.28};
 surface.rib={kind:surface.leaf.kind+.15};surface.edge={kind:surface.leaf.kind+.2};
 // The side of a guard rail, in two triangles: the shader rolls the steel into its waves.
 surface.beam={kind:surface.steel.kind+.15};surface.beamEnd={kind:surface.steel.kind+.2};
-// Its uv then says what it is made of and how wide it is (up to 16 m, behind the point), and
-// from CARD on which way the crown faces there: that is what lights it, not its own tilt.
-const CARD=4096,cardA=V(),cardB=V(),cardN=V(),cardC=V(),cardTurn=new T.Quaternion();
+// The three corners of a card are all in its middle: the shader turns it to the eye. Its uv says
+// which spray it is and how wide (up to 12 m, behind the point), and from CARD on which way the
+// crown faces there: that is what lights it, not its own tilt.
+const CARD=4096,cardA=V(),cardB=V(),cardN=V();
+const sprayOf=(made,wide)=>made.kind+(made.cell+clamp(wide/12,.01,.98))/4;
 // That way, on an octahedron, in two times eleven bits.
 function cardWay({x:a,y:b,z:c}){
  const l=abs(a)+abs(b)+abs(c)||1,flat=(v,o)=>(b<0?(1-abs(o/l))*(v<0?-1:1):v/l)*.5+.5;
  return CARD+Math.round(flat(a,c)*2047)*2048+Math.round(flat(c,a)*2047)
 }
-function fuller(p,uv,i=p.length-9,j=uv.length-6){
- cardC.set(0,0,0);for(let k=0;k<9;k+=3){cardC.x+=p[i+k]/3;cardC.y+=p[i+k+1]/3;cardC.z+=p[i+k+2]/3}
+// The last triangle of p becomes a card.
+function fuller(p,uv,made,i=p.length-9,j=uv.length-6){
  cardA.set(p[i+3]-p[i],p[i+4]-p[i+1],p[i+5]-p[i+2]);cardB.set(p[i+6]-p[i],p[i+7]-p[i+1],p[i+8]-p[i+2]);
- const wide=(cardA.length()+cardB.length()+cardA.distanceTo(cardB))/3;cardN.crossVectors(cardA,cardB).normalize();
- const {x,y,z}=cardC,dice=n=>{const v=sin(x*12.9898+y*78.233+z*37.719+n*4.13)*4375.5;return v-floor(v)};
- cardTurn.setFromAxisAngle(cardA.normalize().applyAxisAngle(cardN,dice(1)*6.28),.35+.5*dice(2));
- for(let k=0;k<9;k+=3){
-  cardB.set(p[i+k]-x,p[i+k+1]-y,p[i+k+2]-z).multiplyScalar(1.62).applyQuaternion(cardTurn);
-  p[i+k]=x+cardB.x;p[i+k+1]=y+cardB.y;p[i+k+2]=z+cardB.z
- }
- const way=cardWay(cardN),kind=floor(uv[j]);
- for(let k=0;k<6;k+=2){uv[j+k]=kind+min(.98,wide*1.62/16);uv[j+k+1]=way}
+ const kind=sprayOf(made,(cardA.length()+cardB.length()+cardA.distanceTo(cardB))*.42),way=cardWay(cardN.crossVectors(cardA,cardB).normalize());
+ for(let c=0;c<3;c++){const m=(p[i+c]+p[i+3+c]+p[i+6+c])/3;p[i+c]=p[i+3+c]=p[i+6+c]=m}
+ for(let k=0;k<6;k+=2){uv[j+k]=kind;uv[j+k+1]=way}
 }
 // Metres of one repeat, and how strongly the texture shows in the colour.
-const surfaceSizes=[2.5,4,2.6,2.6,2.2,4.5,3.2,5,3.5,1.5,7,3,2.4,5.5,5,1.6,2.8,2.4,9,4,1.6,1,3.4,2.4],surfaceTones=surfaceSizes.map((_,k)=>({0:.6,5:.8,7:.8,8:.8,20:.7})[k]??1);
-// The way cardWay() put in a number.
+const surfaceSizes=[2.5,4,2.6,2.6,2.2,4.5,3.2,5,3.5,1.5,7,3,2.4,5.5,5,1.6,2.8,2.4,9,4,1.6,1,3.4,2.4,1,1],surfaceTones=surfaceSizes.map((_,k)=>({0:.6,5:.8,7:.8,8:.8,20:.7})[k]??1);
+// The way cardWay() put in a number, and where a corner of a card stands from its middle at p:
+// it turns to the eye, but each its own way a little. Leaves point anywhere, boughs away from
+// their trunk, a little down, and those of a cypress up.
 const wayCode=`vec3 crownWay(float packed){
  vec2 q=vec2(floor((packed-4096.)/2048.),mod(packed,2048.))/2047.*2.-1.;vec3 n=vec3(q.x,1.-abs(q.x)-abs(q.y),q.y);
  float t=max(-n.y,0.);n.x+=n.x<0.?t:-t;n.z+=n.z<0.?t:-t;return normalize(n);
+}
+vec3 corner(vec3 p,vec2 kind,mat4 own){
+ vec3 way=crownWay(kind.y),luck=fract(sin(vec3(dot(p,vec3(12.71,31.17,7.47)),dot(p,vec3(26.95,18.33,24.61)),dot(p,vec3(11.35,27.19,12.46)))+way*9.)*437.585)*2.-1.;
+ float f=fract(kind.x)*4.,wide=fract(f)*12.;int spray=int(f);
+ vec3 eye=normalize((projectionMatrix[2][3]==0.?vec3(viewMatrix[0][2],viewMatrix[1][2],viewMatrix[2][2]):cameraPosition-(own*vec4(p,1.)).xyz)*mat3(own));
+ vec3 up=int(kind.x)==24?luck:spray==1?way+.7*luck:spray==2?vec3(way.x*.3,1.,way.z*.3)+.25*luck:vec3(way.x,1.6*way.y-1.3,way.z)+.3*luck;
+ up+=.13*luck.yzx-eye*dot(up,eye);eye=normalize(eye+.55*luck.zxy);
+ vec3 side=normalize(cross(up,eye));int k=gl_VertexID%3;up=cross(eye,side);
+ // From the side a bough is thin.
+ if(int(kind.x)==25&&spray%3==0)side*=.66;
+ return (up*(k==0?2.:-1.)+side*(k==0?0.:k==1?-1.732:1.732))*wide*.5;
 }`;
+const cardCode=`
+if(uv.y>4000.)transformed+=corner(position,uv,
+#ifdef USE_INSTANCING
+ instanceMatrix
+#else
+ mat4(1.)
+#endif
+);`;
 const surfaceCode=`
 uniform highp sampler2DArray surfaces;uniform sampler2DArray hues;
 const float surfaceSize[${surfaceSizes.length}]=float[${surfaceSizes.length}](${surfaceSizes.map(v=>v.toFixed(1)).join()});
@@ -104,15 +122,19 @@ vec3 drifts(vec2 p,float far,inout vec3 n){
  vec2 ripple=(texture(surfaces,vec3(p/vec2(9.,6.),8.)).rg*2.-1.)/(1.+.03*far);n=normalize(n+vec3(ripple.x,0.,ripple.y)*.6);
  return mix(vec3(.7,.8,1.),vec3(1.06,1.04,1.),smoothstep(-.6,.6,10.*(texture(surfaces,vec3(p/vec2(53.,29.),5.)).b-.5)));
 }
-// A card of leaves (fuller() below): the place on it in the texture, which it shares with
-// nobody, and whether a leaf hangs there.
-vec4 leafAt(vec2 kind,vec3 corner,out vec2 uv){
- float wide=fract(kind.x)*16.,layer=int(kind.x)==3?3.:12.;
- uv=vec2(corner.y+.5*corner.z,.866*corner.z)*wide/surfaceSize[int(layer)]+fract(kind.y*vec2(.3719,.7313));
- return texture(surfaces,vec3(uv,layer));
+// The spray on a card of leaves: the place q on its disc, and in the texture. Beyond the disc
+// nothing grows.
+vec4 leafAt(vec2 kind,vec3 corner,out vec2 q,out vec2 uv){
+ float spray=floor(fract(kind.x)*4.);q=vec2(1.732*(corner.z-corner.y),2.*corner.x-corner.y-corner.z);
+ uv=.25+.5*vec2(mod(spray,2.),floor(spray*.5))+clamp(q,-.99,.99)*vec2(.25,-.25);
+ vec4 leaf=texture(surfaces,vec3(uv,floor(kind.x)));if(max(abs(q.x),abs(q.y))>.99)leaf.a=2.;return leaf;
 }
-// Below nothing it has gone; between that and one the samples of a pixel share the edge.
-float grown(vec4 leaf,vec3 corner){return (min(.965,.12+2.1*min(corner.x,min(corner.y,corner.z))*3.)-leaf.a)/max(fwidth(leaf.a),.02)+.5;}
+// Below nothing it has gone; between that and one the samples of a pixel share the edge. Leaves
+// finer than a pixel are as thick as there are leaves, times body.
+float grown(float empty,vec2 uv,float body){
+ float fine=max(fwidth(uv.x),fwidth(uv.y))*512.;
+ return mix((.5-empty)/max(fwidth(empty),.04)+.5,body*(1.-empty),smoothstep(1.5,5.,fine));
+}
 float grain(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 // The normal of the flat face at p. One seen exactly from its edge has no slope
 // to measure: it counts as level instead of as not a number, which bloom would
@@ -144,7 +166,7 @@ function surfaceMaterial(o){
 function surfaceShader(shader){
  shader.vertexShader=`attribute vec3 soft;varying vec3 vSoft;flat varying vec2 vKind;flat varying vec3 vWay;varying vec3 vCorner;
 ${wayCode}
-`+shader.vertexShader.replace('#include <uv_vertex>',`#include <uv_vertex>
+`+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>'+cardCode).replace('#include <uv_vertex>',`#include <uv_vertex>
 vKind=uv;vSoft=soft;vWay=uv.y>4000.?crownWay(uv.y):vec3(0.);int own=gl_VertexID%3;vCorner=vec3(own==0,own==1,own==2);
 #ifdef USE_INSTANCING
  vSoft=mat3(instanceMatrix)*soft;vWay=mat3(instanceMatrix)*vWay;
@@ -169,17 +191,18 @@ if(stony){
  skin.b*=mix(1.,2.*wide.b,.55)*mix(1.,2.*vast.b,.35);skin.rg+=(wide.rg-.5)*.8+(vast.gr-.5)*.5;
 }
 if(card){
- vec4 leaf=leafAt(vKind,vCorner,spot);cover=grown(leaf,vCorner);if(cover<=0.)discard;
- // Lit as part of the crown, each leaf a little its own way. Colours differ from leaf to leaf.
- facet=normalize(normalize(vWay)+vec3(0.,.25,0.)+.9*vec3(leaf.r-.5,.3*(leaf.r-leaf.g),leaf.g-.5));
- skin=vec4(.5,.5,2.*leaf.b,.62);
- diffuseColor.rgb*=mix(vec3(.82,.9,.8),vec3(1.22,1.1,.9),fract(leaf.a*7.3));
+ vec2 q;vec4 leaf=leafAt(vKind,vCorner,q,spot);cover=grown(leaf.a,spot,1.3);if(cover<=0.)discard;
+ // Lit as part of the crown, each leaf a little its own way.
+ vec3 px=dFdx(airRay0),py=dFdy(airRay0);vec2 qx=dFdx(q),qy=dFdy(q);float turn=sign(qx.x*qy.y-qx.y*qy.x);
+ vec3 side=normalize((px*qy.y-py*qx.y)*turn+1e-9),upward=normalize((py*qx.x-px*qy.x)*turn+1e-9);
+ facet=normalize(normalize(vWay)+vec3(0.,.25,0.)+.75*(side*(2.*leaf.r-1.)-upward*(2.*leaf.g-1.)));
+ skin=vec4(.5,.5,2.*leaf.b,.62);diffuseColor.rgb*=2.*texture(hues,vec3(spot,floor(vKind.x))).rgb;
+ // Snow lies on the last of them; the green under it says how deep in the tree it is.
+ if(kind==25&&fract(vKind.x)>=.75){float lies=smoothstep(.6,.68,leaf.b);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.91,1.)*clamp(diffuseColor.g/.13,0.,1.15),lies);skin.b=mix(skin.b,1.,lies);}
 }
 else if(sward){
- // A card of grass, ferns or flowers (scenery.js): lit like the ground it stands on. Far
- // ones keep their body though their blades get finer than a pixel.
- vec4 blade=texture(surfaces,vec3(vSoft.xy,21.));float fine=max(fwidth(vSoft.x),fwidth(vSoft.y))*512.,luck=fract(vKind.x)*40.;
- cover=(.5+.12*log2(max(fine,1.))-blade.a)/max(fwidth(blade.a),.04)+.5;if(cover<=0.)discard;
+ // A card of grass, ferns or flowers (scenery.js): lit like the ground it stands on.
+ vec4 blade=texture(surfaces,vec3(vSoft.xy,21.));float luck=fract(vKind.x)*40.;cover=grown(blade.a,vSoft.xy,1.6);if(cover<=0.)discard;
  facet=vec3(0.,1.,0.);skin=vec4(.5,.5,2.*blade.b,.8);
  vec3 flower=luck<1.2?vec3(.95,.72,.06):luck<2.4?vec3(.92,.9,.84):luck<3.4?vec3(.5,.2,.72):vec3(.86,.1,.08);
  diffuseColor.rgb=mix(diffuseColor.rgb*meadow(place.xz),flower,smoothstep(.6,.9,blade.r));

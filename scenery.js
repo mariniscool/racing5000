@@ -14,29 +14,27 @@ let group,buffers,indoor=0,bulk=1/0;
 // A travelling light, batched with the other bulbs in the section.
 const pulse=phase=>({phase:2+phase});
 function emit(mat,p,color,u=0,v=0,half=7){
+const made=mat;
 if(mat.phase!==undefined){u=mat.phase;v=indoor;mat=lit}
 else if(mat.kind!==undefined||mat===solid||mat===lit){u=mat.kind??0;v=mat.way??indoor;if(mat!==lit)mat=solid}
 let b=buffers.get(mat);if(!b){b={p:[],c:[],uv:[],half:[],bulk:[]};buffers.set(mat,b)}
 if(b.p.length%9===0)b.bulk.push(bulk);b.p.push(p.x,p.y,p.z);b.c.push(color.r,color.g,color.b);b.uv.push(u,v);if(mat===pavement)b.half.push(half);
-if(u%1===.25&&mat===solid&&b.p.length%9===0)fuller(b.p,b.uv)}
-// A clump of leaves or needles: cards all over a ball of rx by ry by rz in the frame m, each
-// leaning its own way, darker inside and below. `coarse` makes them larger and fewer.
-const leafSpot=V(),leafOut=V(),leafSide=V(),leafUp=V(),leafWay=new T.Matrix3(),leafTint=new T.Color();
+if(made.cell!==undefined&&b.p.length%9===0)fuller(b.p,b.uv,made)}
+// One spray at the point p, `wide` metres across, in a crown that faces `way` there.
+const spray=(p,way,wide,color,made)=>{const card={kind:sprayOf(made,wide),way:cardWay(way)};bulk=wide;for(let j=0;j<3;j++)emit(card,p,color);bulk=1/0};
+// A clump of leaves or needles: sprays all over a ball of rx by ry by rz in the frame m, darker
+// inside and below. `coarse` makes them larger and fewer.
+const leafSpot=V(),leafOut=V(),leafWay=new T.Matrix3(),leafTint=new T.Color();
 function foliage(m,rx,ry,rz,col,made=surface.tuft,k=0,coarse=1){
- const mean=Math.cbrt(rx*ry*rz),size=clamp(.5*mean+.42,.4,2.6)*coarse,area=12.57*((rx*ry)**1.6/3+(rx*rz)**1.6/3+(ry*rz)**1.6/3)**.625,n=max(7,Math.round(1.45*area/(.433*size*size)));
- const c=leafTint.set(col),tint=new T.Color(),dice=(i,j)=>{const x=sin(i*12.99+j*78.23+k*37.7)*4375.5;return x-floor(x)},kind=floor(made.kind)+clamp(size*m.getMaxScaleOnAxis()/16,.02,.98)+.0007,out=leafOut,side=leafSide,up=leafUp;
- leafWay.setFromMatrix4(m);bulk=size*2.4;
+ const wide=clamp(.72*Math.cbrt(rx*ry*rz)+.42,.45,3.4)*coarse,area=12.57*((rx*ry)**1.6/3+(rx*rz)**1.6/3+(ry*rz)**1.6/3)**.625,n=max(5,Math.round(2.6*area/(wide*wide))),scale=m.getMaxScaleOnAxis(),inner=r=>max(.45*r,r-.34*wide);
+ const c=new T.Color(col),dice=(i,j)=>{const x=sin(i*12.99+j*78.23+k*37.7)*4375.5;return x-floor(x)};leafWay.setFromMatrix4(m);
  for(let i=0;i<n;i++){
-  const y=1-2*(i+.5)/n,a=i*2.39996+k,q=sqrt(1-y*y),deep=dice(i,1),far=.74+.32*deep;
-  out.set(q*cos(a),y,q*sin(a));leafSpot.set(out.x*rx*far,out.y*ry*far,out.z*rz*far);out.set(out.x/rx,out.y/ry,out.z/rz).normalize();
-  const way=cardWay(cardN.copy(out).applyMatrix3(leafWay).normalize());
-  // Out of line with the ball, and turned round its own middle.
-  side.set(dice(i,2)-.5,dice(i,3)-.5,dice(i,4)-.5).multiplyScalar(1.5);out.add(side).normalize();
-  side.set(out.z,.13,-out.x).cross(out).normalize();up.crossVectors(out,side);
-  tint.copy(c).multiplyScalar((.72+.3*y+.24*(dice(i,5)-.5))*(.62+.46*deep));
-  for(let j=0;j<3;j++){const b=dice(i,6)*6.283+j*2.0944,u=.577*size*cos(b),v=.577*size*sin(b);emit({kind,way},cardA.copy(leafSpot).addScaledVector(side,u).addScaledVector(up,v).applyMatrix4(m),tint)}
+  const y=1-2*(i+.5)/n,a=i*2.39996+k,q=sqrt(1-y*y),deep=dice(i,1),far=.72+.32*deep;
+  leafOut.set(q*cos(a),y,q*sin(a));leafSpot.set(leafOut.x*inner(rx)*far,leafOut.y*inner(ry)*far,leafOut.z*inner(rz)*far).applyMatrix4(m);
+  leafOut.set(leafOut.x/rx,leafOut.y/ry,leafOut.z/rz).normalize().applyMatrix3(leafWay).normalize();
+  leafTint.copy(c).multiplyScalar((.84+.2*y+.2*(dice(i,5)-.5))*(.72+.34*deep));leafTint.r*=.93+.14*dice(i,2);leafTint.b*=.85+.3*dice(i,3);
+  spray(leafSpot,leafOut,wide*scale*(.85+.3*dice(i,4)),leafTint,made)
  }
- bulk=1/0
 }
 // In the snow, pale ground and rock are snow.
 const snowed=(made,s,color)=>snowy(s)&&color.g>.2&&made!==surface.plain?surface.snow:made;
@@ -138,13 +136,13 @@ return signMaterial(turned(texture(512,128,c=>{c.fillStyle=bg;c.fillRect(0,0,512
 // Its own copy of `solid`: sharing one material with plain meshes would
 // switch shader programs back and forth every frame.
 const detailGeo={},detailTint={},detailMat=surfaceMaterial(),detailMats={};
-const madeOf={round:'tuft',pine:'spruce',cypress:'spruce',leaf:'leaf',rock:'rock',village:'plaster'};
+const madeOf={round:'tuft',pine:'spruce',cypress:'cypress',leaf:'leaf',rock:'rock',village:'plaster'};
 for(const [k,{position,color,surface:made}] of Object.entries({...props,...world.props})){
  const g=new T.BufferGeometry(),p=[...position],uv=[],own=surface[made||madeOf[k]||'plain'];
  for(let i=0;i<p.length;i+=9){
   // The trunk of a tree is what stays near its middle.
-  const wood=own.kind%1===.25&&[0,3,6].every(j=>Math.hypot(p[i+j],p[i+j+2])<.32),{kind}=wood?surface.wood:own;
-  uv.push(kind,0,kind,0,kind,0);if(kind%1===.25)fuller(p,uv,i)
+  const wood=own.cell!==undefined&&[0,3,6].every(j=>Math.hypot(p[i+j],p[i+j+2])<.32),{kind}=wood?surface.wood:own;
+  uv.push(kind,0,kind,0,kind,0);if(own.cell!==undefined&&!wood)fuller(p,uv,own,i)
  }
  g.setAttribute('position',new T.Float32BufferAttribute(p,3));
  g.setAttribute('color',new T.Float32BufferAttribute(color,3));
