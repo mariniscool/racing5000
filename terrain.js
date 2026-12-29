@@ -103,23 +103,30 @@ void finish(vec3 c){
   vertexShader:`varying vec3 world,ray;
 void main(){vec3 p=position;world=p;${sink}ray=p-cameraPosition;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
   fragmentShader:`${common}
+${surfCode}
 void main(){
  ${areasAt('world')}
  // r varies from facet to facet but is smooth in the normal, so it stays steady across one.
  vec3 n=facet();vec2 spot;float r=.5+.5*sin(n.x*29.+n.z*23.),steep=1.-n.y,near=1./(1.+.004*length(ray));
  // Rock breaks through where it is steep, along its own bumps.
  vec4 stone=surfaceAt(1,world*.55,n,spot),turf=surfaceAt(2,world,n,spot);
- float h=world.y+50.*(r-.5)+14.*(stone.b-1.),snowy=${snowOn('world')};
+ // Layers follow the hillside across facet edges. Let snow settle in
+ // gullies, leaving the steep ledges exposed.
+ float fold=texture2D(cloudField,world.xz/460.).r-.5;
+ float bed=world.y*.31+fold*6.+1.4*(stone.b-1.);
+ float strata=(.14*sin(bed)+.08*sin(bed*2.7))*(1.-smoothstep(.55,2.,fwidth(bed)));
+ float h=world.y+22.*(r-.5)+68.*fold+14.*(stone.b-1.),snowy=${snowOn('world')};
  vec3 c=${either('soil')}*turf.b*meadow(world.xz);vec4 skin=turf;
  float bare=smoothstep(.26,.44,steep+.22*(stone.b-1.)),pale=smoothstep(150.,230.,h)*(1.-smoothstep(.55,.75,steep)),
   white=smoothstep(mix(265.,-6.,snowy),mix(300.,8.,snowy),h)*(1.-smoothstep(.45,.62,steep+.25*(1.-stone.b)));
- c=mix(c,${either('rock')}*stone.b,bare);
- c=mix(c,${either('peak')}*stone.b,pale);
+ vec3 cliff=mix(${either('rock')},${either('peak')},pale)*stone.b*(1.+strata+.46*fold);
+ c=mix(c,cliff,mix(bare,1.,pale));
  c=mix(c,${either('snow')},white);
  // Wet sand along the water, foam where the waves reach.
  float beach=1.-smoothstep(-7.4,-5.2,world.y+.5*(turf.b-1.));
- c=mix(c,${ofArea(c=>lin(c.land.shore))}*(.85+.15*turf.b)*mix(.55,1.,smoothstep(-7.95,-7.3,world.y)),beach);
- c=mix(c,vec3(.85),beach*(1.-smoothstep(.05,.26,abs(world.y+7.83-.13*sin(airState.z*.9+world.x*.21+world.z*.17))))*.8);
+ float wash=world.y+7.78-.18*sin(surfPhase(world.xz))+.12*(turf.b-1.);
+ c=mix(c,${ofArea(c=>lin(c.land.shore))}*(.85+.15*turf.b)*mix(.48,1.,smoothstep(.02,.85,wash)),beach);
+ c=mix(c,vec3(.85),beach*(1.-smoothstep(.04,.23,abs(wash)))*.8);
  n=bumped(n,bare+pale>.5?stone:skin,(1.-white)*(1.-beach)*near*1.2);
  finish(c*lightOn(ray,n));
  #include <tonemapping_fragment>
