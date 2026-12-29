@@ -15,15 +15,15 @@ function giant(p,k){
  const tiers=plain?4:6;
  for(let i=0;i<tiers;i++){
   const t=i/(tiers-1),y=h*(.5+.5*t),w=8.2*(1-.72*t),m=plain?2:t>.8?1:3;
-  for(let j=0;j<m;j++){const a=j*2*PI/m+i*1.9+k,o=m>1?w*.5:0;p.put('bud',o*cos(a),y+1.2*dice(i,j+k),o*sin(a),w*(m>1?.72:1),2.5+.8*dice(k,i+j),w*(m>1?.72:1),leaves[(i+j+k)%4],surface.leaf,a);if(!plain&&m>1&&j<2)p.put('stem',o*.45*cos(a),y-.6,o*.45*sin(a),.22,o*.9,.22,bark[0],surface.wood,-a,0,PI/2-.35)}
+  for(let j=0;j<m;j++){const a=j*2*PI/m+i*1.9+k,o=m>1?w*.5:0;p.put('bud',o*cos(a),y+1.2*dice(i,j+k),o*sin(a),w*(m>1?.72:1),2.5+.8*dice(k,i+j),w*(m>1?.72:1),leaves[(i+j+k)%4],surface.tuft,a);if(!plain&&m>1&&j<2)p.put('stem',o*.45*cos(a),y-.6,o*.45*sin(a),.22,o*.9,.22,bark[0],surface.wood,-a,0,PI/2-.35)}
  }
- p.put('bud',0,h+2.4,0,1.9,3.4,1.9,leaves[k%4],surface.leaf)
+ p.put('bud',0,h+2.4,0,1.9,3.4,1.9,leaves[k%4],surface.tuft)
 }
 function fern(p,k){for(let i=0;i<8;i++){const a=i*.785+.3*dice(k,i),r=1.1+.5*dice(k,i+9),c=cos(a),s=sin(a),f=(t,w,y)=>[r*t*c-w*s,y,r*t*s+w*c];p.face(f(.1,0,0),f(.55,.2,.75),f(1,0,.5),f(.55,-.2,.75),[0x5f9c3e,0x78b04a,0x4b8a38][(i+k)%3],surface.leaf)}}
 function stone(p,k){p.put('bud',0,.4,0,1.7,1.2,1.4,pick(stones,k),surface.rock,k);p.put('bud',.1,1.05,0,1.35,.65,1.1,moss[k%3],surface.leaf,k);p.put('bud',1.6,.1,.6,.8,.6,.7,pick(stones,k,2),surface.rock,k)}
 function shrooms(p,k){for(let i=0;i<4;i++){const x=.8*cos(i*1.9+k),z=.7*sin(i*1.9+k),h=.5+.9*dice(k,i);p.put('stem',x,h/2,z,.12+.06*h,h,.12+.06*h,0xf2e8d4,surface.plain);p.put('bud',x,h,z,.34+.4*h,.2+.2*h,.34+.4*h,[0xd8432f,0xe07a34,0xd8432f][k%3],surface.plain)}}
 // Low flowers for a meadow.
-function meadow(p,k){const c=[[0x8a62c8,0xa27ad8],[0xe2453a,0xf0643c],[0xf4c63a,0xfff2d0]][k%3];for(let i=0;i<7;i++){const a=i*2.4,r=.45*sqrt(i);p.put('dot',r*cos(a)*1.5,.42+.2*dice(k,i),r*sin(a)*1.5,.17,k%3?.14:.4,.17,c[i%2],surface.plain)}p.put('bud',0,.08,0,1.7,.24,1.7,0x6f9440,surface.leaf)}
+function meadow(p,k){const c=[[0x8a62c8,0xa27ad8],[0xe2453a,0xf0643c],[0xf4c63a,0xfff2d0]][k%3];for(let i=0;i<7;i++){const a=i*2.4,r=.45*sqrt(i);p.put('dot',r*cos(a)*1.5,.42+.2*dice(k,i),r*sin(a)*1.5,.17,k%3?.14:.4,.17,c[i%2],surface.plain)}p.put('bud',0,.08,0,1.7,.24,1.7,0x6f9440,surface.tuft)}
 // A giant that fell across the road, from x0 to x1 with its middle at height y.
 function fallen(p,x0,x1,y0,y1,r=2.7){
  const n=12,m=9,at=(i,j)=>{const t=i/n,a=2*PI*j/m,q=r*(1-.28*t)*(j%2?.93:1.06);return [mix(x0,x1,t),mix(y0,y1,t)+q*sin(a)+1.2*sin(PI*t),q*cos(a)+1.4*sin(t*4)]};
@@ -55,10 +55,10 @@ function blossom(p,k){
  const lean=.9*(dice(k,1)-.5),knee=[lean,2.1,.6*(dice(k,2)-.5)],fork=[lean*.2,3.9,0];limb([0,-1.4,0],knee,.5,.36);limb(knee,fork,.36,.3);
  for(let i=0;i<5;i++){
   const a=i*1.2566+k+.5*dice(k,i+3),r=2.7+1.1*dice(k,i+9),y=5.4+1.5*dice(k,i+15),x=r*cos(a),z=r*sin(a),w=2.1+.7*dice(k,i+21);
-  limb(fork,[x*.8,y-.3,z*.8],.2,.07);p.put('bud',x,y,z,w,1.35+.4*dice(k,i+27),w,pink[(i+k)%4],surface.leaf,a);
-  if(i%2)p.put('bud',x*1.45,y-1.1,z*1.45,1.25,.8,1.25,pink[(i+k+1)%4],surface.leaf,a)
+  limb(fork,[x*.8,y-.3,z*.8],.2,.07);p.put('bud',x,y,z,w,1.35+.4*dice(k,i+27),w,pink[(i+k)%4],surface.tuft,a);
+  if(i%2)p.put('bud',x*1.45,y-1.1,z*1.45,1.25,.8,1.25,pink[(i+k+1)%4],surface.tuft,a)
  }
- p.put('bud',.3,7.7,0,2.7,1.6,2.6,pink[(k+1)%4],surface.leaf,k);p.put('bud',-.5,8.9,.4,1.6,1,1.5,pink[(k+3)%4],surface.leaf,k)
+ p.put('bud',.3,7.7,0,2.7,1.6,2.6,pink[(k+1)%4],surface.tuft,k);p.put('bud',-.5,8.9,.4,1.6,1,1.5,pink[(k+3)%4],surface.tuft,k)
 }
 // A stone tower of the temple, in tiers that shrink, some 24 m high.
 // Every side has a calm face near the top.

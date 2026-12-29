@@ -6,7 +6,7 @@ const cube=new T.BoxGeometry().toNonIndexed(),stone=new T.DodecahedronGeometry(1
 const parts=[];
 const pine=new T.ConeGeometry(1,1,7).toNonIndexed(),drum=new T.CylinderGeometry(1,1,1,14).toNonIndexed(),dome=new T.SphereGeometry(1,14,6,0,PI*2,0,PI/2).toNonIndexed();
 // What each shape is made of when it is just `solid` (materials.js).
-stone.made=surface.rock;leaf.made=pine.made=surface.leaf;trunk.made=surface.wood;drum.made=dome.made=surface.plaster;
+stone.made=surface.rock;leaf.made=pine.made=surface.tuft;trunk.made=surface.wood;drum.made=dome.made=surface.plaster;
 // bulk: how big the thing that is being drawn looks from afar, in metres.
 let group,buffers,indoor=0,bulk=1/0;
 // Surfaces share the buffer of `solid`: their uv says which it is and how
@@ -17,7 +17,8 @@ function emit(mat,p,color,u=0,v=0,half=7){
 if(mat.phase!==undefined){u=mat.phase;v=indoor;mat=lit}
 else if(mat.kind!==undefined||mat===solid||mat===lit){u=mat.kind??0;v=indoor;if(mat!==lit)mat=solid}
 let b=buffers.get(mat);if(!b){b={p:[],c:[],uv:[],half:[],bulk:[]};buffers.set(mat,b)}
-if(b.p.length%9===0)b.bulk.push(bulk);b.p.push(p.x,p.y,p.z);b.c.push(color.r,color.g,color.b);b.uv.push(u,v);if(mat===pavement)b.half.push(half)}
+if(b.p.length%9===0)b.bulk.push(bulk);b.p.push(p.x,p.y,p.z);b.c.push(color.r,color.g,color.b);b.uv.push(u,v);if(mat===pavement)b.half.push(half);
+if(u%1===.25&&mat===solid&&b.p.length%9===0)fuller(b.p)}
 // In the snow, pale ground and rock are snow.
 const snowed=(made,s,color)=>snowy(s)&&color.g>.2&&made!==surface.plain?surface.snow:made;
 // Group static lights by section. The camera-facing vertices are expanded in view
@@ -63,6 +64,7 @@ for(let [m,b] of buffers){let g=new T.BufferGeometry();for(let [key,arr,n] of [[
  if(m===pavement)g.computeVertexNormals();
  const o=new T.Mesh(g,m===facade?streetFront:m);o.castShadow=m===solid||m===facade;group.add(o)}
 const lv=typeof graphics==='object'?graphics.level:graphicsLevel;if(lv)addDetail(group,lv);
+group.userData.turf=turfOf(group.userData.s,buffers.get(solid));
 scene.add(group);parts.push(group);buffers=null}
 function shape(geo,s,l,y,w,h,d,col,mat=solid,rot=0,tilt=0){
 let point=at(s,l,y),a=angles[floor(s)],color=new T.Color(col);
@@ -84,7 +86,9 @@ const box=(...args)=>shape(cube,...args);
 function quad(m,a,b,c,d,col,from=0,to=1,endCol=col){
 let t=new T.Color(col),e=new T.Color(endCol);
 if(m===solid&&a.distanceToSquared(c)>16)m=surface.plaster;
-emit(m,a,t,0,from);emit(m,b,t,1,from);emit(m,c,e,1,to);emit(m,c,e,1,to);emit(m,d,e,0,to);emit(m,a,t,0,from)}
+// Where two corners meet, one triangle does.
+if(!a.equals(b)&&!b.equals(c)){emit(m,a,t,0,from);emit(m,b,t,1,from);emit(m,c,e,1,to)}
+if(!c.equals(d)&&!d.equals(a)){emit(m,c,e,1,to);emit(m,d,e,0,to);emit(m,a,t,0,from)}}
 // A band along the road from l to r metres to the side and y to h high (l2 and r2
 // at its far end). By itself it is grass, rock where steep, or concrete and
 // paint when it is narrow; pass `lit` for one that glows.
@@ -99,13 +103,17 @@ return signMaterial(turned(texture(512,128,c=>{c.fillStyle=bg;c.fillRect(0,0,512
 // Its own copy of `solid`: sharing one material with plain meshes would
 // switch shader programs back and forth every frame.
 const detailGeo={},detailTint={},detailMat=surfaceMaterial(),detailMats={};
-const madeOf={round:'leaf',pine:'leaf',cypress:'leaf',leaf:'leaf',rock:'rock',village:'plaster'};
+const madeOf={round:'tuft',pine:'tuft',cypress:'tuft',leaf:'leaf',rock:'rock',village:'plaster'};
 for(const [k,{position,color,surface:made}] of Object.entries({...props,...world.props})){
- const g=new T.BufferGeometry();
- g.setAttribute('position',new T.Float32BufferAttribute(position,3));
+ const g=new T.BufferGeometry(),p=[...position],uv=[],own=surface[made||madeOf[k]||'plain'];
+ for(let i=0;i<p.length;i+=9){
+  // The trunk of a tree is what stays near its middle.
+  const wood=own===surface.tuft&&[0,3,6].every(j=>Math.hypot(p[i+j],p[i+j+2])<.32),{kind}=wood?surface.wood:own;
+  if(kind%1===.25)fuller(p,i);uv.push(kind,0,kind,0,kind,0)
+ }
+ g.setAttribute('position',new T.Float32BufferAttribute(p,3));
  g.setAttribute('color',new T.Float32BufferAttribute(color,3));
- const {kind}=surface[made||madeOf[k]||'plain'];
- g.setAttribute('uv',new T.Float32BufferAttribute(Array.from({length:position.length/3*2},(_,i)=>i%2?0:kind),2));
+ g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
  g.computeVertexNormals();g.computeBoundingSphere();detailGeo[k]=g
 }
 // Moving detail: a copy of a material whose vertex shader moves each instance
@@ -231,6 +239,55 @@ leaves.onBeforeRender=()=>{
  let n=0;for(let d=-30;d<=30;d+=10){const s=run.s+d;n+=!tunnel(s)&&world.leaves(s)}
  leafy.value=n/7*clamp(skyTime.value);const c=at(max(0,run.s-2),run.offset,.9+run.y);wake.value.set(c.x,c.y,c.z,clamp(run.speed/50))
 };
+// Tufts of grass, some with a flower, on whatever grass lies within 34 m of the middle of
+// the road and 130 m of the car. One mesh for all, filled again as the sections stream;
+// they sway, grow a little with the distance so that they still show, and in the end
+// shrink away. None on LOW, half of them on MEDIUM.
+const TURF=2600,turf=(()=>{
+ const p=[],c=[],uv=[],blade=(a,h,w,o)=>{
+  const x=cos(a),z=sin(a),b=.42*h;
+  for(const [u,v,y,n] of [[-w*z,w*x,0,.62],[w*z,-w*x,0,.62],[b*x,b*z,h,1.3]]){p.push(o*x+u,y,o*z+v);c.push(n,n,n);uv.push(surface.blade.kind,0)}
+ };
+ for(let i=0;i<7;i++)blade(i*2.4,.36+.09*(i*3%5),.05,.06*i);
+ for(const a of [0,1.57]){const x=.07*cos(a),z=.07*sin(a);for(const [i,j] of [[-1,0],[1,0],[0,1],[-1,0],[1,0],[0,-1]]){p.push(.1+i*x,.66+.07*j,.1+i*z);c.push(1,1,1);uv.push(0,0)}}
+ const g=new T.BufferGeometry();for(const [k,list,n] of [['position',p,3],['color',c,3],['uv',uv,2]])g.setAttribute(k,new T.Float32BufferAttribute(list,n));g.computeVertexNormals();
+ const m=new T.InstancedMesh(g,moving(detailMat,'turf',`float luck=fract(dot(instanceMatrix[3].xz,vec2(.731,.417)));
+ if(uv.x<1.){vColor.rgb=luck<.05?vec3(.95,.8,.12):luck<.1?vec3(.9,.86,.8):vec3(.62,.2,.55);transformed*=step(luck,.15);}
+ transformed.xz+=transformed.y*.16*vec2(sin(t*2.3),cos(t*1.7));
+ float off=distance(instanceMatrix[3].xyz,cameraPosition);transformed*=(1.+.012*off)*(1.-smoothstep(80.,140.,off));`),TURF);
+ m.setColorAt(0,new T.Color());m.frustumCulled=false;m.count=0;m.layers.set(SMALL);scene.add(m);return m
+})();
+// Where they stand in a section, x, y, z and the colour of the ground, in an order that is
+// as good as random: any first part of the list is spread out evenly.
+function turfOf(s,b){
+ const list=[],{dice}=azure,road=[0,16,32,48,63].map(i=>centers[min(s+i<0?0:s+i,centers.length-1)]);if(!b)return list;
+ for(let i=0,k=0;i<b.p.length;i+=9)if(b.uv[i/9*6]===surface.grass.kind&&!b.uv[i/9*6+1]){
+  const [ax,ay,az,bx,by,bz,cx,cy,cz]=b.p.slice(i,i+9),ux=bx-ax,uy=by-ay,uz=bz-az,vx=cx-ax,vy=cy-ay,vz=cz-az,up=abs(uz*vx-ux*vz)/2;
+  // As many as the triangle is wide, seen from above; a steep one has none.
+  const slope=Math.hypot(uy*vz-uz*vy,ux*vy-uy*vx)/2;if(slope>1.3*up)continue;
+  for(let n=up*.7+dice(i,s);n>=1;n--){
+   let q=dice(++k,s),r=dice(k,s+.5);if(q+r>1){q=1-q;r=1-r}
+   const x=ax+q*ux+r*vx,z=az+q*uz+r*vz;if(road.every(o=>(o.x-x)**2+(o.z-z)**2>34**2+64))continue;
+   list.push([dice(k,s+.7),x,ay+q*uy+r*vy-.03,z,...b.c.slice(i,i+3)])
+  }
+ }
+ return list.sort((a,b)=>a[0]-b[0])
+}
+function growTurf(){
+ const near=parts.filter(g=>g.userData.turf.length&&g.userData.s>lastSection*64-140&&g.userData.s<lastSection*64+130);let n=0;
+ const share=TURF/max(TURF,near.reduce((n,g)=>n+g.userData.turf.length,0));
+ for(const lot of [0,1])for(const g of near){
+  // The first half of the mesh is what MEDIUM draws.
+  const list=g.userData.turf,from=floor(list.length*share*lot/2),to=floor(list.length*share*(lot+1)/2);
+  for(let i=from;i<to;i++){
+   const [luck,x,y,z,r,g,b]=list[i],k=.65+.7*azure.dice(luck,3);
+   turf.setMatrixAt(n,detailM.makeRotationY(luck*60).scale(detailS.set(k,k*(.8+.5*azure.dice(luck,4)),k)).setPosition(x,y,z));turf.setColorAt(n++,detailC.setRGB(r,g,b))
+  }
+ }
+ turf.userData.counts=[0,n>>1,n];turf.instanceMatrix.needsUpdate=turf.instanceColor.needsUpdate=true
+}
+// MEDIUM has no triangles to spare for it with five opponents or the police about.
+const showTurf=()=>{turf.count=graphics.level<2&&contest().level?0:turf.userData.counts?.[graphics.level]??0;turf.visible=turf.count>0};
 // Something big that is always there, unlike the sections: it doesn't dissolve, its
 // lights show from afar and it stands out of the haze (LASTING in sky.js) up to 2 km
 // away. make() builds it with the usual box, shape and quad. One mesh per material,
@@ -257,6 +314,7 @@ function sorted(b,m){
 }
 // Every frame: how much of each landmark shows from the camera.
 function sift(){
+ showTurf();
  for(const g of landmarks)for(const o of g.children){
   if(o.userData.detail&&!graphics.level){o.visible=false;continue}
   const {big,small}=o.geometry.userData;if(!small)continue;
@@ -310,6 +368,7 @@ function stream(distance){
   const start=j*64-32;
   if(start<=total+500&&!parts.some(g=>g.userData.s===start))along(null,()=>makeSection(start))
  }
+ growTurf();
  // Build one more section during spare frame time. A reset invalidates queued work.
  const upcoming=(cell+7+more)*64-32;
  function prepare(){

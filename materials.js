@@ -81,15 +81,24 @@ air.surfaces.value=(()=>{
  t.anisotropy=min(4,renderer.capabilities.getMaxAnisotropy());t.needsUpdate=true;
  return t
 })();
+// Foliage: leaves, and leaves under snow, a quarter over their kind. Its triangles are made
+// larger (fuller() below) and get ragged edges, so that a few of them look like a crown.
+surface.tuft={kind:surface.leaf.kind+.25};surface.frost={kind:surface.snow.kind+.25};
+// Blades of grass: lit and coloured like the ground they stand on.
+surface.blade={kind:surface.grass.kind+.4};
+function fuller(p,i=p.length-9){
+ for(let j=0;j<3;j++){const c=(p[i+j]+p[i+j+3]+p[i+j+6])/3;for(const k of [0,3,6])p[i+j+k]=c+1.3*(p[i+j+k]-c)}
+}
 // Metres of one repeat, and how strongly the texture shows in the colour.
 const surfaceCode=`
 uniform highp sampler2DArray surfaces;
 const float surfaceSize[10]=float[10](2.5,7.,3.2,2.6,2.4,4.5,3.2,6.,4.,2.4);
 const float surfaceTone[10]=float[10](.6,1.,.9,1.,1.,.8,1.,.8,.8,1.);
-// Grassland in patches, from lush to dry.
+// Grassland in patches, from lush to dry, with clumps of low scrub.
 vec3 meadow(vec2 p){
  float m=9.*(texture(surfaces,vec3(p/113.,5.)).b-.5)+7.*(texture(surfaces,vec3(p.yx/31.+.4,5.)).b-.5);
- return mix(vec3(.74,.9,.7),vec3(1.36,1.2,.84),smoothstep(-.35,.45,m));
+ float scrub=smoothstep(.5,.66,texture(surfaces,vec3(p/21.,3.)).b);
+ return mix(vec3(.74,.9,.7),vec3(1.36,1.2,.84),smoothstep(-.35,.45,m))*(1.-scrub*vec3(.42,.3,.4));
 }
 float grain(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 // The normal of the flat face at p. One seen exactly from its edge has no slope
@@ -120,15 +129,25 @@ function surfaceMaterial(o){
  m.onBeforeCompile=surfaceShader;m.customProgramCacheKey=()=>'surface';return m
 }
 function surfaceShader(shader){
- shader.vertexShader='flat varying vec2 vKind;\n'+shader.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nvKind=uv;');
+ shader.vertexShader='flat varying vec2 vKind;varying vec3 vCorner;\n'+shader.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nvKind=uv;int own=gl_VertexID%3;vCorner=vec3(own==0,own==1,own==2);');
  shader.fragmentShader=shader.fragmentShader
- .replace('#include <common>','#define SURFACE\nflat varying vec2 vKind;\n#include <common>')
+ .replace('#include <common>','#define SURFACE\nflat varying vec2 vKind;varying vec3 vCorner;\n#include <common>')
  .replace('#include <lights_pars_begin>','#include <lights_pars_begin>\n#include <surface>')
  .replace('#include <color_fragment>',`#include <color_fragment>
 vec3 airRay0=(vec4(-vViewPosition,0.)*viewMatrix).xyz,place=airRay0+cameraPosition,facet=flatNormal(airRay0);
 ${dissolve}
 int kind=int(vKind.x+.5);vec2 spot;vec4 skin=surfaceAt(kind,place,facet,spot);
-diffuseColor.rgb*=skin.b;if(kind==2)diffuseColor.rgb*=meadow(place.xz);openSky=1.-.93*vKind.y;
+if(fract(vKind.x)>.3)facet=vec3(0.,1.,0.);
+else if(fract(vKind.x)>.1){
+ // Foliage ends in leaves, and bulges: its normals lean out from the middle of each triangle.
+ float inner=3.*min(vCorner.x,min(vCorner.y,vCorner.z));
+ vec2 a=dFdx(vCorner.xy),b=dFdy(vCorner.xy),c=1./3.-vCorner.xy;float turn=a.x*b.y-a.y*b.x;
+ vec3 away=(dFdx(airRay0)*(c.x*b.y-c.y*b.x)+dFdy(airRay0)*(a.x*c.y-a.y*c.x))*-sign(turn);
+ float full=kind==3?1.:.4;
+ if(inner<.12+1.1*full*(1.-2.*texture(surfaces,vec3(spot*.42+.17,3.)).b))discard;
+ facet=normalize(facet+.75*full*(1.-inner)*away/max(length(away),1e-9));
+}
+diffuseColor.rgb*=skin.b;if(kind==2){diffuseColor.rgb*=meadow(place.xz);facet=normalize(facet+vec3(0.,.45*sign(facet.y),0.));}openSky=1.-.93*vKind.y;
 // What stands in the sea is wet and dark at the waterline.
 float soaked=1.-smoothstep(-7.6,-6.6,place.y+.4*skin.b);diffuseColor.rgb*=1.-.5*soaked;`)
  .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(skin.a,.25,soaked);')

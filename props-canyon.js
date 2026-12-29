@@ -135,7 +135,7 @@ function agave(p,k){
  const g=[0x7fa08a,0x8f9f5c,0x6f8f7a][k%3];for(let i=0;i<9;i++){const a=i*2.4,r=1+.4*dice(k,i),c=cos(a),n=sin(a);p.face([-.14*n,0,.14*c],[.14*n,0,-.14*c],[r*c,.6+.5*dice(k,i+9),r*n],[r*c,.6+.5*dice(k,i+9),r*n],g,surface.leaf)}
  if(k%2){p.put('stem',0,2,0,.07,4,.07,0x9c8450);for(let i=0;i<4;i++)p.put('bud',.35*cos(i*2),2.9+.4*i,.35*sin(i*2),.35,.16,.35,0xf2c23a,surface.leaf)}
 }
-function bush(p,k){for(let i=0;i<3;i++)p.put('bud',.8*cos(i*2.2+k),.4,.8*sin(i*2.2+k),.8,.6+.3*dice(k,i),.8,[0xa8954e,0xc0a95c,0x8f8a4c][(i+k)%3],surface.leaf)}
+function bush(p,k){for(let i=0;i<3;i++)p.put('bud',.8*cos(i*2.2+k),.4,.8*sin(i*2.2+k),.8,.6+.3*dice(k,i),.8,[0xa8954e,0xc0a95c,0x8f8a4c][(i+k)%3],surface.tuft)}
 function boulder(p,k){for(let i=0;i<2+k%2;i++)p.put('bud',1.6*i*cos(k*2+i),.5-.2*i,1.6*i*sin(k*2+i),1.8-.5*i,1.3-.3*i,1.6-.4*i,red[(k*3+i)%red.length],surface.rock,k+i)}
 // A pillar of soft rock under a hard cap.
 function hoodoo(p,k){
