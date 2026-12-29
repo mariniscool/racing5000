@@ -53,7 +53,7 @@ requestAnimationFrame=requestIdleCallback=()=>0;
 localStorage.setItem('sora-quality',%d);localStorage.setItem('sora-motion',1); // a setting of older versions
 }</script>"""
 
-SHOOT = r"""<script>{
+SHOOT = r"""<script>addEventListener('load',()=>{ // when the textures are there
 const shots=[],places=%s,moments=%s;
 const shoot=name=>{
  // The first frame at a place can rebuild the car's reflections once. Count the
@@ -116,7 +116,7 @@ if(moments){
 reset();change('ready');
 // Hidden: laying out megabytes of text costs gigabytes of memory.
 document.body.hidden=true;document.body.textContent=JSON.stringify(shots)
-}</script>"""
+})</script>"""
 
 # Compares pairs of images and lays them out as one sheet.
 COMPARE = r"""<!doctype html><body>%s<script>onload=()=>{

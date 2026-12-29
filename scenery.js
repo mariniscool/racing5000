@@ -6,7 +6,7 @@ const cube=new T.BoxGeometry().toNonIndexed(),stone=new T.DodecahedronGeometry(1
 const parts=[];
 const pine=new T.ConeGeometry(1,1,7).toNonIndexed(),drum=new T.CylinderGeometry(1,1,1,14).toNonIndexed(),dome=new T.SphereGeometry(1,14,6,0,PI*2,0,PI/2).toNonIndexed();
 // What each shape is made of when it is just `solid` (materials.js).
-stone.made=surface.rock;leaf.made=pine.made=surface.tuft;trunk.made=surface.bark;drum.made=dome.made=surface.plaster;
+stone.made=surface.rock;leaf.made=pine.made=surface.tuft;trunk.made=surface.bark;pine.made=surface.spruce;drum.made=dome.made=surface.plaster;
 // bulk: how big the thing that is being drawn looks from afar, in metres.
 let group,buffers,indoor=0,bulk=1/0;
 // Surfaces share the buffer of `solid`: their uv says which it is and how
@@ -18,7 +18,7 @@ if(mat.phase!==undefined){u=mat.phase;v=indoor;mat=lit}
 else if(mat.kind!==undefined||mat===solid||mat===lit){u=mat.kind??0;v=indoor;if(mat!==lit)mat=solid}
 let b=buffers.get(mat);if(!b){b={p:[],c:[],uv:[],half:[],bulk:[]};buffers.set(mat,b)}
 if(b.p.length%9===0)b.bulk.push(bulk);b.p.push(p.x,p.y,p.z);b.c.push(color.r,color.g,color.b);b.uv.push(u,v);if(mat===pavement)b.half.push(half);
-if(u%1===.25&&mat===solid&&b.p.length%9===0)fuller(b.p)}
+if(u%1===.25&&mat===solid&&b.p.length%9===0)fuller(b.p,b.uv)}
 // In the snow, pale ground and rock are snow.
 const snowed=(made,s,color)=>snowy(s)&&color.g>.2&&made!==surface.plain?surface.snow:made;
 // Group static lights by section. The camera-facing vertices are expanded in view
@@ -58,9 +58,25 @@ function batchLights(section,material=lamps){
   g.setAttribute(name,new T.Float32BufferAttribute(v,n));
  section.add(new T.Mesh(g,material))
 }
+// The normal of round ground: at every corner the mean of the faces that meet there, unless
+// they meet at a sharp edge. Only for stone, grass, snow and sand; all else is flat.
+const round=new Set(['rock','moss','sandstone','grass','litter','heath','snow','sand'].map(k=>surface[k].kind));
+function soften(b){
+ const {p,uv}=b,n=p.length/9,soft=new Float32Array(p.length),sum=new Map(),face=[],key=i=>Math.round(p[i]*20)*73856093^Math.round(p[i+1]*20)*19349663^Math.round(p[i+2]*20)*83492791;
+ for(let t=0;t<n;t++){
+  if(!round.has(uv[t*6]))continue;const i=t*9,ux=p[i+3]-p[i],uy=p[i+4]-p[i+1],uz=p[i+5]-p[i+2],vx=p[i+6]-p[i],vy=p[i+7]-p[i+1],vz=p[i+8]-p[i+2];
+  let x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx;if(y<0){x=-x;y=-y;z=-z}
+  face.push(t,x,y,z);for(const k of [i,i+3,i+6]){const id=key(k),s=sum.get(id);if(s){s[0]+=x;s[1]+=y;s[2]+=z}else sum.set(id,[x,y,z])}
+ }
+ for(let f=0;f<face.length;f+=4){
+  const [t,x,y,z]=[face[f],face[f+1],face[f+2],face[f+3]],l=Math.hypot(x,y,z)||1;
+  for(let c=0;c<3;c++){const i=t*9+c*3,[a,b,d]=sum.get(key(i)),m=Math.hypot(a,b,d)||1,near=(a*x+b*y+d*z)/(l*m)>.55;soft[i]=near?a/m:x/l;soft[i+1]=near?b/m:y/l;soft[i+2]=near?d/m:z/l}
+ }
+ b.soft=soft;return b
+}
 function flush(){
 batchLights(group);
-for(let [m,b] of buffers){let g=new T.BufferGeometry();for(let [key,arr,n] of [['position',b.p,3],['color',b.c,3],['uv',b.uv,2],['halfWidth',b.half,1]])if(arr.length)g.setAttribute(key,new T.Float32BufferAttribute(arr,n));
+for(let [m,b] of buffers){let g=new T.BufferGeometry();if(m===solid)g.setAttribute('soft',new T.BufferAttribute(soften(b).soft,3));for(let [key,arr,n] of [['position',b.p,3],['color',b.c,3],['uv',b.uv,2],['halfWidth',b.half,1]])if(arr.length)g.setAttribute(key,new T.Float32BufferAttribute(arr,n));
  if(m===pavement)g.computeVertexNormals();
  const o=new T.Mesh(g,m===facade?streetFront:m);o.castShadow=m===solid||m===facade;group.add(o)}
 const lv=typeof graphics==='object'?graphics.level:graphicsLevel;if(lv)addDetail(group,lv);
@@ -103,13 +119,13 @@ return signMaterial(turned(texture(512,128,c=>{c.fillStyle=bg;c.fillRect(0,0,512
 // Its own copy of `solid`: sharing one material with plain meshes would
 // switch shader programs back and forth every frame.
 const detailGeo={},detailTint={},detailMat=surfaceMaterial(),detailMats={};
-const madeOf={round:'tuft',pine:'tuft',cypress:'tuft',leaf:'leaf',rock:'rock',village:'plaster'};
+const madeOf={round:'tuft',pine:'spruce',cypress:'spruce',leaf:'leaf',rock:'rock',village:'plaster'};
 for(const [k,{position,color,surface:made}] of Object.entries({...props,...world.props})){
  const g=new T.BufferGeometry(),p=[...position],uv=[],own=surface[made||madeOf[k]||'plain'];
  for(let i=0;i<p.length;i+=9){
   // The trunk of a tree is what stays near its middle.
-  const wood=own===surface.tuft&&[0,3,6].every(j=>Math.hypot(p[i+j],p[i+j+2])<.32),{kind}=wood?surface.wood:own;
-  if(kind%1===.25)fuller(p,i);uv.push(kind,0,kind,0,kind,0)
+  const wood=own.kind%1===.25&&[0,3,6].every(j=>Math.hypot(p[i+j],p[i+j+2])<.32),{kind}=wood?surface.wood:own;
+  uv.push(kind,0,kind,0,kind,0);if(kind%1===.25)fuller(p,uv,i)
  }
  g.setAttribute('position',new T.Float32BufferAttribute(p,3));
  g.setAttribute('color',new T.Float32BufferAttribute(color,3));
@@ -304,8 +320,8 @@ function sorted(b,m){
  const n=b.p.length/9,small=[],order=[];
  for(let i=0;i<n;i++)(m!==lit&&b.bulk[i]<2.2?small:order).push(i);
  const big=order.length;small.sort((i,j)=>b.bulk[j]-b.bulk[i]);for(const i of small)order.push(i);
- const g=new T.BufferGeometry();
- for(const [key,from,k] of [['position',b.p,9],['color',b.c,9],['uv',b.uv,6]]){
+ const g=new T.BufferGeometry();if(m===solid)soften(b);
+ for(const [key,from,k] of [['position',b.p,9],['color',b.c,9],['uv',b.uv,6],...m===solid?[['soft',b.soft,9]]:[]]){
   const to=new Float32Array(n*k);
   if(!small.length)to.set(from);
   else for(let at=0;at<n;at++){const src=order[at]*k;for(let j=0;j<k;j++)to[at*k+j]=from[src+j]}

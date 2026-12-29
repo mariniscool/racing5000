@@ -20,7 +20,7 @@ function giant(p,k){
  p.put('bud',0,h+2.4,0,1.9,3.4,1.9,leaves[k%4],surface.tuft)
 }
 function fern(p,k){for(let i=0;i<8;i++){const a=i*.785+.3*dice(k,i),r=1.1+.5*dice(k,i+9),c=cos(a),s=sin(a),f=(t,w,y)=>[r*t*c-w*s,y,r*t*s+w*c];p.face(f(.1,0,0),f(.55,.2,.75),f(1,0,.5),f(.55,-.2,.75),[0x5f9c3e,0x78b04a,0x4b8a38][(i+k)%3],surface.leaf)}}
-function stone(p,k){p.put('bud',0,.4,0,1.7,1.2,1.4,pick(stones,k),surface.rock,k);p.put('bud',.1,1.05,0,1.35,.65,1.1,moss[k%3],surface.leaf,k);p.put('bud',1.6,.1,.6,.8,.6,.7,pick(stones,k,2),surface.rock,k)}
+function stone(p,k){p.put('bud',0,.4,0,1.7,1.2,1.4,pick(stones,k),surface.moss,k);p.put('bud',.1,1.05,0,1.35,.65,1.1,moss[k%3],surface.leaf,k);p.put('bud',1.6,.1,.6,.8,.6,.7,pick(stones,k,2),surface.moss,k)}
 function shrooms(p,k){for(let i=0;i<4;i++){const x=.8*cos(i*1.9+k),z=.7*sin(i*1.9+k),h=.5+.9*dice(k,i);p.put('stem',x,h/2,z,.12+.06*h,h,.12+.06*h,0xf2e8d4,surface.plain);p.put('bud',x,h,z,.34+.4*h,.2+.2*h,.34+.4*h,[0xd8432f,0xe07a34,0xd8432f][k%3],surface.plain)}}
 // Low flowers for a meadow.
 function meadow(p,k){const c=[[0x8a62c8,0xa27ad8],[0xe2453a,0xf0643c],[0xf4c63a,0xfff2d0]][k%3];for(let i=0;i<7;i++){const a=i*2.4,r=.45*sqrt(i);p.put('dot',r*cos(a)*1.5,.42+.2*dice(k,i),r*sin(a)*1.5,.17,k%3?.14:.4,.17,c[i%2],surface.plain)}p.put('bud',0,.08,0,1.7,.24,1.7,0x6f9440,surface.tuft)}
@@ -34,7 +34,7 @@ const fernAt=(p,x,y,z,k)=>{for(let i=0;i<6;i++){const a=i*1.05+k,c=cos(a),s=sin(
 // A gate of the red bridge over a road w metres to each side, h high.
 function gate(p,w,h){
  for(const d of [-1,1]){
-  p.box(d*w,h/2-7,0,1.7,h+14,2,vermilion);for(const y of [-.2,h*.42,h-1.6])p.box(d*w,y,0,2.2,.7,2.5,dark);p.box(d*w,-9,0,3.6,9,4.4,stones[1],surface.rock);
+  p.box(d*w,h/2-7,0,1.7,h+14,2,vermilion);for(const y of [-.2,h*.42,h-1.6])p.box(d*w,y,0,2.2,.7,2.5,dark);p.box(d*w,-9,0,3.6,9,4.4,stones[1],surface.moss);
   p.box(d*(w-1.5),h*.3,-.2,.9,1.5,.9,dark);p.box(d*(w-1.5),h*.3,-.2,.74,1.1,1,0xffd48a,lit);p.box(d*(w-1.2),h*.3+1,-.2,1.5,.16,.3,dark)
  }
  p.box(0,h*.62,0,2*w+2.6,1.2,1.3,vermilion);p.box(0,h*.62+2.6,0,1.5,4,.8,vermilion);p.box(0,h*.62+2.7,-.5,2.6,3.2,.3,dark);p.box(0,h*.62+2.7,-.7,1.9,2.5,.1,gold);
@@ -65,25 +65,25 @@ function blossom(p,k){
 function prasat(p,k,w=7,y0=0,tiers=6){
  let y=y0;
  for(let i=0;i<tiers;i++){
-  const r=w*(1-.13*i),h=i?3.1-.18*i:4.6,c=pick(stones,k,i);p.box(0,y+h/2,0,2*r,h,2*r,c,surface.rock);p.box(0,y+h/2,0,2*r*.7,h,2*r*1.14,pick(stones,k,i+9),surface.rock);p.box(0,y+h/2,0,2*r*1.14,h,2*r*.7,pick(stones,k,i+9),surface.rock);
-  p.box(0,y+h-.25,0,2*r*1.09,.5,2*r*1.09,0xa8a894,surface.rock);
+  const r=w*(1-.13*i),h=i?3.1-.18*i:4.6,c=pick(stones,k,i);p.box(0,y+h/2,0,2*r,h,2*r,c,surface.moss);p.box(0,y+h/2,0,2*r*.7,h,2*r*1.14,pick(stones,k,i+9),surface.moss);p.box(0,y+h/2,0,2*r*1.14,h,2*r*.7,pick(stones,k,i+9),surface.moss);
+  p.box(0,y+h-.25,0,2*r*1.09,.5,2*r*1.09,0xa8a894,surface.moss);
   for(let j=0;j<4;j++)if(dice(k,i*4+j)<.7){const a=j*PI/2;p.put('bud',r*1.05*cos(a)+r*.4*sin(a),y+h+.1,r*1.05*sin(a)+r*.4*cos(a),1.5,.7,1.5,moss[(i+j)%3],surface.leaf)}
   if(i===2)for(let j=0;j<4;j++){
    // Brow, nose, lips and half-closed eyes.
-   const a=j*PI/2,q=r*1.16,f=(x,u,z,W,H,D,col)=>p.box(x*cos(a)+(q+z)*sin(a),y+u,-x*sin(a)+(q+z)*cos(a),W,H,D,col,surface.rock,a);
+   const a=j*PI/2,q=r*1.16,f=(x,u,z,W,H,D,col)=>p.box(x*cos(a)+(q+z)*sin(a),y+u,-x*sin(a)+(q+z)*cos(a),W,H,D,col,surface.moss,a);
    f(0,1.4,0,r*1.05,4.6,1,0x9a9a86);f(0,2.7,.55,r*.95,.4,.5,0x84866f);f(0,1.6,.75,.75,1.9,.8,0xa6a690);f(0,.15,.55,r*.5,.32,.5,0x84866f);f(0,-.25,.5,r*.44,.3,.4,0xa6a690);for(const e of [-1,1])f(e*r*.27,2.05,.55,r*.26,.3,.35,0x6d7164),f(e*r*.58,1.3,-.2,.5,2.6,.8,0x8f917e)
   }
   y+=h
  }
- p.put('cone',0,y+1.4,0,w*.32,2.8,w*.32,0xa8a894,surface.rock)
+ p.put('cone',0,y+1.4,0,w*.32,2.8,w*.32,0xa8a894,surface.moss)
 }
 // Roots of a tree that sits on the stones: from [x, y, z] down in bends.
 function roots(p,x,y,z,k,n=6){
  for(let i=0;i<n;i++){let a=[x+(i-n/2)*.9,y,z];for(let j=0;j<6;j++){const b=[a[0]+1.5*dice(k+i,j)-.75+(i-n/2)*.16,a[1]-y*.18,a[2]+(j===5?.4:-.05)],w=.34-.04*j;p.face([a[0]-w,a[1],a[2]],[a[0]+w,a[1],a[2]],[b[0]+w,b[1],b[2]],[b[0]-w,b[1],b[2]],0x8c7a58,surface.wood);p.face([a[0]-w,a[1],a[2]],[a[0],a[1],a[2]-w],[b[0],b[1],b[2]-w],[b[0]-w,b[1],b[2]],0x75644a,surface.wood);p.face([a[0]+w,a[1],a[2]],[a[0],a[1],a[2]-w],[b[0],b[1],b[2]-w],[b[0]+w,b[1],b[2]],0x9c8a66,surface.wood);a=b}}
 }
-function column(p,k){const h=3+6*dice(k,1);p.box(0,.3,0,2,1.4,2,stones[k%4],surface.rock);p.put('tube',0,h/2,0,.72,h,.72,stones[(k+1)%4],surface.rock);if(k%2)p.box(0,h+.3,0,2,.7,2,stones[(k+2)%4],surface.rock);p.put('bud',.3,h+(k%2?.7:.1),0,.9,.4,.9,moss[k%3],surface.leaf);if(k%3===0){p.put('tube',2.6,.5,1,.7,3.6,.7,stones[k%4],surface.rock,.4,PI/2)}}
+function column(p,k){const h=3+6*dice(k,1);p.box(0,.3,0,2,1.4,2,stones[k%4],surface.moss);p.put('tube',0,h/2,0,.72,h,.72,stones[(k+1)%4],surface.moss);if(k%2)p.box(0,h+.3,0,2,.7,2,stones[(k+2)%4],surface.moss);p.put('bud',.3,h+(k%2?.7:.1),0,.9,.4,.9,moss[k%3],surface.leaf);if(k%3===0){p.put('tube',2.6,.5,1,.7,3.6,.7,stones[k%4],surface.moss,.4,PI/2)}}
 // A stone lantern.
-function lantern(p){p.box(0,.2,0,1.1,.6,1.1,stones[1],surface.rock);p.box(0,1.1,0,.42,1.5,.42,stones[3],surface.rock);p.box(0,2,0,.95,.2,.95,stones[1],surface.rock);p.box(0,2.45,0,.62,.7,.62,0xffce7e,lit);for(const x of [-1,1])for(const z of [-1,1])p.box(x*.33,2.45,z*.33,.12,.72,.12,stones[0],surface.rock);p.put('cone',0,3.1,0,.95,.65,.95,stones[2],surface.rock)}
+function lantern(p){p.box(0,.2,0,1.1,.6,1.1,stones[1],surface.moss);p.box(0,1.1,0,.42,1.5,.42,stones[3],surface.moss);p.box(0,2,0,.95,.2,.95,stones[1],surface.moss);p.box(0,2.45,0,.62,.7,.62,0xffce7e,lit);for(const x of [-1,1])for(const z of [-1,1])p.box(x*.33,2.45,z*.33,.12,.72,.12,stones[0],surface.moss);p.put('cone',0,3.1,0,.95,.65,.95,stones[2],surface.moss)}
 // A rainbow in the spray, r metres wide, as light that is added to what is behind.
 function rainbow(r){
  const at=[],hue=[],bands=[[.5,.1,.08],[.5,.27,.06],[.46,.42,.08],[.12,.42,.14],[.08,.26,.5],[.26,.1,.46]],n=36,w=r*.028;
@@ -94,7 +94,7 @@ function rainbow(r){
 // Basalt: a row of six-sided pillars from x0 to x1 with their tops round y and
 // their feet at foot, between z and z + deep.
 function pillars(p,k,x0,x1,z,deep,y,foot,r=4.2){
- let i=0;for(let row=0;row*r*1.5<=deep;row++)for(let x=x0+(row%2)*r*.87;x<=x1;x+=r*1.74){i++;const top=y+(dice(k,i)-.6)*r*1.3+row*1.2,h=top-foot;p.put('post',x,foot+h/2,z+row*r*1.5,r,h,r,[0x4c5150,0x5b605c,0x42474a,0x676b62][floor(4*dice(k,i+99))],surface.rock);p.put('post',x,top+.1,z+row*r*1.5,r*.98,.9,r*.98,moss[i%3],surface.grass)}
+ let i=0;for(let row=0;row*r*1.5<=deep;row++)for(let x=x0+(row%2)*r*.87;x<=x1;x+=r*1.74){i++;const top=y+(dice(k,i)-.6)*r*1.3+row*1.2,h=top-foot;p.put('post',x,foot+h/2,z+row*r*1.5,r,h,r,[0x4c5150,0x5b605c,0x42474a,0x676b62][floor(4*dice(k,i+99))],surface.moss);p.put('post',x,top+.1,z+row*r*1.5,r*.98,.9,r*.98,moss[i%3],surface.grass)}
 }
 // Water flies out from each shelf toward -z. Sample the arc in time, so
 // the first metres turn smoothly from the pool into the vertical drop.
@@ -122,7 +122,7 @@ function cascades(frame,shelves){
 function lily(p,k){for(let i=0;i<6;i++){const a=i*2.4+k,r=1.5*sqrt(i);const x=r*cos(a),z=r*sin(a),q=.8+.4*dice(k,i),f=j=>[x+q*cos(j*PI/3),.05+.01*i,z+q*sin(j*PI/3)];for(const j of [0,3])p.face(f(j),f(j+1),f(j+2),f(j+3),[0x5c9a4a,0x6faa52,0x4b8642][i%3],surface.leaf)}for(let i=0;i<5;i++){const a=i*1.257;p.put('dot',.26*cos(a),.3,.26*sin(a),.2,.3,.2,k%2?0xf6a8c8:0xfff4f0)}p.put('dot',0,.35,0,.14,.24,.14,0xf4c63a)}
 // The foot of the fallen giant: a wheel of roots that stands on its edge.
 function rootplate(p,x,y,r){
- p.put('bud',x,y,0,1.6,r*.62,r*.62,0x5a3c2a,surface.rock);
+ p.put('bud',x,y,0,1.6,r*.62,r*.62,0x5a3c2a,surface.moss);
  for(let i=0;i<15;i++){const a=i*2*PI/15,c=cos(a),s=sin(a),l=r*(.8+.45*dice(i,5)),w=.55;for(const [u,v,col] of [[.8,0,0x7a4a32],[-.8,0,0x6c4430],[0,w,0x8a563a],[0,-w,0x633d2b]])p.face([x+u-.6,y+1.2*s*r*.3-v*c,1.2*c*r*.3+v*s],[x+.6*u,y+l*.7*s-v*c*.5,l*.7*c+v*s*.5],[x+1.6*dice(i,2)-.3,y+l*s,l*c],[x+u+.4,y+1.2*s*r*.3+v*c,1.2*c*r*.3-v*s],col,surface.bark)}
 }
 // A wind turbine and its rotor, that turns round the origin.

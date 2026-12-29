@@ -60,7 +60,7 @@ function cliffs(a,b,{reach,land,rocks=[],sides=[-1,1],walls=red,ledge,cell=9,thi
    if(!all(k+1)){tint.set(ledge?pick(ledge,i*3+k,j):hue(y+.1,walls)).multiplyScalar(ledge?glow:1.08*glow);const made=ledge?surface.grass:surface.sand;for(let n=1;n<part.length-1;n++)for(const [x,z] of [part[0],part[n],part[n+1]])emit(made,V(x,y2,z),tint)}
    tint.set(hue(y+.1,walls)).multiplyScalar(glow);
    if(!up[0])line.push(line.shift());          // each wall runs from where the part ends to where it begins again
-   for(let n=0;n+1<line.length;n+=2){const [[x,z],[u,w]]=[line[n],line[n+1]];quad(surface.rock,V(x,y-.4,z),V(u,y-.4,w),V(u,y2,w),V(x,y2,z),tint.getHex())}
+   for(let n=0;n+1<line.length;n+=2){const [[x,z],[u,w]]=[line[n],line[n+1]];quad(surface.sandstone,V(x,y-.4,z),V(u,y-.4,w),V(u,y2,w),V(x,y2,z),tint.getHex())}
   }
  }
 }
@@ -77,11 +77,11 @@ function arch(s){
    const p=(x,z,y)=>at(s+z,d*x,y);
    for(let k=0;k<n;k++){
     const [x,u]=[xs[k],xs[k+1]],[z,w]=[deep(x),deep(u)];
-    for(const f of [-1,1])quad(surface.rock,p(x,f*z,a-.1),p(u,f*w,a-.1),p(u,f*w,b),p(x,f*z,b),col);
-    quad(surface.sand,p(x,-z,b),p(u,-w,b),p(u,w,b),p(x,z,b),col);quad(surface.rock,p(x,-z,a),p(u,-w,a),p(u,w,a),p(x,z,a),col)
+    for(const f of [-1,1])quad(surface.sandstone,p(x,f*z,a-.1),p(u,f*w,a-.1),p(u,f*w,b),p(x,f*z,b),col);
+    quad(surface.sand,p(x,-z,b),p(u,-w,b),p(u,w,b),p(x,z,b),col);quad(surface.sandstone,p(x,-z,a),p(u,-w,a),p(u,w,a),p(x,z,a),col)
    }
-   if(inner>1){const z=deep(xs[0]);quad(surface.rock,p(xs[0],-z,a-.1),p(xs[0],z,a-.1),p(xs[0],z,b),p(xs[0],-z,b),col)}
-   const w=deep(outer);quad(surface.rock,p(outer,-w,a-.1),p(outer,w,a-.1),p(outer,w,b),p(outer,-w,b),col)
+   if(inner>1){const z=deep(xs[0]);quad(surface.sandstone,p(xs[0],-z,a-.1),p(xs[0],z,a-.1),p(xs[0],z,b),p(xs[0],-z,b),col)}
+   const w=deep(outer);quad(surface.sandstone,p(outer,-w,a-.1),p(outer,w,a-.1),p(outer,w,b),p(outer,-w,b),col)
   }
  })
 }
@@ -124,7 +124,7 @@ function wagon(p,k){
  }
 }
 // Puffs of steam, one a place.
-const puff=p=>{for(let i=0;i<7;i++){const a=i*2.4,r=i?.85:0;p.put('ball',r*cos(a),.5*dice(i,3)-.15,r*sin(a),1.05-.07*i,.95-.06*i,1.05-.07*i,[0xf6efe6,0xe9ddd0][i%2],surface.frost)}};
+const puff=p=>{for(let i=0;i<7;i++){const a=i*2.4,r=i?.85:0;p.put('ball',r*cos(a),.5*dice(i,3)-.15,r*sin(a),1.05-.07*i,.95-.06*i,1.05-.07*i,[0xf6efe6,0xe9ddd0][i%2],surface.puff)}};
 // Desert plants and rocks.
 function cactus(p,k){
  const g=[0x5d7f4a,0x4f7446,0x6d8a50][k%3],h=5+2.5*dice(k,1);
@@ -136,13 +136,13 @@ function agave(p,k){
  if(k%2){p.put('stem',0,2,0,.07,4,.07,0x9c8450);for(let i=0;i<4;i++)p.put('bud',.35*cos(i*2),2.9+.4*i,.35*sin(i*2),.35,.16,.35,0xf2c23a,surface.leaf)}
 }
 function bush(p,k){for(let i=0;i<3;i++)p.put('bud',.8*cos(i*2.2+k),.4,.8*sin(i*2.2+k),.8,.6+.3*dice(k,i),.8,[0xa8954e,0xc0a95c,0x8f8a4c][(i+k)%3],surface.tuft)}
-function boulder(p,k){for(let i=0;i<2+k%2;i++)p.put('bud',1.6*i*cos(k*2+i),.5-.2*i,1.6*i*sin(k*2+i),1.8-.5*i,1.3-.3*i,1.6-.4*i,red[(k*3+i)%red.length],surface.rock,k+i)}
+function boulder(p,k){for(let i=0;i<2+k%2;i++)p.put('bud',1.6*i*cos(k*2+i),.5-.2*i,1.6*i*sin(k*2+i),1.8-.5*i,1.3-.3*i,1.6-.4*i,red[(k*3+i)%red.length],surface.sandstone,k+i)}
 // A pillar of soft rock under a hard cap.
 function hoodoo(p,k){
  const n=8,rings=[[-2,3.4],[1,2.7],[2.4,2.5],[4.2,1.9],[5.6,2.1],[7.4,1.5],[8.8,1.15],[9.3,2.5],[10.8,2.7],[11.8,1.6]],lean=dice(k,3)-.5;
  const at=(i,j)=>{const [y,r]=rings[i],a=2*PI*j/n,w=r*(.84+.32*dice(k*3+(i>>1),j%n));return [w*cos(a)+lean*y*.12,y,w*sin(a)]};
- for(let i=0;i<rings.length-1;i++)for(let j=0;j<n;j++)p.face(at(i,j),at(i,j+1),at(i+1,j+1),at(i+1,j),[0xb4552f,0xc0603a,0xcf7a4c,0xc0603a,0xd58a5a,0xcf7a4c,0x9c4229,0x9c4229,0xa9482c][i],surface.rock);
- const [,r]=rings.at(-1);p.put('bud',lean*1.4,11.8,0,r,.7,r,0xb24d2e,surface.rock)
+ for(let i=0;i<rings.length-1;i++)for(let j=0;j<n;j++)p.face(at(i,j),at(i,j+1),at(i+1,j+1),at(i+1,j),[0xb4552f,0xc0603a,0xcf7a4c,0xc0603a,0xd58a5a,0xcf7a4c,0x9c4229,0x9c4229,0xa9482c][i],surface.sandstone);
+ const [,r]=rings.at(-1);p.put('bud',lean*1.4,11.8,0,r,.7,r,0xb24d2e,surface.sandstone)
 }
 // A telegraph pole; its wires run to the next one, `to` metres on along x.
 function pole(p){p.put('post',0,3.6,0,.16,8,.16,0x6f5238,surface.wood);for(const y of [6.9,6])p.box(0,y,0,.16,.16,2.2,0x6f5238,surface.wood),[-.9,.9].forEach(z=>p.put('dot',0,y+.2,z,.1,.16,.1,0xbfe0dc))}

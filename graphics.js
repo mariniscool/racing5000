@@ -57,7 +57,9 @@ const graphics=(()=>{
  // toward the sun things still cast: on HIGH as far for each, or a tall tower
  // would lose its shadow in the nearest map. What reaches beyond that is pressed
  // flat onto the map's near side instead of cut off.
- T.ShaderLib.depth.vertexShader=T.ShaderLib.depth.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\ngl_Position.z=max(gl_Position.z,-gl_Position.w);');
+ T.ShaderLib.depth.vertexShader='flat varying vec2 vKind;varying vec3 vCorner;\n'+T.ShaderLib.depth.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\ngl_Position.z=max(gl_Position.z,-gl_Position.w);vKind=uv;int own=gl_VertexID%3;vCorner=vec3(own==0,own==1,own==2);');
+ // Leaves throw the shadow of leaves (fuller() in materials.js).
+ T.ShaderLib.depth.fragmentShader=T.ShaderLib.depth.fragmentShader.replace('#include <common>','#include <common>\nflat varying vec2 vKind;varying vec3 vCorner;\n#include <surface>').replace('#include <logdepthbuf_fragment>','#include <logdepthbuf_fragment>\nif(vKind.y>4000.){vec2 leafUv;if(bald(leafAt(vKind,vCorner,leafUv),vCorner))discard;}');
  const shade=(()=>{
   const plans=[null,{size:4096,ranges:[[90,83,190]]},{size:2048,ranges:[[16,8,420],[54,40,420],[200,160,420]]}];
   // A camera for each range: three sends a camera's projection to a shader only when

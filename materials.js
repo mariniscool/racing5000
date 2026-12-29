@@ -7,116 +7,81 @@
 // Pass `solid` and the shape picks its own surface (stone is rock, a wide strip
 // is grass ...), or name one: box(s,l,y,w,h,d,colour,surface.wood).
 const surface={};
-['plain','rock','grass','leaf','wood','plaster','roof','snow','sand','asphalt','veins','bark'].forEach((name,kind)=>surface[name]={kind});
-// One texture of a layer per surface, made here: the slope of its bumps in red
-// and green, light and dark in blue, roughness in alpha. All repeat seamlessly.
-air.surfaces.value=(()=>{
- const N=256,layers=Object.keys(surface),data=new Uint8Array(N*N*4*layers.length),lift=new Float32Array(N*N);
- const hash=(x,y,k)=>{let h=Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(k,69069)|0;h=Math.imul(h^h>>>13,1274126177);return ((h^h>>>16)>>>0)/4294967296};
- // Value noise with a by b cells to the tile.
- function noise(x,y,a,b,k){
-  x*=a;y*=b;const i=floor(x),j=floor(y),u=x-i,v=y-j,f=u*u*(3-2*u),g=v*v*(3-2*v),i1=(i+1)%a,j1=(j+1)%b;
-  return mix(mix(hash(i,j,k),hash(i1,j,k),f),mix(hash(i,j1,k),hash(i1,j1,k),f),g)
+['plain','rock','grass','leaf','wood','stain','roof','snow','sand','asphalt','veins','bark','needle','moss','sandstone','brick','ashlar','litter','heath','plaster'].forEach((name,kind)=>surface[name]={kind});
+// The textures of surfaces.js, a layer for each surface; they all repeat seamlessly. `surfaces`
+// holds the slope of the bumps in red and green, light and dark in blue (half is the plain
+// colour) and roughness in alpha, `hues` how the colour differs beside that. The page's
+// load event waits for the pictures; unpacking them is the first thing it does.
+{
+ const layers=Object.keys(surface),array=(n,fill)=>{
+  const data=new Uint8Array(n*n*4*layers.length);for(let i=0;i<data.length;i+=4)data.set(fill,i);
+  const t=new T.DataArrayTexture(data,n,n,layers.length);
+  t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;
+  t.anisotropy=min(8,renderer.capabilities.getMaxAnisotropy());t.needsUpdate=true;return t
+ };
+ const N=512,H=128,skins=air.surfaces.value=array(N,[128,128,128,200]),hues=air.hues.value=array(H,[128,128,128,255]);
+ // One field for the clouds on the dome and in its reflection. Mipmaps soften the fine edges
+ // as the layers recede toward the horizon.
+ {
+  const M=256,hash=(x,y,k)=>{let h=Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(k,69069)|0;h=Math.imul(h^h>>>13,1274126177);return ((h^h>>>16)>>>0)/4294967296};
+  const noise=(x,y,a,k)=>{x*=a;y*=a;const i=floor(x),j=floor(y),u=x-i,v=y-j,f=u*u*(3-2*u),g=v*v*(3-2*v),i1=(i+1)%a,j1=(j+1)%a;return mix(mix(hash(i,j,k),hash(i1,j,k),f),mix(hash(i,j1,k),hash(i1,j1,k),f),g)};
+  const field=new Uint8Array(M*M);
+  for(let y=0;y<M;y++)for(let x=0;x<M;x++){let sum=0,amp=.5;for(let o=0;o<5;o++){sum+=amp*noise(x/M,y/M,8<<o,123+o);amp*=.5}field[y*M+x]=255*sum/(1-.5**5)}
+  const clouds=cloudField.value=new T.DataTexture(field,M,M,T.RedFormat);
+  clouds.wrapS=clouds.wrapT=T.RepeatWrapping;clouds.generateMipmaps=true;
+  clouds.minFilter=T.LinearMipmapLinearFilter;clouds.magFilter=T.LinearFilter;clouds.needsUpdate=true
  }
- const {smoothstep:step}=T.MathUtils,smoothstep=(a,b,x)=>step(x,a,b);
- const fbm=(x,y,a,b,k,n=4)=>{let sum=0,amp=.5;for(let o=0;o<n;o++){sum+=amp*noise(x,y,a<<o,b<<o,k+o);amp*=.5}return sum/(1-.5**n)};
- // The dome and its reflection share one field. Mipmaps soften the fine
- // edges as the layers recede toward the horizon.
- const field=new Uint8Array(N*N);
- for(let y=0;y<N;y++)for(let x=0;x<N;x++)field[y*N+x]=255*fbm(x/N,y/N,8,8,123,5);
- const clouds=cloudField.value=new T.DataTexture(field,N,N,T.RedFormat);
- clouds.wrapS=clouds.wrapT=T.RepeatWrapping;clouds.generateMipmaps=true;
- clouds.minFilter=T.LinearMipmapLinearFilter;clouds.magFilter=T.LinearFilter;clouds.needsUpdate=true;
- // Distance to the nearest of a by a scattered points, and to the second.
- function cells(x,y,a,k){
-  x*=a;y*=a;const i=floor(x),j=floor(y);let p=9,q=9;
-  for(let m=-1;m<=1;m++)for(let n=-1;n<=1;n++){
-   const c=(i+m+a)%a,e=(j+n+a)%a,d=(i+m+hash(c,e,k)-x)**2+(j+n+hash(c,e,k+1)-y)**2;
-   if(d<p){q=p;p=d}else if(d<q)q=d
-  }
-  return [sqrt(p),sqrt(q)]
- }
- const beds=[0,.07,.2,.27,.44,.52,.6,.78,.86,1.001];
- // Per surface: bump height 0..1, tone (1 is the plain colour) and roughness.
- const make={
-  plain(x,y){const n=fbm(x,y,32,32,1,3);return [n*.12,.94+.12*n,.62+.2*n]},
-  // Cracks and stains, for the road, the caves and what the wind carries.
-  veins(x,y){
-   const warp=fbm(x,y,3,3,3),twist=fbm(x,y,5,5,13),n=fbm(x,y,8,8,9,5),bed=abs(2*((y*4+warp*2.6)%1)-1),[p,q]=cells(x+.22*warp,y+.2*twist,5,21),crack=clamp((q-p)*9+1.2*n-.35);
-   return [(.55*n+.3*bed+.25*p)*(.6+.4*crack),(.44+.78*n+.22*bed)*(.69+.31*crack),.78+.2*n]
-  },
-  // Beds of stone, each broken into blocks that stand out more or less, with the joints
-  // between them worn wide here and closed there.
-  rock(x,y){
-   const n=fbm(x,y,7,7,9,5),v=(y+.2*(fbm(x,y,2,3,3)-.5)+.03*(n-.5)+1)%1,i=beds.findIndex(b=>v<b)-1,low=beds[i],high=beds[i+1],many=2+floor(3*hash(i,1,15)),
-    u=((x+.22*(fbm(x,y,3,4,13)-.5)+.06*(n-.5)+hash(i,2,15)+1)%1)*many,j=floor(u),own=hash(i,j,17),wide=1/many;
-   const joint=min((u-j)*wide,(j+1-u)*wide),bed=min(v-low,high-v),worn=.004+.022*smoothstep(.35,.75,fbm(x,y,6,6,19,3)),
-    gap=smoothstep(0,worn,min(bed,joint*1.3+.03*(hash(i,j,23)>.55)*smoothstep(.45,.6,fbm(x,y,5,5,27,2)))),brow=(v-low)/(high-low);
-   return [(.42*own+.3*n+.2*brow)*(.35+.65*gap),(.5+.3*own+.5*n+.1*brow)*(.5+.5*gap),.78+.2*n]
-  },
-  grass(x,y){
-   const clump=fbm(x,y,6,6,31,3),blade=noise(x,y,128,40,35)*.6+noise(y,x,96,56,37)*.4;
-   return [.5*clump+.5*blade,.5+.55*blade+.45*clump,.9]
-  },
-  leaf(x,y){
-   const n=fbm(x,y,6,6,43,4),clump=smoothstep(.3,.75,.6*noise(x,y,44,52,47)+.4*noise(y,x,80,72,49));
-   return [clump*.6+n*.6,.32+.65*clump+.69*n,.78]
-  },
-  wood(x,y){const plank=floor(y*8),g=noise(x,y,6,128,51+plank)*.6+noise(x,y,14,64,57)*.4,gap=clamp(abs(2*((y*8)%1)-1)*-14+14);return [(.4*g+.6)*gap,(.72+.42*g+.12*hash(plank,3,59))*(.45+.55*gap),.72+.2*g]},
-  // Long plates of bark with deep furrows between them.
-  bark(x,y){
-   const n=fbm(x,y,10,4,121,4),u=((x+.1*(fbm(x,y,3,3,125,3)-.5)+.03*(n-.5)+1)%1)*11,i=floor(u),ridge=1-abs(2*(u-i)-1),crossed=smoothstep(.03,.12,abs((y*3+hash(i,2,127)+.12*(n-.5)*4)%1-.5)),furrow=smoothstep(.1,.5,ridge)*(.45+.55*crossed);
-   return [furrow*(.7+.3*n),(.34+.62*furrow)*(.7+.6*n)*(.85+.3*hash(i,1,129)),.9]
-  },
-  plaster(x,y){const n=fbm(x,y,24,24,61,4),stain=fbm(x,y,5,3,65,3);return [n*.4,.76+.18*n+.3*stain,.84+.1*n]},
-  roof(x,y){
-   const row=y*10,tile=x*14+(floor(row)%2)*.5,u=tile%1,v=row%1,n=hash(floor(tile)%14,floor(row),71),round=sin(PI*u);
-   return [round*.7*(1-.35*v)+.2*v,(.62+.38*round)*(.82+.36*n)*(v<.1?.6:1),.74+.1*n]
-  },
-  snow(x,y){const n=fbm(x,y,5,7,81,4),g=hash(floor(x*256),floor(y*256),85);return [n*.8,.88+.16*n+.03*g,g>.985?.18:.62]},
-  sand(x,y){const n=fbm(x,y,6,6,91,4),wave=.5+.5*sin(2*PI*(y*18+fbm(x,y,4,4,95,2)*3)),g=hash(floor(x*256),floor(y*256),97);return [.5*n+.35*wave,.8+.2*n+.08*wave+.12*g,.9]},
-  asphalt(x,y){
-   const n=fbm(x,y,9,9,105,4),grit=hash(floor(x*256),floor(y*256),109),fine=noise(x,y,96,96,111),stone=smoothstep(.52,.8,.6*fine+.4*grit);
-   return [.5*fine+.3*grit,.62+.32*n+.3*(grit-.5)+.44*stone*hash(floor(x*96),floor(y*96),113),.7+.2*n-.2*stone]
-  }
- },bump={plain:.4,rock:3.4,grass:2,leaf:2.6,wood:1.5,plaster:.8,roof:3,snow:1.6,sand:1.5,asphalt:.7,veins:3.4,bark:3};
- layers.forEach((name,layer)=>{
-  const at=layer*N*N*4;
-  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
-   const [h,tone,rough]=make[name](x/N,y/N),i=y*N+x;
-   lift[i]=h;data[at+i*4+2]=clamp(tone/2)*255;data[at+i*4+3]=clamp(rough)*255
-  }
-  const k=bump[name]*2.2;
-  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
-   const h=(i,j)=>lift[((y+j+N)%N)*N+(x+i+N)%N],dx=(h(-1,0)-h(1,0))*k,dy=(h(0,-1)-h(0,1))*k,l=2*sqrt(1+dx*dx+dy*dy),i=at+(y*N+x)*4;
-   data[i]=(.5+dx/l)*255;data[i+1]=(.5+dy/l)*255
-  }
- });
- const t=new T.DataArrayTexture(data,N,N,layers.length);
- t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;
- t.anisotropy=min(4,renderer.capabilities.getMaxAnisotropy());t.needsUpdate=true;
- return t
-})();
-// Foliage: leaves, and leaves under snow, a quarter over their kind. Its triangles are made
-// larger (fuller() below) and get ragged edges, so that a few of them look like a crown.
-surface.tuft={kind:surface.leaf.kind+.25};surface.frost={kind:surface.snow.kind+.25};
+ const pictures=layers.map(name=>surfacePictures[name].map(src=>Object.assign(new Image(),{src})));
+ addEventListener('load',()=>{
+  const c=Object.assign(document.createElement('canvas'),{width:2*N,height:2*N}).getContext('2d',{willReadFrequently:true}),pixels=(image,n)=>{c.drawImage(image,0,0);return c.getImageData(0,0,n,n).data};
+  pictures.forEach(([grey,colour],k)=>{
+   hues.image.data.set(pixels(colour,H),k*H*H*4);
+   // Four squares side by side become the four channels.
+   const from=pixels(grey,2*N),to=skins.image.data,at=k*N*N*4;
+   for(let y=0;y<N;y++)for(let x=0;x<N;x++){const i=4*(y*N+x),q=4*(2*y*N+x);to[at+i]=from[q];to[at+i+1]=from[q+4*N];to[at+i+2]=from[q+8*N*N];to[at+i+3]=from[q+8*N*N+4*N]}
+  });
+  skins.needsUpdate=hues.needsUpdate=true
+ })
+}
+// Foliage, a quarter over its kind: leaves, needles, and needles under snow. fuller() turns
+// each triangle into a card of leaves of its own, larger and out of line with its neighbours.
+surface.tuft={kind:surface.leaf.kind+.25};surface.spruce={kind:surface.needle.kind+.25};surface.frost={kind:surface.snow.kind+.25};
+// Steam and spray: ragged at the edges, but no leaves.
+surface.puff={kind:surface.snow.kind+.28};
 // Half a palm frond: `rib` for the triangle along its rib and `edge` for the one along its
 // edge. The shader cuts the leaflets, so a frond takes no more triangles than ten leaves.
 surface.rib={kind:surface.leaf.kind+.15};surface.edge={kind:surface.leaf.kind+.2};
 // Blades of grass: lit and coloured like the ground they stand on.
 surface.blade={kind:surface.grass.kind+.4};
-function fuller(p,i=p.length-9){
- for(let j=0;j<3;j++){const c=(p[i+j]+p[i+j+3]+p[i+j+6])/3;for(const k of [0,3,6])p[i+j+k]=c+1.3*(p[i+j+k]-c)}
+// Its uv then says what it is made of and how wide it is (up to 16 m, behind the point), and
+// from CARD on which way the crown faces there: that is what lights it, not its own tilt.
+const CARD=4096,cardA=V(),cardB=V(),cardN=V(),cardC=V(),cardTurn=new T.Quaternion();
+function fuller(p,uv,i=p.length-9,j=uv.length-6){
+ cardC.set(0,0,0);for(let k=0;k<9;k+=3){cardC.x+=p[i+k]/3;cardC.y+=p[i+k+1]/3;cardC.z+=p[i+k+2]/3}
+ cardA.set(p[i+3]-p[i],p[i+4]-p[i+1],p[i+5]-p[i+2]);cardB.set(p[i+6]-p[i],p[i+7]-p[i+1],p[i+8]-p[i+2]);
+ const wide=(cardA.length()+cardB.length()+cardA.distanceTo(cardB))/3;cardN.crossVectors(cardA,cardB).normalize();
+ const {x,y,z}=cardC,dice=n=>{const v=sin(x*12.9898+y*78.233+z*37.719+n*4.13)*4375.5;return v-floor(v)};
+ cardTurn.setFromAxisAngle(cardA.normalize().applyAxisAngle(cardN,dice(1)*6.28),.35+.5*dice(2));
+ for(let k=0;k<9;k+=3){
+  cardB.set(p[i+k]-x,p[i+k+1]-y,p[i+k+2]-z).multiplyScalar(1.62).applyQuaternion(cardTurn);
+  p[i+k]=x+cardB.x;p[i+k+1]=y+cardB.y;p[i+k+2]=z+cardB.z
+ }
+ // Its way on an octahedron, in two times eleven bits.
+ const {x:a,y:b,z:c}=cardN,l=abs(a)+abs(b)+abs(c)||1,flat=(v,o)=>(b<0?(1-abs(o/l))*(v<0?-1:1):v/l)*.5+.5;
+ const way=CARD+Math.round(flat(a,c)*2047)*2048+Math.round(flat(c,a)*2047),kind=floor(uv[j]);
+ for(let k=0;k<6;k+=2){uv[j+k]=kind+min(.98,wide*1.62/16);uv[j+k+1]=way}
 }
 // Metres of one repeat, and how strongly the texture shows in the colour.
+const surfaceSizes=[2.5,4,2.6,2.6,2.2,4.5,3.2,5,3.5,2.2,7,3,2.4,5.5,5,1.6,2.8,2.4,9,4],surfaceTones=[.6,1,1,1,1,.8,1,.8,.8,1,1,1,1,1,1,1,1,1,1,1];
 const surfaceCode=`
-uniform highp sampler2DArray surfaces;
-const float surfaceSize[12]=float[12](2.5,9.,3.2,2.6,2.4,4.5,3.2,6.,4.,2.4,7.,3.4);
-const float surfaceTone[12]=float[12](.6,1.,.9,1.,1.,.8,1.,.8,.8,1.,1.,1.);
+uniform highp sampler2DArray surfaces;uniform sampler2DArray hues;
+const float surfaceSize[20]=float[20](${surfaceSizes.map(v=>v.toFixed(1)).join()});
+const float surfaceTone[20]=float[20](${surfaceTones.map(v=>v.toFixed(1)).join()});
+vec3 hueAt(int kind,vec2 uv){return mix(vec3(1.),2.*texture(hues,vec3(uv,float(kind))).rgb,surfaceTone[kind]);}
 // Grassland in patches, from lush to dry, with clumps of low scrub.
 vec3 meadow(vec2 p){
  float m=9.*(texture(surfaces,vec3(p/113.,5.)).b-.5)+7.*(texture(surfaces,vec3(p.yx/31.+.4,5.)).b-.5);
- float scrub=smoothstep(.5,.66,texture(surfaces,vec3(p/21.,3.)).b);
+ float scrub=smoothstep(.5,.6,texture(surfaces,vec3(p/21.,5.)).b);
  return mix(vec3(.74,.9,.7),vec3(1.36,1.2,.84),smoothstep(-.35,.45,m))*(1.-scrub*vec3(.42,.3,.4));
 }
 // Snow as the wind leaves it at p, far metres away: blue hollows between the drifts and
@@ -124,6 +89,18 @@ vec3 meadow(vec2 p){
 vec3 drifts(vec2 p,float far,inout vec3 n){
  vec2 ripple=(texture(surfaces,vec3(p/vec2(9.,6.),8.)).rg*2.-1.)/(1.+.03*far);n=normalize(n+vec3(ripple.x,0.,ripple.y)*.6);
  return mix(vec3(.7,.8,1.),vec3(1.06,1.04,1.),smoothstep(-.6,.6,10.*(texture(surfaces,vec3(p/vec2(53.,29.),5.)).b-.5)));
+}
+// A card of leaves (fuller() below): the place on it in the texture, which it shares with
+// nobody, and whether a leaf hangs there.
+vec4 leafAt(vec2 kind,vec3 corner,out vec2 uv){
+ float wide=fract(kind.x)*16.,layer=int(kind.x)==3?3.:12.;
+ uv=vec2(corner.y+.5*corner.z,.866*corner.z)*wide/surfaceSize[int(layer)]+fract(kind.y*vec2(.3719,.7313));
+ return texture(surfaces,vec3(uv,layer));
+}
+bool bald(vec4 leaf,vec3 corner){return leaf.a>min(.965,.12+2.1*min(corner.x,min(corner.y,corner.z))*3.);}
+vec3 crownWay(float packed){
+ vec2 q=vec2(floor((packed-4096.)/2048.),mod(packed,2048.))/2047.*2.-1.;vec3 n=vec3(q.x,1.-abs(q.x)-abs(q.y),q.y);
+ float t=max(-n.y,0.);n.x+=n.x<0.?t:-t;n.z+=n.z<0.?t:-t;return normalize(n);
 }
 float grain(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 // The normal of the flat face at p. One seen exactly from its edge has no slope
@@ -135,7 +112,7 @@ vec4 surfaceAt(int kind,vec3 p,vec3 n,out vec2 uv){
  vec3 a=abs(n);uv=(a.y>max(a.x,a.z)?p.xz:a.x>a.z?p.zy:p.xy)/surfaceSize[kind];
  vec4 t=texture(surfaces,vec3(uv,float(kind)));
  // The same texture at another scale hides the repeats from afar.
- t.b=mix(1.,2.*t.b*mix(1.,2.*texture(surfaces,vec3(uv.yx*.137+.31,float(kind))).b,.55),surfaceTone[kind]);
+ t.b=mix(1.,2.*t.b*mix(1.,2.*texture(surfaces,vec3(uv.yx*.137+.31,float(kind))).b,.35),surfaceTone[kind]);
  return t;
 }
 // The facet's normal with the bumps of t on it, strength k.
@@ -154,16 +131,34 @@ function surfaceMaterial(o){
  m.onBeforeCompile=surfaceShader;m.customProgramCacheKey=()=>'surface';return m
 }
 function surfaceShader(shader){
- shader.vertexShader='flat varying vec2 vKind;varying vec3 vCorner;\n'+shader.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nvKind=uv;int own=gl_VertexID%3;vCorner=vec3(own==0,own==1,own==2);');
+ shader.vertexShader='attribute vec3 soft;varying vec3 vSoft;flat varying vec2 vKind;varying vec3 vCorner;\n'+shader.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nvKind=uv;vSoft=soft;int own=gl_VertexID%3;vCorner=vec3(own==0,own==1,own==2);');
  shader.fragmentShader=shader.fragmentShader
- .replace('#include <common>','#define SURFACE\nflat varying vec2 vKind;varying vec3 vCorner;\n#include <common>')
+ .replace('#include <common>','#define SURFACE\nflat varying vec2 vKind;varying vec3 vCorner,vSoft;\n#include <common>')
  .replace('#include <lights_pars_begin>','#include <lights_pars_begin>\n#include <surface>')
  .replace('#include <color_fragment>',`#include <color_fragment>
 vec3 airRay0=(vec4(-vViewPosition,0.)*viewMatrix).xyz,place=airRay0+cameraPosition,facet=flatNormal(airRay0);
 ${dissolve}
-int kind=int(vKind.x+.5);if(kind==1&&abs(facet.y)>.8)kind=10;vec2 spot; // blocks only show on the sides of stone
-vec4 skin=surfaceAt(kind,place,facet,spot);
-if(fract(vKind.x)>.3)facet=vec3(0.,1.,0.);
+bool card=vKind.y>4000.;
+// Stone and ground are round where their faces meet (soften() in scenery.js).
+vec3 flatFacet=facet;if(dot(vSoft,vSoft)>.2)facet=normalize(vSoft)*sign(dot(vSoft,facet)+1e-6);
+int kind=card?int(vKind.x):int(vKind.x+.5);vec2 spot; // blocks only show on the sides of stone
+vec4 skin=surfaceAt(kind,place,flatFacet,spot);
+// Bare stone has shapes of its own at every size: the scan up close, and the same stone
+// three times and ten times as large for the ledges and hollows of a cliff.
+bool stony=kind==1||kind==13||kind==14;
+if(!card)diffuseColor.rgb*=hueAt(kind,spot);
+if(stony){
+ vec4 wide=texture(surfaces,vec3(spot*.31+.2,13.)),vast=texture(surfaces,vec3(spot.yx*.087+.6,float(kind)));
+ skin.b*=mix(1.,2.*wide.b,.55)*mix(1.,2.*vast.b,.35);skin.rg+=(wide.rg-.5)*.8+(vast.gr-.5)*.5;
+}
+if(card){
+ vec4 leaf=leafAt(vKind,vCorner,spot);if(bald(leaf,vCorner))discard;
+ // Lit as part of the crown, each leaf a little its own way. Colours differ from leaf to leaf.
+ facet=normalize(crownWay(vKind.y)+vec3(0.,.25,0.)+.9*vec3(leaf.r-.5,.3*(leaf.r-leaf.g),leaf.g-.5));
+ skin=vec4(.5,.5,2.*leaf.b,.62);
+ diffuseColor.rgb*=mix(vec3(.82,.9,.8),vec3(1.22,1.1,.9),fract(leaf.a*7.3));
+}
+else if(fract(vKind.x)>.3)facet=vec3(0.,1.,0.);
 else if(fract(vKind.x)>.1&&fract(vKind.x)<.22){
  // How far along this piece of the rib, and how far out from it.
  vec2 leaf=fract(vKind.x)<.17?vec2(vCorner.y+vCorner.z,vCorner.z):vec2(vCorner.y,vCorner.y+vCorner.z);
@@ -181,14 +176,14 @@ else if(fract(vKind.x)>.1){
  facet=normalize(facet+.75*full*(1.-inner)*away/max(length(away),1e-9));
 }
 diffuseColor.rgb*=skin.b;
-if(kind==1){
+if(stony){
  // Rain has washed a steep face for ages: long pale and dark runs down it, broken by wide beds.
  float steep=1.-smoothstep(.35,.8,abs(facet.y)),run=texture(surfaces,vec3(spot.x*.7+.13,place.y/90.,5.)).b+texture(surfaces,vec3(spot.x*2.3,place.y/46.,3.)).b*.5,
   band=texture(surfaces,vec3(spot.x*.021,place.y/38.,5.)).b;
- diffuseColor.rgb*=mix(1.,clamp(.45+.62*run,.6,1.35)*(.55+.95*band),steep);
+ diffuseColor.rgb*=mix(1.,clamp(.62+.44*run,.7,1.25)*(.68+.62*band),steep);
 }
-if(kind==2){diffuseColor.rgb*=meadow(place.xz);facet=normalize(facet+vec3(0.,.45*sign(facet.y),0.));}openSky=1.-.93*vKind.y;
-if(kind==7&&facet.y>.6&&fract(vKind.x)<.1){
+if(kind==2){diffuseColor.rgb*=meadow(place.xz);facet=normalize(facet+vec3(0.,.45*sign(facet.y),0.));}openSky=card?1.:1.-.93*vKind.y;
+if(kind==7&&!card&&facet.y>.6&&fract(vKind.x)<.1){
  float far=length(airRay0);vec2 flake=floor(place.xz*16.);diffuseColor.rgb*=drifts(place.xz,far,facet);
  diffuseColor.rgb*=1.+7.*step(.988,fract(sin(dot(flake,vec2(23.53,54.38)))*43758.54))*(1.-smoothstep(8.,34.,far));
 }
@@ -198,7 +193,7 @@ float soaked=1.-smoothstep(-7.6,-6.6,place.y+.4*skin.b);diffuseColor.rgb*=1.-.5*
  .replace('#include <normal_fragment_maps>','normal=normalize((viewMatrix*vec4(bumped(facet,skin,1./(1.+.012*length(airRay0))),0.)).xyz);')
  .replace('#include <lights_fragment_maps>',`#include <lights_fragment_maps>
 // Leaves let light through: trees glow where they stand before the sun.
-if(kind==3)reflectedLight.directDiffuse+=material.diffuseColor*vec3(1.15,1.,.55)*sunTint*openSky*sunShade(airRay,facet)*.31831
+if(card||kind==3)reflectedLight.directDiffuse+=material.diffuseColor*vec3(1.15,1.,.55)*sunTint*openSky*sunShade(airRay,facet)*.31831
  *(.35*max(-dot(airNormal,sunWay),0.)+.9*pow(max(dot(normalize(airRay),sunWay),0.),6.));`)
 }
 const solid=surfaceMaterial();
@@ -248,7 +243,7 @@ void main(){
  // meet inside one wall.
  vec3 c,n=flatNormal(ray),v=normalize(ray);float dusk=airDark.z;vec2 spot;
  // Window cells 2.6 m wide, 3.8 m a floor; past a pixel they blend to their average.
- vec2 cell=face/vec2(2.6,3.8),w=max(fwidth(cell),1e-4),part=between(cell,w,vec2(.14,.22),vec2(.86,.84));vec4 skin=surfaceAt(5,ray+cameraPosition,n,spot);
+ vec2 cell=face/vec2(2.6,3.8),w=max(fwidth(cell),1e-4),part=between(cell,w,vec2(.14,.22),vec2(.86,.84));vec4 skin=surfaceAt(19,ray+cameraPosition,n,spot);
  if(face.x<0.)c=tint*mix(.8,3.,dusk)*(face.x<-2.5?smoothstep(.15,.83,cos(airState.z*3.77+tint.g*64.)):1.);
  else{
   float aa=clamp(1.5-2.5*max(w.x,w.y),0.,1.),r=hash(floor(cell)+floor(tint.rb*900.));

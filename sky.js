@@ -52,7 +52,7 @@ const air={
  beamAt:{value:new T.Vector4()},beamWay:{value:V(0,0,-1)},// headlights: place from the camera, strength
  // Sun shadows (graphics.js): maps side by side, from near to far.
  shadeMap:{value:null},shadeMatrix:{value:new Float32Array(48)},shadeInfo:{value:new T.Vector4()},shadeFar:{value:V()},
- surfaces:{value:null}                                   // textures (materials.js)
+ surfaces:{value:null},hues:{value:null}                                   // textures (materials.js)
 };
 const airCode=`
 #ifndef AIR

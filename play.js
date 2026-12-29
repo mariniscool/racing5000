@@ -782,5 +782,7 @@ graphics.onLevel=()=>{
 };
 for(const [game,key,{levels}] of [[race,'race',rivals],[chase,'chase',police],[driftRun,'drift',driftRun]]){const n=Number(routeParams.get(key));game.choose(levels[n]&&!world.round?n:0)}
 cup.enter();
-reset();change('ready');draw();$('loader').remove();
+reset();change('ready');draw();
+// The textures are there now (materials.js).
+addEventListener('load',()=>{draw();$('loader').remove()});
 requestAnimationFrame(()=>{draw();requestAnimationFrame(tick)});

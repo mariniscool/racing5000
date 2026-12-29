@@ -100,24 +100,33 @@ void finish(vec3 c){
  gl_FragColor=vec4(c,1.);
 }`;
  const landMat=new T.ShaderMaterial({fog:false,
-  vertexShader:`varying vec3 world,ray;
-void main(){vec3 p=position;world=p;${sink}ray=p-cameraPosition;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+  vertexShader:`varying vec3 world,ray,lean;
+void main(){vec3 p=position;world=p;lean=normal;${sink}ray=p-cameraPosition;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
   fragmentShader:`${common}
+varying vec3 lean;
 ${surfCode}
 void main(){
  ${areasAt('world')}
  // r varies from facet to facet but is smooth in the normal, so it stays steady across one.
- vec3 n=facet();vec2 spot;float r=.5+.5*sin(n.x*29.+n.z*23.),steep=1.-n.y,near=1./(1.+.004*length(ray));
+ vec3 n=normalize(lean);vec2 spot;float far=length(ray),near=1./(1.+.004*far);
+ // Gullies and spurs between the points of the land, down to a few metres across.
+ vec3 fold1=texture(surfaces,vec3(world.xz/190.,1.)).rgb,fold2=texture(surfaces,vec3(world.zx/61.+.37,1.)).rgb;
+ float rugged=smoothstep(.04,.3,1.-n.y);
+ n=normalize(n+vec3(fold1.r-.5+.6*(fold2.g-.5),0.,fold1.g-.5+.6*(fold2.r-.5))*mix(.25,1.5,rugged));
+ float r=clamp(fold1.b*1.3-.1,0.,1.),steep=1.-n.y;
  // Rock breaks through where it is steep, along its own bumps.
- vec4 stone=surfaceAt(1,world*.55,n,spot),turf=surfaceAt(2,world,n,spot);
+ vec4 stone=surfaceAt(1,world*.55,normalize(lean),spot),turf=surfaceAt(2,world,vec3(0.,1.,0.),spot);
  // Layers follow the hillside across facet edges. Let snow settle in
  // gullies, leaving the steep ledges exposed.
  float fold=texture2D(cloudField,world.xz/460.).r-.5;
  float bed=world.y*.31+fold*6.+1.4*(stone.b-1.);
  float strata=(.14*sin(bed)+.08*sin(bed*2.7))*(1.-smoothstep(.55,2.,fwidth(bed)));
  float h=world.y+22.*(r-.5)+68.*fold+14.*(stone.b-1.),snowy=${snowOn('world')};
- vec3 c=${either('soil')}*turf.b*meadow(world.xz);vec4 skin=turf;
- float bare=smoothstep(.26,.44,steep+.22*(stone.b-1.)),pale=smoothstep(150.,230.,h)*(1.-smoothstep(.55,.75,steep)),
+ // Heath with bare patches, seen from the air, over the grass up close.
+ vec4 heath=texture(surfaces,vec3(world.xz/17.,18.)),wider=texture(surfaces,vec3(world.zx/83.+.3,18.));
+ vec3 c=${either('soil')}*mix(1.,turf.b,1./(1.+.01*far))*2.*heath.b*mix(1.,2.*wider.b,.6)*mix(vec3(1.),hueAt(18,world.xz/17.)*hueAt(18,world.zx/83.+.3),.8)*meadow(world.xz);vec4 skin=turf;
+ n=normalize(n+vec3(heath.r-.5+wider.r-.5,0.,heath.g-.5+wider.g-.5)*.9);
+ float bare=smoothstep(.24,.4,steep+.16*(stone.b-1.)+.25*(fold1.b-.5)),pale=smoothstep(150.,230.,h)*(1.-smoothstep(.55,.75,steep)),
   white=smoothstep(mix(265.,-6.,snowy),mix(300.,8.,snowy),h)*(1.-smoothstep(.45,.62,steep+.25*(1.-stone.b)));
  vec3 cliff=mix(${either('rock')},${either('peak')},pale)*stone.b*(1.+strata+.46*fold);
  c=mix(c,cliff,mix(bare,1.,pale));
@@ -161,7 +170,7 @@ void main(){vec3 n=facet();vec2 spot;vec4 skin=surfaceAt(3,world*.7,n,spot);
  const treeDepth=new T.ShaderMaterial({fog:false,vertexShader:`${treePlace}
 void main(){gl_Position=projectionMatrix*viewMatrix*vec4(planted(),1.);}`,fragmentShader:'void main(){gl_FragColor=vec4(1.);}'});
  // Share of the forest drawn per graphics level (LOW, MEDIUM, HIGH).
- const share=[.3,.6,1];
+ const share=[.14,.28,1];
  let level=typeof graphics==='object'?graphics.level:graphicsLevel;
 
  const tiles=new Map(),root=new T.Group();scene.add(root);
@@ -190,13 +199,13 @@ void main(){gl_Position=projectionMatrix*viewMatrix*vec4(planted(),1.);}`,fragme
     pos.push(...at(s+n*to,d*(i<2?l-out(s,-d):i<3?l+out(s,d):l),y??brow(t,s,l)-.3).toArray()));
    for(const [p,q] of [[2,3],[3,4],[4,5],[5,6],[6,7],[7,0]])index.push(...(d*to<0?[k+1,k+q,k+p]:[k+1,k+p,k+q]))
   }
-  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(index);
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(index);g.computeVertexNormals();
   g.computeBoundingSphere();g.boundingSphere.radius*=1.2;
   const crag=new T.Mesh(g,landMat);crag.castShadow=true;crag.userData={from:a,to:b,row:n};crags.push(crag);root.add(crag)
  }
  const probe={y:0,flag:0,d:0,forest:true};
  function build(i,j){
-  const n=N+1,pos=new Float32Array(n*n*3),flags=new Uint8Array(n*n),open=new Float32Array(n*n);let wet=false;
+  const n=N+1,pos=new Float32Array(n*n*3),lean=new Float32Array(n*n*3),flags=new Uint8Array(n*n),open=new Float32Array(n*n);let wet=false;
   for(let b=0;b<n;b++)for(let a=0;a<n;a++){
    const gx=i*N+a,gz=j*N+b,k=b*n+a;
    const x=gx*STEP+(hash(gx,gz*7+3)-.5)*STEP*.55,z=gz*STEP+(hash(gx*5+1,gz)-.5)*STEP*.55;
@@ -204,6 +213,12 @@ void main(){gl_Position=projectionMatrix*viewMatrix*vec4(planted(),1.);}`,fragme
    // Where trees may grow: clear of the road, above the shore, below the
    // tree line and where the world has them.
    open[k]=probe.d>52&&!probe.flag&&probe.y>-4&&probe.y<200&&probe.forest?1:0
+  }
+  // Round slopes: the normal at every point, from the land on both sides of it, also
+  // where that belongs to the next tile.
+  const high=(a,b)=>{if(a>=0&&b>=0&&a<n&&b<n)return pos[(b*n+a)*3+1];const gx=i*N+a,gz=j*N+b;return ground(gx*STEP+(hash(gx,gz*7+3)-.5)*STEP*.55,gz*STEP+(hash(gx*5+1,gz)-.5)*STEP*.55,probe).y};
+  for(let b=0;b<n;b++)for(let a=0;a<n;a++){
+   const x=high(a-1,b)-high(a+1,b),z=high(a,b-1)-high(a,b+1),l=Math.hypot(x,2*STEP,z);lean.set([x/l,2*STEP/l,z/l],(b*n+a)*3)
   }
   // The sea reads its depth from a map that wraps round the world: 1 at the
   // surface and above, 0 at 24 m deep.
@@ -223,8 +238,8 @@ void main(){gl_Position=projectionMatrix*viewMatrix*vec4(planted(),1.);}`,fragme
    // Up to three trees a cell in the forest patches, on gentle slopes only.
    const patch=noise((i*N+a)/9,(j*N+b)/9),hs=q.map(y),rise=Math.max(...hs)-Math.min(...hs);
    if(rise>STEP*.85||!q.every(m=>open[m]))continue;
-   for(let t=0;t<3;t++){
-    if(hash(i*N+a+t*7919,j*N+b-t*104729)>smooth(.42,.72,patch)*.9)continue;
+   for(let t=0;t<6;t++){
+    if(hash(i*N+a+t*7919,j*N+b-t*104729)>smooth(.3,.5,patch)*(t<3?.9:.75))continue;
     const u=hash(i*N+a+t*31,j*N+b+57),w=hash(i*N+a-t*13,j*N+b+91);
     // Use the rendered triangle for all three coordinates. Bilinear
     // interpolation can leave a root suspended over a concave facet.
@@ -241,7 +256,7 @@ void main(){gl_Position=projectionMatrix*viewMatrix*vec4(planted(),1.);}`,fragme
   // Where the sea shows: graphics.js mirrors it only while such a tile is in view.
   tile.userData.wet=wet&&new T.Sphere(V(i*TILE+TILE/2,water.position.y,j*TILE+TILE/2),TILE*.72);
   if(index.length){
-   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setIndex(index);g.computeBoundingSphere();
+   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('normal',new T.BufferAttribute(lean,3));g.setIndex(index);g.computeBoundingSphere();
    g.boundingSphere.radius*=1.2;
    const land=new T.Mesh(g,landMat);land.castShadow=true;tile.add(land)
   }

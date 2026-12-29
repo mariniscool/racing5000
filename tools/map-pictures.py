@@ -16,7 +16,7 @@ from browsers import Browsers
 PLACES = {'sunset': (900, [450, 1590, 3510, 5720, 8570]),
           'tokyo': (290, [304, 1940, 4090, 5848, 8010]),
           'sunrise': (5250, [1060, 2420, 4698, 7650, 8820])}
-TAKE = r"""<script>{
+TAKE = r"""<script>addEventListener('load',()=>{
 const take=(s,w,h,q)=>{
  document.body.dataset.state=mode='drive';run.s=s;run.speed=52;run.time=run.s/60;
  draw();
@@ -24,7 +24,7 @@ const take=(s,w,h,q)=>{
 };
 const [large,areas]=%s,made=[take(large,1120,630,.84),...areas.map(s=>take(s,256,144,.8))];
 mode='ready';document.body.textContent=JSON.stringify(made)
-}</script>"""
+})</script>"""
 
 
 def take(browser, name):

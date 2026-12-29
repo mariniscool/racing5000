@@ -187,7 +187,8 @@ function testSession(){
  check(!renderer.getContext().getError(),'WebGL');
  console.log('SORA_TEST_OK',count,world.round?'cup':world.id,practiceStart,time,soraDetail);
 }
-testSession()
+// The textures come with the page's load event (materials.js).
+addEventListener('load',testSession)
 </script>
 """
 def session(pool,query):
