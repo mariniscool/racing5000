@@ -299,6 +299,11 @@ sky.renderOrder=2;scene.add(sky);
 // writes the heights of each tile it builds, the sea wraps them round the world.
 const seaFloor=new T.DataTexture(new Uint8Array(256*256).fill(0),256,256,T.RedFormat);
 seaFloor.wrapS=seaFloor.wrapT=T.RepeatWrapping;seaFloor.minFilter=seaFloor.magFilter=T.LinearFilter;seaFloor.needsUpdate=true;
+// Shared by the beach and the sea. Increasing phase sends the crest toward
+// shallower water, then up the sand as the wash reaches its highest point.
+const surfCode=`float surfPhase(vec2 p){
+ return airState.z*1.35+1.6*sin(dot(p,vec2(.21,.17)))+.65*sin(dot(p,vec2(-.37,.28)));
+}`;
 // The sea: travelling waves tilt the surface, which reflects the sky (more
 // toward the horizon) over a body that turns lighter where the floor is near.
 // On HIGH it also mirrors the world above it (graphics.js).
@@ -308,6 +313,7 @@ uniforms:{mirror:{value:null},mirrored:{value:0},mirrorFade:{value:1},mirrorMatr
 vertexShader:`varying vec3 p;void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
 fragmentShader:`#include <air>
 varying vec3 p;uniform sampler2D mirror,seaFloor;uniform mat4 mirrorMatrix;uniform float mirrored,mirrorFade;uniform vec3 deep,shallow;
+${surfCode}
 // The slope of one travelling wave, faded out before it gets finer than a pixel.
 vec2 wave(vec2 dir,float k,float speed,float slope){float ph=dot(p.xz,dir)*k+airState.z*speed;
 return dir*slope*cos(ph)*(1.-smoothstep(.5,1.5,fwidth(ph)));}
@@ -325,7 +331,9 @@ void main(){
  float depth=24.*(1.-texture2D(seaFloor,(p.xz/16.+.5)/256.).r),clear=exp(-depth*.22);
  float shade=sunShade(ray,vec3(0.,1.,0.)),lit=max(sunWay.y,0.);
  vec3 light=(skyLight+sunTint*lit*shade)*.31831;
- vec3 body=mix(deep,shallow,clear)*light;
+ // Intersecting ripples concentrate sunlight on the shallow bottom.
+ float focus=1.-smoothstep(.015,.095,abs(chop.x+.6*chop.y));
+ vec3 body=mix(deep,shallow,clear)*(light+sunTint*lit*shade*.19*clear*focus);
  // Waves that stand against the light let some of it through.
  body+=shallow*light*.35*max(0.,.5*dot(v.xz,g)*6.);
  vec3 col=airColor(r);
@@ -334,8 +342,10 @@ void main(){
  float s=max(dot(r,sunWay),0.);col+=sunTint*shade*(pow(s,420.)*9.+pow(s,60.)*.25);
  col=mix(body,col,.02+.98*pow(1.-clamp(dot(-v,n),0.,1.),5.));
  // Foam that rolls in where the water ends.
- float line=.5+.5*sin(depth*3.2-airState.z*1.1+sin(p.x*.31+p.z*.23)*1.6+chop.y*5.);
- col=mix(col,vec3(.9)*light,.68*(1.-smoothstep(.6,3.2,depth))*smoothstep(.42,.91,line+chop.x));
+ float phase=surfPhase(p.xz)+depth*3.2+chop.y*3.;
+ float crest=smoothstep(.12,.95,sin(phase)+chop.x);
+ float foam=(1.-smoothstep(.6,3.6,depth))*mix(crest,.34,smoothstep(.8,2.8,fwidth(phase)));
+ col=mix(col,vec3(.9)*light,.78*foam);
  gl_FragColor=vec4(haze(col,ray),1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>

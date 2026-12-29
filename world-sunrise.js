@@ -220,11 +220,10 @@ function plain(){
 // A fall from y down to foot (both above the sea), w wide, l metres beside the road
 // and turned toward who comes. With mist at its foot.
 function fall(s,l,w,y,foot,turned,k){
- const {stand,plant,pen}=azure,m=stand(s,l,-centers[s].y,turned),p=pen(m),put=(x,y,z,...size)=>m.clone().multiply(new T.Matrix4().makeTranslation(x,y,z)).multiply(new T.Matrix4().makeScale(...size)),drops=[],spray=[];
- mist.curtain(p,k,-.12*w,w*.7,foot,y,-1.5,4);mist.curtain(p,k+3,.3*w,w*.4,foot,y+1,-.5,3);p.box(0,y-.5,6,w*1.1,1.4,16,0x7fd8d0,lit);
+ const m=azure.stand(s,l,-centers[s].y,turned),p=azure.pen(m);
+ p.box(0,y-1,6,w*1.1,1.4,16,canyon.hue(y),surface.rock);
+ mist.cascades(m,[[w,y+.5,foot,0]]);
  for(const d of [-1,1])for(let i=0;i<5;i++)p.box(d*(w*.72+1.5*dice(k,i)),mix(foot,y+3,(i+.5)/5),3,w*.45,(y-foot+8)/5,9+3*dice(k,i+5),canyon.hue(mix(foot,y,(i+.5)/5)),surface.rock);
- for(let i=0;i<30;i++)drops.push(put(w*(dice(k,i)-.5)*.9,y+.5,-5-1.6*dice(i,k),1.3,y-foot,1));for(let i=0;i<14;i++)spray.push(put(w*1.1*(dice(k,i+40)-.5),foot+.6,-6-5*dice(i,k+1),2,2,2));
- plant(mist.streak,drops,{k,key:'fall',reach:60,code:'float age=fract(t*.42);transformed.y=transformed.y*(.4+age)-age*age;'});plant(mist.foam,spray,{k,key:'spray',code:'float age=fract(t*.55);transformed=transformed*(.4+age)*smoothstep(1.,.6,age)+vec3(0.,3.4*age*(1.6-age),-2.4*age);'})
 }
 // Fire in bowls beside the road at [s, metres to the side].
 function fires(list){
@@ -293,19 +292,17 @@ function buried(){
 const steps=[[-93,138],[-76,88],[-59,40],[-42,-9]];
 function waterfall(s,turned){
  // It is turned toward the start.
- const {stand,plant,pen}=azure,o=centers[s].y,move=(x,y,z)=>new T.Matrix4().makeTranslation(x,y,z),face=stand(s,0,-o,PI).multiply(move(0,0,62)).multiply(new T.Matrix4().makeRotationY(turned)).multiply(move(0,0,-62)),p=pen(face),drops=[],spray=[];
+ const {stand,pen}=azure,o=centers[s].y,move=(x,y,z)=>new T.Matrix4().makeTranslation(x,y,z),face=stand(s,0,-o,PI).multiply(move(0,0,62)).multiply(new T.Matrix4().makeRotationY(turned)).multiply(move(0,0,-62)),p=pen(face),shelves=[];
  for(let i=0;i<3;i++){
-  const [l,y]=steps[i],[m,foot]=steps[i+1],w=[17,25,34][i],z=-l-(i?0:4);
+  const [l,y]=steps[i],[,foot]=steps[i+1],w=[17,25,34][i],z=-l-(i?0:4);
   // The shelf that the water falls from, open in the middle, and rocks at its foot.
   mist.pillars(p,i+3,-w/2-3,w/2+3,z,24,y-1,foot-8);
   for(const d of [-1,1])mist.pillars(p,i*7+d+40,min(d*(w/2+5),d*(w/2+60-8*i)),max(d*(w/2+5),d*(w/2+60-8*i)),z-2-3*i,30,y+9-3*i,foot-9);
-  p.box(0,y-.4,z+5,w,1.4,14,0x9fd0d8,lit);
-  const parts=[[-.29*w,.36*w],[.2*w,.5*w]];parts.forEach(([x,b],n)=>mist.curtain(p,i*5+n,x,b,foot,y+.4,z-3.4));
-  for(let k=0;k<26+8*i;k++){const [x,b]=parts[k%2];drops.push(face.clone().multiply(move(x+b*(dice(k,i)-.5),y+.5,z-6.2-1.6*dice(k,i+4))).multiply(new T.Matrix4().makeScale(1.3,y-foot,1)))}
-  for(let k=0;k<13+4*i;k++)spray.push(face.clone().multiply(move(w*1.1*(dice(k,i+9)-.5),foot+.6,z-8-5*dice(k,i+12))).multiply(new T.Matrix4().makeScale(1.5+i*.5,1.5+i*.5,1.5)));
+  p.box(0,y-.9,z+5,w,1.4,14,0x4c5150,surface.rock);
+  shelves.push([w,y+.6,foot,z-1.6]);
   for(let k=0;k<7;k++)p.put('bud',(k-3)*w*.17,foot+.8,z-10-3*dice(k,i),2.2+dice(k,2),2.4,2.2,[0x4c5150,0x5b605c][k%2],surface.rock,k)
  }
- for(const k of [0,1]){plant(mist.streak,drops.filter((_,i)=>i%2===k),{k,key:'fall',reach:60,code:'float age=fract(t*.42);transformed.y=transformed.y*(.4+age)-age*age;'});plant(mist.foam,spray.filter((_,i)=>i%2===k),{k,key:'spray',code:'float age=fract(t*.55);transformed=transformed*(.4+age)*smoothstep(1.,.6,age)+vec3(0.,3.4*age*(1.6-age),-2.4*age);'})}
+ mist.cascades(face,shelves);
  const arc=mist.rainbow(36);arc.matrixAutoUpdate=false;arc.matrix.copy(face).multiply(new T.Matrix4().makeRotationY(-.1)).multiply(move(2,24,46));arc.castShadow=false;group.add(arc)
 }
 // A small flock climbs through the span as the car clears the first gate.

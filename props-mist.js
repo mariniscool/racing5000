@@ -84,9 +84,6 @@ function roots(p,x,y,z,k,n=6){
 function column(p,k){const h=3+6*dice(k,1);p.box(0,.3,0,2,1.4,2,stones[k%4],surface.rock);p.put('tube',0,h/2,0,.72,h,.72,stones[(k+1)%4],surface.rock);if(k%2)p.box(0,h+.3,0,2,.7,2,stones[(k+2)%4],surface.rock);p.put('bud',.3,h+(k%2?.7:.1),0,.9,.4,.9,moss[k%3],surface.leaf);if(k%3===0){p.put('tube',2.6,.5,1,.7,3.6,.7,stones[k%4],surface.rock,.4,PI/2)}}
 // A stone lantern.
 function lantern(p){p.box(0,.2,0,1.1,.6,1.1,stones[1],surface.rock);p.box(0,1.1,0,.42,1.5,.42,stones[3],surface.rock);p.box(0,2,0,.95,.2,.95,stones[1],surface.rock);p.box(0,2.45,0,.62,.7,.62,0xffce7e,lit);for(const x of [-1,1])for(const z of [-1,1])p.box(x*.33,2.45,z*.33,.12,.72,.12,stones[0],surface.rock);p.put('cone',0,3.1,0,.95,.65,.95,stones[2],surface.rock)}
-// Falling water: one streak in a frame as high as its fall, and foam below.
-const streak=(p,k)=>p.put('bud',0,-.06,0,.34+.16*(k%2),.1,.2,[0xffffff,0xdff0f6][k%2],lit);
-const foam=(p,k)=>p.put('ball',0,0,0,1.4,.9,1.4,[0xf4fafc,0xe4f1f5][k%2],lit);
 // A rainbow in the spray, r metres wide, as light that is added to what is behind.
 function rainbow(r){
  const at=[],hue=[],bands=[[.5,.1,.08],[.5,.27,.06],[.46,.42,.08],[.12,.42,.14],[.08,.26,.5],[.26,.1,.46]],n=36,w=r*.028;
@@ -99,10 +96,27 @@ function rainbow(r){
 function pillars(p,k,x0,x1,z,deep,y,foot,r=4.2){
  let i=0;for(let row=0;row*r*1.5<=deep;row++)for(let x=x0+(row%2)*r*.87;x<=x1;x+=r*1.74){i++;const top=y+(dice(k,i)-.6)*r*1.3+row*1.2,h=top-foot;p.put('post',x,foot+h/2,z+row*r*1.5,r,h,r,[0x4c5150,0x5b605c,0x42474a,0x676b62][floor(4*dice(k,i+99))],surface.rock);p.put('post',x,top+.1,z+row*r*1.5,r*.98,.9,r*.98,moss[i%3],surface.grass)}
 }
-// A curtain of water w wide from y1 down to y0, bulging out toward -z.
-function curtain(p,k,x,w,y0,y1,z,bulge=3){
- const n=max(4,Math.round(w/2.6)),m=5,f=(i,j)=>{const u=i/n,t=j/m;return [x+(u-.5)*w*(1+.12*t),mix(y1,y0,t),z-bulge*sin(PI*(.12+.76*u))-1.6*sqrt(t)-.9*dice(k,i)*t]};
- for(let i=0;i<n;i++)for(let j=0;j<m;j++)p.face(f(i,j),f(i+1,j),f(i+1,j+1),f(i,j+1),[0x86b9ca,0xc6e2ea,0x6fa6ba,0xa3cbd8][(i*3+(dice(k,i+j*7)<.25))%4],lit)
+// Water flies out from each shelf toward -z. Sample the arc in time, so
+// the first metres turn smoothly from the pool into the vertical drop.
+function cascades(frame,shelves){
+ const ways=[],clouds=[];
+ for(const [w,y,foot,z] of shelves){
+  const reach=.96*sqrt(y-foot),lip=z-2;
+  for(const [x,width] of [[-.27*w,.55*w],[.23*w,.51*w]]){
+   const line=[[x,y,z+8,1,0,width,0]];
+   for(let i=0;i<=8;i++){
+    const t=i/8,h=(y-foot)*t*t;
+    line.push([x,y-h,lip-reach*t,1,0,width*(1+.32*t),h])
+   }
+   ways.push(line)
+  }
+  for(let i=0;i<24;i++){
+   const r=(.11*w+2)*(.7+.9*dice(i,y));
+   clouds.push(frame.clone().multiply(new T.Matrix4().makeScale(r,r,r).setPosition(
+    1.3*w*(dice(i,foot)-.5),foot+.45*r,lip-reach-3*dice(y,i))))
+  }
+ }
+ wild.falling(frame,ways);wild.vapour(clouds)
 }
 // A water lily, and the leaves round it.
 function lily(p,k){for(let i=0;i<6;i++){const a=i*2.4+k,r=1.5*sqrt(i);const x=r*cos(a),z=r*sin(a),q=.8+.4*dice(k,i),f=j=>[x+q*cos(j*PI/3),.05+.01*i,z+q*sin(j*PI/3)];for(const j of [0,3])p.face(f(j),f(j+1),f(j+2),f(j+3),[0x5c9a4a,0x6faa52,0x4b8642][i%3],surface.leaf)}for(let i=0;i<5;i++){const a=i*1.257;p.put('dot',.26*cos(a),.3,.26*sin(a),.2,.3,.2,k%2?0xf6a8c8:0xfff4f0)}p.put('dot',0,.35,0,.14,.24,.14,0xf4c63a)}
@@ -115,5 +129,5 @@ function rootplate(p,x,y,r){
 const hub=46;
 function mast(p){for(let i=0;i<4;i++){const y=i*hub/4,r=2-.32*i;for(let j=0;j<10;j++){const f=(y,r,j)=>[r*cos(j*PI/5),y,r*sin(j*PI/5)];p.face(f(y,r,j),f(y,r,j+1),f(y+hub/4,r-.32,j+1),f(y+hub/4,r-.32,j),i===3&&j%2?0xe8ecee:0xf6f7f5,surface.plain)}}p.box(0,hub,.4,2.2,2.2,6.4,0xf6f7f5);p.box(0,hub,3.7,1.8,1.8,.3,0xd8452f)}
 function rotor(p){p.put('bud',0,0,0,1.3,1.3,1.5,0xf6f7f5);for(let i=0;i<3;i++){const a=i*2*PI/3,f=(x,y,z)=>[x*cos(a)-y*sin(a),x*sin(a)+y*cos(a),z];for(const [y,y2,z,w,w2,c] of [[1,6,0,.5,1.1,0xf6f7f5],[6,19,0,1.1,.6,0xf6f7f5],[19,23,0,.6,.15,0xd8452f]])p.face(f(-w*.4,y,z+.3),f(w,y,z-.2),f(w2,y2,z-.1),f(-w2*.4,y2,z+.1),c,surface.plain)}}
-return {hub,mast,rotor,pillars,curtain,lily,rootplate,giant,fern,stone,shrooms,meadow,fallen,gate,arch,blossom,prasat,roots,column,lantern,streak,foam,rainbow,moss,stones,vermilion}
+return {hub,mast,rotor,pillars,cascades,lily,rootplate,giant,fern,stone,shrooms,meadow,fallen,gate,arch,blossom,prasat,roots,column,lantern,rainbow,moss,stones,vermilion}
 })();
