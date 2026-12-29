@@ -1005,9 +1005,11 @@ function reflections(){
   fragmentShader:`#include <air>
    varying vec2 q;varying vec3 tint;
    void main(){
+    // At the edge of the quad multisampling can take q.y below 0, where a root is
+    // no number. One such pixel in the mirror blackened a whole stretch of wet road.
     float wave=q.y*87.+airState.z*1.8,side=q.x-.5+.13*sin(wave*2.7)+.09*sin(wave*1.5);
     float intensity=.18+.82*pow(.5+.5*sin(wave+sin(wave*3.4)+side*4.),2.);
-    gl_FragColor=vec4(tint,intensity*(1.-smoothstep(.0,.52,abs(side)))*sqrt(q.y)*.86);
+    gl_FragColor=vec4(tint,intensity*(1.-smoothstep(.0,.52,abs(side)))*sqrt(max(q.y,0.))*.86);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
    }`});
