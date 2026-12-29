@@ -22,7 +22,7 @@ function lump(p,x,y,z,r,h,k,col,made=surface.tuft,rough=.34,d=r,fine=1,floor=-1e
 function tri(p,a,b,c,col,made){const t=new T.Color(col);for(const v of [a,b,c])emit(made,p.q(...v),t)}
 // A trunk along points [x, y, z, radius].
 function limb(p,line,col=0x5a4030,n=6){
- for(let i=0;i<line.length-1;i++){const [a,b]=[line[i],line[i+1]],f=([x,y,z,r],j)=>[x+r*cos(2*PI*j/n),y,z+r*sin(2*PI*j/n)];for(let j=0;j<n;j++)p.face(f(a,j),f(a,j+1),f(b,j+1),f(b,j),col,surface.wood)}
+ for(let i=0;i<line.length-1;i++){const [a,b]=[line[i],line[i+1]],f=([x,y,z,r],j)=>[x+r*cos(2*PI*j/n),y,z+r*sin(2*PI*j/n)];for(let j=0;j<n;j++)p.face(f(a,j),f(a,j+1),f(b,j+1),f(b,j),col,surface.bark)}
 }
 // A broad tree of the autumn woods, some 9 m high. Its leaves are pale: the colour
 // comes with each tree (grove() in world-sunset.js). k picks its shape.

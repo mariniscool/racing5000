@@ -7,7 +7,7 @@
 // Pass `solid` and the shape picks its own surface (stone is rock, a wide strip
 // is grass ...), or name one: box(s,l,y,w,h,d,colour,surface.wood).
 const surface={};
-['plain','rock','grass','leaf','wood','plaster','roof','snow','sand','asphalt','veins'].forEach((name,kind)=>surface[name]={kind});
+['plain','rock','grass','leaf','wood','plaster','roof','snow','sand','asphalt','veins','bark'].forEach((name,kind)=>surface[name]={kind});
 // One texture of a layer per surface, made here: the slope of its bumps in red
 // and green, light and dark in blue, roughness in alpha. All repeat seamlessly.
 air.surfaces.value=(()=>{
@@ -63,6 +63,11 @@ air.surfaces.value=(()=>{
    return [clump*.6+n*.6,.32+.65*clump+.69*n,.78]
   },
   wood(x,y){const plank=floor(y*8),g=noise(x,y,6,128,51+plank)*.6+noise(x,y,14,64,57)*.4,gap=clamp(abs(2*((y*8)%1)-1)*-14+14);return [(.4*g+.6)*gap,(.72+.42*g+.12*hash(plank,3,59))*(.45+.55*gap),.72+.2*g]},
+  // Long plates of bark with deep furrows between them.
+  bark(x,y){
+   const n=fbm(x,y,10,4,121,4),u=((x+.1*(fbm(x,y,3,3,125,3)-.5)+.03*(n-.5)+1)%1)*11,i=floor(u),ridge=1-abs(2*(u-i)-1),crossed=smoothstep(.03,.12,abs((y*3+hash(i,2,127)+.12*(n-.5)*4)%1-.5)),furrow=smoothstep(.1,.5,ridge)*(.45+.55*crossed);
+   return [furrow*(.7+.3*n),(.34+.62*furrow)*(.7+.6*n)*(.85+.3*hash(i,1,129)),.9]
+  },
   plaster(x,y){const n=fbm(x,y,24,24,61,4),stain=fbm(x,y,5,3,65,3);return [n*.4,.76+.18*n+.3*stain,.84+.1*n]},
   roof(x,y){
    const row=y*10,tile=x*14+(floor(row)%2)*.5,u=tile%1,v=row%1,n=hash(floor(tile)%14,floor(row),71),round=sin(PI*u);
@@ -74,7 +79,7 @@ air.surfaces.value=(()=>{
    const n=fbm(x,y,9,9,105,4),grit=hash(floor(x*256),floor(y*256),109),fine=noise(x,y,96,96,111),stone=smoothstep(.52,.8,.6*fine+.4*grit);
    return [.5*fine+.3*grit,.62+.32*n+.3*(grit-.5)+.44*stone*hash(floor(x*96),floor(y*96),113),.7+.2*n-.2*stone]
   }
- },bump={plain:.4,rock:3.4,grass:2,leaf:2.6,wood:1.5,plaster:.8,roof:3,snow:1.6,sand:1.5,asphalt:.7,veins:3.4};
+ },bump={plain:.4,rock:3.4,grass:2,leaf:2.6,wood:1.5,plaster:.8,roof:3,snow:1.6,sand:1.5,asphalt:.7,veins:3.4,bark:3};
  layers.forEach((name,layer)=>{
   const at=layer*N*N*4;
   for(let y=0;y<N;y++)for(let x=0;x<N;x++){
@@ -106,13 +111,19 @@ function fuller(p,i=p.length-9){
 // Metres of one repeat, and how strongly the texture shows in the colour.
 const surfaceCode=`
 uniform highp sampler2DArray surfaces;
-const float surfaceSize[11]=float[11](2.5,9.,3.2,2.6,2.4,4.5,3.2,6.,4.,2.4,7.);
-const float surfaceTone[11]=float[11](.6,1.,.9,1.,1.,.8,1.,.8,.8,1.,1.);
+const float surfaceSize[12]=float[12](2.5,9.,3.2,2.6,2.4,4.5,3.2,6.,4.,2.4,7.,3.4);
+const float surfaceTone[12]=float[12](.6,1.,.9,1.,1.,.8,1.,.8,.8,1.,1.,1.);
 // Grassland in patches, from lush to dry, with clumps of low scrub.
 vec3 meadow(vec2 p){
  float m=9.*(texture(surfaces,vec3(p/113.,5.)).b-.5)+7.*(texture(surfaces,vec3(p.yx/31.+.4,5.)).b-.5);
  float scrub=smoothstep(.5,.66,texture(surfaces,vec3(p/21.,3.)).b);
  return mix(vec3(.74,.9,.7),vec3(1.36,1.2,.84),smoothstep(-.35,.45,m))*(1.-scrub*vec3(.42,.3,.4));
+}
+// Snow as the wind leaves it at p, far metres away: blue hollows between the drifts and
+// ripples on the normal n.
+vec3 drifts(vec2 p,float far,inout vec3 n){
+ vec2 ripple=(texture(surfaces,vec3(p/vec2(9.,6.),8.)).rg*2.-1.)/(1.+.03*far);n=normalize(n+vec3(ripple.x,0.,ripple.y)*.6);
+ return mix(vec3(.7,.8,1.),vec3(1.06,1.04,1.),smoothstep(-.6,.6,10.*(texture(surfaces,vec3(p/vec2(53.,29.),5.)).b-.5)));
 }
 float grain(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 // The normal of the flat face at p. One seen exactly from its edge has no slope
@@ -150,7 +161,8 @@ function surfaceShader(shader){
  .replace('#include <color_fragment>',`#include <color_fragment>
 vec3 airRay0=(vec4(-vViewPosition,0.)*viewMatrix).xyz,place=airRay0+cameraPosition,facet=flatNormal(airRay0);
 ${dissolve}
-int kind=int(vKind.x+.5);vec2 spot;vec4 skin=surfaceAt(kind,place,facet,spot);
+int kind=int(vKind.x+.5);if(kind==1&&abs(facet.y)>.8)kind=10;vec2 spot; // blocks only show on the sides of stone
+vec4 skin=surfaceAt(kind,place,facet,spot);
 if(fract(vKind.x)>.3)facet=vec3(0.,1.,0.);
 else if(fract(vKind.x)>.1&&fract(vKind.x)<.22){
  // How far along this piece of the rib, and how far out from it.
@@ -176,6 +188,10 @@ if(kind==1){
  diffuseColor.rgb*=mix(1.,clamp(.45+.62*run,.6,1.35)*(.55+.95*band),steep);
 }
 if(kind==2){diffuseColor.rgb*=meadow(place.xz);facet=normalize(facet+vec3(0.,.45*sign(facet.y),0.));}openSky=1.-.93*vKind.y;
+if(kind==7&&facet.y>.6&&fract(vKind.x)<.1){
+ float far=length(airRay0);vec2 flake=floor(place.xz*16.);diffuseColor.rgb*=drifts(place.xz,far,facet);
+ diffuseColor.rgb*=1.+7.*step(.988,fract(sin(dot(flake,vec2(23.53,54.38)))*43758.54))*(1.-smoothstep(8.,34.,far));
+}
 // What stands in the sea is wet and dark at the waterline.
 float soaked=1.-smoothstep(-7.6,-6.6,place.y+.4*skin.b);diffuseColor.rgb*=1.-.5*soaked;`)
  .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(skin.a,.25,soaked);')

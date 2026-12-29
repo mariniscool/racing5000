@@ -129,6 +129,7 @@ void main(){
  c=mix(c,vec3(.85),beach*(1.-smoothstep(.04,.23,abs(wash)))*.8);
  n=normalize(n+vec3(0.,.45*(1.-max(bare,pale)),0.));
  n=bumped(n,bare+pale>.5?stone:skin,(1.-white)*(1.-beach)*near*1.2);
+ if(white>.01){vec3 blown=n;c*=mix(vec3(1.),drifts(world.xz,length(ray),blown),white);n=normalize(mix(n,blown,white));}
  finish(c*lightOn(ray,n));
  #include <tonemapping_fragment>
  #include <colorspace_fragment>

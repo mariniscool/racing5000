@@ -6,7 +6,7 @@ const cube=new T.BoxGeometry().toNonIndexed(),stone=new T.DodecahedronGeometry(1
 const parts=[];
 const pine=new T.ConeGeometry(1,1,7).toNonIndexed(),drum=new T.CylinderGeometry(1,1,1,14).toNonIndexed(),dome=new T.SphereGeometry(1,14,6,0,PI*2,0,PI/2).toNonIndexed();
 // What each shape is made of when it is just `solid` (materials.js).
-stone.made=surface.rock;leaf.made=pine.made=surface.tuft;trunk.made=surface.wood;drum.made=dome.made=surface.plaster;
+stone.made=surface.rock;leaf.made=pine.made=surface.tuft;trunk.made=surface.bark;drum.made=dome.made=surface.plaster;
 // bulk: how big the thing that is being drawn looks from afar, in metres.
 let group,buffers,indoor=0,bulk=1/0;
 // Surfaces share the buffer of `solid`: their uv says which it is and how
