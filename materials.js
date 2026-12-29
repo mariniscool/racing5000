@@ -7,7 +7,7 @@
 // Pass `solid` and the shape picks its own surface (stone is rock, a wide strip
 // is grass ...), or name one: box(s,l,y,w,h,d,colour,surface.wood).
 const surface={};
-['plain','rock','grass','leaf','wood','stain','roof','snow','sand','asphalt','veins','bark','needle','moss','sandstone','brick','ashlar','litter','heath','plaster'].forEach((name,kind)=>surface[name]={kind});
+['plain','rock','grass','leaf','wood','stain','roof','snow','sand','asphalt','veins','bark','needle','moss','sandstone','brick','ashlar','litter','heath','plaster','steel','sward','concrete','gravel'].forEach((name,kind)=>surface[name]={kind});
 // The textures of surfaces.js, a layer for each surface; they all repeat seamlessly. `surfaces`
 // holds the slope of the bumps in red and green, light and dark in blue (half is the plain
 // colour) and roughness in alpha, `hues` how the colour differs beside that. The page's
@@ -51,11 +51,16 @@ surface.puff={kind:surface.snow.kind+.28};
 // Half a palm frond: `rib` for the triangle along its rib and `edge` for the one along its
 // edge. The shader cuts the leaflets, so a frond takes no more triangles than ten leaves.
 surface.rib={kind:surface.leaf.kind+.15};surface.edge={kind:surface.leaf.kind+.2};
-// Blades of grass: lit and coloured like the ground they stand on.
-surface.blade={kind:surface.grass.kind+.4};
+// The side of a guard rail, in two triangles: the shader rolls the steel into its waves.
+surface.beam={kind:surface.steel.kind+.15};surface.beamEnd={kind:surface.steel.kind+.2};
 // Its uv then says what it is made of and how wide it is (up to 16 m, behind the point), and
 // from CARD on which way the crown faces there: that is what lights it, not its own tilt.
 const CARD=4096,cardA=V(),cardB=V(),cardN=V(),cardC=V(),cardTurn=new T.Quaternion();
+// That way, on an octahedron, in two times eleven bits.
+function cardWay({x:a,y:b,z:c}){
+ const l=abs(a)+abs(b)+abs(c)||1,flat=(v,o)=>(b<0?(1-abs(o/l))*(v<0?-1:1):v/l)*.5+.5;
+ return CARD+Math.round(flat(a,c)*2047)*2048+Math.round(flat(c,a)*2047)
+}
 function fuller(p,uv,i=p.length-9,j=uv.length-6){
  cardC.set(0,0,0);for(let k=0;k<9;k+=3){cardC.x+=p[i+k]/3;cardC.y+=p[i+k+1]/3;cardC.z+=p[i+k+2]/3}
  cardA.set(p[i+3]-p[i],p[i+4]-p[i+1],p[i+5]-p[i+2]);cardB.set(p[i+6]-p[i],p[i+7]-p[i+1],p[i+8]-p[i+2]);
@@ -66,23 +71,32 @@ function fuller(p,uv,i=p.length-9,j=uv.length-6){
   cardB.set(p[i+k]-x,p[i+k+1]-y,p[i+k+2]-z).multiplyScalar(1.62).applyQuaternion(cardTurn);
   p[i+k]=x+cardB.x;p[i+k+1]=y+cardB.y;p[i+k+2]=z+cardB.z
  }
- // Its way on an octahedron, in two times eleven bits.
- const {x:a,y:b,z:c}=cardN,l=abs(a)+abs(b)+abs(c)||1,flat=(v,o)=>(b<0?(1-abs(o/l))*(v<0?-1:1):v/l)*.5+.5;
- const way=CARD+Math.round(flat(a,c)*2047)*2048+Math.round(flat(c,a)*2047),kind=floor(uv[j]);
+ const way=cardWay(cardN),kind=floor(uv[j]);
  for(let k=0;k<6;k+=2){uv[j+k]=kind+min(.98,wide*1.62/16);uv[j+k+1]=way}
 }
 // Metres of one repeat, and how strongly the texture shows in the colour.
-const surfaceSizes=[2.5,4,2.6,2.6,2.2,4.5,3.2,5,3.5,2.2,7,3,2.4,5.5,5,1.6,2.8,2.4,9,4],surfaceTones=[.6,1,1,1,1,.8,1,.8,.8,1,1,1,1,1,1,1,1,1,1,1];
+const surfaceSizes=[2.5,4,2.6,2.6,2.2,4.5,3.2,5,3.5,1.5,7,3,2.4,5.5,5,1.6,2.8,2.4,9,4,1.6,1,3.4,2.4],surfaceTones=surfaceSizes.map((_,k)=>({0:.6,5:.8,7:.8,8:.8,20:.7})[k]??1);
+// The way cardWay() put in a number.
+const wayCode=`vec3 crownWay(float packed){
+ vec2 q=vec2(floor((packed-4096.)/2048.),mod(packed,2048.))/2047.*2.-1.;vec3 n=vec3(q.x,1.-abs(q.x)-abs(q.y),q.y);
+ float t=max(-n.y,0.);n.x+=n.x<0.?t:-t;n.z+=n.z<0.?t:-t;return normalize(n);
+}`;
 const surfaceCode=`
 uniform highp sampler2DArray surfaces;uniform sampler2DArray hues;
-const float surfaceSize[20]=float[20](${surfaceSizes.map(v=>v.toFixed(1)).join()});
-const float surfaceTone[20]=float[20](${surfaceTones.map(v=>v.toFixed(1)).join()});
+const float surfaceSize[${surfaceSizes.length}]=float[${surfaceSizes.length}](${surfaceSizes.map(v=>v.toFixed(1)).join()});
+const float surfaceTone[${surfaceSizes.length}]=float[${surfaceSizes.length}](${surfaceTones.map(v=>v.toFixed(1)).join()});
 vec3 hueAt(int kind,vec2 uv){return mix(vec3(1.),2.*texture(hues,vec3(uv,float(kind))).rgb,surfaceTone[kind]);}
-// Grassland in patches, from lush to dry, with clumps of low scrub.
+// Grassland from the air: heath with bare patches at two sizes, over the blades up close. Bends
+// the normal n; the last factor is grassland in patches, from lush to dry, with low scrub.
 vec3 meadow(vec2 p){
  float m=9.*(texture(surfaces,vec3(p/113.,5.)).b-.5)+7.*(texture(surfaces,vec3(p.yx/31.+.4,5.)).b-.5);
  float scrub=smoothstep(.5,.6,texture(surfaces,vec3(p/21.,5.)).b);
  return mix(vec3(.74,.9,.7),vec3(1.36,1.2,.84),smoothstep(-.35,.45,m))*(1.-scrub*vec3(.42,.3,.4));
+}
+vec3 heath(vec2 p,inout vec3 n){
+ vec4 a=texture(surfaces,vec3(p/17.,18.)),b=texture(surfaces,vec3(p.yx/83.+.3,18.));
+ n=normalize(n+vec3(a.r+b.r-1.,0.,a.g+b.g-1.)*.9);
+ return 2.*a.b*mix(1.,2.*b.b,.6)*mix(vec3(1.),hueAt(18,p/17.)*hueAt(18,p.yx/83.+.3),.8)*meadow(p);
 }
 // Snow as the wind leaves it at p, far metres away: blue hollows between the drifts and
 // ripples on the normal n.
@@ -97,11 +111,8 @@ vec4 leafAt(vec2 kind,vec3 corner,out vec2 uv){
  uv=vec2(corner.y+.5*corner.z,.866*corner.z)*wide/surfaceSize[int(layer)]+fract(kind.y*vec2(.3719,.7313));
  return texture(surfaces,vec3(uv,layer));
 }
-bool bald(vec4 leaf,vec3 corner){return leaf.a>min(.965,.12+2.1*min(corner.x,min(corner.y,corner.z))*3.);}
-vec3 crownWay(float packed){
- vec2 q=vec2(floor((packed-4096.)/2048.),mod(packed,2048.))/2047.*2.-1.;vec3 n=vec3(q.x,1.-abs(q.x)-abs(q.y),q.y);
- float t=max(-n.y,0.);n.x+=n.x<0.?t:-t;n.z+=n.z<0.?t:-t;return normalize(n);
-}
+// Below nothing it has gone; between that and one the samples of a pixel share the edge.
+float grown(vec4 leaf,vec3 corner){return (min(.965,.12+2.1*min(corner.x,min(corner.y,corner.z))*3.)-leaf.a)/max(fwidth(leaf.a),.02)+.5;}
 float grain(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 // The normal of the flat face at p. One seen exactly from its edge has no slope
 // to measure: it counts as level instead of as not a number, which bloom would
@@ -127,21 +138,27 @@ const grainCode='float grain(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.0
 const dissolve='{float far=length(airRay0);if(far>.84*airState.y&&grain(gl_FragCoord.xy)<(far/airState.y-.84)*6.25)discard;}';
 // solid and its kin: `uv` carries the surface and whether it is in a tunnel.
 function surfaceMaterial(o){
- const m=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,side:T.DoubleSide,...o});
+ const m=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,side:T.DoubleSide,alphaToCoverage:true,...o});
  m.onBeforeCompile=surfaceShader;m.customProgramCacheKey=()=>'surface';return m
 }
 function surfaceShader(shader){
- shader.vertexShader='attribute vec3 soft;varying vec3 vSoft;flat varying vec2 vKind;varying vec3 vCorner;\n'+shader.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nvKind=uv;vSoft=soft;int own=gl_VertexID%3;vCorner=vec3(own==0,own==1,own==2);');
+ shader.vertexShader=`attribute vec3 soft;varying vec3 vSoft;flat varying vec2 vKind;flat varying vec3 vWay;varying vec3 vCorner;
+${wayCode}
+`+shader.vertexShader.replace('#include <uv_vertex>',`#include <uv_vertex>
+vKind=uv;vSoft=soft;vWay=uv.y>4000.?crownWay(uv.y):vec3(0.);int own=gl_VertexID%3;vCorner=vec3(own==0,own==1,own==2);
+#ifdef USE_INSTANCING
+ vSoft=mat3(instanceMatrix)*soft;vWay=mat3(instanceMatrix)*vWay;
+#endif`);
  shader.fragmentShader=shader.fragmentShader
- .replace('#include <common>','#define SURFACE\nflat varying vec2 vKind;varying vec3 vCorner,vSoft;\n#include <common>')
+ .replace('#include <common>','#define SURFACE\nflat varying vec2 vKind;flat varying vec3 vWay;varying vec3 vCorner,vSoft;\n#include <common>')
  .replace('#include <lights_pars_begin>','#include <lights_pars_begin>\n#include <surface>')
  .replace('#include <color_fragment>',`#include <color_fragment>
 vec3 airRay0=(vec4(-vViewPosition,0.)*viewMatrix).xyz,place=airRay0+cameraPosition,facet=flatNormal(airRay0);
 ${dissolve}
-bool card=vKind.y>4000.;
+bool card=vKind.y>4000.;float cover=1.;
+int kind=card?int(vKind.x):int(vKind.x+.5);bool sward=kind==21;vec2 spot;
 // Stone and ground are round where their faces meet (soften() in scenery.js).
-vec3 flatFacet=facet;if(dot(vSoft,vSoft)>.2)facet=normalize(vSoft)*sign(dot(vSoft,facet)+1e-6);
-int kind=card?int(vKind.x):int(vKind.x+.5);vec2 spot; // blocks only show on the sides of stone
+vec3 flatFacet=facet;if(!sward&&dot(vSoft,vSoft)>1e-4)facet=normalize(vSoft)*sign(dot(vSoft,facet)+1e-6);
 vec4 skin=surfaceAt(kind,place,flatFacet,spot);
 // Bare stone has shapes of its own at every size: the scan up close, and the same stone
 // three times and ten times as large for the ledges and hollows of a cliff.
@@ -152,13 +169,32 @@ if(stony){
  skin.b*=mix(1.,2.*wide.b,.55)*mix(1.,2.*vast.b,.35);skin.rg+=(wide.rg-.5)*.8+(vast.gr-.5)*.5;
 }
 if(card){
- vec4 leaf=leafAt(vKind,vCorner,spot);if(bald(leaf,vCorner))discard;
+ vec4 leaf=leafAt(vKind,vCorner,spot);cover=grown(leaf,vCorner);if(cover<=0.)discard;
  // Lit as part of the crown, each leaf a little its own way. Colours differ from leaf to leaf.
- facet=normalize(crownWay(vKind.y)+vec3(0.,.25,0.)+.9*vec3(leaf.r-.5,.3*(leaf.r-leaf.g),leaf.g-.5));
+ facet=normalize(normalize(vWay)+vec3(0.,.25,0.)+.9*vec3(leaf.r-.5,.3*(leaf.r-leaf.g),leaf.g-.5));
  skin=vec4(.5,.5,2.*leaf.b,.62);
  diffuseColor.rgb*=mix(vec3(.82,.9,.8),vec3(1.22,1.1,.9),fract(leaf.a*7.3));
 }
-else if(fract(vKind.x)>.3)facet=vec3(0.,1.,0.);
+else if(sward){
+ // A card of grass, ferns or flowers (scenery.js): lit like the ground it stands on. Far
+ // ones keep their body though their blades get finer than a pixel.
+ vec4 blade=texture(surfaces,vec3(vSoft.xy,21.));float fine=max(fwidth(vSoft.x),fwidth(vSoft.y))*512.,luck=fract(vKind.x)*40.;
+ cover=(.5+.12*log2(max(fine,1.))-blade.a)/max(fwidth(blade.a),.04)+.5;if(cover<=0.)discard;
+ facet=vec3(0.,1.,0.);skin=vec4(.5,.5,2.*blade.b,.8);
+ vec3 flower=luck<1.2?vec3(.95,.72,.06):luck<2.4?vec3(.92,.9,.84):luck<3.4?vec3(.5,.2,.72):vec3(.86,.1,.08);
+ diffuseColor.rgb=mix(diffuseColor.rgb*meadow(place.xz),flower,smoothstep(.6,.9,blade.r));
+}
+else if(kind==20&&fract(vKind.x)>.1&&fract(vKind.x)<.22){
+ // A guard rail, two waves high: how far along its two metres, and how far up. Where one
+ // plate laps over the next they are bolted together.
+ vec2 b=fract(vKind.x)<.17?vec2(vCorner.z,vCorner.y+vCorner.z):vec2(vCorner.x+vCorner.y,vCorner.x);
+ float wave=12.566*b.y,near=1.-smoothstep(12.,40.,length(airRay0));vec2 aside=normalize(facet.xz+1e-6);
+ facet=normalize(vec3(aside.x,-1.1*sin(wave)+.25*facet.y,aside.y));skin.b*=.66+.36*(.5-.5*cos(wave));
+ if(vKind.y>0.){
+  vec2 q=vec2(min(abs(b.x-.03),abs(b.x-.11))*2.,(abs(b.y-.5)-.25)*.44);float bolt=1.-smoothstep(.014,.02,length(q));
+  skin.b*=1.-.4*near*(1.-smoothstep(.0,.012,abs(b.x-.15)))+.5*near*bolt*(q.y>0.?1.:-.6);
+ }
+}
 else if(fract(vKind.x)>.1&&fract(vKind.x)<.22){
  // How far along this piece of the rib, and how far out from it.
  vec2 leaf=fract(vKind.x)<.17?vec2(vCorner.y+vCorner.z,vCorner.z):vec2(vCorner.y,vCorner.y+vCorner.z);
@@ -182,7 +218,7 @@ if(stony){
   band=texture(surfaces,vec3(spot.x*.021,place.y/38.,5.)).b;
  diffuseColor.rgb*=mix(1.,clamp(.62+.44*run,.7,1.25)*(.68+.62*band),steep);
 }
-if(kind==2){diffuseColor.rgb*=meadow(place.xz);facet=normalize(facet+vec3(0.,.45*sign(facet.y),0.));}openSky=card?1.:1.-.93*vKind.y;
+if(kind==2){diffuseColor.rgb*=heath(place.xz,facet);facet=normalize(facet+vec3(0.,.45*sign(facet.y),0.));}openSky=card?1.:1.-.93*vKind.y;
 if(kind==7&&!card&&facet.y>.6&&fract(vKind.x)<.1){
  float far=length(airRay0);vec2 flake=floor(place.xz*16.);diffuseColor.rgb*=drifts(place.xz,far,facet);
  diffuseColor.rgb*=1.+7.*step(.988,fract(sin(dot(flake,vec2(23.53,54.38)))*43758.54))*(1.-smoothstep(8.,34.,far));
@@ -190,10 +226,12 @@ if(kind==7&&!card&&facet.y>.6&&fract(vKind.x)<.1){
 // What stands in the sea is wet and dark at the waterline.
 float soaked=1.-smoothstep(-7.6,-6.6,place.y+.4*skin.b);diffuseColor.rgb*=1.-.5*soaked;`)
  .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(skin.a,.25,soaked);')
+ .replace('#include <metalnessmap_fragment>','float metalnessFactor=kind==20?.4:metalness;')
+ .replace('#include <opaque_fragment>','#include <opaque_fragment>\ngl_FragColor.a=min(cover,1.);')
  .replace('#include <normal_fragment_maps>','normal=normalize((viewMatrix*vec4(bumped(facet,skin,1./(1.+.012*length(airRay0))),0.)).xyz);')
  .replace('#include <lights_fragment_maps>',`#include <lights_fragment_maps>
 // Leaves let light through: trees glow where they stand before the sun.
-if(card||kind==3)reflectedLight.directDiffuse+=material.diffuseColor*vec3(1.15,1.,.55)*sunTint*openSky*sunShade(airRay,facet)*.31831
+if(card||sward||kind==3)reflectedLight.directDiffuse+=material.diffuseColor*vec3(1.15,1.,.55)*sunTint*openSky*sunShade(airRay,facet)*.31831
  *(.35*max(-dot(airNormal,sunWay),0.)+.9*pow(max(dot(normalize(airRay),sunWay),0.),6.));`)
 }
 const solid=surfaceMaterial();
@@ -336,7 +374,7 @@ float polish=track*clamp(.8+1.6*streak+.7*(worn-.5),0.,1.);
 float chip=smoothstep(.28,.43,skin.b+.35*(worn-.5));
 skin.b=mix(skin.b,.44,.55*race);
 vec3 enamel=diffuseColor.rgb*(.54+.62*chip)*(1.-.23*polish);
-diffuseColor.rgb*=(1.+(.52*near+race)*streak)*(1.-(.16+.16*rush)*seam*near)*2.*skin.b*(.56+.8*cloudy)*(.73+.52*worn)*(1.-.23*polish)*(1.-.21*patched)*(1.-.38*tar)*(1.-.45*crack)*(1.-.36*smoothstep(5.6,7.,inner));
+diffuseColor.rgb*=(1.+(.3*near+race)*streak)*(1.-(.16+.16*rush)*seam*near)*2.*skin.b*(.62+.36*cloudy)*(.72+.2*worn)*(1.-.2*polish)*(1.-.24*patched)*(1.-.42*tar)*(1.-.5*crack)*(1.-.3*smoothstep(5.6,7.,inner));
 float indoor=${tunnelStretch()};openSky=1.-.93*indoor;
 // Rain soaks the road and stands in its hollows.
 float wet=clamp(${stretches(world.rain,55)},0.,1.)*(1.-indoor),pool=wet*smoothstep(.46,.59,cloudy+.38*(worn-.5)-.08*polish+.08*smoothstep(5.2,6.8,inner));

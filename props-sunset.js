@@ -8,6 +8,7 @@ const {dice,pick}=azure;
 // under `floor` is in the ground and left out.
 let balls;
 function lump(p,x,y,z,r,h,k,col,made=surface.tuft,rough=.34,d=r,fine=1,floor=-1e9){
+ if(made.kind%1===.25){foliage(p.m.clone().multiply(new T.Matrix4().makeTranslation(x,y,z)),r,h,d,col,made,k,fine?1:1.25);return}
  const ball=(balls??=[0,1].map(n=>new T.IcosahedronGeometry(1,n)))[fine],a=ball.attributes.position,c=new T.Color(col),tint=new T.Color(),v=[V(),V(),V()];
  bulk=bulkOf(ball,r,h,d);
  for(let i=0;i<a.count;i+=3){
@@ -57,7 +58,7 @@ function spruce(p,k,white,tiers=8,n=9){
   const rim=j=>{const a=turn+PI*j/n,q=r*(j%2?.6:1)*(.86+.28*dice(k*9+i,j%(2*n)));return [q*cos(a),y-(j%2?.12:.5+.25*dice(k+i,j%(2*n)))*(1-.5*t),q*sin(a)]};
   bulk=r;
   for(let j=0;j<2*n;j++){
-   const c=new T.Color(greens[(i+j)%3]).multiplyScalar(.9+.25*t);if(!white){tri(p,rim(j),rim(j+1),[0,y+h,0],c,surface.tuft);continue}
+   const c=new T.Color(greens[(i+j)%3]).multiplyScalar(.9+.25*t);if(!white){tri(p,rim(j),rim(j+1),[0,y+h,0],c,surface.spruce);continue}
    // Snow weighs down the tips; under the next tier the green shows.
    const f=.45+.5*dice(k+i,j>>1),tips=[rim(j),rim(j+1)];tips.forEach((q,s)=>emit(surface.frost,p.q(...q),c.clone().lerp(snow,(j+s)%2?f*.55:f)));emit(surface.frost,p.q(0,y+h,0),c)
   }
@@ -359,5 +360,5 @@ void main(){float d=length(at),a=smoothstep(.95,0.,d+.75*(.6*noise(at*2.1+own*40
 }`});
  const o=new T.InstancedMesh(g,drifting,places.length);places.forEach((q,i)=>o.setMatrixAt(i,q));o.computeBoundingSphere();o.boundingSphere.radius+=20;o.renderOrder=2;group.add(o)
 }
-return {axle,snout,mill,sails,lampAt,lighthouse,diner,barn,blooms,cabin,tri,lump,limb,maple,crown,birch,spruce,shrub,tuft,boulder,islet,dory,racer,stilts,camper,pale,gorge,brook,ravine,descent,rims,falling,vapour}
+return {axle,snout,mill,sails,lampAt,lighthouse,diner,barn,blooms,cabin,tri,lump,limb,maple,crown,birch,spruce,white:(p,k)=>spruce(p,k,true),shrub,tuft,boulder,islet,dory,racer,stilts,camper,pale,gorge,brook,ravine,descent,rims,falling,vapour}
 })();

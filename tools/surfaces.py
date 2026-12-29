@@ -13,8 +13,9 @@ import sys,io
 from base64 import b64encode
 from pathlib import Path
 import numpy as np
-from PIL import Image
-from scipy.ndimage import gaussian_filter,zoom
+from PIL import Image,ImageDraw
+from scipy.ndimage import gaussian_filter
+from scipy.spatial import cKDTree
 N=512
 folder=Path(sys.argv[1])
 scans,photos=folder/'scans/package/asset',folder/'photos/package/files/textures'
@@ -61,6 +62,59 @@ def leaves(count,long,wide,bend,vein):
         x[jj,ii]=((r[7]-.5)*1.1-s*fold)[inside];y[jj,ii]=((r[8]-.5)*1.1+c*fold)[inside];tone[jj,ii]=t[inside];luck[jj,ii]=.04+.86*r[5];hue[jj,ii]=[.9+.3*r[9],1,.8+.3*r[5]]
     return x,y,tone,luck,hue
 
+def grit():
+    """Asphalt: small stones of many greys, pressed flat in black tar."""
+    d=np.random.default_rng(11);q=d.random((30000,2))*N;own=d.random(30000);tree=cKDTree(q,boxsize=N);y,x=np.mgrid[0:N,0:N]+.5
+    (a,b),(i,_)=[np.moveaxis(v.reshape(N,N,2),2,0) for v in tree.query(np.c_[x.ravel(),y.ravel()],2)]
+    gap=step(.1,1.1,b-a);tone=.62+.5*own[i]+.7*(own[i]>.975);worn=noise(6,6,21,5)
+    tone=blur((.5+(tone-.5)*gap)*(.86+.28*worn),.55);return painted(blur(gap*(.6+.6*own[i]),.7)*.35,tone/tone.mean(),.88-.14*gap*own[i],2.2)
+def blades():
+    """Four cards of what grows along a road, to stand upright: short grass, tall grass with
+    ears, ferns and wild flowers. Roughness is where nothing grows, the first slope a flower."""
+    M=1024;d=np.random.default_rng(5);out=[np.zeros((N,N)) for _ in range(3)]
+    for k in range(4):
+        tone,mask,bloom=[Image.new('L',(M,M)) for _ in range(3)];pens=[ImageDraw.Draw(v) for v in (tone,mask,bloom)]
+        def put(shape,points,light,flower=0):
+            for pen,v in zip(pens,(int(np.clip(light,0,1)*255),255,255*flower)):getattr(pen,shape)([(M/2+(x-M/2)*.86,y) for x,y in points],fill=v)
+        def blade(x,h,lean,w,light,bend=2.,n=9):
+            t=np.linspace(0,1,n+1);cx=x+lean*t**bend;cy=M*(1-h*t);wide=w*(1-t**1.6)+1
+            for i in range(n):
+                shade=light*(.34+.66*t[i]**.75)
+                for a,b,c in((-1,0,1.08),(0,1,.84)):put('polygon',[(cx[i]+a*wide[i],cy[i]),(cx[i]+b*wide[i],cy[i]),(cx[i+1]+b*wide[i+1],cy[i+1]),(cx[i+1]+a*wide[i+1],cy[i+1])],shade*c)
+            return cx,cy,t
+        def spread(count,low,high,w,reach=150,edge=.09):
+            # The back is dark, the front light, and what stands at the edge is short.
+            for i in range(count):
+                x=edge+(1-2*edge)*d.random();side=1-abs(2*x-1)**3*.55;blade(x*M,(low+(high-low)*d.random())*side,(d.random()-.5)*2*reach+(x-.5)*160,w*(.7+.6*d.random()),.5+.42*i/count+.12*d.random(),1.6+d.random())
+        if k==0:spread(150,.35,.78,9)
+        if k==1:
+            spread(80,.4,.8,8)
+            for i in range(17):
+                x=.12+.76*d.random();cx,cy,_=blade(x*M,.72+.24*d.random(),(d.random()-.5)*240,4,.8,2.4)
+                for j in range(26):
+                    t=j/26*.24;a=int(9*(1-t))-1;b=min(a+1,9);f=9*(1-t)-a;px,py=cx[a]*(1-f)+cx[b]*f,cy[a]*(1-f)+cy[b]*f;w=9*np.sin(np.pi*min(1,.12+j/28));o=w*(1 if j%2 else -1)
+                    put('ellipse',[(px+o*.6-6,py-9),(px+o*.6+6,py+9)],.8+.2*d.random())
+        if k==2:
+            spread(46,.25,.55,9)
+            for i in range(15):
+                side=(-1)**i;x=.5+.16*(d.random()-.5);h=.45+.42*d.random();lean=side*(90+330*d.random());light=.5+.4*i/15;t=np.linspace(0,1,34);cx=x*M+lean*t**1.5;cy=M*(1-h*(t*1.28-.36*t**3))
+                for j in range(3,34):
+                    size=115*np.sin(np.pi*min(1,.16+t[j]*.84))**.8*(1-.55*t[j]);dx,dy=cx[j]-cx[j-1],cy[j]-cy[j-1];l=np.hypot(dx,dy);dx,dy=dx/l,dy/l
+                    for q in(-1,1):
+                        ex,ey=cx[j]+(-dy*q*.85+dx*.5)*size,cy[j]+(dx*q*.85+dy*.5)*size;put('polygon',[(cx[j]-dx*8,cy[j]-dy*8),((cx[j]+ex)/2-dx*7,(cy[j]+ey)/2-dy*7),(ex,ey),((cx[j]+ex)/2+dx*7,(cy[j]+ey)/2+dy*7),(cx[j]+dx*8,cy[j]+dy*8)],light*(.62+.38*t[j])*(1.08 if q>0 else .88))
+        if k==3:
+            spread(105,.28,.62,8)
+            for i in range(15):
+                cx,cy,_=blade((.13+.74*d.random())*M,.48+.44*d.random(),(d.random()-.5)*160,4,.7,1.8);px,py=cx[-1],cy[-1];size=19+10*d.random();turn=d.random()*6;flat=.55+.4*d.random()
+                for j in range(7):
+                    a=turn+j*2*np.pi/7;ex,ey=px+np.cos(a)*size,py+np.sin(a)*size*flat;put('ellipse',[(ex-size*.52,ey-size*.44),(ex+size*.52,ey+size*.44)],.74+.24*(j%2),1)
+                put('ellipse',[(px-size*.38,py-size*.3),(px+size*.38,py+size*.3)],.42,1)
+        at=np.s_[k//2*N//2:(k//2+1)*N//2,k%2*N//2:(k%2+1)*N//2]
+        full=np.asarray(mask,float)/255;light=np.asarray(tone,float)/255
+        # What stands round a blade keeps its colour, so that no dark rim shows from afar.
+        near=gaussian_filter(light*full,9)/np.maximum(gaussian_filter(full,9),1e-3);light=np.where(full>0,light,np.where(gaussian_filter(full,9)>1e-3,near,.5))
+        for to,v in zip(out,(light,full,np.asarray(bloom,float)/255)):to[at]=np.asarray(Image.fromarray(v.astype(np.float32),'F').resize((N//2,N//2),Image.BOX))
+    light,full,bloom=out;return bloom*2-1,np.zeros((N,N)),light*1.7,1-full,np.ones((N,N,3))
 P,A=photos/'polyhaven',photos/'ambientcg'
 have=lambda name,d='diff',**k:scan(scans/f'{name}_2k_jpg/{name}_{d}_2k.jpg',scans/f'{name}_2k_jpg/{name}_nor_2k.jpg',scans/f'{name}_2k_jpg/{name}_rough_2k.jpg',**k)
 y,x=np.mgrid[0:N,0:N]/N
@@ -85,7 +139,7 @@ layers={
  'roof':roof(),
  'snow':scan(scans/'Snow003_2K-JPG/Snow003_2K_Color.jpg',scans/'Snow003_2K-JPG/Snow003_2K_Normal.jpg',bump=1.4,roughness=.62,colour=.8),
  'sand':scan(P/'sand_01_diff_1k.jpg',bump=1.3,contrast=.7,roughness=.92,colour=.7),
- 'asphalt':scan(P/'grass_path_3_diff_1k.jpg',bump=.9,contrast=.8,even=.95,roughness=.8,colour=.25),
+ 'asphalt':grit(),
  'veins':veins(),
  'bark':have('bark_brown_02',deep=scans/'bark_brown_02_2k_jpg/bark_brown_02_ao_2k.jpg',bump=1.8,even=.6,contrast=1.1,colour=.7),
  'needle':leaves(3400,.05,.0042,2.1,0),
@@ -94,14 +148,18 @@ layers={
  'brick':scan(P/'brick_4_diff_1k.jpg',bump=1.6,roughness=.88,colour=.8),
  'ashlar':scan(P/'stone_brick_wall_001_diff_1k.jpg',bump=1.6,contrast=.8,roughness=.88,colour=.6),
  'litter':have('forrest_ground_03',deep=scans/'forrest_ground_03_2k_jpg/forrest_ground_03_AO_2k.jpg',bump=1.6,contrast=1.2),
- 'heath':have('aerial_grass_rock',bump=1.6,even=.4)}
+ 'heath':have('aerial_grass_rock',bump=1.6,even=.4),
+ 'steel':scan(P/'concrete_floor_worn_001_diff_1k.jpg',bump=.7,contrast=1.2,roughness=.42,colour=.3),
+ 'sward':blades(),
+ 'concrete':scan(A/'Concrete034_1K-JPG_Color.jpg',bump=2.2,contrast=1.5,even=.6,roughness=.82,colour=.4),
+ 'gravel':scan(P/'grass_path_3_diff_1k.jpg',bump=1.5,contrast=1.05,even=.95,roughness=.9,colour=.5)}
 def data(pixels,quality,mode):
     f=io.BytesIO();Image.fromarray((np.clip(pixels,0,1)*255+.5).astype(np.uint8),mode).convert('RGB').save(f,'WEBP',quality=quality,method=6);return 'data:image/webp;base64,'+b64encode(f.getvalue()).decode()
 out=["// The textures of materials.js, made by tools/surfaces.py. Don't edit by hand. Scans by Poly Haven\n// and ambientCG (CC0): a grey picture of four squares (slope, slope, tone, roughness) and one of colour.\nconst surfacePictures={\n"]
 sheet=[]
 for name,(sx,sy,tone,rough,hue) in layers.items():
-    if name not in('leaf','needle'):sx,sy=sx-sx.mean(),sy-sy.mean()
+    if name not in('leaf','needle','sward'):sx,sy=sx-sx.mean(),sy-sy.mean()
     grey=np.block([[sx*.5+.5,sy*.5+.5],[tone/2,rough]]);small=np.clip(hue,0,2)/2;small=np.asarray(Image.fromarray((small*255).astype(np.uint8)).resize((128,128),Image.LANCZOS))/255
-    a,b=data(grey,{'leaf':90,'needle':72}.get(name,74),'L'),data(small,80,'RGB');out.append(f"{name}:['{a}','{b}'],\n");print(name,len(a)//1000,len(b)//1000,'kB tone',round(tone.mean(),2),tone.min().round(2),tone.max().round(2));sheet.append(grey)
+    a,b=data(grey,{'leaf':90,'needle':72,'sward':88}.get(name,74),'L'),data(small,80,'RGB');out.append(f"{name}:['{a}','{b}'],\n");print(name,len(a)//1000,len(b)//1000,'kB tone',round(tone.mean(),2),tone.min().round(2),tone.max().round(2));sheet.append(grey)
 out.append('};\n');Path(__file__).resolve().parent.parent.joinpath('surfaces.js').write_text(''.join(out))
-if len(sys.argv)>2:Image.fromarray((np.clip(np.block([[s[::2,::2] for s in (sheet+[sheet[0]])[i:i+7]] for i in range(0,21,7)]),0,1)*255).astype(np.uint8)).save(sys.argv[2])
+if len(sys.argv)>2:Image.fromarray((np.clip(np.block([[s[::2,::2] for s in (sheet+[sheet[0]]*4)[i:i+7]] for i in range(0,28,7)]),0,1)*255).astype(np.uint8)).save(sys.argv[2])

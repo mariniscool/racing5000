@@ -1099,7 +1099,7 @@ function landmarks(){
    for(let s=start;s<min(start+400,3350);s+=20)for(const d of [-1,1]){
     if(!forkAt(s,d)&&!(d<0&&s>=2000&&s<=2100))trees.push(stand(s,rim(s,d,11.25),.25,dice(s,d)*6,1.18+.48*dice(s,3)))
    }
-   plant(metro.blossom,trees,{k:floor(start/400)})
+   plant(metro.blossom,trees,{k:floor(start/400),tree:true})
   }
  });
  landmark('Festival',festival,[8380,1e9])

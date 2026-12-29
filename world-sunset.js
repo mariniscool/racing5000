@@ -100,7 +100,7 @@ const harbour=(a,b)=>()=>{
  for(const x of crossings)if(x>=a&&x<b)for(const d of [-1,1])for(const j of [-13,13])metro.warehouse(pen(place(x+j,d*14,0)),j+d)
 };
 // The trees and tables of all of it, drawn once.
-function terraces(){planes.forEach((list,k)=>azure.plant(metro.lightTree,list,{k}));tables.forEach((list,k)=>azure.plant((p,k)=>azure.parasol(p,k,true),list,{k,detail:true}))}
+function terraces(){planes.forEach((list,k)=>azure.plant(metro.lightTree,list,{k,tree:true}));tables.forEach((list,k)=>azure.plant((p,k)=>azure.parasol(p,k,true),list,{k,detail:true}))}
 // The quay: sloops with their lights on, a tall ship, and a liner across the freeway.
 function moorings(){
  const {stand,pen,plant}=azure,sea=(s,l,turned=0,k=1)=>stand(s,l,-8-centers[floor(s)].y,turned,k),list=[];
@@ -155,7 +155,7 @@ function lightCity(){
  beacons.forEach((q,i)=>metro.beacon(pen(beaconAt(q),i*3),i));for(const s of spires)metro.needle(pen(place(s,-16,0)));
  // The gate: three hoops round the road, dashes running along them.
  [[17,0,0x46e0ff,0xff4fa0],[18.2,14,0xff4fa0,0xffd25a],[19.4,28,0x9a7bff,0x46e0ff]].forEach(([r,z,c,c2],i)=>{const m=turn(z);metro.hoop(r,c)(pen(m));plant(metro.dashes(r,c2),[m],{key:'hoop'+i%2,code:`transformed.xy=rot(${i%2?'-':''}.32*t)*transformed.xy;`})});
- petals.forEach((list,k)=>plant(metro.blossom,list,{k}));
+ petals.forEach((list,k)=>plant(metro.blossom,list,{k,tree:true}));
  metro.whale([stand(6660,225,20,PI/2-1.05,1.7)])
 }
 // The line on the left, its beam 10 m over the pavement between two stations.
@@ -534,8 +534,8 @@ function slopes(s,d){
 function grove(make,k,list,o={}){
  const {detail,passed=130}=o;
  list.sort((a,b)=>b[2]-a[2]);
- const from=group.children.length,c=new T.Color();azure.plant(make,list.map(x=>x[0]),{k,...o});
- for(const mesh of group.children.slice(from)){
+ const from=group.children.length,c=new T.Color();azure.plant(make,list.map(x=>x[0]),{k,tints:list.map(x=>x[1]),...o});
+ if(!o.tree)for(const mesh of group.children.slice(from)){
   list.forEach(([,tint],i)=>mesh.setColorAt(i,c.set(tint)));
   // Shrubs, stones and banks of snow may go at two pixels, trees at one.
   if(detail)mesh.userData.grown/=2;
@@ -580,7 +580,7 @@ const woods=(a,b)=>()=>{
    if(dice(k,4)<(valley?.65:.25))put('spruce',k,e,-1,l,y,1+.5*dice(k,7),needles(k));else put(meadow?'maple':'crown',k,e,-1,l,y,1+.6*dice(k,7),leaves(k))
   }
  }
- for(const name in lists)lists[name].forEach((list,k)=>grove(wild[name],k+1,list,{detail:['tuft','shrub','boulder'].includes(name)}))
+ for(const name in lists)lists[name].forEach((list,k)=>grove(wild[name],k+1,list,['tuft','shrub','boulder'].includes(name)?{detail:true}:{tree:true}))
 };
 // What floats moves with the swell.
 const bob='transformed.xy=rot(.05*sin(t*1.1))*transformed.xy;transformed.y+=.14*sin(t*.8);';
@@ -676,9 +676,9 @@ const taiga=(a,b)=>()=>{
   if(dice(k,5)<.22&&!(d<0&&inVillage(e))){const l=d*(13+9*dice(k,6));put('rock',k,e,l,snowAt(e,l)-.4,.6+.9*dice(k,8))}
  }
  // In a hairpin the road behind comes back into the picture.
- const o={passed:500},low={...o,detail:true};
- lists.spruce.forEach((list,k)=>grove(wild.spruce,k+1,list,o));lists.white.forEach((list,k)=>grove((p,k)=>wild.spruce(p,k,true),k+1,list,o));
- grove((p,k)=>wild.spruce(p,k,true,5,5),3,lists.far[0],o);grove((p,k)=>wild.spruce(p,k,false,5,5),3,lists.wood[0],o);
+ const o={passed:500},low={...o,detail:true},trees={tree:true};
+ lists.spruce.forEach((list,k)=>grove(wild.spruce,k+1,list,trees));lists.white.forEach((list,k)=>grove(wild.white,k+1,list,trees));
+ grove(wild.white,3,lists.far[0],trees);grove(wild.spruce,3,lists.wood[0],trees);
  grove(summit.rock,1,lists.rock[0],o);grove(summit.bank,2,lists.bank[0],low);grove(wild.shrub,2,lists.shrub[0],low)
 };
 // The village: chalets on both sides of the road, a market, trees full of lights and a
@@ -698,7 +698,7 @@ function village(){
   for(let s=8703;s<8850;s+=18)if(abs(s-total)>8)poles.push(stand(s,d*(9.6+out(s,d)),.1,PI/2));
   for(let s=8716,k=0;s<8838;s+=1.25,k++)if(abs(s-total)>5&&dice(k,d+3)<.8){const u=.7+2.6*dice(k,d+5);(k%6?azure.person:summit.skier)(pen(stand(s,d*(9.5+out(s,d)+u),.2,.6*dice(k,d+7)-.3)),3*k+d)}
  }
- azure.flags(poles);trees.forEach((list,k)=>plant(summit.feast,list,{k}));
+ azure.flags(poles);trees.forEach((list,k)=>plant(summit.feast,list,{k,tree:true}));
  const fires=[];for(let s=8698;s<8860;s+=18)for(const d of [-1,1])if(abs(s-total)>8)fires.push(stand(s,d*(10+out(s,d)),.2));for(const s of [7740,7820,7930])fires.push(stand(s,-10-out(s,-1),.2));
  plant(summit.bowl,fires);for(const k of [0])plant(summit.flame,fires,{key:'fire',code:summit.flicker});
  summit.iceArch(pen(stand(archAt,0,0,-PI/2)));azure.fireworks(stand(9080,130,16,-PI/2,.83))

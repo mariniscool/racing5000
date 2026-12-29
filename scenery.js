@@ -4,9 +4,9 @@
 // Build one set of draw buffers for each section of the route.
 const cube=new T.BoxGeometry().toNonIndexed(),stone=new T.DodecahedronGeometry(1),leaf=new T.IcosahedronGeometry(1,0),trunk=new T.CylinderGeometry(.6,1,1,6).toNonIndexed();
 const parts=[];
-const pine=new T.ConeGeometry(1,1,7).toNonIndexed(),drum=new T.CylinderGeometry(1,1,1,14).toNonIndexed(),dome=new T.SphereGeometry(1,14,6,0,PI*2,0,PI/2).toNonIndexed();
+const pine=new T.ConeGeometry(1,1,7).toNonIndexed(),drum=new T.CylinderGeometry(1,1,1,14).toNonIndexed(),pole=new T.CylinderGeometry(.55,1,1,6,1,true).toNonIndexed(),dome=new T.SphereGeometry(1,14,6,0,PI*2,0,PI/2).toNonIndexed();
 // What each shape is made of when it is just `solid` (materials.js).
-stone.made=surface.rock;leaf.made=pine.made=surface.tuft;trunk.made=surface.bark;pine.made=surface.spruce;drum.made=dome.made=surface.plaster;
+stone.made=surface.rock;leaf.made=pine.made=surface.tuft;trunk.made=surface.bark;pine.made=surface.spruce;drum.made=dome.made=surface.plaster;pole.made=surface.steel;
 // bulk: how big the thing that is being drawn looks from afar, in metres.
 let group,buffers,indoor=0,bulk=1/0;
 // Surfaces share the buffer of `solid`: their uv says which it is and how
@@ -15,10 +15,29 @@ let group,buffers,indoor=0,bulk=1/0;
 const pulse=phase=>({phase:2+phase});
 function emit(mat,p,color,u=0,v=0,half=7){
 if(mat.phase!==undefined){u=mat.phase;v=indoor;mat=lit}
-else if(mat.kind!==undefined||mat===solid||mat===lit){u=mat.kind??0;v=indoor;if(mat!==lit)mat=solid}
+else if(mat.kind!==undefined||mat===solid||mat===lit){u=mat.kind??0;v=mat.way??indoor;if(mat!==lit)mat=solid}
 let b=buffers.get(mat);if(!b){b={p:[],c:[],uv:[],half:[],bulk:[]};buffers.set(mat,b)}
 if(b.p.length%9===0)b.bulk.push(bulk);b.p.push(p.x,p.y,p.z);b.c.push(color.r,color.g,color.b);b.uv.push(u,v);if(mat===pavement)b.half.push(half);
 if(u%1===.25&&mat===solid&&b.p.length%9===0)fuller(b.p,b.uv)}
+// A clump of leaves or needles: cards all over a ball of rx by ry by rz in the frame m, each
+// leaning its own way, darker inside and below. `coarse` makes them larger and fewer.
+const leafSpot=V(),leafOut=V(),leafSide=V(),leafUp=V(),leafWay=new T.Matrix3(),leafTint=new T.Color();
+function foliage(m,rx,ry,rz,col,made=surface.tuft,k=0,coarse=1){
+ const mean=Math.cbrt(rx*ry*rz),size=clamp(.5*mean+.42,.4,2.6)*coarse,area=12.57*((rx*ry)**1.6/3+(rx*rz)**1.6/3+(ry*rz)**1.6/3)**.625,n=max(7,Math.round(1.45*area/(.433*size*size)));
+ const c=leafTint.set(col),tint=new T.Color(),dice=(i,j)=>{const x=sin(i*12.99+j*78.23+k*37.7)*4375.5;return x-floor(x)},kind=floor(made.kind)+clamp(size*m.getMaxScaleOnAxis()/16,.02,.98)+.0007,out=leafOut,side=leafSide,up=leafUp;
+ leafWay.setFromMatrix4(m);bulk=size*2.4;
+ for(let i=0;i<n;i++){
+  const y=1-2*(i+.5)/n,a=i*2.39996+k,q=sqrt(1-y*y),deep=dice(i,1),far=.74+.32*deep;
+  out.set(q*cos(a),y,q*sin(a));leafSpot.set(out.x*rx*far,out.y*ry*far,out.z*rz*far);out.set(out.x/rx,out.y/ry,out.z/rz).normalize();
+  const way=cardWay(cardN.copy(out).applyMatrix3(leafWay).normalize());
+  // Out of line with the ball, and turned round its own middle.
+  side.set(dice(i,2)-.5,dice(i,3)-.5,dice(i,4)-.5).multiplyScalar(1.5);out.add(side).normalize();
+  side.set(out.z,.13,-out.x).cross(out).normalize();up.crossVectors(out,side);
+  tint.copy(c).multiplyScalar((.72+.3*y+.24*(dice(i,5)-.5))*(.62+.46*deep));
+  for(let j=0;j<3;j++){const b=dice(i,6)*6.283+j*2.0944,u=.577*size*cos(b),v=.577*size*sin(b);emit({kind,way},cardA.copy(leafSpot).addScaledVector(side,u).addScaledVector(up,v).applyMatrix4(m),tint)}
+ }
+ bulk=1/0
+}
 // In the snow, pale ground and rock are snow.
 const snowed=(made,s,color)=>snowy(s)&&color.g>.2&&made!==surface.plain?surface.snow:made;
 // Group static lights by section. The camera-facing vertices are expanded in view
@@ -142,7 +161,7 @@ function moving(base,key,code){
  const m=base.clone();
  m.onBeforeCompile=shader=>{
   base.onBeforeCompile(shader);Object.assign(shader.uniforms,animate);
-  shader.vertexShader=`uniform float clock,dusk,leafy,metres;uniform vec4 wake;
+  shader.vertexShader=`uniform float clock,dusk,leafy,metres;uniform vec4 wake;uniform sampler2D cloudField;
 mat2 rot(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
 vec3 orbit(vec3 p,float r,float a,float bank){p.xy=rot(bank)*p.xy;p.x+=r;p.xz=rot(-a)*p.xz;return p;}
 `+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
@@ -255,22 +274,24 @@ leaves.onBeforeRender=()=>{
  let n=0;for(let d=-30;d<=30;d+=10){const s=run.s+d;n+=!tunnel(s)&&world.leaves(s)}
  leafy.value=n/7*clamp(skyTime.value);const c=at(max(0,run.s-2),run.offset,.9+run.y);wake.value.set(c.x,c.y,c.z,clamp(run.speed/50))
 };
-// Tufts of grass, some with a flower, on whatever grass lies within 34 m of the middle of
-// the road and 130 m of the car. One mesh for all, filled again as the sections stream;
-// they sway, grow a little with the distance so that they still show, and in the end
-// shrink away. None on LOW, half of them on MEDIUM.
-const TURF=2600,turf=(()=>{
- const p=[],c=[],uv=[],blade=(a,h,w,o)=>{
-  const x=cos(a),z=sin(a),b=.42*h;
-  for(const [u,v,y,n] of [[-w*z,w*x,0,.62],[w*z,-w*x,0,.62],[b*x,b*z,h,1.3]]){p.push(o*x+u,y,o*z+v);c.push(n,n,n);uv.push(surface.blade.kind,0)}
- };
- for(let i=0;i<7;i++)blade(i*2.4,.36+.09*(i*3%5),.05,.06*i);
- for(const a of [0,1.57]){const x=.07*cos(a),z=.07*sin(a);for(const [i,j] of [[-1,0],[1,0],[0,1],[-1,0],[1,0],[0,-1]]){p.push(.1+i*x,.66+.07*j,.1+i*z);c.push(1,1,1);uv.push(0,0)}}
- const g=new T.BufferGeometry();for(const [k,list,n] of [['position',p,3],['color',c,3],['uv',uv,2]])g.setAttribute(k,new T.Float32BufferAttribute(list,n));g.computeVertexNormals();
- const m=new T.InstancedMesh(detailGeo.turf=g,detailMats.turf=moving(detailMat,'turf',`float luck=fract(dot(instanceMatrix[3].xz,vec2(.731,.417)));
- if(uv.x<1.){vColor.rgb=luck<.05?vec3(.95,.8,.12):luck<.1?vec3(.9,.86,.8):vec3(.62,.2,.55);transformed*=step(luck,.15);}
- transformed.xz+=transformed.y*.16*vec2(sin(t*2.3),cos(t*1.7));
- float off=distance(instanceMatrix[3].xyz,cameraPosition);transformed*=(1.+.012*off)*(1.-smoothstep(80.,140.,off));`),TURF);
+// Grass, ferns and wild flowers on whatever grass lies within 34 m of the middle of the road
+// and 130 m of the car: three cards that cross, each with one of the four pictures of
+// surface.sward (materials.js reads the place on it from `soft`). One mesh for all, filled
+// again as the sections stream; they sway, grow a little with the distance so that they
+// still show, and in the end shrink away. None on LOW, half of them on MEDIUM.
+const TURF=7000,turf=(()=>{
+ const p=[],c=[],uv=[],soft=[];
+ for(let i=0;i<3;i++){
+  const a=i*PI/3+.3,x=cos(a),z=sin(a),w=.66,away=.13*(i-1),lean=.12*(i-1);
+  for(const [u,v] of [[-1,0],[1,0],[1,1],[-1,0],[1,1],[-1,1]]){p.push(u*w*x-(away+lean*v)*z,.74*v,u*w*z+(away+lean*v)*x);c.push(1,1,1);uv.push(surface.sward.kind,0);soft.push(.5+.5*u,1-v,0)}
+ }
+ const g=new T.BufferGeometry();for(const [k,list,n] of [['position',p,3],['color',c,3],['uv',uv,2],['soft',soft,3]])g.setAttribute(k,new T.Float32BufferAttribute(list,n));g.computeVertexNormals();
+ const m=new T.InstancedMesh(detailGeo.turf=g,detailMats.turf=moving(detailMat,'turf',`float luck=fract(dot(instanceMatrix[3].xz,vec2(.731,.417))),field=texture(cloudField,instanceMatrix[3].xz/170.).r;
+ // Mostly short grass, taller in patches, ferns in others and now and then a flower.
+ int card=luck<.09+.16*smoothstep(.5,.62,field)?3:luck<.34-.5*(field-.5)?2:luck<.62?1:0;
+ vSoft.xy=(clamp(soft.xy,.004,.996)+vec2(card&1,card>>1))*.5;vKind.x=${surface.sward.kind}.+.1*fract(luck*37.);
+ transformed.xz+=transformed.y*.13*vec2(sin(t*2.3),cos(t*1.7));
+ float off=distance(instanceMatrix[3].xyz,cameraPosition);transformed*=(1.+.008*off)*(1.-smoothstep(95.,140.,off));`),TURF);
  m.setColorAt(0,new T.Color());m.frustumCulled=false;m.count=0;m.userData.counts=[0,0,0];m.layers.set(SMALL);scene.add(m);return m
 })();
 // Where they stand in a section, x, y, z and the colour of the ground, in an order that is
@@ -282,9 +303,11 @@ function turfOf(s,b){
   const [ax,ay,az,bx,by,bz,cx,cy,cz]=b.p.slice(i,i+9),ux=bx-ax,uy=by-ay,uz=bz-az,vx=cx-ax,vy=cy-ay,vz=cz-az,up=abs(uz*vx-ux*vz)/2;
   // As many as the triangle is wide, seen from above; a steep one has none.
   const slope=Math.hypot(uy*vz-uz*vy,ux*vy-uy*vx)/2;if(slope>1.3*up)continue;
-  for(let n=up*.7+dice(i,s);n>=1;n--){
+  for(let n=up*.9+dice(i,s);n>=1;n--){
    let q=dice(++k,s),r=dice(k,s+.5);if(q+r>1){q=1-q;r=1-r}
-   const x=ax+q*ux+r*vx,z=az+q*uz+r*vz;let far=true,on=false;for(const [o,w] of road){const d=(o.x-x)**2+(o.z-z)**2;far&&=d>34**2;on||=d<w*w+4}if(far||on)continue;
+   const x=ax+q*ux+r*vx,z=az+q*uz+r*vz;let far=1e9,on=false;for(const [o,w] of road){const d=(o.x-x)**2+(o.z-z)**2;far=min(far,d);on||=d<w*w+4}
+   // Thick along the road, thinner toward the edge.
+   if(on||far>34**2||dice(k,s+.3)>1.35-sqrt(far)/34)continue;
    list.push([dice(k,s+.7),x,ay+q*uy+r*vy-.03,z,...b.c.slice(i,i+3)])
   }
  }

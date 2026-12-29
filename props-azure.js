@@ -33,6 +33,7 @@ function pen(m,cell=0){
  // A ready form, w by h by d, with its middle at x, y, z.
  function put(name,x,y,z,w,h,d,col,made=surface.plain,ry=0,rx=0,rz=0){
   const p=(name==='box'?cube:form(name)).attributes.position,c=new T.Color(col);
+  if(made.kind%1===.25&&(name==='bud'||name==='ball')){foliage(place.compose(pos.set(x,y,z),spin.setFromEuler(turn.set(rx,ry,rz,'YXZ')),size.set(1,1,1)).premultiply(m),w,h,d,col,made,x*3.1+y*1.7+z);return}
   place.compose(pos.set(x,y,z),spin.setFromEuler(turn.set(rx,ry,rz,'YXZ')),size.set(w,h,d)).premultiply(m);
   bulk=bulkOf(name==='box'?cube:form(name),w,h,d);for(let i=0;i<p.count;i++)emit(made,v.fromBufferAttribute(p,i).applyMatrix4(place),c);bulk=1/0
  }
@@ -569,14 +570,17 @@ function many(m,key='',code=''){
 }
 // Puts a model at each of the places, a matrix each, in the landmark being built.
 // `code` moves it (see moving() in scenery.js), then without a shadow, which would
-// stand still; `reach` is how far; detail leaves it out on LOW, and `small` out of the mirrors. Not for models with a facade.
-function plant(make,places,{k=0,key,code,detail,small=detail,reach=0}={}){
+// stand still; `reach` is how far; detail leaves it out on LOW, and `small` out of the mirrors. A `tree`
+// is drawn in full up close only, in a colour of `tints` each (forest.js). Not for models with a facade.
+function plant(make,places,{k=0,key,code,detail,small=detail,reach=0,tree,tints}={}){
  if(!places.length)return;
+ if(tree)forest.plant(make,places,{k,tints,detail});
  for(const [m,g] of cast(make,k)){
+  if(tree&&m===solid)continue;
   const o=new T.InstancedMesh(g,many(m,key,code),places.length);
   places.forEach((p,i)=>o.setMatrixAt(i,p));
   o.castShadow=m!==lit&&!code;if(small)o.layers.set(SMALL);o.userData={detail,grown:max(...places.map(p=>p.getMaxScaleOnAxis()))};o.computeBoundingSphere();o.boundingSphere.radius+=reach;group.add(o)
  }
 }
-return {dice,pick,pen,stand,oblong,oval,rounded,palace,deco,flats,tower,sail,casino,fountain,villa,palm,yacht,sloop,parasol,tub,cypress,bench,column,person,garland,fireworks,cottage,church,mill,sails,skiff,pine,drape,lemon,clipper,rock,arches,lighthouse,lampAt,beams,fort,balloon,fire,flags,wheel,wheelLegs,wheelSize,plant}
+return {dice,pick,pen,stand,oblong,oval,rounded,palace,deco,flats,tower,sail,casino,fountain,villa,palm,yacht,sloop,parasol,tub,cypress,bench,column,person,garland,fireworks,cottage,church,mill,sails,skiff,pine,drape,lemon,clipper,rock,arches,lighthouse,lampAt,beams,fort,balloon,fire,flags,wheel,wheelLegs,wheelSize,plant,cast}
 })();

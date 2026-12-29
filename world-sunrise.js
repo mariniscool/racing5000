@@ -261,7 +261,7 @@ function oasis(){
  const {pen,stand,plant}=azure,palms=[[],[]],green=[[],[]],reeds=[],tents=[[2388,19,0],[2412,24,1],[2446,20,2],[2474,25,3],[2546,-21,4],[2392,-24,5]];
  for(let k=0;k<150;k++){const s=2356+216*dice(k,1),d=dice(k,2)<.55?-1:1,l=d*(14.5+out(s,d)+(d<0?62:34)*dice(k,3)),g=groundAt(s,l),y=landAt(s,l);if(y<-7.4||y>14||abs(groundAt(s,l+2*d)-g)>1.6)continue;if(k%5<3&&!tents.some(([a,b])=>abs(a-s)<9&&abs(b-l)<9))palms[k%2].push(stand(s,l,g-.3,6*dice(k,4),1+.55*dice(k,5)));green[k%2].push(stand(s+2,l+2*d,groundAt(s+2,l+2*d)-.15,6*dice(k,6),.9+.6*dice(k,7)))}
  for(let k=0;k<70;k++){const s=2400+130*dice(k,8),l=-(16+75*dice(k,9)),y=landAt(s,l);if(y>-8.1&&y<-6.6)reeds.push(stand(s,l,groundAt(s,l)-.1,6*dice(k,1),1.5))}
- palms.forEach((list,k)=>plant(azure.palm,list,{k}));green.forEach((list,k)=>plant(mist.fern,list,{k,detail:true}));plant(mist.fern,reeds,{k:2});
+ palms.forEach((list,k)=>plant(azure.palm,list,{k,tree:true}));green.forEach((list,k)=>plant(mist.fern,list,{k,detail:true}));plant(mist.fern,reeds,{k:2});
  tents.forEach(([s,l,k])=>ruins.tent(pen(stand(s,l,groundAt(s,l),.3*sin(k*2),1.25)),k));
  [[2430,15.5,1.2,0],[2434,18.5,.8,1],[2462,16,2.4,0],[2500,17,-1,0],[2504,21,.4,1],[2380,-16,2,0]].forEach(([s,l,y,k])=>ruins.camel(pen(stand(s,l,groundAt(s,l),y,1.25)),k));
  for(let k=0;k<12;k++)azure.person(pen(stand(2380+13*k,(k%4?1:-1)*(14+3*dice(k,1)),groundAt(2380+13*k,(k%4?1:-1)*15),6*dice(k,2))),k+60);
@@ -367,7 +367,7 @@ const jungle=(a,b)=>()=>{
   k++;const e=s+8*dice(k,1),l=d*(16+out(e,d)+r*(r<2?13:24)+9*dice(k,2)),g=groundAt(e,l);if(dice(k,3)>[.36,.4,.42,.4,.36][r]||d>0&&e<75||wet(e,l)||inView(e,at(e,l))||clear(e)&&r<2||gorge(e))continue;
   if(abs(groundAt(e,l+3*d)-g)<7)(r<2?near:far).push(stand(e,l,g-1.6,6*dice(k,8),k%7/14+.8))
  }
- for(const v of [0,1,2])plant(mist.giant,near.filter((_,i)=>i%3===v),{k:v});for(const v of [3,4])plant(mist.giant,far.filter((_,i)=>i%2===v-3),{k:v})
+ for(const v of [0,1,2])plant(mist.giant,near.filter((_,i)=>i%3===v),{k:v,tree:true});for(const v of [3,4])plant(mist.giant,far.filter((_,i)=>i%2===v-3),{k:v,tree:true})
 };
 // What grows between them beside the road.
 const undergrowth=(a,b)=>()=>{
@@ -387,7 +387,7 @@ const blossoms=(a,b,step)=>()=>{
   k++;const e=s+step*dice(k,1),l=d*(14.5+out(e,d)+r*11+5*dice(k,2)),g=groundAt(e,l);if(dice(k,3)>[.85,.6,.4][r]||gorge(e)||inView(e,at(e,l))||abs(groundAt(e,l+3*d)-g)>7)continue;
   trees[k%3].push(stand(e,l,g-.4,6*dice(k,4),.85+.5*dice(k,5)))
  }
- trees.forEach((list,k)=>plant(mist.blossom,list,{k}))
+ trees.forEach((list,k)=>plant(mist.blossom,list,{k,tree:true}))
 };
 // The temple in the woods: a gate over the road under a tower with four faces, lower
 // towers beside it, galleries, and pillars along the way there.
@@ -425,7 +425,7 @@ const ridge=(a,b)=>()=>{
  }
  for(let s=a,k=a;s<b;s+=11)for(const d of [-1,1]){k++;const l=d*(12.5+out(s,d)+30*dice(k,2)**2);if(dice(k,1)<.6&&abs(groundAt(s,l+d)-groundAt(s,l))<1){stones[k%2].push(stand(s,l,groundAt(s,l)-.5,6*dice(k,3),.7+1.3*dice(k,4)))}}
  stones.forEach((list,k)=>plant(mist.stone,list,{k:k+1}));
- flowers.forEach((list,k)=>plant(mist.meadow,list,{k,detail:true}));pines.forEach((list,k)=>plant(azure.pine,list,{k:k+1}))
+ flowers.forEach((list,k)=>plant(mist.meadow,list,{k,detail:true}));pines.forEach((list,k)=>plant(azure.pine,list,{k:k+1,tree:true}))
 };
 // White wind turbines along the ridge, in sight all the way up.
 function turbines(){
@@ -463,7 +463,7 @@ function village(){
  // Garlands and flower tubs in the street, and trees between the houses.
  for(const s of [5222,5272,5312,5372,5422])azure.garland(pen(stand(s,0,0,PI/2)),2*(9.9+out(s,1)),6.6);
  const green=[];for(let k=0;k<90;k++){const s=5190+270*dice(k,1),l=dice(k,2)<.55?26+80*dice(k,3):-(24+62*dice(k,3));green.push(stand(s,l,groundAt(s,l)-.4,6*dice(k,4),.8+.6*dice(k,5)))}
- plant(azure.cypress,green,{detail:true});
+ plant(azure.cypress,green,{detail:true,tree:true});
 }
 // Its harbour below.
 function harbour(){
@@ -499,7 +499,7 @@ function pines(){
   k++;const l=d*(13+out(s,d)+i*(i<3?11:16)+7*dice(k,1)),e=s+9*dice(k,2);if(bridge(e-14)||bridge(e+14)||dice(k,3)<(d<0?.55:.4)||d<0&&s<5950)continue;
   list.push([stand(e,l,groundAt(e,l)-.5,6*dice(k,4),.85+.45*dice(k,5)),k%3])
  }
- for(const v of [0,1,2])plant(azure.pine,list.filter(p=>p[1]===v).map(p=>p[0]),{k:v+1})
+ for(const v of [0,1,2])plant(azure.pine,list.filter(p=>p[1]===v).map(p=>p[0]),{k:v+1,tree:true})
 }
 // Terraces with lemon trees down to the bay: [from, to], metres from the road.
 function terraces(){
@@ -514,9 +514,9 @@ function terraces(){
   if(dice(s,j+9*d)<(d<0?.82:.6))trees.push(stand(s+3,d*(l+(d<0?bed/2:2.2)+1.6*dice(s,j)-.8),(a+b)/2,6*dice(s,j+3),.95+.35*dice(s,j+4)))
  }
  for(const v of [1,2,3])plant(azure.drape,flowers.filter((_,i)=>i%3===v-1),{k:v});
- plant(azure.lemon,trees.filter((_,i)=>i%2),{k:1,detail:true});plant(azure.lemon,trees.filter((_,i)=>i%2===0),{k:2});
+ plant(azure.lemon,trees.filter((_,i)=>i%2),{k:1,detail:true,tree:true});plant(azure.lemon,trees.filter((_,i)=>i%2===0),{k:2,tree:true});
  for(const [s,l,k] of [[6546,74,1],[6610,80,2],[6676,72,3],[6742,84,4],[6806,76,5],[6590,-74,6],[6720,-70,7],[6800,-72,8]]){azure.villa(pen(stand(s,l,groundAt(s,l)+.8,.3*dice(k,1)-.15)),k);for(let i=0;i<5;i++)cypress.push(stand(s-14+7*i,l+12*dice(k,i)-4,groundAt(s,l)-.6,k*i,1+.5*dice(k,i+5)))}
- plant(azure.cypress,cypress,{detail:true})
+ plant(azure.cypress,cypress,{detail:true,tree:true})
 }
 // Azure City, from the models in props-azure.js: the front row along the boulevard
 // as [s, model, options], higher behind it, villas up the hill.
@@ -553,10 +553,10 @@ function quarter(a,b){
   hill.push([s+9*dice(k,3),l,k]);for(let t=0;t<2;t++){const e=s+9+12*dice(k,t+4),m=l+14*dice(k,t+6)-20;green.push(stand(e,m,groundAt(e,m)-.4,6*dice(k,8),1+.8*dice(k,t+9)))}
  }
  for(const [s,l,k] of hill)azure.villa(pen(stand(s,l,groundAt(s,l)+1,.5*dice(k,5)-.25),k),k);
- plant(azure.cypress,green,{detail:true});
+ plant(azure.cypress,green,{detail:true,tree:true});
  // Palms: a row on the promenade and one before the hotels.
- plant(azure.palm,[...each(7076,8240,16,s=>stand(s,line(s,1,13.9),.23,s*2.4,.95+.2*dice(s,1))),...each(7068,8240,16,s=>stand(s,line(s,-1,15.6),.23,s*1.7,.95+.25*dice(s,2)))]);
- plant(azure.palm,each(plaza[0]+8,plaza[1],12,s=>[28,40].map(l=>abs(s-7501)>16&&stand(s,l,.23,s*l,1.05+.2*dice(s,l)))),{k:1});
+ plant(azure.palm,[...each(7076,8240,16,s=>stand(s,line(s,1,13.9),.23,s*2.4,.95+.2*dice(s,1))),...each(7068,8240,16,s=>stand(s,line(s,-1,15.6),.23,s*1.7,.95+.25*dice(s,2)))],{tree:true});
+ plant(azure.palm,each(plaza[0]+8,plaza[1],12,s=>[28,40].map(l=>abs(s-7501)>16&&stand(s,l,.23,s*l,1.05+.2*dice(s,l)))),{k:1,tree:true});
  plant(azure.tub,each(7068,8240,8,s=>s%16===12&&stand(s,line(s,1,14),.23)),{detail:true});
  plant((p,k)=>azure.parasol(p,k,true),each(7064,8240,5,s=>(s<plaza[0]||s>plaza[1])&&dice(s,7)<.62&&stand(s,17.2+.8*dice(s,8),.23,6*dice(s,9))),{k:1,detail:true});
  plant(azure.bench,each(7060,8240,16,s=>stand(s,line(s,-1,19.6),.25)),{detail:true});

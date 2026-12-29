@@ -47,7 +47,7 @@ const graphics=(()=>{
  renderer.domElement.addEventListener('webglcontextlost',()=>{if(mode==='drive')change('pause')});
  renderer.domElement.addEventListener('webglcontextrestored',()=>{
   for(const view of views)view.dispose();
-  views=[];env?.dispose();env=null;sun.castShadow=renderer.shadowMap.enabled=false;apply();requestAnimationFrame(draw)
+  views=[];env?.dispose();env=null;forest.lost();sun.castShadow=renderer.shadowMap.enabled=false;apply();requestAnimationFrame(draw)
  });
 
  // Sun shadows. Three's own shadow pass draws one map per range, side by side;
@@ -59,7 +59,7 @@ const graphics=(()=>{
  // flat onto the map's near side instead of cut off.
  T.ShaderLib.depth.vertexShader='flat varying vec2 vKind;varying vec3 vCorner;\n'+T.ShaderLib.depth.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\ngl_Position.z=max(gl_Position.z,-gl_Position.w);vKind=uv;int own=gl_VertexID%3;vCorner=vec3(own==0,own==1,own==2);');
  // Leaves throw the shadow of leaves (fuller() in materials.js).
- T.ShaderLib.depth.fragmentShader=T.ShaderLib.depth.fragmentShader.replace('#include <common>','#include <common>\nflat varying vec2 vKind;varying vec3 vCorner;\n#include <surface>').replace('#include <logdepthbuf_fragment>','#include <logdepthbuf_fragment>\nif(vKind.y>4000.){vec2 leafUv;if(bald(leafAt(vKind,vCorner,leafUv),vCorner))discard;}');
+ T.ShaderLib.depth.fragmentShader=T.ShaderLib.depth.fragmentShader.replace('#include <common>','#include <common>\nflat varying vec2 vKind;varying vec3 vCorner;\n#include <surface>').replace('#include <logdepthbuf_fragment>','#include <logdepthbuf_fragment>\nif(vKind.y>4000.){vec2 leafUv;if(grown(leafAt(vKind,vCorner,leafUv),vCorner)<.5)discard;}');
  const shade=(()=>{
   const plans=[null,{size:4096,ranges:[[90,83,190]]},{size:2048,ranges:[[16,8,420],[54,40,420],[200,160,420]]}];
   // A camera for each range: three sends a camera's projection to a shader only when
@@ -195,7 +195,7 @@ const graphics=(()=>{
    // What reads the mirror is drawn into it too, and must not read it then.
    u.mirror.value=null;
    u.mirrored.value=-u.mirrored.value;
-   renderer.setRenderTarget(target);renderer.render(scene,eye);renderer.setRenderTarget(null);
+   forest.whole(true);renderer.setRenderTarget(target);renderer.render(scene,eye);renderer.setRenderTarget(null);forest.whole(false);
    u.mirrored.value=-u.mirrored.value;u.mirror.value=target.texture;
    pavement.visible=true;for(const o of hidden)o.visible=true;renderer.setClearColor(clear,alpha);
    air.shadeInfo.value.x=count;placeLights(camera.position);
