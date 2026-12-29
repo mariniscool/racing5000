@@ -12,6 +12,9 @@ const V=(...a)=>new T.Vector3(...a),clamp=(n,a=0,b=1)=>max(a,min(b,n)),mix=(a,b,
 let seed=7251;
 function rnd(){seed=(1664525*seed+1013904223)>>>0;return seed/4294967296}
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(57,1,.3,2100);
+// Small things stand in layer 1, which only this camera sees: the mirrors in sea, wet road
+// and car do without them.
+const SMALL=1;camera.layers.enable(SMALL);
 let renderer;
 try{renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});if(!renderer.capabilities.isWebGL2)throw Error('No WebGL 2')}
 catch(e){$('loader').remove();$('notice').innerHTML='WebGL unavailable<small>Open this file in a browser with hardware acceleration.</small>';throw e}

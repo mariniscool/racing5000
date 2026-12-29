@@ -214,7 +214,7 @@ function coral(p,k){
  const c=reefs[k%6],c2=reefs[(k+2)%6];
  if(k%4===0)for(let i=0;i<7;i++){const a=i*.9+k,h=1.4+1.6*dice(k,i);p.put('stem',.6*cos(a),h/2,.6*sin(a),.17,h,.17,c,surface.plain,0,.3*sin(a),-.3*cos(a));p.put('ball',1*cos(a)*.9,h,1*sin(a)*.9,.28,.28,.28,c2)}
  else if(k%4===1){for(let i=0;i<4;i++)p.put('drum',.5*cos(i*2),.5+.55*i,.5*sin(i*2),1.7-.32*i,.16,1.5-.3*i,i&1?c:c2);p.put('stem',0,1,0,.3,2,.3,c)}
- else if(k%4===2){p.put('ball',0,.5,0,1.2,.95,1.2,c,surface.leaf);p.put('ball',1.3,.3,.4,.7,.6,.7,c2,surface.leaf)}
+ else if(k%4===2){p.put('ball',0,.5,0,1.2,.95,1.2,c,surface.tuft);p.put('ball',1.3,.3,.4,.7,.6,.7,c2,surface.tuft)}
  else for(let i=0;i<9;i++){const x=(i-4)*.3;p.face([x*.3,0,0],[x*.3+.1,0,0],[x*1.4+.18,2.6-.1*x*x*4,.1*sin(i)],[x*1.4-.1,2.7-.1*x*x*4,.1*sin(i)],i&1?c:c2)}
 }
 const kelp=(p,k)=>{const h=7+5*dice(k);for(let i=0;i<9;i++){const y=h*i/9,a=i*1.3;p.face([-.09,y,0],[.09,y,0],[.07,y+h/9,0],[-.07,y+h/9,0],0x4a7a38);p.face([0,y,0],[.9*cos(a),y+.5,.9*sin(a)],[1.3*cos(a),y+1.1,1.3*sin(a)],[.1,y+.4,0],i&1?0x6a9a40:0x4f8a3c,surface.leaf)}};

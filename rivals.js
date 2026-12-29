@@ -194,36 +194,6 @@ const rivals=(()=>{
  const near=d=>field.some(r=>touching(r.d,d,.5));
  return {drivers,levels,slot,reset,step,rest,touching,near,meet,steerTo,room,get field(){return field}}
 })();
-// What the opponents' cars share with the police (police.js). First their shape, from
-// the arrays of car-rival.js or car-police.js.
-function carShape({position,normal,color,part,index,from=0}){
- const read=(data,type)=>new type(Uint8Array.from(atob(data),c=>c.charCodeAt(0)).buffer);
-  const g=new T.BufferGeometry(),linear=v=>v<11?v/3294.6:((v/255+.055)/1.055)**2.4;
-  for(const [name,data,n,convert] of [['position',read(position,Int16Array),3,v=>v/1e4],['normal',read(normal,Int8Array),3,v=>v/127],['color',read(color,Uint8Array),3,linear],['part',read(part,Uint8Array),1,v=>v]])
-   g.setAttribute(name,new T.BufferAttribute(Float32Array.from(data,convert),n));
-  g.setDrawRange(from,Infinity);return g.setIndex(new T.BufferAttribute(read(index,Uint16Array),1))
- }
-// One material for all parts. Roughness, metalness, clear coat and own light of each, as
-// in car.js. Only paint takes the driver's colour; brake lights shine brighter. `more`
-// gives other parts, `code` what the vertex shader does with them.
-function carSkin(parts,more={},pars='',code=''){
- const looks={paint:[.4,.25,1,0],gloss:[.3,0,1,0],matte:[.85,0,0,0],metal:[.3,.85,0,0],lamp:[.3,0,0,2],stop:[.3,0,0,1.3],glass:[.05,0,1,0],tyre:[.85,0,0,0],rim:[.32,.8,0,0],spokes:[.32,.8,0,0],...more};
- const at4=parts.map(p=>'vec4('+looks[p].map(v=>v.toFixed(2)).join()+')').join(),is=p=>'own=='+parts.indexOf(p);
- const skin=new T.MeshPhysicalMaterial({vertexColors:true,clearcoat:1,clearcoatRoughness:.05});
- skin.onBeforeCompile=s=>{
-  s.vertexShader='attribute float part,braking;flat varying vec4 look;\n'+pars+s.vertexShader.replace('#include <color_vertex>',`#include <color_vertex>
-int own=int(part+.5);look=vec4[](${at4})[own];
-if(!(${is('paint')}))vColor.rgb=color;
-if(${is('glass')})vColor.rgb=vec3(.0052,.0065,.0137);
-if(${is('lamp')})vColor.rgb*=vec3(1.,.863,.565);
-if(${is('stop')})vColor.rgb*=mix(vec3(1.,.0056,.0723),vec3(1.7,.15,.17),braking);`+code);
-  s.fragmentShader='flat varying vec4 look;\n'+s.fragmentShader
-   .replace('#include <roughnessmap_fragment>','float roughnessFactor=look.x;').replace('#include <metalnessmap_fragment>','float metalnessFactor=look.y;')
-   .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*look.w;if(look.w>0.)diffuseColor.rgb=vec3(0.);')
-   .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\nmaterial.clearcoat*=look.z;')
- };
- skin.customProgramCacheKey=()=>'car'+at4+code;return skin
-}
 // Makes meshes of n of the same in a group; `shadow` is how much of the index casts one.
 const manyIn=root=>(geo,mat,n,shadow=0)=>{const o=new T.InstancedMesh(geo,mat,n);o.frustumCulled=false;o.castShadow=shadow>0;root.add(o);
   if(shadow){const {start}=geo.drawRange;o.onBeforeShadow=()=>geo.setDrawRange(0,shadow);o.onAfterShadow=()=>geo.setDrawRange(start,Infinity)}

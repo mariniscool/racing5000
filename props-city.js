@@ -126,7 +126,7 @@ function stall(p,k){
 // A plane tree of the quay, wound with lights.
 function lightTree(p,k){
  wild.limb(p,[[0,0,0,.26],[0,2.6,0,.2],[.3,4.2,0,.12]],0x5a4038,5);for(let i=0;i<4;i++){const a=i*1.57+k;wild.limb(p,[[0,2.5,0,.13],[1.5*cos(a),4.4,1.5*sin(a),.06]],0x5a4038,4)}
- for(let i=0;i<7;i++){const a=i*2.4+k,o=i<5?1.5:.4;wild.lump(p,o*cos(a),i<5?4.5+.4*dice(k,i):5.9,o*sin(a),1.35,1.05,k*3+i,[0x8a5a34,0xa8683a,0x6a5a34][i%3],surface.leaf,.34,1.35,0)}
+ for(let i=0;i<7;i++){const a=i*2.4+k,o=i<5?1.5:.4;wild.lump(p,o*cos(a),i<5?4.5+.4*dice(k,i):5.9,o*sin(a),1.35,1.05,k*3+i,[0x8a5a34,0xa8683a,0x6a5a34][i%3],surface.tuft,.34,1.35,0)}
  for(let i=0;i<26;i++){const a=i*2.4,t=(i+.5)/26,y=3.6+3.4*t,r=2.75*sin(PI*min(1,.25+.75*t))+.12;p.put('dot',r*cos(a),y,r*sin(a),.1,.1,.1,0xffdf9c,lit)}
  for(let i=0;i<8;i++){const a=i*.9;p.put('dot',.27*cos(a),.4+.3*i,.27*sin(a),.06,.06,.06,0xffdf9c,lit)}
 }
@@ -416,13 +416,13 @@ function vault(p,k,w=26){
 // Someone under an umbrella; some umbrellas have a lit rim.
 function rainy(p,k){
  azure.person(p,k);const c=pick([0xff5a8a,0x46c8e8,0xf4f0ff,0xffc24a,0x8a6ae8],k,8),n=8,r=.95;p.put('stem',.12,1.65,-.1,.025,1.3,.025,0xd8d8e8);
- for(let i=0;i<n;i++){const [a,b]=[i,i+1].map(j=>j*2*PI/n),f=(t,q,y)=>[.12+q*cos(t),y,-.1+q*sin(t)];p.face(f(a,r,2.12),f(b,r,2.12),f(b,.5,2.4),f(a,.5,2.4),c);p.face(f(a,.5,2.4),f(b,.5,2.4),[.12,2.5,-.1],[.12,2.5,-.1],c);if(k%3===0)p.face(f(a,r,2.06),f(b,r,2.06),f(b,r,2.13),f(a,r,2.13),0xe8fbff,lit)}
+ for(let i=0;i<n;i++){const [a,b]=[i,i+1].map(j=>j*2*PI/n),f=(t,q,y)=>[.12+q*cos(t),y,-.1+q*sin(t)];p.face(f(a,r,2.12),f(b,r,2.12),f(b,.5,2.4),f(a,.5,2.4),c);wild.tri(p,f(a,.5,2.4),f(b,.5,2.4),[.12,2.5,-.1],c,surface.plain);if(k%3===0)p.face(f(a,r,2.06),f(b,r,2.06),f(b,r,2.13),f(a,r,2.13),0xe8fbff,lit)}
 }
 // A cherry tree in bloom, lit from below, in a planter with a rim of light.
 function blossom(p,k){
  p.put('post',0,.3,0,1.15,.7,1.15,0x3a3058);p.put('tube',0,.62,0,1.2,.1,1.2,k%2?0x46e0ff:0xff6ab0,lit);
  wild.limb(p,[[0,.4,0,.2],[.1,2,.1,.15],[-.2,3.4,0,.1]],0x3a2838,5);for(let i=0;i<4;i++){const a=i*1.57+k;wild.limb(p,[[0,1.9,0,.1],[1.3*cos(a),3.5,1.3*sin(a),.05]],0x3a2838,4)}
- for(let i=0;i<8;i++){const a=i*2.4+k,o=i<6?1.35:.4;wild.lump(p,o*cos(a),i<6?3.6+.5*dice(k,i):4.7,o*sin(a),1.15,.85,k*3+i,[0xffb0d8,0xff94c8,0xffd0e8][i%3],surface.leaf,.34,1.15,0)}
+ for(let i=0;i<8;i++){const a=i*2.4+k,o=i<6?1.35:.4;wild.lump(p,o*cos(a),i<6?3.6+.5*dice(k,i):4.7,o*sin(a),1.15,.85,k*3+i,[0xffb0d8,0xff94c8,0xffd0e8][i%3],surface.tuft,.34,1.15,0)}
  for(let i=0;i<14;i++){const a=i*2.4,t=(i+.5)/14;p.put('dot',2.2*cos(a)*sin(PI*(.3+.6*t)),3+2.4*t,2.2*sin(a)*sin(PI*(.3+.6*t)),.09,.09,.09,0xffe6f4,lit)}
 }
 // A row of machines that sell drinks.

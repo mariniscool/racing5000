@@ -234,7 +234,7 @@ function palm(p,k){
   const a=i/6*h,b=(i+1)/6*h,r=x=>.34-.12*x/h+(x<.5?.12:0);
   for(let j=0;j<7;j++){const u=2*PI*j/7,v=2*PI*(j+1)/7,at=(y,t,g=0)=>[bend(y)+(r(y)+g)*cos(t),y,(r(y)+g)*sin(t)];p.face(at(a,u,.03),at(a,v,.03),at(b,v),at(b,u),i%2?0x9a7650:0x866442,surface.wood)}
  }
- p.put('bud',bend(h),h-.1,0,.55,.7,.55,0xa8803c,surface.leaf);
+ p.put('bud',bend(h),h-.1,0,.55,.7,.55,0xa8803c,surface.tuft);
  for(let i=0;i<16;i++){
   // Upper fronds rise first, lower ones hang.
   const a=i*2.4+dice(k,i),up=1.15-1.5*(i/16),long=3.5+.7*dice(k,i+20),col=[0x4f8a3a,0x5f9a44,0x3f7a36,0x6aa04a][i%4],n=10;
@@ -283,21 +283,37 @@ function parasol(p,k,table){
 // A stone tub with a clipped tree or flowers.
 function tub(p){
  p.box(0,.4,0,1.5,.8,1.5,0xe9dcc4,surface.plaster);p.box(0,.82,0,1.66,.12,1.66,white,surface.plaster);
- p.put('post',0,1.4,0,.07,1.2,.07,0x7a5a3c);p.put('ball',0,2.5,0,.85,.85,.85,0x3f7a3a,surface.leaf)
+ p.put('post',0,1.4,0,.07,1.2,.07,0x7a5a3c);p.put('ball',0,2.5,0,.85,.85,.85,0x3f7a3a,surface.tuft)
 }
 // A slim cypress and a round tree beside it.
 function cypress(p){
- p.put('bud',0,4.6,0,1.15,5.2,1.15,0x3f6a3a,surface.leaf);p.put('stem',2.6,1.2,.8,.16,2.8,.16,0x7a5a3c,surface.wood);p.put('bud',2.6,3.4,.8,1.9,1.6,1.9,0x6a8f4a,surface.leaf)
+ p.put('bud',0,4.6,0,1.15,5.2,1.15,0x3f6a3a,surface.tuft);p.put('stem',2.6,1.2,.8,.16,2.8,.16,0x7a5a3c,surface.wood);p.put('bud',2.6,3.4,.8,1.9,1.6,1.9,0x6a8f4a,surface.tuft)
 }
 function bench(p){
  for(const x of [-.8,.8])p.box(x,.22,0,.12,.44,.5,0x3a444e);for(let i=0;i<3;i++)p.box(0,.47,-.18+.18*i,2,.06,.14,0x2f7fb0,surface.wood);for(let i=0;i<2;i++)p.box(0,.7+.2*i,.27+.03*i,2,.14,.05,0x2f7fb0,surface.wood)
 }
-// Someone taking a walk, k tells who.
+// A round column through rings [x, y, z, half width, half depth], a colour for each stretch.
+function column(p,rings,cols,n=4,made=surface.plain){
+ for(let i=0;i<rings.length-1;i++){
+  const [a,b]=[rings[i],rings[i+1]],f=([x,y,z,w,d],j)=>[x+w*cos(2*PI*(j+.5)/n),y,z+d*sin(2*PI*(j+.5)/n)];bulk=2*max(a[3],b[3],.3*abs(a[1]-b[1]));
+  for(let j=0;j<n;j++)p.face(f(a,j),f(a,j+1),f(b,j+1),f(b,j),Array.isArray(cols)?cols[i]:cols,made)
+ }
+ bulk=1/0
+}
+// Someone taking a walk to -z, k tells who. The legs stay left and right of the middle
+// and below .9 m: walkers() in world-tokyo.js swings them.
 function person(p,k){
- const skin=pick([0xf0c8a4,0xc98e64,0x8a5a3c],k),top=pick([0xf4f0e6,0x2f8fc0,0xe8705a,0xf2b84c,0x3f8f6a,0x6a4f8a],k,1),low=pick([0x34506e,0xd8c4a0,0xf4f0e6,0x3a3f48],k,2),hair=pick([0x3a2a20,0x8a5a30,0x20202a,0xd8b070],k,3),step=.16;
- for(const s of [-1,1]){p.box(s*.1,.44,s*step*.6,.15,.88,.17,low,surface.plain,0,s*.18);p.box(s*.27,1.12,-s*step*.6,.09,.56,.1,dice(k,4)<.5?skin:top,surface.plain,0,-s*.25)}
- p.box(0,1.16,0,.4,.6,.24,top);if(dice(k,5)<.35)p.put('cone',0,.86,0,.34,.7,.3,top);
- p.put('bud',0,1.62,0,.13,.17,.14,skin);p.put('bud',0,1.69,.03,.15,.13,.15,hair);if(dice(k,6)<.3)p.put('cone',0,1.79,0,.27,.1,.27,0xf4e4c0)
+ const skin=pick([0xf0c8a4,0xc98e64,0x8a5a3c],k),top=pick([0xf4f0e6,0x2f8fc0,0xe8705a,0xf2b84c,0x3f8f6a,0x6a4f8a],k,1),low=pick([0x34506e,0xd8c4a0,0xf4f0e6,0x3a3f48],k,2),hair=pick([0x3a2a20,0x8a5a30,0x20202a,0xd8b070],k,3),shoe=pick([0x2a2630,0xf4f0e6,0x6a4430],k,9),bare=dice(k,4)<.5,skirt=dice(k,5)<.35,long=skirt||dice(k,7)<.25;
+ for(const s of [-1,1]){
+  const z=s*.15;
+  column(p,[[s*.085,.9,0,.095,.11],[s*.095,.5,z*.35-.04,.066,.072],[s*.095,.08,z,.044,.05]],skirt?skin:low,3);p.put('dot',s*.095,.055,z-.055,.062,.06,.15,shoe);
+  column(p,[[s*.215,1.4,0,.062,.066],[s*.262,1.12,-z*.35+.03,.047,.05],[s*.25,.84,-z-.05,.034,.038]],[top,bare?skin:top],3)
+ }
+ column(p,[[0,.84,0,.175,.125],[0,1.08,0,.145,.1],[0,1.32,-.01,.205,.13],[0,1.44,0,.16,.085],[0,1.56,-.01,.05,.05]],[skirt?top:low,top,top,skin],5);
+ if(skirt)column(p,[[0,1.06,0,.15,.105],[0,.56,0,.27,.23]],top,5);
+ p.put('bud',0,1.655,-.012,.105,.142,.122,skin);p.put('bud',0,long?1.675:1.705,.03,.125,long?.165:.115,.125,hair);
+ if(dice(k,6)<.3){column(p,[[0,1.735,0,.25,.25],[0,1.765,0,.13,.13],[0,1.86,0,.1,.1]],0xf4e4c0,6)}
+ else if(dice(k,8)<.3)p.box(0,1.2,.17,.27,.38,.15,pick([0xe8705a,0x2a3a5c,0x3f8f6a],k,10))
 }
 // Bulbs and pennants on a line between two lamps, w metres apart and y up.
 function garland(p,w,y){
@@ -349,16 +365,16 @@ function cottage(p,k,{w=9,d=9,h=6,low=-4,col}={}){
  // Windows on every side, each with its shutters, and a door in an arch.
  const pane=(x,y,side,big)=>{const f=(u,v,out)=>side<2?[x+(side?-u:u),y+v,side?d+out:-out]:[(side<3?-1:1)*(w/2+out),y+v,x+u],t=(a,b,c,e,o,col)=>p.face(f(a,c,o),f(b,c,o),f(b,e,o),f(a,e,o),col,surface.plain);
   if(big){t(-.62,.62,-1,1.15,.03,wood);for(let i=0;i<4;i++){const a=PI*i/4,b=PI*(i+1)/4;p.face(f(0,1.15,.03),f(.62*cos(a),1.15+.62*sin(a),.03),f(.62*cos(b),1.15+.62*sin(b),.03),f(0,1.15,.03),wood,surface.plain)}t(-.95,.95,-1.12,-1,.5,0xe6d8c0)}
-  else{t(-.42,.42,-.62,.62,.03,0x2b3a4a);t(-.86,-.44,-.68,.68,.07,wood);t(.44,.86,-.68,.68,.07,wood);if(side===0&&dice(k,x*3+y)<.4)p.put('bud',x,y-.8,-.2,.55,.24,.24,pick([0xe0457a,0xf27a4a,0xfff0f4],k,x+y),surface.leaf)}};
+  else{t(-.42,.42,-.62,.62,.03,0x2b3a4a);t(-.86,-.44,-.68,.68,.07,wood);t(.44,.86,-.68,.68,.07,wood);if(side===0&&dice(k,x*3+y)<.4)p.put('bud',x,y-.8,-.2,.55,.24,.24,pick([0xe0457a,0xf27a4a,0xfff0f4],k,x+y),surface.tuft)}};
  for(let y=h-1.7;y>low+1.5;y-=3)for(const side of [0,1,2,3]){if(y<1&&side!==1)continue;const long=side<2?w:d,n=max(1,floor(long/3.4));for(let i=0;i<n;i++){const x=(side<2?0:d/2)+(i-(n-1)/2)*3;if(side===0&&y<2.4&&i===(n>>1))pane(x,1,0,true);else if(dice(k,side*7+i+y)<.8)pane(x,y,side)}}
  if(kind<.42){
   p.ledge(line,h-.1,.75,.12,wall);p.lid(line,h+.1,0xe9dcc4);
-  if(kind<.22){for(const x of [-w*.35,w*.35])for(const z of [d*.3,d*.8])p.box(x,h+1.4,z,.14,2.7,.14,0x8a6a48);for(let i=0;i<6;i++)p.box(0,h+2.8,d*(.26+.115*i),w*.86,.1,.16,0x8a6a48);p.put('bud',w*.2,h+2.9,d*.5,w*.24,.4,d*.2,0xd8408a,surface.leaf)}
+  if(kind<.22){for(const x of [-w*.35,w*.35])for(const z of [d*.3,d*.8])p.box(x,h+1.4,z,.14,2.7,.14,0x8a6a48);for(let i=0;i<6;i++)p.box(0,h+2.8,d*(.26+.115*i),w*.86,.1,.16,0x8a6a48);p.put('bud',w*.2,h+2.9,d*.5,w*.24,.4,d*.2,0xd8408a,surface.tuft)}
  }else if(kind<.58){p.ledge(line,h-.1,.5,.1,wall);p.lid(line,h+.1,wall);p.put('cap',0,h+.1,d/2,w*.34,w*.34,w*.34,dice(k,3)<.5?sea:wall,surface.plaster)}
  else if(kind<.72){for(let i=0;i<7;i++){const a=PI*i/7,b=PI*(i+1)/7,r=w/2,x=[r*cos(a),r*cos(b)],y=[h+r*.6*sin(a),h+r*.6*sin(b)];p.face([x[0],y[0],0],[x[1],y[1],0],[x[1],y[1],d],[x[0],y[0],d],wall);for(const z of [0,d])p.face([0,h,z],[x[0],y[0],z],[x[1],y[1],z],[0,h,z],wall)}}
  else p.slope(grown(line,.55),h,oblong(-w/2+d/2.4,d/2-.05,w/2-d/2.4,d/2+.05),h+2.5,pick([0xc8693f,0xb95a38,0xd07a4c],k,4));
  // Bougainvillea: up a corner in a thin stem of leaves, wide in flower at the top.
- if(dice(k,5)<.4){const e=dice(k,6)<.5?-1:1,x=w/2-.5;p.box(e*x,1.4,-.1,.14,2.8,.12,0x6a5238,surface.wood);for(let i=0;i<13;i++){const u=(i+dice(k,i+9))/13,v=(i*.618+dice(k,9))%1,y=1.7+3.1*u;p.put('bud',e*(x+.3-(.7+2.7*u)*v),y,-.16,.36+.2*u,.32+.16*u,.3,i%4===3?0x5a8f3f:dice(k,8)<.7?[0xd8408a,0xc03078,0xe8609a][i%3]:[0xf08a3c,0xf2a04c,0xe8703a][i%3],surface.leaf)}}
+ if(dice(k,5)<.4){const e=dice(k,6)<.5?-1:1,x=w/2-.5;p.box(e*x,1.4,-.1,.14,2.8,.12,0x6a5238,surface.wood);for(let i=0;i<13;i++){const u=(i+dice(k,i+9))/13,v=(i*.618+dice(k,9))%1,y=1.7+3.1*u;p.put('bud',e*(x+.3-(.7+2.7*u)*v),y,-.16,.36+.2*u,.32+.16*u,.3,i%4===3?0x5a8f3f:dice(k,8)<.7?[0xd8408a,0xc03078,0xe8609a][i%3]:[0xf08a3c,0xf2a04c,0xe8703a][i%3],surface.tuft)}}
  if(dice(k,7)<.4)p.box(w*.3,h+1.3,d*.7,.7,2.6,.7,wall,surface.plaster)
 }
 // Its church: a nave, a blue dome on a drum with windows, and an open bell tower.
@@ -388,15 +404,15 @@ function skiff(p,k){
 function pine(p,k){
  const h=8+3*dice(k,1),x=.9*(dice(k,2)-.5);p.put('stem',x*.6,h*.42,0,.3,h*.86,.3,0x8a5a3c,surface.wood,0,0);
  for(let i=0;i<4;i++){const a=i*1.57+k,c=cos(a),n=sin(a);p.face([x*.6-.16*n,h*.66,.16*c],[x*.6+.16*n,h*.66,-.16*c],[x+1.9*c+.1*n,h-.2,1.9*n-.1*c],[x+1.9*c-.1*n,h-.2,1.9*n+.1*c],0x7a4e34,surface.wood)}
- for(let i=0;i<6;i++){const a=i*1.26+k,r=i?2.3+.5*dice(k,i):0;p.put('bud',x+r*cos(a),h+(i?-.25+.4*dice(k,i+7):.55),r*sin(a),2.1+.5*dice(k,i+3),.95,2.1+.5*dice(k,i+4),[0x4c7f3a,0x5a8f42,0x3f7034][i%3],surface.leaf)}
+ for(let i=0;i<6;i++){const a=i*1.26+k,r=i?2.3+.5*dice(k,i):0;p.put('bud',x+r*cos(a),h+(i?-.25+.4*dice(k,i+7):.55),r*sin(a),2.1+.5*dice(k,i+3),.95,2.1+.5*dice(k,i+4),[0x4c7f3a,0x5a8f42,0x3f7034][i%3],surface.tuft)}
 }
 // Bougainvillea over the edge of a wall, x along it.
 function drape(p,k){
- for(let i=0;i<15;i++){const x=4.4*dice(k,i)-2.2,y=(1-(x/2.6)**2)*2.8*dice(k,i+20),r=.5+.3*dice(k,i+40);p.put('bud',x,.2-y,-.12,r,r*.85,.32,i%4?[0xd8408a,0xf08a3c,0xc03078][k%3]:0x5a8f3f,surface.leaf)}
+ for(let i=0;i<15;i++){const x=4.4*dice(k,i)-2.2,y=(1-(x/2.6)**2)*2.8*dice(k,i+20),r=.5+.3*dice(k,i+40);p.put('bud',x,.2-y,-.12,r,r*.85,.32,i%4?[0xd8408a,0xf08a3c,0xc03078][k%3]:0x5a8f3f,surface.tuft)}
 }
 // A lemon tree.
 function lemon(p,k){
- p.put('stem',0,.7,0,.13,1.6,.13,0x7a5a3c,surface.wood);p.put('bud',0,2.2,0,1.35,1.2,1.35,0x4a8a3c,surface.leaf);p.put('bud',.5,2.7,.3,.9,.8,.9,0x5a9a44,surface.leaf);
+ p.put('stem',0,.7,0,.13,1.6,.13,0x7a5a3c,surface.wood);p.put('bud',0,2.2,0,1.35,1.2,1.35,0x4a8a3c,surface.tuft);p.put('bud',.5,2.7,.3,.9,.8,.9,0x5a9a44,surface.tuft);
  for(let i=0;i<5;i++){const a=i*2.4,y=1.6+1.5*dice(k,i),r=1.38*sqrt(max(.1,1-((y-2.3)/1.4)**2));p.put('dot',r*cos(a),y,r*sin(a),.16,.21,.16,0xffd22e)}
 }
 // A tall ship under sail, bow toward -z, its waterline at y=0.
@@ -457,7 +473,7 @@ function lighthouse(p){
  p.put('drum',0,lampAt+1.2,0,3.3,.4,3.3,white,surface.plaster);p.put('dome',0,lampAt+1.4,0,3,2.6,3,red);p.put('ball',0,lampAt+4.3,0,.45,.45,.45,gold);p.put('stem',0,lampAt+6,0,.07,3.4,.07,0x34404c);
  // The house, a cypress or two and the wall round it all.
  p.walls(oblong(15,-5,29,4),-4,5,0xfff4e0,2.8,4.4);p.slope(oblong(14.3,-5.7,29.7,4.7),5,oblong(19,-.6,25,-.4),8.4,0xc8693f);p.walls(oblong(9,-3,15,3),-4,3.6,0xfff4e0,3,3.6);p.lid(oblong(8.8,-3.2,15.2,3.2),3.7,0xc8693f,surface.roof);p.box(26,7.6,1.5,1.2,3,1.2,white,surface.plaster);
- for(const [x,z] of [[33,6],[36,1],[34,-5],[-15,8]])p.put('bud',x,3.4,z,1.2,5,1.2,0x3f6a3a,surface.leaf);
+ for(const [x,z] of [[33,6],[36,1],[34,-5],[-15,8]])p.put('bud',x,3.4,z,1.2,5,1.2,0x3f6a3a,surface.tuft);
  for(const [a,b] of [[[-17,-13],[40,-13]],[[40,-13],[40,13]],[[-17,-13],[-17,13]]])p.box((a[0]+b[0])/2,-.6,(a[1]+b[1])/2,abs(b[0]-a[0])+.8,4,abs(b[1]-a[1])+.8,0xe9dcc4,surface.rock);
 }
 // Its two beams, to turn round the lamp: brightest in the middle and fading out.
@@ -535,14 +551,14 @@ function many(m,key='',code=''){
 }
 // Puts a model at each of the places, a matrix each, in the landmark being built.
 // `code` moves it (see moving() in scenery.js), then without a shadow, which would
-// stand still; `reach` is how far; detail leaves it out on LOW. Not for models with a facade.
-function plant(make,places,{k=0,key,code,detail,reach=0}={}){
+// stand still; `reach` is how far; detail leaves it out on LOW, and `small` out of the mirrors. Not for models with a facade.
+function plant(make,places,{k=0,key,code,detail,small=detail,reach=0}={}){
  if(!places.length)return;
  for(const [m,g] of cast(make,k)){
   const o=new T.InstancedMesh(g,many(m,key,code),places.length);
   places.forEach((p,i)=>o.setMatrixAt(i,p));
-  o.castShadow=m!==lit&&!code;o.userData={detail,grown:max(...places.map(p=>p.getMaxScaleOnAxis()))};o.computeBoundingSphere();o.boundingSphere.radius+=reach;group.add(o)
+  o.castShadow=m!==lit&&!code;if(small)o.layers.set(SMALL);o.userData={detail,grown:max(...places.map(p=>p.getMaxScaleOnAxis()))};o.computeBoundingSphere();o.boundingSphere.radius+=reach;group.add(o)
  }
 }
-return {dice,pick,pen,stand,oblong,oval,rounded,palace,deco,flats,tower,sail,casino,fountain,villa,palm,yacht,sloop,parasol,tub,cypress,bench,person,garland,fireworks,cottage,church,mill,sails,skiff,pine,drape,lemon,clipper,rock,arches,lighthouse,lampAt,beams,fort,balloon,flag,wheel,wheelLegs,wheelSize,plant}
+return {dice,pick,pen,stand,oblong,oval,rounded,palace,deco,flats,tower,sail,casino,fountain,villa,palm,yacht,sloop,parasol,tub,cypress,bench,column,person,garland,fireworks,cottage,church,mill,sails,skiff,pine,drape,lemon,clipper,rock,arches,lighthouse,lampAt,beams,fort,balloon,flag,wheel,wheelLegs,wheelSize,plant}
 })();

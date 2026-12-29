@@ -16,13 +16,13 @@ const graphics=(()=>{
  const tune={contact:.92,threshold:1.05,near:.44,far:.31,vignette:.18,shafts:.45,flare:.56,haze:.0006};
  renderer.toneMapping=T.CustomToneMapping;
 
- // The sky as every shiny surface reflects it, on LOW only the car: a picture of
+ // The sky as every shiny surface reflects it, on LOW only the cars: a picture of
  // each moment's sky, all made with the first frame, and `env`, their mix where the
  // car is now.
  const pmrem=new T.PMREMGenerator(renderer),skyScene=new T.Scene(),skyCopy=new T.Mesh(new T.SphereGeometry(50,48,24),skyMaterial());
  skyCopy.material.uniforms.solid.value=1;skyCopy.material.uniforms.moonWay=sky.material.uniforms.moonWay;skyScene.add(skyCopy);
  let env=null,views=[],mixed=-1;
- const shiny=new Set();
+ const shiny=new Set([trafficSkin]);
  car.traverse(o=>{if(o.isMesh&&o.material.isMeshStandardMaterial)shiny.add(o.material)});
  function updateEnv(s){
   if(!views.length){

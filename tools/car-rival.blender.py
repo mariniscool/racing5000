@@ -157,11 +157,13 @@ def join(names, parts, count):
     return np.array([v.co for v in result.vertices]), {name: t[own == m] for m, name in enumerate(names)}
 
 
-def pack(names, parts, count, shadow):
+def pack(names, parts, count, shadow, hull=None):
     """The parts with count triangles in all, after a far plainer copy that only throws
-    the shadow."""
-    p, f = join(names, parts, shadow)
-    rows = [(p[v], (0, 1, 0), (0, 0, 0), names[0]) for t in f.values() for v in t.flat]
+    the shadow: hull, its corners by three, where it is given."""
+    if hull is None:
+        p, f = join(names, parts, shadow)
+        hull = [p[v] for t in f.values() for v in t.flat]
+    rows = [(v, (0, 1, 0), (0, 0, 0), names[0]) for v in hull]
     casts = len(rows)
     p, f = join(names, parts, count)
     for name in names:

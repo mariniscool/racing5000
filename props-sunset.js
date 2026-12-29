@@ -7,7 +7,7 @@ const {dice,pick}=azure;
 // With a rough one of twenty facets for what stands further off. What lies wholly
 // under `floor` is in the ground and left out.
 let balls;
-function lump(p,x,y,z,r,h,k,col,made=surface.leaf,rough=.34,d=r,fine=1,floor=-1e9){
+function lump(p,x,y,z,r,h,k,col,made=surface.tuft,rough=.34,d=r,fine=1,floor=-1e9){
  const ball=(balls??=[0,1].map(n=>new T.IcosahedronGeometry(1,n)))[fine],a=ball.attributes.position,c=new T.Color(col),tint=new T.Color(),v=[V(),V(),V()];
  bulk=bulkOf(ball,r,h,d);
  for(let i=0;i<a.count;i+=3){
@@ -34,19 +34,19 @@ function maple(p,k){
  for(let i=0;i<n;i++){
   // A ring of clumps low down, a narrower one above it and a top.
   const low=i<5,a=i*(low?1.257:2.1)+k,o=low?2.2+.5*dice(k,i+10):i<8?1.2:0,y=low?4.5+.9*dice(k,i+20):i<8?6.4+.7*dice(k,i+20):8,r=(low?1.75:1.6)*(.85+.35*dice(k,i+30));
-  lump(p,lean*.7+o*cos(a),y,o*sin(a),r,r*.78,k*11+i,new T.Color(pale[i%4]).multiplyScalar(low?.82:1.05).getHex(),surface.leaf,.34,r,low&&i%2?0:i>6?1:i%2)
+  lump(p,lean*.7+o*cos(a),y,o*sin(a),r,r*.78,k*11+i,new T.Color(pale[i%4]).multiplyScalar(low?.82:1.05).getHex(),surface.tuft,.34,r,low&&i%2?0:i>6?1:i%2)
  }
 }
 // The same from afar.
 function crown(p,k){
  limb(p,[[0,-2,0,.42],[0,4,0,.2]],0x5a4030,4);
- for(let i=0;i<6;i++){const a=i*2.1+k,o=i<3?1.9:i<5?1.1:0,r=i<3?2+.4*dice(k,i):1.7;lump(p,o*cos(a),i<3?4.5+.6*dice(k,i+5):i<5?6.2:7.5,o*sin(a),r,r*.82,k*5+i,new T.Color(pale[(i+k)%4]).multiplyScalar(i<3?.85:1.05).getHex(),surface.leaf,.3,r,0)}
+ for(let i=0;i<6;i++){const a=i*2.1+k,o=i<3?1.9:i<5?1.1:0,r=i<3?2+.4*dice(k,i):1.7;lump(p,o*cos(a),i<3?4.5+.6*dice(k,i+5):i<5?6.2:7.5,o*sin(a),r,r*.82,k*5+i,new T.Color(pale[(i+k)%4]).multiplyScalar(i<3?.85:1.05).getHex(),surface.tuft,.3,r,0)}
 }
 // A slim one with a pale trunk and small leaves.
 function birch(p,k){
  const lean=.9*(dice(k,1)-.5);
  for(let i=0;i<5;i++){const y=i*1.5-.6;limb(p,[[lean*y*.12,y,0,.17-.025*i],[lean*(y+1.5)*.12,y+1.5,0,.145-.025*i]],i%2?0xe8e0d2:0xbcb0a4,5)}
- for(let i=0;i<15;i++){const t=i/14,a=i*2.4+k,y=2.7+5.2*t,o=1.25*sin(PI*min(1,.18+.8*t))*(.75+.4*dice(k,i)),r=.95-.35*t;lump(p,lean*y*.12+o*cos(a),y,o*sin(a),r*1.1,r*.85,k*7+i,pale[(i+k)%4],surface.leaf,.36,r,0)}
+ for(let i=0;i<15;i++){const t=i/14,a=i*2.4+k,y=2.7+5.2*t,o=1.25*sin(PI*min(1,.18+.8*t))*(.75+.4*dice(k,i)),r=.95-.35*t;lump(p,lean*y*.12+o*cos(a),y,o*sin(a),r*1.1,r*.85,k*7+i,pale[(i+k)%4],surface.tuft,.36,r,0)}
 }
 // A spruce in tiers of drooping branches, 12 m high; `white` lays snow on them.
 function spruce(p,k,white,tiers=8,n=9){
@@ -57,15 +57,15 @@ function spruce(p,k,white,tiers=8,n=9){
   const rim=j=>{const a=turn+PI*j/n,q=r*(j%2?.6:1)*(.86+.28*dice(k*9+i,j%(2*n)));return [q*cos(a),y-(j%2?.12:.5+.25*dice(k+i,j%(2*n)))*(1-.5*t),q*sin(a)]};
   bulk=r;
   for(let j=0;j<2*n;j++){
-   const c=new T.Color(greens[(i+j)%3]).multiplyScalar(.9+.25*t);if(!white){tri(p,rim(j),rim(j+1),[0,y+h,0],c,surface.leaf);continue}
+   const c=new T.Color(greens[(i+j)%3]).multiplyScalar(.9+.25*t);if(!white){tri(p,rim(j),rim(j+1),[0,y+h,0],c,surface.tuft);continue}
    // Snow weighs down the tips; under the next tier the green shows.
-   const f=.45+.5*dice(k+i,j>>1),tips=[rim(j),rim(j+1)];tips.forEach((q,s)=>emit(surface.snow,p.q(...q),c.clone().lerp(snow,(j+s)%2?f*.55:f)));emit(surface.snow,p.q(0,y+h,0),c)
+   const f=.45+.5*dice(k+i,j>>1),tips=[rim(j),rim(j+1)];tips.forEach((q,s)=>emit(surface.frost,p.q(...q),c.clone().lerp(snow,(j+s)%2?f*.55:f)));emit(surface.frost,p.q(0,y+h,0),c)
   }
  }
  bulk=1/0
 }
 // A low shrub, and a tuft of dry grass.
-function shrub(p,k){for(let i=0;i<6;i++){const a=i*1.3+k,o=i?.85:0,r=.55+.3*dice(k,i);lump(p,o*cos(a),(i?.25:.6)+.2*dice(k,i+3),o*sin(a),r,r*.8,k*5+i,pale[(i+k)%4],surface.leaf,.34,r,0,.05)}}
+function shrub(p,k){for(let i=0;i<6;i++){const a=i*1.3+k,o=i?.85:0,r=.55+.3*dice(k,i);lump(p,o*cos(a),(i?.25:.6)+.2*dice(k,i+3),o*sin(a),r,r*.8,k*5+i,pale[(i+k)%4],surface.tuft,.34,r,0,.05)}}
 function tuft(p,k){
  for(let i=0;i<14;i++){const a=i*2.4+k,h=.3+.3*dice(k,i),o=.3*sqrt(i/3),x=o*cos(a),z=o*sin(a),w=.03,b=.45*h;tri(p,[x-w*sin(a),0,z+w*cos(a)],[x+w*sin(a),0,z-w*cos(a)],[x+b*cos(a),h,z+b*sin(a)],[0xc8a45a,0xdabb70,0xa88a48][i%3],surface.plain)}
 }
@@ -84,7 +84,7 @@ function islet(p,k){
   limb(p,[[x,y-.8,0,.34*s],[x+l*s,y+1.8*s,0,.24*s],[x+l*2.4*s,y+3.6*s,0,.17*s],[t,y+5.4*s,0,.08*s]],0x5a3c2c,5);
   for(const [dx,dy,r] of [[0,5.6,2],[-1.9,4.6,1.5],[1.6,4.5,1.4],[-3.4,3.2,1.1]])lump(p,t+dx*s,y+dy*s,.7*dice(k,dx)-.3,r*s,.62*r*s,k*3+dy*9,dy>5?0x4a6b48:0x3b5a40)
  }
- for(let i=0;i<3;i++)lump(p,-.2*w+(i-1)*1.2,h*.97-.2*i,.8*(i-1),1.2,.5,k+i+30,[0xb0683c,0x8a7a3c,0xc27a40][i],surface.leaf)
+ for(let i=0;i<3;i++)lump(p,-.2*w+(i-1)*1.2,h*.97-.2*i,.8*(i-1),1.2,.5,k+i+30,[0xb0683c,0x8a7a3c,0xc27a40][i],surface.tuft)
 }
 // A small fishing boat under a lantern, its waterline at y=0 and its bow toward -z.
 function dory(p,k){

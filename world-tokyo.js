@@ -119,7 +119,7 @@ function shop(s,d,setback){
   const upper=oblong(-5,3,7,14);
   glass(p,upper,cut,h,k+1,upper,true);p.lid(upper,h,wall);
   p.ledge(base,cut,.46,.32,wall);
-  for(const x of [-6,-2,2,6])p.put('bud',x,cut+.8,1,.95,1.1,.94,0x447551,surface.leaf)
+  for(const x of [-6,-2,2,6])p.put('bud',x,cut+.8,1,.95,1.1,.94,0x447551,surface.tuft)
  }else if(kind===3){
   for(let i=-2;i<=2;i++)p.box(i*3,h*.5+3,0,.35,h-1,1.2,0x727ba6);
   p.box(0,h+1.5,8,9,3,8,wall)
@@ -258,7 +258,7 @@ function frontage(s,d){
   const p=pen(stand(s,rim(s,d,15),.24));
   p.box(0,.35,1,13,.7,3,ink);p.box(0,.66,-.52,13,.09,.08,0xffcf87,lit);
   if(k%2)metro.lightTree(p,k);
-  else for(const x of [-4,0,4])p.put('bud',x,1.1,1,1.8,1,1.3,0x43715d,surface.leaf);
+  else for(const x of [-4,0,4])p.put('bud',x,1.1,1,1.8,1,1.3,0x43715d,surface.tuft);
   azure.bench(pen(stand(s,rim(s,d,11.6),.24)));
   if(k%2)metro.rainy(pen(stand(s+4,rim(s+4,d,12),.23)),k);
   return
@@ -418,7 +418,7 @@ function shoppers(){
  walkers(people)
 }
 function walkers(people){
- people.forEach((list,k)=>plant(k<5?azure.person:metro.rainy,list,{k,key:'commuters',reach:1,code:`
+ people.forEach((list,k)=>plant(k<5?azure.person:metro.rainy,list,{k,key:'commuters',small:true,reach:1,code:`
   float pace=t*5.+float(gl_InstanceID);
   transformed.y+=.045*abs(sin(pace));
   transformed.z+=.6*sin(.21*pace)+.22*sign(position.x)*sin(pace)*(1.-smoothstep(.0,.9,position.y));`}))
@@ -477,12 +477,12 @@ function marquee(s){
 function supporters(p,k){
  const c=palette[k],skin=0xf5c299;
  for(const d of [-1,1]){
-  p.box(.13*d,.41,0,.19,.83,.25,ink);
-  p.box(.38*d,1.51,0,.13,.8,.15,c,surface.plain,0,0,-d*.56)
+  azure.column(p,[[.1*d,.9,0,.1,.12],[.12*d,.45,-.03,.07,.08],[.12*d,0,0,.055,.07]],ink,3);
+  azure.column(p,[[.2*d,1.4,0,.066,.07],[.42*d,1.58,-.05,.052,.055],[.56*d,1.86,-.03,.036,.04]],[c,skin],3)
  }
- p.box(0,1.12,0,.52,.7,.33,c);
- p.put('bud',0,1.68,0,.21,.23,.21,skin);
- p.put('bud',0,1.79,.04,.22,.17,.22,ink);
+ azure.column(p,[[0,.84,0,.18,.13],[0,1.08,0,.155,.11],[0,1.32,0,.215,.135],[0,1.45,0,.165,.09],[0,1.57,0,.055,.055]],[c,c,c,skin],5);
+ p.put('bud',0,1.67,-.012,.115,.15,.13,skin);
+ p.put('bud',0,1.72,.03,.135,.13,.135,ink);
  p.box(.65,2.1,0,.11,.73,.11,c,lit,0,0,-.4)
 }
 function festival(){
@@ -493,7 +493,7 @@ function festival(){
    seats[floor(k*3)].push(stand(x,rim(x,d,9.4+1.35*i),.6+.7*i,k*.7-.35,.88+.24*dice(s,d)))
   }
  }
- seats.forEach((list,k)=>plant(supporters,list,{k,key:'fans',reach:.5,code:`
+ seats.forEach((list,k)=>plant(supporters,list,{k,key:'fans',small:true,reach:.5,code:`
   float wave=sin(4.5*clock+float(gl_InstanceID)*.65);
   transformed.y+=max(0.,wave)*.13*smoothstep(.3,1.,position.y);
   transformed.x+=.26*wave*smoothstep(1.3,2.,position.y);`}));
