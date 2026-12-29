@@ -237,14 +237,27 @@ function palm(p,k){
  p.put('bud',bend(h),h-.1,0,.55,.7,.55,0xa8803c,surface.tuft);
  for(let i=0;i<16;i++){
   // Upper fronds rise first, lower ones hang.
-  const a=i*2.4+dice(k,i),up=1.15-1.5*(i/16),long=3.5+.7*dice(k,i+20),col=[0x4f8a3a,0x5f9a44,0x3f7a36,0x6aa04a][i%4],n=10;
-  const rib=t=>{const x=long*t*(cos(up)*.75+.25),y=long*(t*sin(up)*.95-t*t*(.55+.35*cos(up)));return [x,y]};
-  for(let j=0;j<n;j++){
-   const [x0,y0]=rib(j/n),[x1,y1]=rib((j+1)/n),t=(j+.6)/n,wide=1.05*sin(PI*min(1,t*.86+.12))**.7;
-   for(const s of [-1,1]){
-    const f=(x,y,z)=>p.q(bend(h)+x*cos(a)-z*sin(a),h+.15+y,x*sin(a)+z*cos(a)),c=new T.Color(col).multiplyScalar(s>0?1:.82);
-    for(const v of [f(x0,y0,0),f(x1+.12,y1,0),f(mix(x0,x1,.9)+.45*wide,mix(y0,y1,.6)-.42*wide,s*wide)])emit(surface.leaf,v,c)
-   }
+  const a=i*2.4+dice(k,i),up=1.15-1.5*(i/16),long=3.7+.8*dice(k,i+20),col=[0x4f8a3a,0x5f9a44,0x3f7a36,0x6aa04a][i%4],n=5,c=cos(a),d=sin(a);
+  const rib=t=>[long*t*(cos(up)*.75+.25),long*(t*sin(up)*.95-t*t*(.55+.35*cos(up)))];
+  // The leaflets sweep forward and hang from the rib, longest in the middle.
+  const row=[-1,1].map(s=>Array.from({length:n+1},(_,j)=>{
+   const [x,y]=rib(j/n),w=1.15*sin(PI*(.1+.86*j/n))**.7,f=(x,y,z)=>p.q(bend(h)+x*c-z*d,h+.15+y,x*d+z*c);
+   return [f(x,y,0),f(x+.3*w,y-.5*w,s*w)]
+  }));
+  row.forEach((r,s)=>{
+   const tint=new T.Color(col).multiplyScalar(s?1:.86);
+   for(let j=0;j<n;j++){const [[r0,o0],[r1,o1]]=[r[j],r[j+1]];for(const v of [r0,r1,o1])emit(surface.rib,v,tint);for(const v of [r0,o1,o0])emit(surface.edge,v,tint)}
+  })
+ }
+}
+// Tongues of fire that burn from y up, white hot below and red at the tips.
+function fire(p,y=0,k=1){
+ const heat=[0xffe9a0,0xffc040,0xff8a18,0xf04a08,0xc02404].map(c=>new T.Color(c)),body=[[.1,0],[.4,.3],[.33,.75],[.15,1.3],[0,1.85]];
+ for(let i=0;i<4;i++){
+  const a=i*2.4,x=i?.38*cos(a):0,z=i?.38*sin(a):0,g=k*(i?.62-.08*i:1),n=6;
+  for(let r=0;r<4;r++)for(let j=0;j<n;j++){
+   const f=(r,j)=>{const u=2*PI*j/n+.5*r,[w,h]=body[r];return p.q(k*x+g*(w*cos(u)+.1*h*h*cos(a+1)),y+g*h,k*z+g*(w*sin(u)+.1*h*h*sin(a+1)))};
+   for(const [q,w] of r<3?[[r,j],[r,j+1],[r+1,j+1],[r+1,j+1],[r+1,j],[r,j]]:[[r,j],[r,j+1],[r+1,j]])emit(lit,f(q,w),heat[q])
   }
  }
 }
@@ -507,10 +520,15 @@ function balloon(p,k){
  }
  p.box(0,-.6,0,2.2,1.7,2.2,0x8a5a34,surface.wood);p.box(0,.35,0,2.5,.25,2.5,0x5a3a24);for(const x of [-1,1])for(const z of [-1,1])p.put('stem',x*1.35,1.7,z*1.35,.05,3,.05,0x3a3028);p.put('bud',0,2.3,0,.5,1,.5,0xffe7a0,lit)
 }
-// A feather flag beside the road.
-function flag(p,k){
- const c=[0xe8705a,0xfff6e8,0x2fa8b0,0xf2b84c][k%4];p.put('stem',0,2.9,0,.05,5.8,.05,0xe8e4da);
- for(let i=0;i<4;i++){const y=1.5+i*1.05,w=t=>1.25*sin(PI*min(1,.25+t*.62));p.face([0,y,0],[w(i/4),y-.15,.12*sin(i)],[w((i+1)/4),y+.9,.12*sin(i+1)],[0,y+1.05,0],c,surface.plain)}
+// Feather flags beside the road, a frame for each: poles that stand, and cloth that
+// waves, with slanted bands in two sets of colours.
+function flags(places){
+ plant(p=>{p.put('stem',0,2.6,0,.05,5.4,.05,0xe8e4da);p.box(0,.12,0,.5,.24,.5,0x3a3444)},places);
+ for(const k of [0,1])plant(p=>{
+  const n=9,bands=[[0x2a2140,0xe8604c,0xe8604c,0xfff6e8,0x2fa8b0,0xfff6e8,0xe8604c,0xe8604c,0xf2b84c],[0x2a2140,0x2fa8b0,0x2fa8b0,0xfff6e8,0xf2b84c,0xfff6e8,0x2fa8b0,0x2fa8b0,0xe8604c]][k];
+  const f=(i,j)=>{const t=i/n,w=1.3*min(1,.62+t*1.1)*sqrt(max(0,1-max(0,(t-.6)/.4)**2));return [w*j/3,1.1+4.3*t+.24*w*(j/3)*(1-t),0]};
+  for(let i=0;i<n;i++)for(let j=0;j<3;j++)p.face(f(i,j),f(i,j+1),f(i+1,j+1),f(i+1,j),bands[i],surface.plain)
+ },places.filter((_,i)=>i%2===k),{k,key:'cloth',code:'transformed.z+=position.x*.16*sin(t*5.-position.x*3.2+position.y*1.3);'})
 }
 // The great wheel, its hub at the origin, turning in the plane of x and y.
 const wheelSize=38;
@@ -560,5 +578,5 @@ function plant(make,places,{k=0,key,code,detail,small=detail,reach=0}={}){
   o.castShadow=m!==lit&&!code;if(small)o.layers.set(SMALL);o.userData={detail,grown:max(...places.map(p=>p.getMaxScaleOnAxis()))};o.computeBoundingSphere();o.boundingSphere.radius+=reach;group.add(o)
  }
 }
-return {dice,pick,pen,stand,oblong,oval,rounded,palace,deco,flats,tower,sail,casino,fountain,villa,palm,yacht,sloop,parasol,tub,cypress,bench,column,person,garland,fireworks,cottage,church,mill,sails,skiff,pine,drape,lemon,clipper,rock,arches,lighthouse,lampAt,beams,fort,balloon,flag,wheel,wheelLegs,wheelSize,plant}
+return {dice,pick,pen,stand,oblong,oval,rounded,palace,deco,flats,tower,sail,casino,fountain,villa,palm,yacht,sloop,parasol,tub,cypress,bench,column,person,garland,fireworks,cottage,church,mill,sails,skiff,pine,drape,lemon,clipper,rock,arches,lighthouse,lampAt,beams,fort,balloon,fire,flags,wheel,wheelLegs,wheelSize,plant}
 })();

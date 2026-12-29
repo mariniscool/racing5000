@@ -101,7 +101,7 @@ const showerFX=(()=>{
    void main(){
     float r=max(1.-dot(corner,corner),0.);if(r<=0.)discard;
     vec2 q=corner*vec2(.21,.1)+seed*vec2(5.,9.);q.x-=clock*.012;
-    float n=.6*texture(surfaces,vec3(q,5.)).b+.4*texture(surfaces,vec3(q*2.3+.3,1.)).b,a=alpha*r*smoothstep(.3,.72,n+.25*(r-.5));
+    float n=.6*texture(surfaces,vec3(q,5.)).b+.4*texture(surfaces,vec3(q*2.3+.3,10.)).b,a=alpha*r*smoothstep(.3,.72,n+.25*(r-.5));
     if(a<.004)discard;
     gl_FragColor=vec4(haze(tint,ray),a);
 #include <tonemapping_fragment>

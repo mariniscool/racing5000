@@ -7,7 +7,7 @@
 // Pass `solid` and the shape picks its own surface (stone is rock, a wide strip
 // is grass ...), or name one: box(s,l,y,w,h,d,colour,surface.wood).
 const surface={};
-['plain','rock','grass','leaf','wood','plaster','roof','snow','sand','asphalt'].forEach((name,kind)=>surface[name]={kind});
+['plain','rock','grass','leaf','wood','plaster','roof','snow','sand','asphalt','veins'].forEach((name,kind)=>surface[name]={kind});
 // One texture of a layer per surface, made here: the slope of its bumps in red
 // and green, light and dark in blue, roughness in alpha. All repeat seamlessly.
 air.surfaces.value=(()=>{
@@ -36,12 +36,23 @@ air.surfaces.value=(()=>{
   }
   return [sqrt(p),sqrt(q)]
  }
+ const beds=[0,.07,.2,.27,.44,.52,.6,.78,.86,1.001];
  // Per surface: bump height 0..1, tone (1 is the plain colour) and roughness.
  const make={
   plain(x,y){const n=fbm(x,y,32,32,1,3);return [n*.12,.94+.12*n,.62+.2*n]},
-  rock(x,y){
+  // Cracks and stains, for the road, the caves and what the wind carries.
+  veins(x,y){
    const warp=fbm(x,y,3,3,3),twist=fbm(x,y,5,5,13),n=fbm(x,y,8,8,9,5),bed=abs(2*((y*4+warp*2.6)%1)-1),[p,q]=cells(x+.22*warp,y+.2*twist,5,21),crack=clamp((q-p)*9+1.2*n-.35);
    return [(.55*n+.3*bed+.25*p)*(.6+.4*crack),(.44+.78*n+.22*bed)*(.69+.31*crack),.78+.2*n]
+  },
+  // Beds of stone, each broken into blocks that stand out more or less, with the joints
+  // between them worn wide here and closed there.
+  rock(x,y){
+   const n=fbm(x,y,7,7,9,5),v=(y+.2*(fbm(x,y,2,3,3)-.5)+.03*(n-.5)+1)%1,i=beds.findIndex(b=>v<b)-1,low=beds[i],high=beds[i+1],many=2+floor(3*hash(i,1,15)),
+    u=((x+.22*(fbm(x,y,3,4,13)-.5)+.06*(n-.5)+hash(i,2,15)+1)%1)*many,j=floor(u),own=hash(i,j,17),wide=1/many;
+   const joint=min((u-j)*wide,(j+1-u)*wide),bed=min(v-low,high-v),worn=.004+.022*smoothstep(.35,.75,fbm(x,y,6,6,19,3)),
+    gap=smoothstep(0,worn,min(bed,joint*1.3+.03*(hash(i,j,23)>.55)*smoothstep(.45,.6,fbm(x,y,5,5,27,2)))),brow=(v-low)/(high-low);
+   return [(.42*own+.3*n+.2*brow)*(.35+.65*gap),(.5+.3*own+.5*n+.1*brow)*(.5+.5*gap),.78+.2*n]
   },
   grass(x,y){
    const clump=fbm(x,y,6,6,31,3),blade=noise(x,y,128,40,35)*.6+noise(y,x,96,56,37)*.4;
@@ -63,7 +74,7 @@ air.surfaces.value=(()=>{
    const n=fbm(x,y,9,9,105,4),grit=hash(floor(x*256),floor(y*256),109),fine=noise(x,y,96,96,111),stone=smoothstep(.52,.8,.6*fine+.4*grit);
    return [.5*fine+.3*grit,.62+.32*n+.3*(grit-.5)+.44*stone*hash(floor(x*96),floor(y*96),113),.7+.2*n-.2*stone]
   }
- },bump={plain:.4,rock:3.4,grass:2,leaf:2.6,wood:1.5,plaster:.8,roof:3,snow:1.6,sand:1.5,asphalt:.7};
+ },bump={plain:.4,rock:3.4,grass:2,leaf:2.6,wood:1.5,plaster:.8,roof:3,snow:1.6,sand:1.5,asphalt:.7,veins:3.4};
  layers.forEach((name,layer)=>{
   const at=layer*N*N*4;
   for(let y=0;y<N;y++)for(let x=0;x<N;x++){
@@ -84,6 +95,9 @@ air.surfaces.value=(()=>{
 // Foliage: leaves, and leaves under snow, a quarter over their kind. Its triangles are made
 // larger (fuller() below) and get ragged edges, so that a few of them look like a crown.
 surface.tuft={kind:surface.leaf.kind+.25};surface.frost={kind:surface.snow.kind+.25};
+// Half a palm frond: `rib` for the triangle along its rib and `edge` for the one along its
+// edge. The shader cuts the leaflets, so a frond takes no more triangles than ten leaves.
+surface.rib={kind:surface.leaf.kind+.15};surface.edge={kind:surface.leaf.kind+.2};
 // Blades of grass: lit and coloured like the ground they stand on.
 surface.blade={kind:surface.grass.kind+.4};
 function fuller(p,i=p.length-9){
@@ -92,8 +106,8 @@ function fuller(p,i=p.length-9){
 // Metres of one repeat, and how strongly the texture shows in the colour.
 const surfaceCode=`
 uniform highp sampler2DArray surfaces;
-const float surfaceSize[10]=float[10](2.5,7.,3.2,2.6,2.4,4.5,3.2,6.,4.,2.4);
-const float surfaceTone[10]=float[10](.6,1.,.9,1.,1.,.8,1.,.8,.8,1.);
+const float surfaceSize[11]=float[11](2.5,9.,3.2,2.6,2.4,4.5,3.2,6.,4.,2.4,7.);
+const float surfaceTone[11]=float[11](.6,1.,.9,1.,1.,.8,1.,.8,.8,1.,1.);
 // Grassland in patches, from lush to dry, with clumps of low scrub.
 vec3 meadow(vec2 p){
  float m=9.*(texture(surfaces,vec3(p/113.,5.)).b-.5)+7.*(texture(surfaces,vec3(p.yx/31.+.4,5.)).b-.5);
@@ -138,6 +152,13 @@ vec3 airRay0=(vec4(-vViewPosition,0.)*viewMatrix).xyz,place=airRay0+cameraPositi
 ${dissolve}
 int kind=int(vKind.x+.5);vec2 spot;vec4 skin=surfaceAt(kind,place,facet,spot);
 if(fract(vKind.x)>.3)facet=vec3(0.,1.,0.);
+else if(fract(vKind.x)>.1&&fract(vKind.x)<.22){
+ // How far along this piece of the rib, and how far out from it.
+ vec2 leaf=fract(vKind.x)<.17?vec2(vCorner.y+vCorner.z,vCorner.z):vec2(vCorner.y,vCorner.y+vCorner.z);
+ float row=leaf.x*4.-leaf.y*.9,blur=clamp(2.*fwidth(row)-.3,0.,1.),side=fract(row)-.5;
+ if(mix(abs(side)*2.,.8*leaf.y+.1,blur)>1.-.8*leaf.y*leaf.y-.12*step(.06,leaf.y))discard;
+ skin.b*=mix(1.12+.5*side,1.,blur)*(1.+.35*(1.-smoothstep(.02,.08,leaf.y)));
+}
 else if(fract(vKind.x)>.1){
  // Foliage ends in leaves, and bulges: its normals lean out from the middle of each triangle.
  float inner=3.*min(vCorner.x,min(vCorner.y,vCorner.z));
@@ -147,7 +168,14 @@ else if(fract(vKind.x)>.1){
  if(inner<.12+1.1*full*(1.-2.*texture(surfaces,vec3(spot*.42+.17,3.)).b))discard;
  facet=normalize(facet+.75*full*(1.-inner)*away/max(length(away),1e-9));
 }
-diffuseColor.rgb*=skin.b;if(kind==2){diffuseColor.rgb*=meadow(place.xz);facet=normalize(facet+vec3(0.,.45*sign(facet.y),0.));}openSky=1.-.93*vKind.y;
+diffuseColor.rgb*=skin.b;
+if(kind==1){
+ // Rain has washed a steep face for ages: long pale and dark runs down it, broken by wide beds.
+ float steep=1.-smoothstep(.35,.8,abs(facet.y)),run=texture(surfaces,vec3(spot.x*.7+.13,place.y/90.,5.)).b+texture(surfaces,vec3(spot.x*2.3,place.y/46.,3.)).b*.5,
+  band=texture(surfaces,vec3(spot.x*.021,place.y/38.,5.)).b;
+ diffuseColor.rgb*=mix(1.,clamp(.45+.62*run,.6,1.35)*(.55+.95*band),steep);
+}
+if(kind==2){diffuseColor.rgb*=meadow(place.xz);facet=normalize(facet+vec3(0.,.45*sign(facet.y),0.));}openSky=1.-.93*vKind.y;
 // What stands in the sea is wet and dark at the waterline.
 float soaked=1.-smoothstep(-7.6,-6.6,place.y+.4*skin.b);diffuseColor.rgb*=1.-.5*soaked;`)
  .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(skin.a,.25,soaked);')
@@ -254,8 +282,8 @@ const blowing=loose.map(([list,colour])=>`{
  if(much>.01){
   vec2 wind=vec2(lateral*.86-along*.5,lateral*.5+along*.86);
   wind.y+=1.6*texture(surfaces,vec3(wind.x/37.-airState.z*.06,wind.y/29.,5.)).b;
-  float snake=texture(surfaces,vec3(wind.x/41.-airState.z*.3,wind.y/3.7,1.)).b*.55+texture(surfaces,vec3(wind.x/23.-airState.z*.47,wind.y/1.9,5.)).b*.45;
-  float gust=texture(surfaces,vec3(wind.x/140.-airState.z*.1,wind.y/90.,5.)).b,lies=(1.-smoothstep(.2,2.6,max(7.-inner,0.)))*texture(surfaces,vec3(vRoad.xy/5.,1.)).b;
+  float snake=texture(surfaces,vec3(wind.x/41.-airState.z*.3,wind.y/3.7,10.)).b*.55+texture(surfaces,vec3(wind.x/23.-airState.z*.47,wind.y/1.9,5.)).b*.45;
+  float gust=texture(surfaces,vec3(wind.x/140.-airState.z*.1,wind.y/90.,5.)).b,lies=(1.-smoothstep(.2,2.6,max(7.-inner,0.)))*texture(surfaces,vec3(vRoad.xy/5.,10.)).b;
   float cover=max(smoothstep(.47,.6,snake+1.2*(gust-.5)+.09*(much-1.)),smoothstep(.12,.5,lies))*sqrt(much);
   diffuseColor.rgb=mix(diffuseColor.rgb,${colour}*(.6+.8*snake),.85*cover);
  }
@@ -273,7 +301,7 @@ ${dissolve}
 float lateral=vRoad.x,along=vRoad.y,width=abs(vRoad.z),wide=width/7.,inner=abs(lateral)+7.-width;
 float paint=step(vRoad.z,0.);
 vec4 skin=texture(surfaces,vec3(vRoad.xy/surfaceSize[9],9.));
-float worn=texture(surfaces,vec3(vRoad.yx*vec2(.031,.083),1.)).b,cloudy=texture(surfaces,vec3(vRoad.xy/31.+.3,5.)).b;
+float worn=texture(surfaces,vec3(vRoad.yx*vec2(.031,.083),10.)).b,cloudy=texture(surfaces,vec3(vRoad.xy/31.+.3,5.)).b;
 // Tyres polish two tracks in every lane, of which a narrow road has one each
 // way; the kerb gathers dirt.
 float path=abs(lateral+.085*sin(along*.13)+.18*(cloudy-.5));
@@ -284,11 +312,11 @@ float pick=fract(sin(dot(cell,vec2(12.99,78.23)))*4375.5),longer=4.+7.*fract(pic
 vec2 edge=min(in_-vec2(.18,.5),vec2(lane-.2,longer)-in_);float inside=min(edge.x,edge.y),aa=fwidth(along)+.02;
 float patched=step(.86,pick)*smoothstep(-aa,aa,inside),tar=step(.86,pick)*(1.-smoothstep(.035,.035+aa,abs(inside)));
 // Cracks along the edges of a coarse rock texture, sealed here and there.
-float crack=(1.-smoothstep(.22,.36,texture(surfaces,vec3(vRoad.xy/vec2(11.,17.),1.)).b))*(1.-patched)*(1.-smoothstep(20.,70.,length(airRay0)));
+float crack=(1.-smoothstep(.22,.36,texture(surfaces,vec3(vRoad.xy/vec2(11.,17.),10.)).b))*(1.-patched)*(1.-smoothstep(20.,70.,length(airRay0)));
 // At speed the grain runs together into streaks along the road, long enough to follow
 // with the eye, and now and then a sealed joint across it rushes by.
 float near=1.-smoothstep(14.,75.,length(airRay0)),race=rush*near;
-float streak=texture(surfaces,vec3(vRoad.x/1.9,vRoad.y/46.,1.)).b-texture(surfaces,vec3(vRoad.x/6.1+.4,vRoad.y/71.,5.)).b;
+float streak=texture(surfaces,vec3(vRoad.x/1.9,vRoad.y/46.,10.)).b-texture(surfaces,vec3(vRoad.x/6.1+.4,vRoad.y/71.,5.)).b;
 float row=floor(along/7.),joint=abs(fract(along/7.)*7.-3.5+.35*sin(lateral*.8+row*2.4));
 float seam=step(.52,fract(sin(row*91.7)*4375.5))*(1.-smoothstep(.05,.05+aa,joint));
 // Polished aggregate and flecks of missing paint. The same tracks pass

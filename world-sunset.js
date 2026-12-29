@@ -609,7 +609,7 @@ function startLine(){
  for(const s of [8,52])box(s,13.8,1.2,7.4,.14,.14,0xe8d8c0);
  [[16,0],[42,1]].forEach(([s,k])=>wild.camper(pen(stand(s,14.6,.2,PI/2+.15*k)),k));
  for(let i=0;i<34;i++){const right=i%3>0,s=right?10+40*dice(i,1):4+66*dice(i,1),l=right?10.2+2.2*dice(i,2):-(10.2+1.3*dice(i,2));azure.person(pen(stand(s,l,right?.2:bank(s,-1,-l),.8*dice(i,3)-.4)),i)}
- for(const d of [-1,1])for(let s=2,k=0;s<76;s+=12,k++)if(abs(s-56)>5)azure.flag(pen(stand(s,d*9.1,.1,PI/2)),k)
+ azure.flags([-1,1].flatMap(d=>[2,14,26,38,50,62,74].map(s=>stand(s,d*9.1,.1,PI/2))))
 }
 // The meadows before Light City: flowers in rows, a mill, a farm and boats that come home.
 const fields=[[4716,4884],[5024,5196]],inField=(s,l)=>l<37&&fields.some(([a,b])=>s>a-3&&s<b+3),dahlias=[0xf0566a,0xffb43c,0xe8e0f0,0xb84a9a,0xff7a3c,0xd83050,0xffd45a];
@@ -693,12 +693,12 @@ function village(){
  for(let i=0;i<46;i++){const s=7730+206*dice(i,1),d=dice(i,2)<.65?-1:1,m=pen(stand(s,d*(10.4+out(s,d)+1.4*dice(i,3)),.2,1.6*dice(i,4)-.8));i%4===1?summit.snowman(m,i):i%4===2?summit.skier(m,i):azure.person(m,i)}
  for(const [s,d] of [[7754,-1],[7776,-1],[7798,-1],[7884,-1],[7906,-1]])metro.stall(pen(stand(s,d*(11.4+out(s,d)),.2)),s);
  // The finish: trees with lights, bowls of fire, flags and everyone who came to see it.
- for(const d of [-1,1]){
+ const poles=[];for(const d of [-1,1]){
   for(let s=8700,k=0;s<8864;s+=18,k++)trees[k%2].push(stand(s,d*(15.5+out(s,d)),snowAt(s,d*15.5)-.2,k,.85));
-  for(let s=8694,k=0;s<8850;s+=9,k++)if(k%2&&abs(s-total)>8)azure.flag(pen(stand(s,d*(9.6+out(s,d)),.1,PI/2)),k);
+  for(let s=8703;s<8850;s+=18)if(abs(s-total)>8)poles.push(stand(s,d*(9.6+out(s,d)),.1,PI/2));
   for(let s=8716,k=0;s<8838;s+=1.25,k++)if(abs(s-total)>5&&dice(k,d+3)<.8){const u=.7+2.6*dice(k,d+5);(k%6?azure.person:summit.skier)(pen(stand(s,d*(9.5+out(s,d)+u),.2,.6*dice(k,d+7)-.3)),3*k+d)}
  }
- trees.forEach((list,k)=>plant(summit.feast,list,{k}));
+ azure.flags(poles);trees.forEach((list,k)=>plant(summit.feast,list,{k}));
  const fires=[];for(let s=8698;s<8860;s+=18)for(const d of [-1,1])if(abs(s-total)>8)fires.push(stand(s,d*(10+out(s,d)),.2));for(const s of [7740,7820,7930])fires.push(stand(s,-10-out(s,-1),.2));
  plant(summit.bowl,fires);for(const k of [0])plant(summit.flame,fires,{key:'fire',code:summit.flicker});
  summit.iceArch(pen(stand(archAt,0,0,-PI/2)));azure.fireworks(stand(9080,130,16,-PI/2,.83))

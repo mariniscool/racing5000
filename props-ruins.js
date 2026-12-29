@@ -52,7 +52,7 @@ function king(p,k){
 }
 // A bowl of fire on a pillar, and its flames, which dance in the shader of the world.
 function brazier(p){p.put('post',0,.4,0,.62,.8,.62,sand[3],surface.rock);p.put('post',0,1.8,0,.32,2.4,.32,sand[1],surface.rock);p.put('cone',0,3.1,0,1,1.1,1,0x5a3a2a,surface.plain,0,PI);p.put('drum',0,3.6,0,1.02,.16,1.02,gold)}
-function flame(p){for(let i=0;i<4;i++){const a=i*1.6;p.put('cone',.3*cos(a),.7+.16*(i%2),.3*sin(a),.42,1.5+.7*(i%2),.42,[0xd83800,0xe85a08,0xf08a18,0xe04804][i],lit)}}
+const flame=p=>azure.fire(p,0,1.25);
 // A front carved in the cliff, w wide and h high; tone(y) is the colour of the rock at
 // that height. k picks its kind: 0 a tomb of kings with a round temple on top, 1 a
 // palace with galleries, 2 a front with stairs up to heaven.
