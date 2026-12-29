@@ -88,3 +88,25 @@ soraTest('the arcade gates and their lights leave the garage turn clear',({check
   check(!graphics.places.some(o=>o.p.distanceTo(lamp)<.3),'light without a lamp at '+s)
  }
 });
+
+// The light on the bay took a root of less than nothing at its edge. That pixel of the
+// mirror, far below zero, spread through its mipmaps into black patches on the wet road.
+soraTest('no black patches in the wet road of the Skyway',({check})=>{
+ if(world.id!=='tokyo'||practice)return;
+ const was=graphics.chosen,gl=renderer.getContext(),frame=gl.createFramebuffer();
+ try{
+  graphics.choose(2);
+  for(let s=4750;s<=5225;s+=25){
+   run.s=s;draw();
+   const u=water.material.uniforms,{width:w,height:h}=u.mirror.value.image,a=new Float32Array(4*w*h);
+   check(u.mirrored.value===2,'no mirror in the road at '+s);
+   gl.bindFramebuffer(gl.FRAMEBUFFER,frame);
+   gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,renderer.properties.get(u.mirror.value).__webglTexture,0);
+   gl.readPixels(0,0,w,h,gl.RGBA,gl.FLOAT,a);const error=gl.getError();
+   renderer.state.reset();renderer.setRenderTarget(null);
+   check(!error&&a.some(x=>x>0),'the mirror cannot be read: '+error);
+   // Blending at the edge of a rain streak may dip a little below zero.
+   check(a.every(x=>x>-2),'light of '+a.reduce((m,x)=>x<m?x:m,0)+' in the mirror at '+s+' m')
+  }
+ }finally{gl.deleteFramebuffer(frame);renderer.state.reset();renderer.setRenderTarget(null);graphics.choose(was);reset()}
+});
