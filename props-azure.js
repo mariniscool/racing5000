@@ -292,12 +292,28 @@ function cypress(p){
 function bench(p){
  for(const x of [-.8,.8])p.box(x,.22,0,.12,.44,.5,0x3a444e);for(let i=0;i<3;i++)p.box(0,.47,-.18+.18*i,2,.06,.14,0x2f7fb0,surface.wood);for(let i=0;i<2;i++)p.box(0,.7+.2*i,.27+.03*i,2,.14,.05,0x2f7fb0,surface.wood)
 }
-// Someone taking a walk, k tells who.
+// A round column through rings [x, y, z, half width, half depth], a colour for each stretch.
+function column(p,rings,cols,n=4,made=surface.plain){
+ for(let i=0;i<rings.length-1;i++){
+  const [a,b]=[rings[i],rings[i+1]],f=([x,y,z,w,d],j)=>[x+w*cos(2*PI*(j+.5)/n),y,z+d*sin(2*PI*(j+.5)/n)];bulk=2*max(a[3],b[3],.3*abs(a[1]-b[1]));
+  for(let j=0;j<n;j++)p.face(f(a,j),f(a,j+1),f(b,j+1),f(b,j),Array.isArray(cols)?cols[i]:cols,made)
+ }
+ bulk=1/0
+}
+// Someone taking a walk to -z, k tells who. The legs stay left and right of the middle
+// and below .9 m: walkers() in world-tokyo.js swings them.
 function person(p,k){
- const skin=pick([0xf0c8a4,0xc98e64,0x8a5a3c],k),top=pick([0xf4f0e6,0x2f8fc0,0xe8705a,0xf2b84c,0x3f8f6a,0x6a4f8a],k,1),low=pick([0x34506e,0xd8c4a0,0xf4f0e6,0x3a3f48],k,2),hair=pick([0x3a2a20,0x8a5a30,0x20202a,0xd8b070],k,3),step=.16;
- for(const s of [-1,1]){p.box(s*.1,.44,s*step*.6,.15,.88,.17,low,surface.plain,0,s*.18);p.box(s*.27,1.12,-s*step*.6,.09,.56,.1,dice(k,4)<.5?skin:top,surface.plain,0,-s*.25)}
- p.box(0,1.16,0,.4,.6,.24,top);if(dice(k,5)<.35)p.put('cone',0,.86,0,.34,.7,.3,top);
- p.put('bud',0,1.62,0,.13,.17,.14,skin);p.put('bud',0,1.69,.03,.15,.13,.15,hair);if(dice(k,6)<.3)p.put('cone',0,1.79,0,.27,.1,.27,0xf4e4c0)
+ const skin=pick([0xf0c8a4,0xc98e64,0x8a5a3c],k),top=pick([0xf4f0e6,0x2f8fc0,0xe8705a,0xf2b84c,0x3f8f6a,0x6a4f8a],k,1),low=pick([0x34506e,0xd8c4a0,0xf4f0e6,0x3a3f48],k,2),hair=pick([0x3a2a20,0x8a5a30,0x20202a,0xd8b070],k,3),shoe=pick([0x2a2630,0xf4f0e6,0x6a4430],k,9),bare=dice(k,4)<.5,skirt=dice(k,5)<.35,long=skirt||dice(k,7)<.25;
+ for(const s of [-1,1]){
+  const z=s*.15;
+  column(p,[[s*.085,.9,0,.095,.11],[s*.095,.5,z*.35-.04,.066,.072],[s*.095,.08,z,.044,.05]],skirt?skin:low);p.put('dot',s*.095,.055,z-.055,.062,.06,.15,shoe);
+  column(p,[[s*.215,1.4,0,.062,.066],[s*.262,1.12,-z*.35+.03,.047,.05],[s*.25,.84,-z-.05,.034,.038]],[top,bare?skin:top],3)
+ }
+ column(p,[[0,.84,0,.175,.125],[0,1.08,0,.145,.1],[0,1.32,-.01,.205,.13],[0,1.44,0,.16,.085],[0,1.56,-.01,.05,.05]],[skirt?top:low,top,top,skin],6);
+ if(skirt)column(p,[[0,1.06,0,.15,.105],[0,.56,0,.27,.23]],top,6);
+ p.put('bud',0,1.655,-.012,.105,.142,.122,skin);p.put('bud',0,long?1.675:1.705,.03,.125,long?.165:.115,.125,hair);
+ if(dice(k,6)<.3){column(p,[[0,1.735,0,.25,.25],[0,1.765,0,.13,.13],[0,1.86,0,.1,.1]],0xf4e4c0,6)}
+ else if(dice(k,8)<.3)p.box(0,1.2,.17,.27,.38,.15,pick([0xe8705a,0x2a3a5c,0x3f8f6a],k,10))
 }
 // Bulbs and pennants on a line between two lamps, w metres apart and y up.
 function garland(p,w,y){
@@ -544,5 +560,5 @@ function plant(make,places,{k=0,key,code,detail,reach=0}={}){
   o.castShadow=m!==lit&&!code;o.userData={detail,grown:max(...places.map(p=>p.getMaxScaleOnAxis()))};o.computeBoundingSphere();o.boundingSphere.radius+=reach;group.add(o)
  }
 }
-return {dice,pick,pen,stand,oblong,oval,rounded,palace,deco,flats,tower,sail,casino,fountain,villa,palm,yacht,sloop,parasol,tub,cypress,bench,person,garland,fireworks,cottage,church,mill,sails,skiff,pine,drape,lemon,clipper,rock,arches,lighthouse,lampAt,beams,fort,balloon,flag,wheel,wheelLegs,wheelSize,plant}
+return {dice,pick,pen,stand,oblong,oval,rounded,palace,deco,flats,tower,sail,casino,fountain,villa,palm,yacht,sloop,parasol,tub,cypress,bench,column,person,garland,fireworks,cottage,church,mill,sails,skiff,pine,drape,lemon,clipper,rock,arches,lighthouse,lampAt,beams,fort,balloon,flag,wheel,wheelLegs,wheelSize,plant}
 })();
