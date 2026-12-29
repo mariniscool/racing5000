@@ -57,8 +57,8 @@ soraTest('the bus roof is flat and clear down the middle',({check})=>{
  check(roof>=3&&roof<=3.4,'roof at '+roof);
  // Nothing stands above the roof over a 2 m by 8 m strip where the car lands.
  for(const m of solid){
-  const {index,attributes:{position:p}}=m.geometry;
-  for(let i=0;i<index.count;i+=3){
+  const {index,drawRange:{start},attributes:{position:p}}=m.geometry;
+  for(let i=start;i<index.count;i+=3){
    const at=[0,1,2].map(j=>index.getX(i+j)),xs=at.map(j=>p.getX(j)),ys=at.map(j=>p.getY(j)),zs=at.map(j=>p.getZ(j));
    if(Math.max(...ys)>roof+.005)check(Math.max(...xs)<-1||Math.min(...xs)>1||Math.max(...zs)<-4||Math.min(...zs)>4,
     'roof clutter at x '+Math.min(...xs).toFixed(2)+' z '+Math.min(...zs).toFixed(2));

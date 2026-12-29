@@ -60,6 +60,8 @@ def packed(name,count,stations,wheels=700,scale=1):
         AXLES[:] = [(d,z/scale,tuple(v/scale for v in c)) for d,z,c in AXLES]
     data = finish()
     whole = {k:(p/1e4,n/32767,c.astype(float),f.astype(int)) for k,(p,n,c,f) in data.items() if len(f)}
+    # The sunset lies on the box of the truck: its shade would smear over the whole side.
+    if name=='truck': p,n,c,f = whole['trim']; c[abs(n[:,0])>.9] = 255
     body = [k for k in thin.PARTS if k in whole and k not in thin.WHEEL]
     offsets = np.cumsum([0]+[len(whole[k][0]) for k in body])
     shell = thin.tree(np.vstack([whole[k][0] for k in body]),np.vstack([whole[k][3]+o for k,o in zip(body,offsets)]))

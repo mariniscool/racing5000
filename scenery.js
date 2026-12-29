@@ -220,7 +220,7 @@ function worldDetail(lv){
   else if(!list)addDetail(part,lv);
   else for(const o of list){o.count=o.userData.counts[lv];o.visible=o.count>0}
  }
- leaves.count=leaves.userData.counts[lv];if(!lv)scene.remove(leaves);else if(!leaves.parent)scene.add(leaves)
+ for(const o of [leaves,turf]){o.count=o.userData.counts[lv];if(!lv)scene.remove(o);else if(!o.parent)scene.add(o)}
 }
 // Falling leaves round the camera above LOW: one mesh whose shader wraps each
 // leaf into a box that follows the camera (40 m wide, from 4 m below it to
@@ -251,23 +251,24 @@ const TURF=2600,turf=(()=>{
  for(let i=0;i<7;i++)blade(i*2.4,.36+.09*(i*3%5),.05,.06*i);
  for(const a of [0,1.57]){const x=.07*cos(a),z=.07*sin(a);for(const [i,j] of [[-1,0],[1,0],[0,1],[-1,0],[1,0],[0,-1]]){p.push(.1+i*x,.66+.07*j,.1+i*z);c.push(1,1,1);uv.push(0,0)}}
  const g=new T.BufferGeometry();for(const [k,list,n] of [['position',p,3],['color',c,3],['uv',uv,2]])g.setAttribute(k,new T.Float32BufferAttribute(list,n));g.computeVertexNormals();
- const m=new T.InstancedMesh(g,moving(detailMat,'turf',`float luck=fract(dot(instanceMatrix[3].xz,vec2(.731,.417)));
+ const m=new T.InstancedMesh(detailGeo.turf=g,detailMats.turf=moving(detailMat,'turf',`float luck=fract(dot(instanceMatrix[3].xz,vec2(.731,.417)));
  if(uv.x<1.){vColor.rgb=luck<.05?vec3(.95,.8,.12):luck<.1?vec3(.9,.86,.8):vec3(.62,.2,.55);transformed*=step(luck,.15);}
  transformed.xz+=transformed.y*.16*vec2(sin(t*2.3),cos(t*1.7));
  float off=distance(instanceMatrix[3].xyz,cameraPosition);transformed*=(1.+.012*off)*(1.-smoothstep(80.,140.,off));`),TURF);
- m.setColorAt(0,new T.Color());m.frustumCulled=false;m.count=0;m.layers.set(SMALL);scene.add(m);return m
+ m.setColorAt(0,new T.Color());m.frustumCulled=false;m.count=0;m.userData.counts=[0,0,0];m.layers.set(SMALL);scene.add(m);return m
 })();
 // Where they stand in a section, x, y, z and the colour of the ground, in an order that is
-// as good as random: any first part of the list is spread out evenly.
+// as good as random: any first part of the list is spread out evenly. Any wide strip is grass
+// unless its builder says otherwise, so no blue or grey one counts, nor one over the road.
 function turfOf(s,b){
- const list=[],{dice}=azure,road=[0,16,32,48,63].map(i=>centers[min(s+i<0?0:s+i,centers.length-1)]);if(!b)return list;
- for(let i=0,k=0;i<b.p.length;i+=9)if(b.uv[i/9*6]===surface.grass.kind&&!b.uv[i/9*6+1]){
+ const list=[],{dice}=azure,road=[];for(let i=-4;i<=68;i+=4){const q=min(max(0,s+i),centers.length-1);road.push([centers[q],half(q)+1])}if(!b)return list;
+ for(let i=0,k=0;i<b.p.length;i+=9)if(b.uv[i/9*6]===surface.grass.kind&&!b.uv[i/9*6+1]&&b.c[i+2]<b.c[i+1]){
   const [ax,ay,az,bx,by,bz,cx,cy,cz]=b.p.slice(i,i+9),ux=bx-ax,uy=by-ay,uz=bz-az,vx=cx-ax,vy=cy-ay,vz=cz-az,up=abs(uz*vx-ux*vz)/2;
   // As many as the triangle is wide, seen from above; a steep one has none.
   const slope=Math.hypot(uy*vz-uz*vy,ux*vy-uy*vx)/2;if(slope>1.3*up)continue;
   for(let n=up*.7+dice(i,s);n>=1;n--){
    let q=dice(++k,s),r=dice(k,s+.5);if(q+r>1){q=1-q;r=1-r}
-   const x=ax+q*ux+r*vx,z=az+q*uz+r*vz;if(road.every(o=>(o.x-x)**2+(o.z-z)**2>34**2+64))continue;
+   const x=ax+q*ux+r*vx,z=az+q*uz+r*vz;let far=true,on=false;for(const [o,w] of road){const d=(o.x-x)**2+(o.z-z)**2;far&&=d>34**2;on||=d<w*w+4}if(far||on)continue;
    list.push([dice(k,s+.7),x,ay+q*uy+r*vy-.03,z,...b.c.slice(i,i+3)])
   }
  }
@@ -287,7 +288,7 @@ function growTurf(){
  turf.userData.counts=[0,n>>1,n];turf.instanceMatrix.needsUpdate=turf.instanceColor.needsUpdate=true
 }
 // MEDIUM has no triangles to spare for it with five opponents or the police about.
-const showTurf=()=>{turf.count=graphics.level<2&&contest().level?0:turf.userData.counts?.[graphics.level]??0;turf.visible=turf.count>0};
+const showTurf=()=>{turf.count=graphics.level<2&&contest().level?0:turf.userData.counts[graphics.level];turf.visible=turf.count>0};
 // Something big that is always there, unlike the sections: it doesn't dissolve, its
 // lights show from afar and it stands out of the haze (LASTING in sky.js) up to 2 km
 // away. make() builds it with the usual box, shape and quad. One mesh per material,

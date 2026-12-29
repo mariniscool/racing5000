@@ -12,8 +12,8 @@ soraTest('grass grows beside the road, half of it on MEDIUM and none on LOW',({c
     for(let q=max(0,floor(s)-260);q<=min(total,s+330);q+=4){const d=at(q).distanceTo(v);if(d<near){near=d;at0=q}}
     const away=V().subVectors(v,at(at0)),flat=Math.hypot(away.x,away.z);
     check(flat<48,'a tuft '+flat.toFixed(1)+' m from the road at '+at0);
-    // Never on the road, but it may stand on the land over a tunnel or beside a bridge.
-    check(flat>half(at0)-.5||abs(away.y)>4,'a tuft on the road at '+at0)
+    // Not on the road, nor under a bridge.
+    check(flat>half(at0),'a tuft on the road at '+at0)
    }
   }
  }finally{graphics.choose(was);reset()}

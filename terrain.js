@@ -142,11 +142,11 @@ void main(){
 vec3 planted(){float a=fract(spot.x*.137+spot.z*.71)*6.283;vec3 p=position*spot.w;p.xz=mat2(cos(a),sin(a),-sin(a),cos(a))*p.xz;return p+spot.xyz;}`;
  const treeMat=new T.ShaderMaterial({fog:false,
   vertexShader:`${treePlace}attribute vec3 tint;varying vec3 world,ray,paint;varying float hem;
-void main(){vec3 p=planted();world=p;hem=gl_VertexID<${conifer.length/6}?(position.y-.05)/.62:(position.y-.43)/.5;paint=mix(tint,vec3(.62,.66,.78),smoothstep(.55,.8,position.y)*(${snowOn('spot')}))*(.6+.65*position.y);${sink}ray=p-cameraPosition;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+void main(){vec3 p=planted();world=p;hem=gl_VertexID<${conifer.length/6}?(position.y-.05)/.62+.22:(position.y-.43)/.5;paint=mix(tint,vec3(.62,.66,.78),smoothstep(.55,.8,position.y)*(${snowOn('spot')}))*(.6+.65*position.y);${sink}ray=p-cameraPosition;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
   fragmentShader:`${common}varying vec3 paint;varying float hem;
 void main(){vec3 n=facet();vec2 spot;vec4 skin=surfaceAt(3,world*.7,n,spot);
- // Branches hang ragged at the hem of either cone.
- if(hem<.5*(1.45-skin.b))discard;
+ // Branches hang ragged at the hem of either cone, less so near the ground.
+ if(hem<.32*(1.45-skin.b))discard;
  vec3 c=paint*skin.b,glow=sunTint*pow(max(dot(normalize(ray),sunWay),0.),6.)*.25;
  finish(c*(lightOn(ray,bumped(n,skin,1./(1.+.008*length(ray))))+glow));
  #include <tonemapping_fragment>
