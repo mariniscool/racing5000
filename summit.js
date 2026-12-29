@@ -75,7 +75,7 @@ const summit=(()=>{
  }
  // A bowl of fire on a stand, and its flame.
  const bowl=p=>{p.put('drum',0,.15,0,.7,.3,.7,0x4a4658);p.put('post',0,.8,0,.16,1.4,.16,0x3a3648);p.put('cone',0,1.6,0,.75,-.7,.75,0x4a4658);p.put('drum',0,1.96,0,.62,.08,.62,0xffa040,lit)};
- const flame=(p,k)=>{for(let i=0;i<6;i++){const a=i*1.05;p.put('dot',.34*cos(a),2.3+.12*(i%3),.34*sin(a),.2,.5+.16*(i%3),.2,[0xff5a14,0xff7a1c][i%2],lit,i)}p.put('dot',0,2.7,0,.26,1.05,.26,0xffa030,lit,k);p.put('dot',0,2.3,0,.4,.4,.4,0xffd880,lit)};
+ const flame=p=>azure.fire(p,2);
  const flicker='float f=max(0.,transformed.y-2.);transformed.y+=f*(.22*sin(t*9.)+.14*sin(t*15.3));transformed.xz+=f*.13*vec2(sin(t*5.7),cos(t*6.9));';
  // The observatory beyond the finish: a round house of stone under a ribbed dome whose
  // slit stands open, with a smaller dome, a stair with lamps and a mast.

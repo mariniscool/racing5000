@@ -482,6 +482,15 @@ function seaRocks(){
  azure.rock(p,[[-46,-10,19],[-44,8,16],[-38,26,12],[-26,41,10],[-8,49,9.5],[12,48,10],[27,38,12],[36,22,14],[40,6,17],[42,-10,20]],3,undefined,20);
  for(const [x,z,h,r,k] of [[-86,10,34,13,5],[82,-14,42,12,6],[112,24,22,11,7],[-122,-20,16,9,8]]){const q=azure.pen(m.clone().multiply(new T.Matrix4().makeTranslation(x,0,z)));azure.rock(q,[[0,-8,r*1.2],[1,h*.35,r],[-1,h*.7,r*.8],[1,h*.92,r*.62],[1,h,.6]],k,undefined,h*.6)}
 }
+// Yachts race round the arch, on the water that shows all the way down from the ridge.
+function regatta(){
+ const {dice,plant}=azure,boats=[],arch=afar(5740,-.84,600,1.5,.35);
+ for(let i=0;i<16;i++){
+  const m=arch.clone().multiply(new T.Matrix4().makeTranslation(-300+40*i+20*dice(i,1),0,-150-150*dice(i,2)).multiply(new T.Matrix4().makeRotationY(1.1+.7*dice(i,3)))),[x,,z]=m.elements.slice(12);
+  if([-60,0,60].every(d=>terrain.ground(x+d,z,{}).y<-9&&terrain.ground(x,z+d,{}).y<-9))boats.push(m)
+ }
+ for(const v of [0,1])plant(wild.racer,boats.filter((_,i)=>i%2===v),{k:2*v+1,key:'race',reach:40,code:'transformed.xy=rot(.13+.04*sin(t*.9))*transformed.xy;transformed.z-=26.*sin(t*.035);transformed.y+=.1*sin(t*.8);'})
+}
 // Stone pines on the cliffs between the village and the city.
 function pines(){
  const {stand,plant}=azure,list=[];
@@ -620,8 +629,8 @@ function lighthouse(){
 function cape(){
  const {pen,stand}=azure;
  for(let k=0;k<60;k++){const s=8500+9*k,d=dice(k,1)<.7?-1:1,l=d*(d<0?34+30*dice(k,2):150+90*dice(k,2));shape(stone,s,l,-8-centers[s].y+2*dice(k,3),3+5*dice(k,4),3+6*dice(k,5)**2,3+5*dice(k,6),[0xa88468,0x97745c,0xb99878][k%3],solid,k)}
+ azure.flags([-1,1].flatMap(d=>Array.from({length:17},(_,k)=>stand(8868+12*k,d*(9+out(8868+12*k,d)),0,PI/2))));
  for(const d of [-1,1]){
-  for(let s=8868,k=0;s<=9060;s+=12,k++)azure.flag(pen(stand(s,d*(9+out(s,d)),0,PI/2)),k);
   // On the bank, which slopes from the edge of the road (see side()).
   for(let s=8952,k=0;s<9012;s+=1.6,k++)if(dice(k,d+3)<.75){const edge=9.5+out(s,d),u=.4+1.8*dice(k,d+5);azure.person(pen(stand(s,d*(edge+u),mix(.23,groundAt(s,d*(edge+2.625)),u/2.625),.6*dice(k,d+7)-.3)),3*k+d)}
  }
@@ -693,7 +702,7 @@ function landmarks(){
  red('kings',kings);red('king fires',kingFires);red('falls',falls);for(const [a,b] of [[2000,2100],[2100,2200],[2200,2400]])red('carved city '+a,carvedCity(a,b));red('city street',cityStreet);red('oasis',oasis);red('oasis fall',oasisFall);red('cliff houses',cliffHouses);red('buried',buried);
  for(const [a,b] of [[1590,1980],[2620,3090],[3090,4030]])red('desert '+a,desert(a,b));red('poles',poles);red('plain',plain);red('railway',()=>railway(3090));
  landmark('ridge',ridge(4290,4600),[3950,4700]);landmark('ridge top',ridge(4600,4890),[3950,5060]);landmark('turbines',turbines,[3950,5060]);
- blue('village',village);blue('harbour',harbour);blue('sea arch',seaRocks);blue('ship',()=>azure.clipper(azure.pen(afar(5740,-.93,400,1.35,PI/2+.75))));blue('terraces',terraces);blue('pines',pines);
+ blue('village',village);blue('harbour',harbour);blue('sea arch',seaRocks);blue('regatta',regatta);blue('ship',()=>azure.clipper(azure.pen(afar(5740,-.93,400,1.35,PI/2+.75))));blue('terraces',terraces);blue('pines',pines);
  for(const [a,b] of bridges.slice(1))blue('arches',()=>azure.arches(a,b,s=>groundAt(s,0)));
  blue('lighthouse',lighthouse);blue('cape',cape);blue('fort',()=>{const p=at(8342,6),y=terrain.ground(p.x,p.z,{}).y-p.y;azure.fort(azure.pen(azure.stand(8322,6,y-3,-PI/2),30))});blue('balloons',balloons);landmark('Flypast',flypast,[8400,1e9]);
  blue('sail',()=>azure.sail(azure.pen(azure.stand(7492,104,.23,.12),50)));blue('great wheel',greatWheel);
@@ -820,7 +829,7 @@ addWorld('sunrise',{name:'Sunrise Pass',length:9000,board:'sunrise3',
  light:[[0,0,{...skies.morning,sun:[.62,.24,0xffe2b0,9],light:[1.35,.5,0xffd09a,3.9],haze:[.0017,40],...clearSky(0x7c7a66)}],
   [1410,110,{...skies.afternoon,sun:[-.62,.3,0xffd890,12],light:[-1.8,.62,0xffd29c,4.4],ambient:[0xa4c0ff,0xb87a58,1.7],haze:[.0008,260],gain:[1.01,1,.98],lamps:.5,...clearSky(0xa86a48)}],
   [3340,420,{...skies.sandstorm,sun:[-2.2,.8,0xffd9a0,1.5],light:[-2.2,.8,0xffc888,2],sky:[0xe6b87c,0x83bce4,0x377ac6,0xb88250]}],
-  [4120,110,{...skies.noon,sun:[-1.9,.95,0xfff6e2,12],light:[-1.9,.85,0xfff0d6,4.1],haze:[.0006,300],...clearSky(0x8b9278)}],
+  [4120,110,{...skies.noon,sun:[-1.9,.95,0xfff6e2,12],light:[-1.9,.85,0xfff0d6,4.1],haze:[.0006,300],...clearSky(0x8b9278),clouds:[0xfffbf4,0x9fbde6,.4]}],
   [5850,600,{...skies.sunset,sun:[-.75,.1,0xffc070,10],light:[-1,.4,0xff9a58,3.7],haze:[.0007,160],sky:[0x93c6f4,0x397ddd,0x142e80,0x4a2c44],clouds:[0xffdfc4,0x6080b5,.18],glow:[0xffae56,.45,6],...flat}],
   [6600,450,{...skies.night,sun:[-.75,-.16,0xff9a58,0],light:[-.75,.8,...skies.night.light.slice(2)],haze:[.0007,160],...flat}],
   [8330,140,{...skies.sunrise,haze:[.0005,160],...clearSky(0x7c6a5c)}]],

@@ -9,13 +9,13 @@ const vermilion=0xc8402a,dark=0x3a2622,gold=0xe8b84c;
 function giant(p,k){
  const plain=k>2,n=plain?6:10,h=40+9*dice(k,1),bark=[0x75503c,0x835c44,0x674636],r=2.1+.4*dice(k,2),rings=[[-3,1.9],[1,1.45],[5,1.1],[h*.45,.85],[h*.97,.24]];
  const at=(i,j)=>{const [y,f]=rings[i],a=2*PI*j/n,ridge=i<3?1+(j%2?-.13:.2)*(3-i)/2:1;return [r*f*ridge*cos(a),y,r*f*ridge*sin(a)]};
- for(let i=0;i<rings.length-1;i++)for(let j=0;j<n;j++)p.face(at(i,j),at(i,j+1),at(i+1,j+1),at(i+1,j),bark[(j+k)%3],surface.wood);
- if(!plain)for(let i=0;i<5;i++){const a=i*1.26+k,c=cos(a),s=sin(a),l=4.4+1.8*dice(k,i+3);p.face([r*.7*c,4.6,r*.7*s],[l*c-.35*s,-1,l*s+.35*c],[r*.9*c-.6*s,-1,r*.9*s+.6*c],[r*.7*c,4.6,r*.7*s],bark[i%3],surface.wood);p.face([r*.7*c,4.6,r*.7*s],[l*c-.35*s,-1,l*s+.35*c],[r*.9*c+.6*s,-1,r*.9*s-.6*c],[r*.7*c,4.6,r*.7*s],bark[(i+1)%3],surface.wood);if(i%2)p.put('bud',1.7*r*c,.4,1.7*r*s,1.1,.5,1.1,moss[i%3],surface.leaf)}
+ for(let i=0;i<rings.length-1;i++)for(let j=0;j<n;j++)p.face(at(i,j),at(i,j+1),at(i+1,j+1),at(i+1,j),bark[(j+k)%3],surface.bark);
+ if(!plain)for(let i=0;i<5;i++){const a=i*1.26+k,c=cos(a),s=sin(a),l=4.4+1.8*dice(k,i+3);p.face([r*.7*c,4.6,r*.7*s],[l*c-.35*s,-1,l*s+.35*c],[r*.9*c-.6*s,-1,r*.9*s+.6*c],[r*.7*c,4.6,r*.7*s],bark[i%3],surface.bark);p.face([r*.7*c,4.6,r*.7*s],[l*c-.35*s,-1,l*s+.35*c],[r*.9*c+.6*s,-1,r*.9*s-.6*c],[r*.7*c,4.6,r*.7*s],bark[(i+1)%3],surface.bark);if(i%2)p.put('bud',1.7*r*c,.4,1.7*r*s,1.1,.5,1.1,moss[i%3],surface.leaf)}
  // Foliage in tiers of flat clumps, wider below.
  const tiers=plain?4:6;
  for(let i=0;i<tiers;i++){
   const t=i/(tiers-1),y=h*(.5+.5*t),w=8.2*(1-.72*t),m=plain?2:t>.8?1:3;
-  for(let j=0;j<m;j++){const a=j*2*PI/m+i*1.9+k,o=m>1?w*.5:0;p.put('bud',o*cos(a),y+1.2*dice(i,j+k),o*sin(a),w*(m>1?.72:1),2.5+.8*dice(k,i+j),w*(m>1?.72:1),leaves[(i+j+k)%4],surface.tuft,a);if(!plain&&m>1&&j<2)p.put('stem',o*.45*cos(a),y-.6,o*.45*sin(a),.22,o*.9,.22,bark[0],surface.wood,-a,0,PI/2-.35)}
+  for(let j=0;j<m;j++){const a=j*2*PI/m+i*1.9+k,o=m>1?w*.5:0;p.put('bud',o*cos(a),y+1.2*dice(i,j+k),o*sin(a),w*(m>1?.72:1),2.5+.8*dice(k,i+j),w*(m>1?.72:1),leaves[(i+j+k)%4],surface.tuft,a);if(!plain&&m>1&&j<2)p.put('stem',o*.45*cos(a),y-.6,o*.45*sin(a),.22,o*.9,.22,bark[0],surface.bark,-a,0,PI/2-.35)}
  }
  p.put('bud',0,h+2.4,0,1.9,3.4,1.9,leaves[k%4],surface.tuft)
 }
@@ -27,7 +27,7 @@ function meadow(p,k){const c=[[0x8a62c8,0xa27ad8],[0xe2453a,0xf0643c],[0xf4c63a,
 // A giant that fell across the road, from x0 to x1 with its middle at height y.
 function fallen(p,x0,x1,y0,y1,r=2.7){
  const n=12,m=9,at=(i,j)=>{const t=i/n,a=2*PI*j/m,q=r*(1-.28*t)*(j%2?.93:1.06);return [mix(x0,x1,t),mix(y0,y1,t)+q*sin(a)+1.2*sin(PI*t),q*cos(a)+1.4*sin(t*4)]};
- for(let i=0;i<n;i++)for(let j=0;j<m;j++){const up=j>=1&&j<4;p.face(at(i,j),at(i,j+1),at(i+1,j+1),at(i+1,j),up?moss[(i+j)%3]:[0x7a4a32,0x8a563a,0x6c4430][(i+j)%3],up?surface.grass:surface.wood)}
+ for(let i=0;i<n;i++)for(let j=0;j<m;j++){const up=j>=1&&j<4;p.face(at(i,j),at(i,j+1),at(i+1,j+1),at(i+1,j),up?moss[(i+j)%3]:[0x7a4a32,0x8a563a,0x6c4430][(i+j)%3],up?surface.grass:surface.bark)}
  for(let i=1;i<n;i++){const [x,y,z]=at(i,2);if(i%2)fernAt(p,x,y,z,i);if(i%3===1)for(let j=0;j<4;j++){const l=2+2.6*dice(i,j),[u,,w]=at(i,j%2?4:0);p.face([u+j*.5,y-r,w],[u+j*.5+.28,y-r,w],[u+j*.5+.18,y-r-l*.55,w],[u+j*.5+.1,y-r-l*.55,w],moss[j%3],surface.leaf)}}
 }
 const fernAt=(p,x,y,z,k)=>{for(let i=0;i<6;i++){const a=i*1.05+k,c=cos(a),s=sin(a);p.face([x,y-.1,z],[x+.7*c-.2*s,y+.7,z+.7*s+.2*c],[x+1.3*c,y+.4,z+1.3*s],[x+.7*c+.2*s,y+.7,z+.7*s-.2*c],[0x5f9c3e,0x78b04a][i%2],surface.leaf)}};
@@ -51,7 +51,7 @@ function arch(p,w,h){
 // A tree in blossom, some 10 m high, on a crooked trunk.
 function blossom(p,k){
  const pink=[0xf4a8c4,0xf9c6d8,0xec8fb2,0xfbdce6],bark=[0x4c3830,0x5a4338];
- const limb=(a,b,r,q)=>{for(let j=0;j<5;j++){const f=(o,r,j)=>[o[0]+r*cos(j*1.2566),o[1],o[2]+r*sin(j*1.2566)];p.face(f(a,r,j),f(a,r,j+1),f(b,q,j+1),f(b,q,j),bark[j%2],surface.wood)}};
+ const limb=(a,b,r,q)=>{for(let j=0;j<5;j++){const f=(o,r,j)=>[o[0]+r*cos(j*1.2566),o[1],o[2]+r*sin(j*1.2566)];p.face(f(a,r,j),f(a,r,j+1),f(b,q,j+1),f(b,q,j),bark[j%2],surface.bark)}};
  const lean=.9*(dice(k,1)-.5),knee=[lean,2.1,.6*(dice(k,2)-.5)],fork=[lean*.2,3.9,0];limb([0,-1.4,0],knee,.5,.36);limb(knee,fork,.36,.3);
  for(let i=0;i<5;i++){
   const a=i*1.2566+k+.5*dice(k,i+3),r=2.7+1.1*dice(k,i+9),y=5.4+1.5*dice(k,i+15),x=r*cos(a),z=r*sin(a),w=2.1+.7*dice(k,i+21);
@@ -123,7 +123,7 @@ function lily(p,k){for(let i=0;i<6;i++){const a=i*2.4+k,r=1.5*sqrt(i);const x=r*
 // The foot of the fallen giant: a wheel of roots that stands on its edge.
 function rootplate(p,x,y,r){
  p.put('bud',x,y,0,1.6,r*.62,r*.62,0x5a3c2a,surface.rock);
- for(let i=0;i<15;i++){const a=i*2*PI/15,c=cos(a),s=sin(a),l=r*(.8+.45*dice(i,5)),w=.55;for(const [u,v,col] of [[.8,0,0x7a4a32],[-.8,0,0x6c4430],[0,w,0x8a563a],[0,-w,0x633d2b]])p.face([x+u-.6,y+1.2*s*r*.3-v*c,1.2*c*r*.3+v*s],[x+.6*u,y+l*.7*s-v*c*.5,l*.7*c+v*s*.5],[x+1.6*dice(i,2)-.3,y+l*s,l*c],[x+u+.4,y+1.2*s*r*.3+v*c,1.2*c*r*.3-v*s],col,surface.wood)}
+ for(let i=0;i<15;i++){const a=i*2*PI/15,c=cos(a),s=sin(a),l=r*(.8+.45*dice(i,5)),w=.55;for(const [u,v,col] of [[.8,0,0x7a4a32],[-.8,0,0x6c4430],[0,w,0x8a563a],[0,-w,0x633d2b]])p.face([x+u-.6,y+1.2*s*r*.3-v*c,1.2*c*r*.3+v*s],[x+.6*u,y+l*.7*s-v*c*.5,l*.7*c+v*s*.5],[x+1.6*dice(i,2)-.3,y+l*s,l*c],[x+u+.4,y+1.2*s*r*.3+v*c,1.2*c*r*.3-v*s],col,surface.bark)}
 }
 // A wind turbine and its rotor, that turns round the origin.
 const hub=46;

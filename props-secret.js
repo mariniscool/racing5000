@@ -93,7 +93,7 @@ void main(){
  vec3 v=normalize(ray),n=flatNormal(ray),place=ray+cameraPosition;if(dot(n,v)>0.)n=-n;
  float rim=pow(1.-abs(dot(v,n)),3.);vec3 r=reflect(v,n),in_=refract(v,n,.72);vec2 spot;
  // Faults inside, seen through the face.
- float fault=surfaceAt(1,place*1.7+in_*1.9,n,spot).b,vein=surfaceAt(1,place*.6-in_*1.1,n,spot).b;
+ float fault=surfaceAt(10,place*1.7+in_*1.9,n,spot).b,vein=surfaceAt(10,place*.6-in_*1.1,n,spot).b;
  float pulse=1.+.18*sin(airState.z*.9+grow.y*6.3),side=.55+.45*dot(n,normalize(vec3(.5,.35,.6))),glow=(.05+.85*pow(grow.x,2.4)+.5*smoothstep(1.02,1.35,fault)*(.3+grow.x))*pulse*(.45+.8*side);
  vec3 c=tint*glow+mix(tint,vec3(1.),.35)*.55*smoothstep(1.,1.5,vein)*(.2+grow.x)+tint*glowLight(ray,n)*.1;
  // The hall mirrors in the faces, with sparks where a light would stand.

@@ -38,3 +38,17 @@ soraTest('Sunrise waterfalls reach the water with spray at their feet',({check})
   }
  }
 });
+soraTest('the yachts of Sunrise Pass float, and its flags stand beside the road',({check})=>{
+ if(world.id!=='sunrise')return;
+ const m=new T.Matrix4(),v=V(),of=name=>landmarks.find(g=>g.name===name).children.filter(o=>o.isInstancedMesh);
+ const boats=of('regatta');check(boats.reduce((n,o)=>n+o.count,0)>=8,'too few yachts');
+ for(const o of boats)for(let i=0;i<o.count;i++){
+  o.getMatrixAt(i,m);v.setFromMatrixPosition(m);
+  check(terrain.ground(v.x,v.z,{}).y<-9,'a yacht on the land')
+ }
+ for(const o of of('cape'))for(let i=0;i<o.count;i++){
+  o.getMatrixAt(i,m);v.setFromMatrixPosition(m);let near=1e9,s0=0;
+  for(let s=8840;s<=9080;s+=2){const d=at(s).distanceTo(v);if(d<near){near=d;s0=s}}
+  check(near>half(s0)+1,'a flag on the road at '+s0)
+ }
+});

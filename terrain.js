@@ -129,6 +129,7 @@ void main(){
  c=mix(c,vec3(.85),beach*(1.-smoothstep(.04,.23,abs(wash)))*.8);
  n=normalize(n+vec3(0.,.45*(1.-max(bare,pale)),0.));
  n=bumped(n,bare+pale>.5?stone:skin,(1.-white)*(1.-beach)*near*1.2);
+ if(white>.01){vec3 blown=n;c*=mix(vec3(1.),drifts(world.xz,length(ray),blown),white);n=normalize(mix(n,blown,white));}
  finish(c*lightOn(ray,n));
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
@@ -137,17 +138,21 @@ void main(){
  // attributes (place and height, colour), so the world's InstancedMesh detail
  // stays as it is.
  const cone=(r,h,y)=>[...new T.ConeGeometry(r,h,6,1,true).translate(0,y,0).toNonIndexed().attributes.position.array];
+ // Every other branch reaches further out and hangs lower.
  const conifer=[...cone(.36,.62,.36),...cone(.27,.5,.68)];
+ for(let i=0;i<conifer.length;i+=3){const low=conifer[i+1]<.5,far=Math.hypot(conifer[i],conifer[i+2]);if(far>.1){const long=Math.round(Math.atan2(conifer[i],conifer[i+2])/PI*3)%2;conifer[i]*=long?1.12:.78;conifer[i+2]*=long?1.12:.78;conifer[i+1]+=long?-.03:.06}}
  const treePlace=`attribute vec4 spot;
 vec3 planted(){float a=fract(spot.x*.137+spot.z*.71)*6.283;vec3 p=position*spot.w;p.xz=mat2(cos(a),sin(a),-sin(a),cos(a))*p.xz;return p+spot.xyz;}`;
  const treeMat=new T.ShaderMaterial({fog:false,
-  vertexShader:`${treePlace}attribute vec3 tint;varying vec3 world,ray,paint;varying float hem;
-void main(){vec3 p=planted();world=p;hem=gl_VertexID<${conifer.length/6}?(position.y-.05)/.62+.22:(position.y-.43)/.5;paint=mix(tint,vec3(.62,.66,.78),smoothstep(.55,.8,position.y)*(${snowOn('spot')}))*(.6+.65*position.y);${sink}ray=p-cameraPosition;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
-  fragmentShader:`${common}varying vec3 paint;varying float hem;
+  vertexShader:`${treePlace}attribute vec3 tint;varying vec3 world,ray,paint;varying float hem,high;
+void main(){vec3 p=planted();world=p;high=position.y;hem=gl_VertexID<${conifer.length/6}?(position.y-.05)/.62+.22:(position.y-.43)/.5;paint=mix(tint,vec3(.62,.66,.78),smoothstep(.55,.8,position.y)*(${snowOn('spot')}))*(.6+.65*position.y);${sink}ray=p-cameraPosition;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+  fragmentShader:`${common}varying vec3 paint;varying float hem,high;
 void main(){vec3 n=facet();vec2 spot;vec4 skin=surfaceAt(3,world*.7,n,spot);
  // Branches hang ragged at the hem of either cone, less so near the ground.
  if(hem<.32*(1.45-skin.b))discard;
- vec3 c=paint*skin.b,glow=sunTint*pow(max(dot(normalize(ray),sunWay),0.),6.)*.25;
+ // Layers of branches: light at their tips, dark where the next one hangs over them.
+ float row=high*7.+.9*skin.b,tier=mix(.62+.75*(1.-fract(row)),1.,smoothstep(.3,1.,fwidth(high)*7.));
+ vec3 c=paint*skin.b*tier,glow=sunTint*pow(max(dot(normalize(ray),sunWay),0.),6.)*.25;
  finish(c*(lightOn(ray,bumped(n,skin,1./(1.+.008*length(ray))))+glow));
  #include <tonemapping_fragment>
  #include <colorspace_fragment>

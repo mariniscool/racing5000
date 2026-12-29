@@ -151,9 +151,13 @@ function shop(s,d,setback){
  if(!large&&k%4===0)metro.rainy(pen(stand(s+4,rim(s+4,d,9.5),.23,d*1.25)),k)
 }
 // The market has tiled roofs, timber screens and paper lanterns.
+// Paper over hoops, brightest round the flame inside.
 function lantern(p,x,y,z,r,c){
- p.put('post',x,y,z,r,r*1.55,r,c,lit);
- for(const d of [-1,1])p.box(x,y+d*r*.8,z,r*1.38,.13,r*1.38,ink)
+ const rings=[[.62,-.8],[.96,-.42],[1,.05],[.94,.44],[.6,.8]],glow=[.16,.4,.72,.4,.16],n=8,tint=new T.Color(c);
+ for(let i=0;i<4;i++)for(let j=0;j<n;j++)for(const [a,b] of [[i,j],[i,j+1],[i+1,j+1],[i+1,j+1],[i+1,j],[i,j]]){
+  const [w,h]=rings[a],u=b*2*PI/n;emit(lit,p.q(x+r*w*cos(u),y+r*h,z+r*w*sin(u)),tint.clone().multiplyScalar(glow[a]*(j%2?.8:1)))
+ }
+ for(const d of [-1,1])p.box(x,y+d*r*.84,z,r*1.1,.13,r*1.1,ink)
 }
 function teaHouse(s,d){
  const k=s/16+7*d,p=pen(stand(s,rim(s,d,14.5),.23)),col=k%3?0x9a3e27:0x613145;
@@ -167,7 +171,11 @@ function teaHouse(s,d){
  p.box(0,h,-1.9,16.3,.28,.32,ink);p.box(0,h-.19,-1.87,16.2,.06,.12,gold,lit);
  for(const y of [1.65,4.95]){
   if(shopfront&&y<2){metro.picture(p,metro.front(1),-7.5,7.5,.15,3.2,-.08);continue}
-  p.box(0,y,-.07,15.1,2.32,.11,y<2?[0xff9853,0xffbd7e,0xe55d41][k%3]:k%4?0xffcf88:0x9d694d,lit);
+  // Paper screens: some rooms are bright, some nearly dark.
+  for(let j=0;j<5;j++){
+   const lamp=[1,.72,.9,.2,1.08][floor(5*dice(k*3+j,y))],c=new T.Color(y<2?[0xff9853,0xffbd7e,0xe55d41][k%3]:k%4?0xffcf88:0x9d694d).multiply(new T.Color().setRGB(lamp,lamp**1.5,lamp**2)),x=3.02*(j-2);
+   for(const [a,b] of [[-1,-1],[1,-1],[1,1],[1,1],[-1,1],[-1,-1]])emit(lit,p.q(x+a*1.51,y+b*1.16,-.13),b<0?c:c.clone().multiplyScalar(.62))
+  }
   for(let j=-10;j<=10;j++)p.box(j*.75,y,-.24,.085,2.45,.19,0x401527,surface.wood);
   p.box(0,y,-.21,15.2,.11,.14,ink)
  }

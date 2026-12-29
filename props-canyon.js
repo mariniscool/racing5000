@@ -124,7 +124,7 @@ function wagon(p,k){
  }
 }
 // Puffs of steam, one a place.
-const puff=(p,k)=>p.put('ball',0,0,0,1.5,1.3,1.5,[0xf6efe6,0xe9ddd0][k%2],surface.plain);
+const puff=p=>{for(let i=0;i<7;i++){const a=i*2.4,r=i?.85:0;p.put('ball',r*cos(a),.5*dice(i,3)-.15,r*sin(a),1.05-.07*i,.95-.06*i,1.05-.07*i,[0xf6efe6,0xe9ddd0][i%2],surface.frost)}};
 // Desert plants and rocks.
 function cactus(p,k){
  const g=[0x5d7f4a,0x4f7446,0x6d8a50][k%3],h=5+2.5*dice(k,1);
