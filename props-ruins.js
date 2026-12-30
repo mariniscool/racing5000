@@ -22,9 +22,8 @@ function king(p,k){
  for(let i=0;i<5;i++)p.box((i-2)*3,3.5,-7.15,1.9,4.6,.5,[shade,sand[1]][i%2],surface.concrete);
  p.sculpt('king',[c,gold,0xc8bcb0,[0xb87858,0xc89068][k%2]],[surface.carved,surface.smooth,surface.smooth,surface.carved],10.6);bust(p,35.2,[c,gold])
 }
-// A bowl of fire on a pillar, and its flames, which dance in the shader of the world.
+// A bowl for a fire on a pillar.
 function brazier(p){p.put('post',0,.4,0,.62,.8,.62,sand[3],surface.sandstone);p.put('post',0,1.8,0,.32,2.4,.32,sand[1],surface.sandstone);p.put('cone',0,3.1,0,1,1.1,1,0x5a3a2a,surface.plain,0,PI);p.put('drum',0,3.6,0,1.02,.16,1.02,gold)}
-const flame=p=>azure.fire(p,0,1.25);
 // A front carved in the cliff, w wide and h high; tone(y) is the colour of the rock at
 // that height. k picks its kind: 0 a tomb of kings with a round temple on top, 1 a
 // palace with galleries, 2 a front with stairs up to heaven.
@@ -38,7 +37,7 @@ function front(p,k,w,h,tone){
  const pillar=(x,y,h,r,z)=>{p.put('drum',x,y+.3,z,r*1.45,.6,r*1.45,trim,round);p.put('tube',x,y+h/2,z,r,h,r,col,round);p.put('cone',x,y+h-.6,z,r*1.7,1.5,r*1.7,trim,round,0,PI);p.box(x,y+h+.1,z,r*3.2,.5,r*3.2,trim,cut)};
  const beam=(y,h,w,z=-1.3)=>{p.box(0,y+h/2,z+1.2,w,h,2.6,trim,cut);p.box(0,y+h+.2,z+1,w+1,.45,3.6,col,cut);for(let x=-w/2+1;x<w/2;x+=1.9)p.box(x,y+h*.5,z-.2,.8,h*.55,.3,foot,cut)};
  // A door or window, with a fire deep inside.
- const door=(x,y,w,h)=>{p.box(x,y+h/2,.86,w+1,h+.6,.5,col,cut);p.opening(glazed(22,hue(sand[1])),floor(x*7+y),x-w/2,x+w/2,y,y+h,.55);for(const d of [-1,1])p.box(x+d*(w/2+.18),y+h/2,.42,.36,h,.5,trim,cut);p.box(x,y+h+.7,.5,w+1.8,.5,1,trim,cut)};
+ const door=(x,y,w,h)=>{p.box(x,y+h/2,.86,w+1,h+.6,.5,col,cut);p.opening(glazed(22,hue(sand[1])),abs(floor(x*7+y)),[x-w/2,.55],[x+w/2,.55],y,y+h);for(const d of [-1,1])p.box(x+d*(w/2+.18),y+h/2,.42,.36,h,.5,trim,cut);p.box(x,y+h+.7,.5,w+1.8,.5,1,trim,cut)};
  for(let i=0;i<n;i++)pillar((i/(n-1)-.5)*w*.86,1.8,a-3,.82,-deep);
  door(0,1.8,w*.14,a*.62);for(const d of [-1,1])for(let i=1;i<=(n>6?2:1);i++)door(d*w*(n>6?.215*i-.072:.26),2.6,1.7,a*.34);
  beam(a-.6,1.7,w*.96);
@@ -54,15 +53,29 @@ function front(p,k,w,h,tone){
   for(const [x,y,f] of [[0,.3,1.5],[-w*.2,.12,1],[w*.2,.12,1]])door(x,a+2+y*(h-a),1.5*f,3*f);p.put('ball',0,h-.4,-.4,1.2,1.2,1.2,0x46e0d8,lit)
  }
 }
-// Houses of clay on a ledge, one on the other, with ladders and lights.
+// Houses of clay on a ledge, one on the other, with ladders, rugs over the walls and lights.
 function pueblo(p,k){
- const list=[[0,0,9],[-8,1,7],[8.4,-.6,7.4],[1,5,7.4],[-6.4,5.4,5.6],[7,4.6,5.4],[2.4,9.6,5]];
+ const list=[[0,0,9],[-8,1,7],[8.4,-.6,7.4],[1,5,7.4],[-6.4,5.4,5.6],[7,4.6,5.4],[2.4,9.6,5]],timber=0x6a4830,wood=surface.wood,clay=surface.plaster;
  list.forEach(([x,y,w],i)=>{
-  if(dice(k,i)<.12&&i>3)return;const h=5.2,c=[0xe0a878,0xd29262,0xecc094][floor(3*dice(k,i+9))],z=(i>2?3:0)+(i===6?3:0)+1.4*dice(k,i+3);
-  p.box(x,y+h/2-(i<3?2:0),z+4,w,h+(i<3?4:0),8,c,surface.plaster);p.box(x,y+h+.1,z+4,w+.3,.5,8.3,0xc88456,surface.plaster);for(let j=-1;j<2;j++)p.box(x+j*w*.3,y+h-.7,z-.25,.24,.24,.9,0x6a4830,surface.wood);
-  const door=dice(k,i+20)<.5;p.opening(glazed(22,c),7*k+i,x-w*.2-.6,x-w*.2+.6,y+(door?.1:1.95),y+(door?2.7:3.25),z-.05);if(dice(k,i+30)<.75)p.opening(glazed(22,c),7*k+i+3,x+w*.25-.5,x+w*.25+.5,y+2.25,y+3.35,z-.05);
-  if(i===0||i===4)for(const e of [-.35,.35])p.box(x+w*.32+e,y+2.8,z-.9,.12,6.6,.12,0x7a5a3a,surface.wood,0,.16);if(i===0||i===4)for(let j=0;j<7;j++)p.box(x+w*.32,y+.4+j*.8,z-1.25+.13*j,.7,.1,.1,0x7a5a3a,surface.wood);
-  if(dice(k,i+40)<.4)p.awning(x+w*.1,y+h-1.2,z,w*.5,cloths[(k+i)%6],2)
+  if(dice(k,i)<.12&&i>3)return;
+  const h=5.2,d=8,low=i<3?-4:-.4,luck=j=>dice(k*7+i,j),c=new T.Color([0xe0a878,0xd29262,0xecc094][floor(3*luck(1))]),foot=c.clone().multiplyScalar(.72),trim=[teal,0xf0dcc0,0xc8482c][floor(3*luck(2))];
+  const q=azure.pen(p.m.clone().multiply(new T.Matrix4().makeTranslation(x,y,(i>2?3:0)+(i===6?3:0)+1.4*dice(k,i+3)))),top=azure.oblong(-w/2,0,w/2,d),{on,slab,glass}=azure.trimming(q,w,d);
+  // The walls lean back a little as they rise, and rain has darkened their foot.
+  const lean=y=>azure.grown(top,.09*(h-y)),band=(a,b,col)=>{const [l,u]=[lean(a),lean(b)];for(const n of [0,1,3]){const m=(n+1)%4;q.face([l[n][0],a,l[n][1]],[l[m][0],a,l[m][1]],[u[m][0],b,u[m][1]],[u[n][0],b,u[n][1]],col,clay)}};
+  band(low,.7,foot);band(.7,h,c);q.ledge(top,h-.12,.5,.16,c,clay);q.lid(azure.grown(top,.16),h+.16,0xc88456);q.ledge(azure.grown(top,-.3),h+.1,.34,.3,c,clay);
+  const beams=max(3,Math.round(w/1.5));for(let j=0;j<beams;j++)q.box((j-(beams-1)/2)*w*.9/beams,h-.75,-.25,.2,.2,.8,timber,wood);
+  // A door with a painted edge and a cloth in it, or a window; then a second window under its beam.
+  const u=-w*.2,e=.05*h,door=luck(3)<.55,window_=(x,y)=>{glass(0,x-.5,x+.5,y-.5,y+.6,glazed(25,c),7*k+i+floor(9*x+y),.09*(h-y)+.05);slab(0,x-.75,x+.75,y+.6,y+.8,0,.09*(h-y)+.16,timber,wood);slab(0,x-.6,x+.6,y-.6,y-.5,0,.09*(h-y)+.2,foot)};
+  if(door){
+   const o=.09*h+.03;glass(0,u-.6,u+.6,0,2.3,glazed(22,c),7*k+i,o);for(const s of [-1,1])slab(0,u+s*.7-.12,u+s*.7+.12,0,2.3,0,o+.06,trim);slab(0,u-.95,u+.95,2.3,2.55,0,o+.1,timber,wood);
+   if(luck(4)<.6)for(let j=0;j<4;j++){const a=u-.55+.16*j;q.face(on(0,a,.35+.1*j,o+.04),on(0,a+.16,.42+.1*j,o+.09),on(0,a+.16,2.3,o+.09),on(0,a,2.3,o+.04),j%2?cloths[(k+i)%6]:0xe8dcc0,surface.smooth)}
+   for(const s of [-1,1])if(luck(5+s)<.6)q.put('ball',u+s*1.15,1.75,-o-.06,.1,.5,.1,0xb0281a,surface.smooth)
+  }else window_(u,2.6);
+  if(luck(8)<.8)window_(w*.24,2.8);
+  if(luck(9)<.4){const x=w*(luck(10)-.5)*.5,l=1.7+.8*luck(11);for(let j=0;j<5;j++)slab(0,x-.7,x+.7,h+.3-l*(j+1)/5,h+.3-l*j/5,.3,.36,j%2?0xf0e4cc:cloths[(k+2*i)%6],surface.smooth)}
+  if(i===0||i===4){for(const e of [-.35,.35])q.box(w*.32+e,2.8,-.9,.12,6.6,.12,0x7a5a3a,wood,0,.16);for(let j=0;j<7;j++)q.box(w*.32,.4+j*.8,-1.25+.13*j,.7,.1,.1,0x7a5a3a,wood)}
+  else if(luck(12)<.45)q.awning(w*.1,h-1.2,0,w*.5,cloths[(k+i)%6],2);
+  if(i<3){for(let j=0;j<3;j++)azure.pot(azure.pen(q.m.clone().multiply(new T.Matrix4().makeTranslation(w*(luck(j+14)-.5),0,-1.1-.9*luck(j+18)))),floor(3*luck(j+22)));if(i===2){q.put('dome',-w*.1,0,-2.4,1.1,1.25,1.1,foot,surface.carved);q.put('dome',-w*.1,0,-3.1,.42,.6,.42,0x2a1810)}}
  })
 }
 // A sail of cloth across the street between two walls, w metres to each side.
@@ -81,9 +94,12 @@ function footbridge(p,w,k){
 function stall(p,k){
  const col=cloths[k%6];for(const x of [-2.2,2.2])for(const z of [-.4,2.2])p.box(x,1.5,z,.14,3,.14,0x7a5a3a,surface.wood);
  p.awning(0,3.5,2.3,5,col,3);p.box(0,.5,.8,4.2,1,1.5,0x8a6242,surface.wood);
- for(let i=0;i<9;i++){const x=-1.8+.45*i;k%3?p.put('dot',x,1.12+.1*(i%2),.5+.5*dice(k,i),.24,.24,.24,[0xf2942c,0xd8402c,0xf2d04a,0x7faa3a][(k+floor(i/3))%4]):p.put('ball',x*.95,1.4,.8,.22,.42,.22,[teal,0xc06a3c,0xe8d8b8][i%3])}
- for(const d of [-1,1])p.box(d*1.3,1.7,2.35,1.7,2.6,.08,cloths[(k+(d>0?2:4))%6]),p.box(d*1.3,1.7,2.28,.9,1.8,.06,cloths[(k+1+(d>0?2:0))%6]);
- p.put('ball',-2.9,.55,.2,.5,.7,.5,0xb8643c);p.put('drum',2.95,.45,.3,.55,.9,.55,0xa87a4a,surface.wood)
+ for(let i=0;i<9;i++){const x=-1.8+.45*i;k%3?0:p.put('ball',x*.95,1.4,.8,.22,.42,.22,[teal,0xc06a3c,0xe8d8b8][i%3],surface.smooth)}
+ // Fruit in heaps, in four baskets.
+ if(k%3)for(let b=0;b<4;b++){const x=-1.65+1.1*b,col=[0xf2942c,0xd8402c,0xf2d04a,0x7faa3a][(k+b)%4];p.put('drum',x,1.08,.75,.46,.2,.46,0xa87a4a,surface.wood);for(let i=0;i<7;i++){const a=i*2.4,r=i<5?.27:.09;p.put('bud',x+r*cos(a),i<5?1.24:1.4,.75+r*sin(a),.16,.15,.16,new T.Color(col).multiplyScalar(.85+.3*dice(i,b+k)),surface.smooth)}}
+ // Rugs behind it, with a border and a diamond.
+ for(const d of [-1,1]){const x=d*1.05,c=cloths[(k+(d>0?2:4))%6],e=cloths[(k+1+(d>0?2:0))%6];p.box(x,1.7,2.35,1.9,2.6,.06,c,surface.smooth);p.box(x,1.7,2.31,1.5,2.2,.03,0xe8dcc0,surface.smooth);p.box(x,1.7,2.28,1.34,2.04,.03,e,surface.smooth);for(const y of [1.15,1.7,2.25])p.box(x,y,2.255,.44,.44,.02,y===1.7?c:0xe8dcc0,surface.smooth,0,0,PI/4)}
+ p.put('ball',-2.9,.55,.2,.42,.58,.42,0xb8643c,surface.smooth);p.put('drum',-2.9,1.1,.2,.2,.14,.2,0xb8643c,surface.smooth);p.put('drum',2.95,.45,.3,.55,.9,.55,0xa87a4a,surface.wood)
 }
 // A tent of the nomads, open in front: striped cloth that sags between its poles.
 function tent(p,k){
@@ -108,5 +124,5 @@ function ziggurat(p){
  for(let i=0;i<32;i++)p.box(0,i*1.25+.6,-1.4+i*.83,7.4,1.3,2.2,i%2?sand[0]:sand[2],surface.sandstone);for(const d of [-1,1])for(let i=0;i<8;i++)p.box(d*4.6,i*5+3,-1+i*3.32,1.6,5.4,4.6,sand[3],surface.sandstone);
  p.box(0,45,30,13,10,13,sand[0],surface.sandstone);p.box(0,50.4,30,15,1.2,15,gold,surface.plain);p.box(0,44,23.4,4.4,7.4,.4,0xffb458,lit);for(const d of [-1,1]){p.put('tube',d*4.4,45,22,.9,9.6,.9,sand[2],surface.sandstone)}p.put('cone',0,54,30,6,6.4,6,sand[2],surface.sandstone);p.put('ball',0,58,30,1.5,1.5,1.5,0x46e0d8,lit)
 }
-return {loft,bust,king,brazier,flame,front,pueblo,canopy,footbridge,stall,tent,camel,obelisk,pillar,hand,ziggurat,cloths}
+return {loft,bust,king,brazier,front,pueblo,canopy,footbridge,stall,tent,camel,obelisk,pillar,hand,ziggurat,cloths}
 })();

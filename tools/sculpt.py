@@ -205,6 +205,35 @@ def fan():
     yield from head(cap=False);yield from legs(LOW,1.02,.04);yield from arms((.1,.3),(1,.9),thick=1.05)
     yield LOW,ball((0,.91,0),(.128,.12,.09)),.03;yield TOP,tower([(.82,.17,.125),(.95,.163,.118),(1.08,.15,.108),(1.25,.18,.12,0,-.004),(1.37,.188,.108),(1.44,.12,.075),(1.47,.065,.055)],round_=2.3),.025
 
+# ---- the old lady at the crossings, in pieces that move: she without arms and legs, a leg that hangs
+# from her hip and an arm from her shoulder, both at the origin, and her bag below its handle.
+# Parts as above; of the bag 4 is its handle, 5 the leather and 1 the clasp.
+def lady():
+    y=1.6
+    yield from head()
+    for s in(-1,1):yield SHOE,ball((s*.031,y+.006,-.089),(.0105,.0125,.008)),0;yield SKIN,ball((s*.043,y-.036,-.07),(.022,.018,.018)),.02
+    yield SKIN,limb((-.022,y-.066,-.083,.006),(0,y-.072,-.088,.007),(.022,y-.066,-.083,.006)),.004
+    for k in range(11):                                                                                                       # curls round her face
+        a=(k/10-.5)*np.pi*1.5;yield HAIR,ball((.084*np.sin(a),y+.045+.052*np.cos(a),-.052),.028),.012
+    for s in(-1,1):yield HAIR,ball((s*.082,y+.008,.02),(.026,.06,.06)),.015
+    yield HAIR,ball((0,y+.135,.045),(.058,.05,.058)),.012;yield HAIR,limb((-.05,y+.1,.045,.014),(0,y+.1,-.008,.014),(.05,y+.1,.045,.014)),.006
+    yield TOP,tower([(.5,.235,.215,0,.012),(.66,.215,.19,0,.01),(.9,.178,.146,0,.004),(1.06,.158,.122),(1.24,.172,.125,0,-.002),(1.36,.17,.108,0,.006),(1.43,.13,.085,0,.008),(1.47,.07,.062)],lambda a,y:.011*np.cos(8*a)*np.clip((1-y)*2.2,0,1),2.1),.015
+    yield LOW,tower([(.36,.215,.2,0,.012),(.56,.205,.185,0,.012)],lambda a,y:.012*np.cos(11*a)),0
+    for k in range(4):yield SHOE,ball((.016,1.26-.15*k,-.128-.012*k+(0 if k<2 else -.012*(k-1))),(.014,.014,.01)),0            # buttons
+    for s in(-1,1):yield TOP,block((s*.1,.84,-.146),(.052,.026,.012),.008),.004
+    yield MORE,tower([(1.385,.115,.105,0,-.002),(1.43,.128,.122,0,-.01),(1.485,.1,.1,0,-.006)],lambda a,y:.007*np.cos(13*a+40*y)),.008
+    yield MORE,limb((.05,1.41,-.115,.034),(.075,1.27,-.142,.036),(.082,1.13,-.142,.04),flat=.42),.012;yield MORE,limb((.03,1.41,-.12,.03),(.02,1.3,-.142,.032),(.0,1.2,-.14,.034),flat=.42),.012
+def lady_leg():
+    yield SKIN,limb((0,-.1,0,.075),(0,-.36,.004,.052),(0,-.46,.012,.056),(0,-.66,.004,.036)),.02
+    yield SHOE,cut(cut(blend(limb((0,-.685,.03,.043),(0,-.697,-.06,.042),(0,-.703,-.125,.03)),block((0,-.72,.045),(.033,.03,.035),.012),.012),block((0,-.86,0),(1,.1,1))),ball((0,-.63,-.035),(.03,.036,.05)),.008),.0
+def lady_arm():
+    yield TOP,limb((0,0,0,.068),(0,-.14,.01,.06),(0,-.285,.018,.052),(0,-.47,-.028,.046)),.03;yield TOP,tower([(-.505,.053,.055,0,-.032),(-.455,.053,.055,0,-.026)]),.006
+    yield SKIN,limb((0,-.5,-.032,.028),(0,-.56,-.045,.036),(0,-.605,-.05,.028)),.006;yield SKIN,limb((0,-.54,-.06,.014),(0,-.585,-.085,.012)),.01
+def bag():
+    yield SHOE,limb((0,-.12,-.09,.011),(0,-.05,-.075,.011),(0,0,-.03,.012),(0,0,.03,.012),(0,-.05,.075,.011),(0,-.12,.09,.011)),0
+    yield MORE,tower([(-.33,.055,.15),(-.2,.052,.14),(-.11,.028,.11)],round_=3.2),.0;yield MORE,tower([(-.215,.06,.146),(-.105,.036,.116)],round_=3.2),.0
+    yield HAIR,ball((.062,-.205,0),(.012,.02,.022)),0;yield HAIR,ball((-.062,-.205,0),(.012,.02,.022)),0
+
 # ---- a king of Red Canyon, 34 m from his feet to the points of his crown, who leans on his sword. His
 # head is a figure of its own, that goes on him at 24.6 m.
 # Parts: 0 stone, 1 gold, 2 the blade, 3 the cloak.
@@ -281,6 +310,7 @@ lying=lambda:camel(True)
 FIGURES={ # low and high corner, step and how many triangles
  'man':(man,(-.4,0,-.45),(.4,1.8,.35),.0095,430),'coat':(coat,(-.4,0,-.5),(.4,1.8,.35),.0095,430),'hoodie':(hoodie,(-.42,0,-.45),(.42,1.8,.35),.0095,500),
  'dress':(dress,(-.42,0,-.45),(.42,1.8,.35),.0095,500),'suit':(suit,(-.4,0,-.45),(.4,1.8,.35),.0095,480),'fan':(fan,(-.5,0,-.45),(.5,2.3,.35),.0095,420),
+ 'lady':(lady,(-.32,.34,-.3),(.32,1.86,.32),.0075,2200),'ladyLeg':(lady_leg,(-.1,-.78,-.2),(.1,0,.14),.0055,420),'ladyArm':(lady_arm,(-.1,-.68,-.14),(.1,.09,.12),.006,360),'bag':(bag,(-.09,-.36,-.18),(.09,.03,.18),.006,460),
  'king':(king,(-8,-.2,-7),(8,25.2,7.2),.11,3800),'bust':(bust,(-4,-3.4,-4.4),(4,8.2,4),.075,3600),'hand':(hand,(-2.2,-2.4,-1.9),(2.9,5.6,1.6),.055,900),
  'camel':(camel,(-1.5,0,-.75),(2.95,3.55,.75),.024,1100),'lying':(lying,(-1.5,0,-.8),(2.95,2.3,.8),.024,900)}
 
@@ -324,7 +354,7 @@ def draw(list_,to):
         n/=np.linalg.norm(n,axis=1,keepdims=True)+1e-12;fn/=np.linalg.norm(fn,axis=1,keepdims=True)+1e-12;big=(H-40)/max(np.ptp(v[:,1]),np.ptp(v[:,0])*.8)
         for turn in(.35,1.9):
             c,s=np.cos(turn),np.sin(turn);R=np.array([[-c,0,s],[0,1,0],[s,0,c]]);w=v@R.T;W=int(np.ptp(w[:,0])*big)+40;img=np.full((H,W,3),.82);deep=np.full((H,W),1e9)
-            m=n[f];m=np.where((m*fn[:,None]).sum(2,keepdims=True)>.55,m,fn[:,None]);r=m@R.T;light=np.clip(r@np.array([-.45,.6,-.66]),0,1)*.95+.28+.12*r[...,1];col=(tone if name in('man','coat','hoodie','dress','suit','fan') else stone)[who][:,None]*light[...,None]
+            m=n[f];m=np.where((m*fn[:,None]).sum(2,keepdims=True)>.55,m,fn[:,None]);r=m@R.T;light=np.clip(r@np.array([-.45,.6,-.66]),0,1)*.95+.28+.12*r[...,1];col=(tone if name in('man','coat','hoodie','dress','suit','fan','lady','ladyLeg','ladyArm','bag') else stone)[who][:,None]*light[...,None]
             p=np.stack([(w[:,0]-w[:,0].min())*big+20,H-20-(w[:,1]-w[:,1].min())*big,w[:,2]],1)[f];fill(img,deep,p,col);tiles.append((np.clip(img,0,1)**.8*255).astype(np.uint8))
     Image.fromarray(np.hstack(tiles)).save(to)
 

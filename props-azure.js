@@ -56,9 +56,10 @@ function pen(m,cell=0){
   const c=new T.Color(col),u=(cell+from)*2.6,u1=u+(to??Math.hypot(x1-x0,z1-z0))*2.6/w,t=(y1-y0)*3.8/h,p=[[x0,y0,z0,u,0],[x1,y0,z1,u1,0],[x1,y1,z1,u1,t],[x0,y1,z0,u,t]];
   for(const i of [0,1,2,2,3,0])emit(facade,q(...p[i].slice(0,3)),c,p[i][3],p[i][4])
  }
- // An opening with what is behind it, seen with depth: col is glazed(k, colour), id tells two alike apart.
- function opening(col,id,x0,x1,y0,y1,z){
-  const u=8*(id%99+1),c=[[x0,y0,u+7.99,0],[x1,y0,u+.01,0],[x1,y1,u+.01,4],[x0,y1,u+7.99,4]];for(const k of [0,1,2,2,3,0]){const [x,y,s,t]=c[k];emit(facade,q(x,y,z),col,s,t)}
+ // An opening from a to b [x, z], as walls() goes round, with what is behind it, seen with depth:
+ // col is glazed(k, colour), id tells two alike apart.
+ function opening(col,id,a,b,y0,y1){
+  const u=8*(id%99+1),c=[[a,y0,u+7.99,0],[b,y0,u+.01,0],[b,y1,u+.01,4],[a,y1,u+7.99,4]];for(const k of [0,1,2,2,3,0]){const [[x,z],y,s,t]=c[k];emit(facade,q(x,y,z),col,s,t)}
  }
  // Walls round an outline; on a curve the windows run on.
  function walls(line,y0,y1,col,w,h){
@@ -267,16 +268,35 @@ function palm(p,k){
   })
  }
 }
-// Tongues of fire that burn from y up, white hot below and red at the tips.
-function fire(p,y=0,k=1){
- const heat=[0xffe9a0,0xffc040,0xff8a18,0xf04a08,0xc02404].map(c=>new T.Color(c)),body=[[.1,0],[.4,.3],[.33,.75],[.15,1.3],[0,1.85]];
- for(let i=0;i<4;i++){
-  const a=i*2.4,x=i?.38*cos(a):0,z=i?.38*sin(a):0,g=k*(i?.62-.08*i:1),n=6;
-  for(let r=0;r<4;r++)for(let j=0;j<n;j++){
-   const f=(r,j)=>{const u=2*PI*j/n+.5*r,[w,h]=body[r];return p.q(k*x+g*(w*cos(u)+.1*h*h*cos(a+1)),y+g*h,k*z+g*(w*sin(u)+.1*h*h*sin(a+1)))};
-   for(const [q,w] of r<3?[[r,j],[r,j+1],[r+1,j+1],[r+1,j+1],[r+1,j],[r,j]]:[[r,j],[r,j+1],[r+1,j]])emit(lit,f(q,w),heat[q])
-  }
- }
+// Fires, one on each of the frames, some 2.5 m high in it: pictures that turn to the camera. The noise
+// of the clouds drives the flames up, and now and then a spark flies off.
+let blazing;
+function fires(places){
+ blazing??=new T.ShaderMaterial({transparent:true,depthWrite:false,fog:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,
+  vertexShader:`varying vec3 at,ray;
+void main(){
+ vec3 foot=instanceMatrix[3].xyz,to=normalize(vec3(cameraPosition.x-foot.x,1e-5,cameraPosition.z-foot.z)),side=vec3(to.z,0.,-to.x);
+ at=vec3(position.x*2.,position.y+.5,fract(foot.x*.37+foot.z*.23));
+ vec3 p=foot+(side*position.x*2.6+vec3(0.,4.2*at.y-.25,0.)+to*.3)*length(instanceMatrix[1].xyz);ray=p-cameraPosition;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
+}`,
+  fragmentShader:`#include <air>
+varying vec3 at,ray;
+void main(){
+ float t=airState.z+at.z*60.,y=at.y/.72;vec2 p=vec2(at.x*1.3,y);
+ float slow=texture2D(cloudField,vec2(p.x*.09+at.z,p.y*.1-t*.13)).r-.5,fast=texture2D(cloudField,vec2(p.x*.24-at.z,p.y*.2-t*.36)).r-.5,fine=texture2D(cloudField,vec2(p.x*.6+at.z,p.y*.38-t*.62)).r-.5;
+ p.x+=(slow*2.6+fast*1.3)*y*(1.3-.4*y);
+ // Tongues: a tall one in the middle, lower ones beside it.
+ float tongue=.55+.45*cos(p.x*5.2+slow*5.+t*.7),wide=.62*smoothstep(-.06,.16,y)*pow(max(0.,1.-y),.6)+.001,heat=(1.-abs(p.x)/wide)*1.5-y*(1.15-.55*tongue)+fast*2.6*smoothstep(0.,.5,y)+fine*1.5+.12;
+ float body=smoothstep(0.,.32,heat)*smoothstep(-.01,.05,y)*step(y,1.);
+ vec3 c=mix(vec3(.75,.05,.004),vec3(1.,.3,.03),smoothstep(.05,.5,heat));c=mix(c,vec3(1.,.72,.24),smoothstep(.4,1.,heat));c=mix(c,vec3(1.,.93,.66),smoothstep(.95,1.6,heat));
+ c*=(1.1+1.9*smoothstep(.1,1.2,heat))*body;
+ vec2 g=vec2(at.x*5.+.8*sin(t*1.3+at.y*5.),at.y*7.-t*1.9),cell=floor(g);float luck=fract(sin(dot(cell,vec2(12.99,78.23)))*4375.5);
+ float spark=step(.88,luck)*smoothstep(.13,.03,length((fract(g)-.5-.5*vec2(luck-.94,0.))*vec2(1.,.6)))*(1.-at.y)*smoothstep(1.,.4,abs(at.x))*smoothstep(.1,.3,at.y);
+ c+=vec3(3.,1.1,.25)*spark;gl_FragColor=vec4(haze(c,ray)*min(1.,body+spark),min(1.,.82*body+spark));
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+}`});
+ const o=new T.InstancedMesh(new T.PlaneGeometry(1,1),blazing,places.length);places.forEach((m,i)=>o.setMatrixAt(i,m));o.computeBoundingSphere();o.boundingSphere.radius+=5;group.add(o)
 }
 // A motor yacht, bow toward -z, 1 m of k to the metre: the waterline is y=0.
 function hull(p,long,wide,high,col,made=surface.plain){
@@ -307,7 +327,16 @@ function parasol(p,k,table){
  const a=pick([0x2f8fc0,0xe8705a,0xf2b84c],k),n=8;
  p.put('post',0,1.2,0,.04,2.4,.04,white);
  for(let i=0;i<n;i++){const [u,v]=[i,i+1].map(j=>2*PI*j/n),c=i%2?0xfffaf0:a;p.face([0,2.75,0],[0,2.75,0],[1.55*cos(v),2.15,1.55*sin(v)],[1.55*cos(u),2.15,1.55*sin(u)],c,surface.plain);p.face([1.55*cos(u),2.15,1.55*sin(u)],[1.55*cos(v),2.15,1.55*sin(v)],[1.57*cos(v),1.95,1.57*sin(v)],[1.57*cos(u),1.95,1.57*sin(u)],c,surface.plain)}
- if(table){p.put('drum',0,.74,0,.55,.06,.55,white);for(const [x,z] of [[.95,0],[-.95,0],[0,.95]]){p.box(x,.45,z,.46,.07,.46,a);p.box(x*1.2,.75,z*1.2,.46,.55,.07,a,surface.plain,x?PI/2:0)}}
+ if(table){
+  p.put('drum',0,.74,0,.52,.035,.52,0xf4efe4,surface.smooth);p.put('drum',0,.02,0,.24,.04,.24,0x3a444e,surface.smooth);
+  // Chairs of bent wood: a round seat, a hoop for a back and four legs.
+  for(const t of [0,2.2,4.1]){
+   const c=cos(t),n=sin(t),q=(x,y,z)=>[c*(x+.86)-n*z,y,n*(x+.86)+c*z],bar=(u,v,w,col)=>{const [x,y,z]=u,[e,f,g]=v;p.face(q(x,y,z-w),q(x,y,z+w),q(e,f,g+w),q(e,f,g-w),col,surface.wood);p.face(q(x-w,y,z),q(x+w,y,z),q(e+w,f,g),q(e-w,f,g),col,surface.wood)},wood=0x9a6a40;bulk=.5;
+   for(const x of [-.17,.17])for(const z of [-.17,.17])bar([x*1.15,0,z*1.15],[x,.44,z],.018,wood);
+   for(let i=0;i<8;i++){const e=i*PI/4,f=e+PI/4;p.face(q(0,.46,0),q(.22*cos(e),.46,.22*sin(e)),q(.22*cos(f),.46,.22*sin(f)),q(.22*cos(f),.46,.22*sin(f)),a,surface.smooth)}
+   const hoop=i=>[.2+.06*sin(PI*i/6),.46+.46*sin(PI*i/6),-.2*cos(PI*i/6)];for(let i=0;i<6;i++)bar(hoop(i),hoop(i+1),.018,wood);for(const z of [-.07,.07])bar([.21,.46,z],[.255,.88,z],.012,wood);bulk=1/0
+  }
+ }
  else for(const s of [-1,1]){p.box(s*1.1,.32,-.2,.66,.09,1.5,0xfffaf0);p.face([s*1.1-.33,.36,.55],[s*1.1+.33,.36,.55],[s*1.1+.33,.86,1.1],[s*1.1-.33,.86,1.1],0xfffaf0,surface.plain);p.box(s*1.1,.16,-.2,.5,.24,1.3,0xc9a072)}
 }
 // A stone tub with a clipped tree or flowers.
@@ -377,27 +406,71 @@ void main(){
 }`}));
  o.applyMatrix4(m);g.boundingSphere=new T.Sphere(V(0,130,0),340);group.add(o)
 }
-// The white village. A house of lime and blue wood: k picks its roof (a terrace, a
-// dome, a vault or tiles), its shutters and its flowers. The ground is y=0 before
-// it and may fall to y=low.
-const lime=[0xfffaf0,0xfbf2e2,0xfff5e6,0xf6ecdc],sea=0x2f74b0;
-function cottage(p,k,{w=9,d=9,h=6,low=-4,col}={}){
- const wall=col??pick(lime,k),wood=pick([sea,0x3f8fa8,0x2f5f9a,0x5f8f6a],k,1),kind=dice(k,2),line=oblong(-w/2,0,w/2,d);
+// The white village. A house of lime and blue wood: k picks its roof (a terrace, a dome, a vault
+// or tiles), its shutters and its flowers. The ground is y=0 before it and may fall to y=low.
+// `street` gives the front that you drive past a doorstep, balconies and a lantern.
+const lime=[0xfffaf0,0xfbf2e2,0xfff5e6,0xf6ecdc],sea=0x2f74b0,terracotta=0xb8643c;
+// What sticks out of the walls of a house w by d: side 0 is the front, then round it as walls() goes,
+// u metres along from the middle of that side, y up and o out.
+function trimming(p,w,d){
+ const on=(side,u,y,o)=>[[u,y,-o],[w/2+o,y,d/2+u],[-u,y,d+o],[-w/2-o,y,d/2-u]][side],flat=v=>[v[0],v[2]];
+ function slab(side,a,b,y0,y1,o0,o1,col,made=surface.plaster){
+  const f=(u,y,o)=>on(side,u,y,o);bulk=max(b-a,y1-y0);
+  p.face(f(a,y0,o1),f(b,y0,o1),f(b,y1,o1),f(a,y1,o1),col,made);if(o1-o0>.08){p.face(f(a,y1,o1),f(b,y1,o1),f(b,y1,o0),f(a,y1,o0),col,made);p.face(f(a,y0,o0),f(b,y0,o0),f(b,y0,o1),f(a,y0,o1),col,made)}
+  if(o1-o0>.02)for(const u of [a,b])p.face(f(u,y0,o1),f(u,y0,o0),f(u,y1,o0),f(u,y1,o1),col,made);bulk=1/0
+ }
+ const glass=(side,a,b,y0,y1,col,id,o=.02)=>p.opening(col,id,flat(on(side,a,0,o)),flat(on(side,b,0,o)),y0,y1);
+ // An iron rail round three sides of a balcony.
+ function rail(side,a,b,y,out,col){
+  slab(side,a,b,y+.96,y+1.02,out-.05,out,col,surface.plain);bulk=.6;
+  const n=Math.round((b-a)/.16),m=Math.round(out/.16),bar=(u,o)=>{const e=.018;p.face(on(side,u-e,y,o),on(side,u+e,y,o),on(side,u+e,y+.97,o),on(side,u-e,y+.97,o),col,surface.plain)},cross=(u,o)=>{const e=.018;p.face(on(side,u,y,o-e),on(side,u,y,o+e),on(side,u,y+.97,o+e),on(side,u,y+.97,o-e),col,surface.plain)};
+  for(let i=0;i<=n;i++)bar(a+(b-a)*i/n,out-.02);for(const u of [a,b])for(let i=0;i<m;i++)cross(u,out*i/m);
+  for(const u of [a,b])p.face(on(side,u,y+.96,0),on(side,u,y+.96,out),on(side,u,y+1.02,out),on(side,u,y+1.02,0),col,surface.plain);bulk=1/0
+ }
+ return {on,slab,glass,rail}
+}
+function cottage(p,k,{w=9,d=9,h=6,low=-4,col,street}={}){
+ const wall=col??pick(lime,k),wood=pick([sea,0x3f8fa8,0x2f5f9a,0x5f8f6a],k,1),kind=dice(k,2),line=oblong(-w/2,0,w/2,d),stone=new T.Color(wall).lerp(new T.Color(0xb9a88c),.45),pane=glazed(col&&k%2?23:24,wall),{on,slab,glass,rail}=trimming(p,w,d);let id=k*7;
  for(let i=0;i<4;i++){const [a,b]=[line[i],line[(i+1)%4]];p.face([a[0],low,a[1]],[b[0],low,b[1]],[b[0],h,b[1]],[a[0],h,a[1]],wall)}
- // Windows on every side, each with its shutters, and a door in an arch.
- const pane=(x,y,side,big)=>{const f=(u,v,out)=>side<2?[x+(side?-u:u),y+v,side?d+out:-out]:[(side<3?-1:1)*(w/2+out),y+v,x+u],t=(a,b,c,e,o,col)=>p.face(f(a,c,o),f(b,c,o),f(b,e,o),f(a,e,o),col,surface.plain);
-  if(big){t(-.62,.62,-1,1.15,.03,wood);for(let i=0;i<4;i++){const a=PI*i/4,b=PI*(i+1)/4;p.face(f(0,1.15,.03),f(.62*cos(a),1.15+.62*sin(a),.03),f(.62*cos(b),1.15+.62*sin(b),.03),f(0,1.15,.03),wood,surface.plain)}t(-.95,.95,-1.12,-1,.5,0xe6d8c0)}
-  else{t(-.42,.42,-.62,.62,.03,0x2b3a4a);t(-.86,-.44,-.68,.68,.07,wood);t(.44,.86,-.68,.68,.07,wood);if(side===0&&dice(k,x*3+y)<.4)p.put('bud',x,y-.8,-.2,.55,.24,.24,pick([0xe0457a,0xf27a4a,0xfff0f4],k,x+y),surface.tuft)}};
- for(let y=h-1.7;y>low+1.5;y-=3)for(const side of [0,1,2,3]){if(y<1&&side!==1)continue;const long=side<2?w:d,n=max(1,floor(long/3.4));for(let i=0;i<n;i++){const x=(side<2?0:d/2)+(i-(n-1)/2)*3;if(side===0&&y<2.4&&i===(n>>1))pane(x,1,0,true);else if(dice(k,side*7+i+y)<.8)pane(x,y,side)}}
+ // A foot of stone, or a band of blue as they paint it on the islands.
+ for(const side of [0,1,3]){const e=(side%2?d:w)/2;slab(side,-e,e,low,dice(k,12)<.35?.75:.45,0,.05,dice(k,12)<.35?wood:stone,dice(k,12)<.35?surface.plaster:surface.ashlar)}
+ const window_=(side,x,y,tall)=>{
+  const a=x-.46,b=x+.46,y0=y-(tall?1.05:.68),y1=y+.68;glass(side,a,b,y0,y1,pane,id++);slab(side,a-.12,b+.12,y0-.11,y0,0,street?.15:.02,stone);
+  for(const s of [-1,1]){const u=s<0?a-.48:b+.03;slab(side,u,u+.45,y0,y1,0,street?.06:.02,wood,surface.slats)}
+ };
+ const door=x=>{
+  slab(0,x-.6,x+.6,0,2.05,0,.03,wood,surface.wood);const n=6,y=2.05,o=.12,ring=(r,i)=>[x+r*cos(PI*i/n),y+r*sin(PI*i/n)];bulk=1;
+  for(let i=0;i<n;i++){const [a,b,c,e]=[ring(.6,i),ring(.6,i+1),ring(.82,i+1),ring(.82,i)];p.face(on(0,...a,o),on(0,...b,o),on(0,...c,o),on(0,...e,o),stone);p.face(on(0,...e,o),on(0,...c,o),on(0,...c,0),on(0,...e,0),stone);p.face(on(0,...a,0),on(0,...b,0),on(0,...b,o),on(0,...a,o),stone);p.face(on(0,x,y,.03),on(0,...a,.03),on(0,...b,.03),on(0,...b,.03),wood,surface.wood)}
+  bulk=1/0;for(const s of [-1,1])slab(0,x+s*.71-.11,x+s*.71+.11,0,y,0,o,stone);
+  for(const s of [-1,1]){slab(0,x+s*.29-.2,x+s*.29+.2,1.15,1.8,.03,.06,wood,surface.wood);slab(0,x+s*.29-.2,x+s*.29+.2,.25,.95,.03,.06,wood,surface.wood)}
+  p.put('ball',x+.42,1.02,-.09,.05,.05,.05,gold);for(let i=0;i<2;i++)slab(0,x-1.1+.2*i,x+1.1-.2*i,-.3,.02+.13*i,0,.85-.35*i,stone,surface.ashlar)
+  if(street){p.box(x+1.12,2.25,-.2,.16,.26,.16,0xffd890,lit);p.box(x+1.12,2.42,-.2,.22,.06,.22,0x2c3440);p.box(x+1.12,2.5,-.1,.03,.03,.22,0x2c3440)}
+ };
+ for(let y=h-1.7,floor_=0;y>low+1.5;y-=3,floor_++)for(let side=0;side<4;side++){
+  if(y<1&&side!==2||street&&side===2)continue;const long=side%2?d:w,n=max(1,floor(long/3.4)),ground=side===0&&y<2.4;
+  for(let i=0;i<n;i++){
+   const x=(i-(n-1)/2)*3;if(ground&&i===(n>>1)){door(x);continue}
+   const out=side===0&&!ground&&street&&dice(k,i+y*3)<.42;if(!out&&dice(k,side*7+i+y)>=.86)continue;
+   window_(side,x,y,out);
+   if(out){slab(0,x-1.15,x+1.15,y-1.2,y-1.05,0,1,stone);rail(0,x-1.12,x+1.12,y-1.05,.96,0x2f3a48);for(let j=0;j<3;j++)p.put('bud',x-.8+.8*j,y-.5,-.98,.42,.3,.24,pick([0xe0457a,0xf27a4a,0xfff0f4,0xd8408a],k,i+j),surface.petals)}
+   else if(side===0&&dice(k,x*3+y)<.5){slab(0,x-.55,x+.55,y-.92,y-.7,.02,.3,terracotta);p.put('bud',x,y-.62,-.2,.56,.24,.24,pick([0xe0457a,0xf27a4a,0xfff0f4],k,x+y),surface.petals)}
+  }
+ }
  if(kind<.42){
-  p.ledge(line,h-.1,.75,.12,wall);p.lid(line,h+.1,0xe9dcc4);
-  if(kind<.22){for(const x of [-w*.35,w*.35])for(const z of [d*.3,d*.8])p.box(x,h+1.4,z,.14,2.7,.14,0x8a6a48);for(let i=0;i<6;i++)p.box(0,h+2.8,d*(.26+.115*i),w*.86,.1,.16,0x8a6a48);p.put('bud',w*.2,h+2.9,d*.5,w*.24,.4,d*.2,0xd8408a,surface.tuft)}
- }else if(kind<.58){p.ledge(line,h-.1,.5,.1,wall);p.lid(line,h+.1,wall);p.put('cap',0,h+.1,d/2,w*.34,w*.34,w*.34,dice(k,3)<.5?sea:wall,surface.plaster)}
+  p.ledge(line,h-.1,.75,.14,wall);p.lid(line,h+.1,0xe9dcc4);
+  if(kind<.22){for(const x of [-w*.35,w*.35])for(const z of [d*.3,d*.8])p.box(x,h+1.4,z,.14,2.7,.14,0x8a6a48);for(let i=0;i<6;i++)p.box(0,h+2.8,d*(.26+.115*i),w*.86,.1,.16,0x8a6a48);p.put('bud',w*.2,h+2.9,d*.5,w*.24,.4,d*.2,0xd8408a,surface.petals)}
+ }else if(kind<.58){p.ledge(line,h-.1,.5,.14,wall);p.lid(line,h+.1,wall);p.put('dome',0,h+.1,d/2,w*.34,w*.34,w*.34,dice(k,3)<.5?sea:wall,surface.carved)}
  else if(kind<.72){for(let i=0;i<7;i++){const a=PI*i/7,b=PI*(i+1)/7,r=w/2,x=[r*cos(a),r*cos(b)],y=[h+r*.6*sin(a),h+r*.6*sin(b)];p.face([x[0],y[0],0],[x[1],y[1],0],[x[1],y[1],d],[x[0],y[0],d],wall);for(const z of [0,d])p.face([0,h,z],[x[0],y[0],z],[x[1],y[1],z],[0,h,z],wall)}}
- else p.slope(grown(line,.55),h,oblong(-w/2+d/2.4,d/2-.05,w/2-d/2.4,d/2+.05),h+2.5,pick([0xc8693f,0xb95a38,0xd07a4c],k,4));
+ else{const tile=pick([0xc8693f,0xb95a38,0xd07a4c],k,4),edge=grown(line,.55);p.ledge(line,h-.22,.16,.3,stone);p.ledge(edge,h-.06,.12,.02,tile);p.lid(edge,h-.06,stone);p.slope(edge,h+.06,oblong(-w/2+d/2.4,d/2-.05,w/2-d/2.4,d/2+.05),h+2.5,tile);p.box(0,h+2.5,d/2,w-d/1.2+.3,.2,.34,tile,surface.roof)}
  // Bougainvillea: up a corner in a thin stem of leaves, wide in flower at the top.
- if(dice(k,5)<.4){const e=dice(k,6)<.5?-1:1,x=w/2-.5;p.box(e*x,1.4,-.1,.14,2.8,.12,0x6a5238,surface.wood);for(let i=0;i<13;i++){const u=(i+dice(k,i+9))/13,v=(i*.618+dice(k,9))%1,y=1.7+3.1*u;p.put('bud',e*(x+.3-(.7+2.7*u)*v),y,-.16,.36+.2*u,.32+.16*u,.3,i%4===3?0x5a8f3f:dice(k,8)<.7?[0xd8408a,0xc03078,0xe8609a][i%3]:[0xf08a3c,0xf2a04c,0xe8703a][i%3],surface.tuft)}}
- if(dice(k,7)<.4)p.box(w*.3,h+1.3,d*.7,.7,2.6,.7,wall,surface.plaster)
+ if(dice(k,5)<.4){const e=dice(k,6)<.5?-1:1,x=w/2-.5;p.box(e*x,1.4,-.1,.14,2.8,.12,0x6a5238,surface.wood);for(let i=0;i<13;i++){const u=(i+dice(k,i+9))/13,v=(i*.618+dice(k,9))%1,y=1.7+3.1*u;p.put('bud',e*(x+.3-(.7+2.7*u)*v),y,-.16,.36+.2*u,.32+.16*u,.3,i%4===3?0x5a8f3f:dice(k,8)<.7?[0xd8408a,0xc03078,0xe8609a][i%3]:[0xf08a3c,0xf2a04c,0xe8703a][i%3],i%4===3?surface.tuft:surface.petals)}}
+ if(dice(k,7)<.4){p.box(w*.3,h+1.3,d*.7,.7,2.6,.7,wall,surface.plaster);p.box(w*.3,h+2.65,d*.7,.9,.12,.9,stone,surface.plaster);p.put('cap',w*.3,h+2.7,d*.7,.34,.3,.34,terracotta)}
+}
+// A jar of baked clay with flowers or a small olive tree.
+function pot(p,k){
+ column(p,[[0,0,0,.2,.2],[0,.1,0,.27,.27],[0,.22,0,.325,.325],[0,.34,0,.34,.34],[0,.46,0,.315,.315],[0,.55,0,.27,.27],[0,.6,0,.275,.275],[0,.605,0,.335,.335],[0,.68,0,.34,.34],[0,.68,0,.28,.28]],[0xa85a34,0xb0603a,terracotta,0xc06a42,0xbc663e,0xa85a34,0x8a4a2c,0xc87a50,0xc87a50],12,surface.carved);
+ if(k%3)p.put('bud',0,.95,0,.44,.34,.44,[0,0xe0457a,0xf2f0ea][k%3],surface.petals);
+ else{p.put('stem',0,1.2,0,.04,1.2,.04,0x7a5a3c,surface.wood);p.put('bud',0,2,0,.6,.55,.6,0x8a9a5c,surface.aspen)}
 }
 // Its church: a nave, a blue dome on a drum with windows, and an open bell tower.
 function church(p,low=-6){
@@ -435,7 +508,7 @@ function drape(p,k){
 // A lemon tree.
 function lemon(p,k){
  p.put('stem',0,.7,0,.13,1.6,.13,0x7a5a3c,surface.wood);p.put('bud',0,2.2,0,1.35,1.2,1.35,0x4a8a3c,surface.tuft);p.put('bud',.5,2.7,.3,.9,.8,.9,0x5a9a44,surface.tuft);
- for(let i=0;i<5;i++){const a=i*2.4,y=1.6+1.5*dice(k,i),r=1.38*sqrt(max(.1,1-((y-2.3)/1.4)**2));p.put('dot',r*cos(a),y,r*sin(a),.16,.21,.16,0xffd22e)}
+ for(let i=0;i<5;i++){const a=i*2.4,y=1.6+1.5*dice(k,i),r=1.38*sqrt(max(.1,1-((y-2.3)/1.4)**2));p.put('ball',r*cos(a),y,r*sin(a),.13,.16,.13,0xffc21e,surface.smooth)}
 }
 // A tall ship under sail, bow toward -z, its waterline at y=0.
 function clipper(p){
@@ -539,6 +612,14 @@ function flags(places){
   for(let i=0;i<n;i++)for(let j=0;j<3;j++)p.face(f(i,j),f(i,j+1),f(i+1,j+1),f(i+1,j),bands[i],surface.plain)
  },places.filter((_,i)=>i%2===k),{k,key:'cloth',code:'transformed.z+=position.x*.16*sin(t*5.-position.x*3.2+position.y*1.3);'})
 }
+// Long pennants on striped poles beside the road, a frame for each, their tips to +x.
+function pennants(places){
+ plant(p=>{p.put('post',0,3,0,.055,6,.055,0xf6efe0,surface.smooth);p.put('ball',0,6.05,0,.1,.1,.1,gold,surface.smooth);for(const j of [0,1,2])p.put('drum',0,.55+.5*j,0,.13,.24,.13,j%2?0xffffff:0xe8412e,surface.smooth)},places);
+ for(const k of [0,1])plant(p=>{
+  const n=14,cols=[[0x179ba8,0xfff6e8],[0xff6633,0xfff6e8]][k],f=(i,j)=>{const t=i/n;return [3.7*t,5.75-.25*t-(1.35*(1-t)+.1)*j/3,.22*t*sin(5*t)]};
+  for(let i=0;i<n;i++)for(let j=0;j<3;j++)p.face(f(i,j),f(i,j+1),f(i+1,j+1),f(i+1,j),cols[+(j===1)],surface.smooth)
+ },places.filter((_,i)=>i%2===k),{k,key:'pennant',code:'transformed.z+=position.x*.13*sin(t*6.-position.x*2.4+position.y*.8);transformed.y-=position.x*.05*(1.+sin(t*1.7));'})
+}
 // The great wheel, its hub at the origin, turning in the plane of x and y.
 const wheelSize=38;
 function wheel(p){
@@ -590,5 +671,5 @@ function plant(make,places,{k=0,key,code,detail,small=detail,reach=0,tree,tints}
   o.castShadow=m!==lit&&!code;if(small)o.layers.set(SMALL);o.userData={detail,grown:max(...places.map(p=>p.getMaxScaleOnAxis()))};o.computeBoundingSphere();o.boundingSphere.radius+=reach;group.add(o)
  }
 }
-return {dice,pick,pen,stand,oblong,oval,rounded,palace,deco,flats,tower,sail,casino,fountain,villa,palm,yacht,sloop,parasol,tub,cypress,bench,column,person,garland,fireworks,cottage,church,mill,sails,skiff,pine,drape,lemon,clipper,rock,arches,lighthouse,lampAt,beams,fort,balloon,fire,flags,wheel,wheelLegs,wheelSize,plant,cast}
+return {dice,pick,pen,sculpture,stand,grown,oblong,oval,rounded,palace,deco,flats,tower,sail,casino,fountain,villa,palm,yacht,sloop,parasol,tub,cypress,bench,column,person,garland,fireworks,cottage,pot,trimming,church,mill,sails,skiff,pine,drape,lemon,clipper,rock,arches,lighthouse,lampAt,beams,fort,balloon,fires,flags,pennants,wheel,wheelLegs,wheelSize,plant,cast}
 })();

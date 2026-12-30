@@ -59,7 +59,7 @@ function picture(p,[u,v,w,h],x0,x1,y0,y1,z,tone=0xffffff){
 // The window of one of the twelve shops of that sheet, with the shop behind it (`facade`).
 let shops=0;
 function shopWindow(p,i,x0,x1,y0,y1,z,frame=0x2a2028){
- facade.uniforms.goods.value??=prints().map;p.opening(glazed(10+i,frame),shops++,x0,x1,y0,y1,z)
+ facade.uniforms.goods.value??=prints().map;p.opening(glazed(10+i,frame),shops++,[x0,z],[x1,z],y0,y1)
 }
 const nameAt=i=>[(i%4)/4,.5+floor(i/4)/16,.25,1/16],uprightAt=i=>[i/16,.75,1/16,.25];
 // A sign on its board, w wide, and an upright one that sticks out over the pavement:

@@ -73,10 +73,8 @@ const summit=(()=>{
   }
   for(const s of [-1,1])for(let i=0;i<9;i++){const a=i*2.4,r=1.2+1.9*sqrt(i),h=5.4-1.35*sqrt(i);p.put('dot',s*(21+r*cos(a)),h*.35,-3+r*sin(a)*1.3,.5+.08*h,h,.5+.08*h,[0x6adcff,0x8aa8ff,0xb4f0ff][i%3],i%3?surface.plain:lit,a,.18*cos(a),.2*sin(a))}
  }
- // A bowl of fire on a stand, and its flame.
+ // A bowl for a fire on a stand.
  const bowl=p=>{p.put('drum',0,.15,0,.7,.3,.7,0x4a4658);p.put('post',0,.8,0,.16,1.4,.16,0x3a3648);p.put('cone',0,1.6,0,.75,-.7,.75,0x4a4658);p.put('drum',0,1.96,0,.62,.08,.62,0xffa040,lit)};
- const flame=p=>azure.fire(p,2);
- const flicker='float f=max(0.,transformed.y-2.);transformed.y+=f*(.22*sin(t*9.)+.14*sin(t*15.3));transformed.xz+=f*.13*vec2(sin(t*5.7),cos(t*6.9));';
  // The observatory beyond the finish: a round house of stone under a ribbed dome whose
  // slit stands open, with a smaller dome, a stair with lamps and a mast.
  function observatory(p){
@@ -172,5 +170,5 @@ const summit=(()=>{
  function build(s){
   if(s===lift)cableway(s)
  }
- return {build,lift,lodges,chalet,chapel,star,feast,rock,bank,snowman,skier,iceArch,bowl,flame,flicker,observatory}
+ return {build,lift,lodges,chalet,chapel,star,feast,rock,bank,snowman,skier,iceArch,bowl,observatory}
 })();

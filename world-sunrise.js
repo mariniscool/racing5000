@@ -228,7 +228,7 @@ function fall(s,l,w,y,foot,turned,k){
 // Fire in bowls beside the road at [s, metres to the side].
 function fires(list){
  const {stand,plant}=azure,places=list.map(([s,l,k=1.3])=>stand(s,l,groundAt(s,l)-.1,0,k));plant(ruins.brazier,places);
- plant(ruins.flame,places.map(m=>m.clone().multiply(new T.Matrix4().makeTranslation(0,3.6,0)).multiply(new T.Matrix4().makeScale(.85,.8,.85))),{key:'flame',code:'transformed.y*=1.+.22*sin(t*9.+position.x*7.)+.14*sin(t*15.7);transformed.xz+=position.y*.12*vec2(sin(t*7.3),cos(t*6.1));'})
+ azure.fires(places.map(m=>m.clone().multiply(new T.Matrix4().makeTranslation(0,3.55,0))))
 }
 // The two kings that guard the city, and smaller ones along the wall on the way there.
 const kings=()=>{
@@ -450,7 +450,7 @@ function village(){
  const {pen,stand,plant}=azure;
  for(let s=5208,k=0;s<5454;s+=12.6)for(const d of [-1,1]){
   k++;if(abs(s-5330)<15||d<0&&k%5===1)continue;
-  cottage(s,d*(9.9+out(s,d)),k,{w:10.4+1.4*dice(k,8),d:9,h:d<0?3.6+3*floor(1.6*dice(k,9)):6.4+3*floor(3*dice(k,9))})
+  cottage(s,d*(9.9+out(s,d)),k,{street:true,w:10.4+1.4*dice(k,8),d:9,h:d<0?3.6+3*floor(1.6*dice(k,9)):6.4+3*floor(3*dice(k,9))})
  }
  for(let s=5196,k=100;s<5460;s+=14)for(let i=0;i<5;i++){k++;if(dice(k,8)<.82&&(abs(s-5290)>18||i>2))cottage(s+5*dice(k,6),29+i*14+5*dice(k,7),k,{w:8+3*dice(k,9),d:8,h:3.6+3*floor(2.4*dice(k,3))},.5*dice(k,11)-.25)}
  for(let s=5200,k=300;s<5452;s+=15)for(let i=0;i<4;i++){k++;if(dice(k,8)<.78)cottage(s+6*dice(k,6),-(27+i*15+5*dice(k,7)),k,{w:8+3*dice(k,9),d:8,h:3.6+3*floor(2*dice(k,3))},.5*dice(k,11)-.25)}
@@ -459,7 +459,10 @@ function village(){
  const mills=[[5148,60],[5168,82],[5192,100]].map(([s,l])=>stand(s,l,groundAt(s,l)+4,-1.1,1.25));
  mills.forEach(m=>azure.mill(pen(m)));plant(azure.sails,mills.map(m=>m.clone().multiply(new T.Matrix4().makeTranslation(0,5.2,-6.1))),{key:'mill',code:'transformed.xy=rot(.45*t)*transformed.xy;'});
  // Paving between the road and the doors.
- for(let s=5196;s<5448;s+=4)for(const d of [-1,1]){const l=6.5+out(s,d),p=(s,l)=>at(s,d*l,groundAt(s,d*l)+.12);quad(surface.plaster,p(s,l+1),p(s,l+5),p(s+4,l+5),p(s+4,l+1),(s/4)%2?0xe0cba6:0xd4bc94)}
+ for(let s=5196;s<5448;s+=4)for(const d of [-1,1]){const l=6.5+out(s,d),p=(s,l)=>at(s,d*l,groundAt(s,d*l)+.12);quad(surface.ashlar,p(s,l+1),p(s,l+5),p(s+4,l+5),p(s+4,l+1),0xe6d8bc)}
+ // Jars of flowers at the doors, and tables in the sun.
+ const jars=[[],[],[]],tables=[[],[]];for(let s=5200,k=0;s<5452;s+=2.6,k++)for(const d of [-1,1]){const l=d*(8.5+out(s,d)+.7*dice(k,d+3)),m=stand(s,l,groundAt(s,l)+.12,6*dice(k,1),.9+.5*dice(k,2));if(abs(s-5330)<9)continue;if(dice(k,d+5)<.5)jars[(k+d+3)%3].push(m);else if(dice(k,d+7)<.24)tables[k%2].push(m)}
+ jars.forEach((list,k)=>plant(azure.pot,list,{k,small:true}));tables.forEach((list,k)=>plant((p,k)=>azure.parasol(p,k,true),list,{k,small:true}));
  // Garlands and flower tubs in the street, and trees between the houses.
  for(const s of [5222,5272,5312,5372,5422])azure.garland(pen(stand(s,0,0,PI/2)),2*(9.9+out(s,1)),6.6);
  const green=[];for(let k=0;k<90;k++){const s=5190+270*dice(k,1),l=dice(k,2)<.55?26+80*dice(k,3):-(24+62*dice(k,3));green.push(stand(s,l,groundAt(s,l)-.4,6*dice(k,4),.8+.6*dice(k,5)))}
@@ -629,6 +632,8 @@ function lighthouse(){
 function cape(){
  const {pen,stand}=azure;
  for(let k=0;k<60;k++){const s=8500+9*k,d=dice(k,1)<.7?-1:1,l=d*(d<0?34+30*dice(k,2):150+90*dice(k,2));shape(stone,s,l,-8-centers[s].y+2*dice(k,3),3+5*dice(k,4),3+6*dice(k,5)**2,3+5*dice(k,6),[0xa88468,0x97745c,0xb99878][k%3],solid,k)}
+ // Pennants along the last bends: they stream along the road, away from the car.
+ azure.pennants(Array.from({length:15},(_,k)=>8544+24*k).flatMap(s=>[-1,1].map(d=>stand(s,d*(8.7+out(s,d)),0,PI/2).multiply(new T.Matrix4().makeRotationY(d<0?PI:0)))));
  azure.flags([-1,1].flatMap(d=>Array.from({length:17},(_,k)=>stand(8868+12*k,d*(9+out(8868+12*k,d)),0,PI/2))));
  for(const d of [-1,1]){
   // On the bank, which slopes from the edge of the road (see side()).
@@ -742,12 +747,10 @@ function build(s){
  }
  // On the ridge, wind fills the sails of a hillside sculpture garden.
  if(s>=4670&&s<4890&&s%24===0){
-  const d=1,p=azure.pen(azure.stand(s,9.6+out(s,d))),h=6+3*dice(s);
-  p.box(0,h/2,0,.13,h,.13,0xe8eced);
-  for(let i=0;i<5;i++){
-   const f=(t,u)=>[4*t*(1-u),.5+(h-.5)*u,1.5*sin(PI*t)*(1-u)];
-   p.face(f(i/5,0),f((i+1)/5,0),f((i+1)/5,1),f(i/5,1),[0xffefe0,0x1b8cba,0xf46237][s/24%3],surface.plain)
-  }
+  const d=1,p=azure.pen(azure.stand(s,9.6+out(s,d))),h=6+3*dice(s),n=8,m=7,cols=[[0xffefe0,0xf2b84c],[0x1b8cba,0xffefe0],[0xf46237,0xffefe0]][s/24%3];
+  p.put('post',0,h/2,0,.07,h,.07,0xe8eced,surface.smooth);
+  const f=(i,j)=>{const t=i/n,u=j/m;return [4*t*(1-u)**.8,.5+(h-.5)*u,1.7*sin(PI*t)**.8*(1-u)**.9*sin(PI*min(1,.22+u*.8))]};
+  for(let i=0;i<n;i++)for(let j=0;j<m;j++)p.face(f(i,j),f(i+1,j),f(i+1,j+1),f(i,j+1),cols[+(j===1||j===4)],surface.smooth)
  }
  // A fan of gold and blue ribs above the waterfront promenade.
  if(s>=7600&&s<7810&&s%14===0){
@@ -757,12 +760,6 @@ function build(s){
    const tip=j=>[x-9*(1-cos(j*.23)),7.8+6*sin(j*.23),-j*.52];
    metro.rod(p,tip(i),tip(i+1),.23,i<2?0xffb94a:0x4edfff,pulse(2+(s-7600)*.023))
   }
- }
- if(s>=8540&&s<8890&&s%24===0)for(const d of [-1,1]){
-  const p=azure.pen(azure.stand(s,d*(8.7+out(s,d)))),h=5+sin(s*.06);
-  p.box(0,h/2,0,.13,h,.13,0xf6efe0);
-  for(const j of [0,1,2])p.box(0,.52+j*.62,0,.37,.31,.37,j%2?0xffffff:0xe8412e);
-  p.face([0,h,0],[0,h-1.5,0],[2.5*d,h-1.14,.5],[3.6*d,h-.25,.35],s%48?0x179ba8:0xff6633,surface.plain)
  }
 }
 // Keep the low sun warm but confine its glow to the disc's surroundings.

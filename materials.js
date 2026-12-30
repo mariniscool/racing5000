@@ -48,6 +48,8 @@ const surface={};
 // triangle of such a surface becomes one (fuller()), and foliage() makes whole crowns of them.
 [['tuft','sprig'],['maple','sprig'],['petals','sprig'],['aspen','sprig'],['spruce','bough'],['pine','bough'],['cypress','bough'],['frost','bough']].forEach(([name,of],i)=>surface[name]={kind:surface[of].kind,cell:i%4});
 // Paint and carved stone on shapes that are round (soften() in scenery.js).
+// Shutters with louvres.
+surface.slats={kind:surface.wood.kind+.05};
 surface.smooth={kind:surface.plain.kind+.05};surface.carved={kind:surface.plaster.kind+.05};
 // Steam and spray: ragged at the edges, but no leaves.
 surface.puff={kind:surface.snow.kind+.28};
@@ -252,6 +254,9 @@ else if(fract(vKind.x)>.1){
  if(inner<.12+1.1*full*(1.-2.*texture(surfaces,vec3(spot*.42+.17,3.)).b))discard;
  facet=normalize(facet+.75*full*(1.-inner)*away/max(length(away),1e-9));
 }
+if(kind==4&&fract(vKind.x)>.03&&fract(vKind.x)<.1){
+ float row=place.y*14.,fine=1.-smoothstep(.3,.9,fwidth(row));skin.b*=mix(.8,.45+.7*smoothstep(0.,.4,fract(row)),fine);facet=normalize(facet+vec3(0.,.7*fine,0.));
+}
 diffuseColor.rgb*=skin.b;
 if(stony){
  // Rain has washed a steep face for ages: long pale and dark runs down it, broken by wide beds.
@@ -303,7 +308,8 @@ diffuseColor.rgb*=mix(.8,${power.toFixed(2)},airDark.z);`)};
 // Fronts of buildings in one draw: uv is metres along the wall and up it, a window to every
 // 2.6 by 3.8 of them with a room behind it, and colour the wall. glazed(k, colour) builds it
 // another way: 1 to 8 of FRONTS, or from 10 on what `opening` of the pen draws: one of the 12 shops
-// of props-city.js, or 22, a hall in the rock. Its uv counts 8 along the opening and 4 up it. Windows reflect the sky by day and light up at night. A negative uv.x
+// of props-city.js, 22, a hall in the rock, or a window in a thick wall with a frame of white, blue
+// or dark wood (23, 24 and 25). Its uv counts 8 along the opening and 4 up it. Windows reflect the sky by day and light up at night. A negative uv.x
 // marks a light in its own colour, below -2.5 a red one that flashes with the clock. They show
 // from afar, like a landmark.
 const glazed=(k,col)=>{const c=new T.Color(col);c.r+=2*k;return c};
@@ -396,6 +402,15 @@ vec3 hall(vec2 at,vec3 way,vec2 front,vec3 stone,float k){
  if(s<p.w){vec2 q=(at+way.xy*s-vec2(size.x*.5,.55))/vec2(.3,.75);q.x+=.35*q.y*sin(airState.z*7.+q.y*3.+k);c+=warm*5.*smoothstep(1.,.25,length(vec2(q.x*(1.+.6*q.y),q.y)));}
  return c;
 }
+// A window in a thick wall: its sides in the colour of that, a frame with bars, and a room behind curtains.
+vec3 casement(vec2 at,vec3 way,vec2 size,vec3 wall,vec3 wood,vec3 light,vec3 shine,float k,float dusk,float px){
+ vec2 q=at+way.xy*.26/way.z,over=max(-q,q-size);if(max(over.x,over.y)>0.)return wall*light*(over.x>over.y?.62:way.y>0.?.36:.95);
+ float r=hash(vec2(k,.37*k+2.)),on=step(mix(.95,.4,dusk),r),u=min(q.x,size.x-q.x);
+ vec3 lamp=vec3(1.,.72,.42)*(.3+1.5*dusk)*on,day=skyLight*(1.-dusk)*.2,c=room(q+vec2(.9),way,vec3(size.x+1.8,2.7,3.6),lamp,day,vec2(k,r),px);
+ c=mix(c,(lamp*.5+day*1.7)*(.75+.25*sin(q.x*60.)),.9*step(u/size.x,.12+.24*fract(r*7.)))+shine;
+ float frame=max(max(bars(q.x/size.x,2.,size.x,.035,px),bars(q.y/size.y,3.,size.y,.018,px)),1.-smoothstep(.07,.07+px,min(u,min(q.y,size.y-q.y))));
+ return mix(c,wood*light,frame);
+}
 void main(){
  // Whatever looks at its neighbours comes before the branch: lights and windows
  // meet inside one wall.
@@ -410,7 +425,10 @@ void main(){
  if(face.x<0.)c=tint*mix(.8,3.,dusk)*(face.x<-2.5?smoothstep(.15,.83,cos(airState.z*3.77+tint.g*64.)):1.);
  else if(kind>9.){
   vec2 size=vec2(8.,4.)*metres,at=vec2(fract(face.x/8.)*8.,face.y)*metres,q=at+way.xy*.14/way.z;float px=max(fine.x,fine.y);
-  if(kind>21.)c=hall(at,way,size,paint,floor(face.x/8.));
+  if(kind>22.5){
+   vec3 d=reflect(v,n);c=casement(at,way,size,paint,kind<23.5?vec3(.82,.8,.74):kind<24.5?vec3(.04,.17,.42):vec3(.16,.08,.04),lightOn(ray,n)*1.7+dusk*airLow*.5,
+    airColor(vec3(d.x,abs(d.y),d.z))*(.06+.94*pow(1.-min(way.z,1.),5.)),floor(face.x/8.),dusk,px);
+  }else if(kind>21.)c=hall(at,way,size,paint,floor(face.x/8.));
   else{
   c=shop(clamp(q,vec2(.01),size-.01),way,size,kind-10.,floor(face.x/8.),px)*mix(.55,1.35,dusk);
   vec3 d=reflect(v,n);c+=airColor(vec3(d.x,abs(d.y),d.z))*(.05+.95*pow(1.-min(way.z,1.),5.));

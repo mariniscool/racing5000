@@ -700,7 +700,7 @@ function village(){
  }
  azure.flags(poles);trees.forEach((list,k)=>plant(summit.feast,list,{k,tree:true}));
  const fires=[];for(let s=8698;s<8860;s+=18)for(const d of [-1,1])if(abs(s-total)>8)fires.push(stand(s,d*(10+out(s,d)),.2));for(const s of [7740,7820,7930])fires.push(stand(s,-10-out(s,-1),.2));
- plant(summit.bowl,fires);for(const k of [0])plant(summit.flame,fires,{key:'fire',code:summit.flicker});
+ plant(summit.bowl,fires);azure.fires(fires.map(m=>m.clone().multiply(new T.Matrix4().makeTranslation(0,1.95,0))));
  summit.iceArch(pen(stand(archAt,0,0,-PI/2)));azure.fireworks(stand(9080,130,16,-PI/2,.83))
 }
 // The slope on the hill outside the hairpin, lit for the night: lamps, skiers with

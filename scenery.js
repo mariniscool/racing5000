@@ -256,6 +256,13 @@ function worldDetail(lv){
  }
  for(const o of [leaves,turf]){o.count=o.userData.counts[lv];if(!lv)scene.remove(o);else if(!o.parent)scene.add(o)}
 }
+// A leaf or a petal, folded along its rib and curled toward the tip, with a stem.
+{
+ const p=[],c=[],uv=[],n=5,tone=new T.Color(0xe47569),at=(t,d)=>{const w=.13*sin(PI*t**.72)*(1-.25*(t>.5?(t-.5)*2:0));return [d*w,.35*w*abs(d)+.12*t*t,.4*(t-.5)]},put=(list,k)=>{for(const v of list){p.push(...v);c.push(k*tone.r,k*tone.g,k*tone.b);uv.push(surface.leaf.kind,0)}};
+ for(let i=0;i<n;i++)for(const d of [-1,1]){const a=at(i/n,0),b=at(i/n,d),e=at((i+1)/n,d),f=at((i+1)/n,0);if(i)put([a,b,e],d<0?1:.86);if(i<n-1)put([a,e,f],d<0?1.04:.9);else if(!i)put([a,e,f],1);else put([a,b,f],d<0?1:.86)}
+ put([[-.007,0,-.2],[.007,0,-.2],[0,-.03,-.32]],.5);
+ const g=detailGeo.leaf=new T.BufferGeometry();for(const [k,list,m] of [['position',p,3],['color',c,3],['uv',uv,2]])g.setAttribute(k,new T.Float32BufferAttribute(list,m));g.computeVertexNormals()
+}
 // Falling leaves round the camera above LOW: one mesh whose shader wraps each
 // leaf into a box that follows the camera (40 m wide, from 4 m below it to
 // 10 m above) as it drifts down with the clock. Leaves shrink away near the

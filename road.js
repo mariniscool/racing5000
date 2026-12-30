@@ -122,7 +122,7 @@ function zebra(s){
   flare(group,at(s-5.15,l,4.57),4,0xffac20,.65);
   for(let n=0;n<6;n++)box(s-11-3*n,d*(6.53+w(s-11-3*n)),.042,.15,.035,.43,0xffb33e,lit)
  }
- strip(s-4,s-3.68,-6.25-w(s-4),6.25+w(s-4),.025,0xfff3cf);
+ stripe(s-4,s-3.68,-6.25-w(s-4),6.25+w(s-4),.014,0xfff3cf);
 }
 // Gantries over the open road sign two places with the distance to go.
 function roadSign(name,km){

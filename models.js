@@ -61,38 +61,21 @@ function trafficParts(){
 }
 
 function makeWalker(){
-  const root=new T.Group(),torso=new T.Group(),{add,box,oval,finish}=trafficParts();
-  shadeUnder(root,1.3,1.15);root.add(torso);
-  const coat=0xd84373,skirt=0x472249,scarf=0xffc749,skin=0xffc095,hair=0xf8ebef,shoe=0x291937;
-  const legs=[],arms=[];
-  add(torso,new T.CylinderGeometry(.201,.285,.405,16),skirt,0,.605,0,.86,1,1);
-  oval(torso,coat,0,1.005,0,.238,.401,.292,0,0,-.093);
-  oval(torso,scarf,.035,1.288,0,.231,.104,.279);
-  box(torso,scarf,.233,1.18,.094,.069,.29,.097,0,0,.1);
-  oval(torso,skin,.105,1.518,0,.235,.234,.245);
-  oval(torso,hair,.036,1.615,0,.242,.216,.259);
-  oval(torso,hair,-.157,1.763,0,.132,.133,.132);
-  oval(torso,0xff9e80,.337,1.482,0,.06,.046,.054);
-  const glasses=new T.TorusGeometry(.079,.012,6,20);
-  box(torso,shoe,.34,1.56,0,.019,.016,.081);
+  // Sculpted (sculptures.js), a joint at the origin of each piece. They look toward -z, she toward +x.
+  const root=new T.Group(),torso=new T.Group(),{add,finish}=trafficParts();
+  shadeUnder(root,1.1,1);root.add(torso);
+  const skin=0xf0b48e,hair=0xf4eef0,coat=0xd42a62,skirt=0x3a2348,shoe=0x231a2e,scarf=0xffc22e,bag=0x1f7f80,gold=0xe8b84c,legs=[],arms=[];
+  function figure(parent,name,cols,x=0,y=0){
+    const {points,faces,parts}=azure.sculpture(name),whole=new T.BufferGeometry();whole.setAttribute('position',new T.BufferAttribute(points,3));whole.setIndex([...faces]);whole.computeVertexNormals();
+    for(const k of new Set(parts)){const own=new T.BufferGeometry();for(const n of ['position','normal'])own.setAttribute(n,whole.attributes[n]);own.setIndex([...faces].filter((_,i)=>parts[floor(i/3)]===k));add(parent,own,cols[k],x,y,0,1,1,1,0,-PI/2,0)}
+  }
+  figure(torso,'lady',[skin,hair,coat,skirt,shoe,scarf]);
+  const lens=new T.TorusGeometry(.024,.0035,6,18);for(const s of [-1,1])add(torso,lens,shoe,.106,1.607,s*.032,1,1,1,0,PI/2);add(torso,new T.BoxGeometry(),shoe,.108,1.611,0,.005,.005,.018);
   for(const s of [-1,1]){
-    oval(torso,hair,.114,1.62,s*.196,.15,.117,.086);
-    oval(torso,skin,.09,1.497,s*.241,.038,.06,.035);
-    oval(torso,shoe,.312,1.55,s*.101,.023,.031,.023);
-    add(torso,glasses,shoe,.343,1.551,s*.102,1,1,1,0,Math.PI/2);
-    const leg=new T.Group(),arm=new T.Group();
-    root.add(leg);torso.add(arm);legs.push(leg);arms.push(arm);
-    leg.position.set(0,.61,s*.109);
-    oval(leg,0xb19894,0,-.307,0,.072,.272,.072);
-    oval(leg,shoe,.047,-.544,0,.132,.066,.094);
-    arm.position.set(.03,1.19,s*.284);
-    oval(arm,coat,0,-.172,0,.084,.257,.09);
-    oval(arm,skin,.012,-.401,0,.061,.083,.061);
-    if(s===1){
-      add(arm,new T.TorusGeometry(.086,.015,5,16),shoe,0,-.50,.033,1,1,1);
-      box(arm,0x228683,0,-.672,.033,.274,.25,.136);
-      box(arm,scarf,0,-.605,.107,.253,.03,.021)
-    }
+    const leg=new T.Group(),arm=new T.Group();root.add(leg);torso.add(arm);legs.push(leg);arms.push(arm);
+    leg.position.set(0,.735,s*.085);figure(leg,'ladyLeg',[0xc9a08c,0,0,0,shoe]);
+    arm.position.set(-.005,1.375,s*.178);arm.rotation.x=-s*.1;figure(arm,'ladyArm',[skin,0,coat]);
+    if(s===1)figure(arm,'bag',[0,gold,0,0,shoe,bag],.05,-.575)
   }
   finish();
   // The stride at a phase, or standing with both feet on the ground.
@@ -102,8 +85,8 @@ function makeWalker(){
     torso.rotation.y=.095*swing;
     for(let i=0;i<2;i++){
       const leg=legs[i],stride=swing*(i?-1:1);
-      leg.rotation.z=.51*stride;
-      leg.position.y=.066+.544*Math.cos(leg.rotation.z)-.047*Math.sin(leg.rotation.z)+Math.max(0,lift*(i?-1:1));
+      leg.rotation.z=.4*stride;
+      leg.position.y=.06+.675*Math.cos(leg.rotation.z)-.047*Math.sin(leg.rotation.z)+Math.max(0,lift*(i?-1:1));
       arms[i].rotation.z=-.42*stride+.06
     }
   };
