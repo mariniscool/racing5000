@@ -221,7 +221,7 @@ const graphics=(()=>{
    // After a jump, as to the start, all sides at once.
    const far=centres[5].distanceToSquared(here)>1600,u=water.material.uniforms,hidden=[car,sky,plume].filter(o=>o.visible),gone=landmarks.filter(o=>!o.visible),alpha=renderer.getClearAlpha(),count=air.shadeInfo.value.x,tall=heightPixels.value;
    renderer.getClearColor(clear);renderer.setClearColor(0,0);for(const o of hidden)o.visible=false;for(const o of gone)o.visible=true;
-   u.mirror.value=null;u.mirrored.value=0;air.shadeInfo.value.x=0;heightPixels.value=256;cube.value=null;
+   u.mirrored.value=0;air.shadeInfo.value.x=0;heightPixels.value=256;cube.value=null;
    eyes.position.copy(here);eyes.updateMatrixWorld();placeLights(here);forest.whole(true);
    for(const i of far?turns:[turns[turn=(turn+1)%5]]){centres[i].copy(here);renderer.setRenderTarget(target,i);renderer.render(scene,eyes.children[i])}
    renderer.setRenderTarget(null);forest.whole(false);for(const o of hidden)o.visible=true;for(const o of gone)o.visible=false;placeLights(camera.position);

@@ -16,7 +16,7 @@ const quay=s=>s>=cityIn&&s<quayEnd||s>=promenade&&s<cityEnd;
 // From lowIn on the cliffs make way for low meadows, with Light City behind them.
 const inMeadows=s=>s>=lowIn&&s<finalCity;
 // Where the view on the right is what counts, and no trees stand along the drop.
-const open=s=>s>400&&s<660||s>bridgeOut&&s<4430||s>4760&&s<5020;
+const open=s=>s>400&&s<660||s>bridgeOut&&s<4430||s>4560&&s<4610||s>4760&&s<5020;
 const bends=[
  // Round the bay: the ferris wheel stands across the water from the first tunnel on.
  [40,150,.12],[440,160,-.8],[650,180,1.1],[1190,130,-.7],[1350,150,.8],

@@ -102,7 +102,7 @@ The cars, the tyres, the boost, the weather and what you hear beside the road ar
 
 ## The three roads
 
-Sunset Pass (8.8 km) follows the bay into Harbor City and under its ferris wheel, crosses Star Bridge past a waterfall, runs down the cliffs into Light City at night and climbs Snow Peak to the observatory at the finish.
+Sunset Pass (8.8 km) follows the bay into Harbor City and under its ferris wheel, crosses Star Bridge past a waterfall, runs down the cliffs toward the sun setting beside Light City, passes through that city by night and climbs Snow Peak to the observatory at the finish.
 
 Sunrise Pass (9.0 km) starts between the giant trees and red gates of Mist Valley, runs through Red Canyon with its stone kings, a city carved in the rock and a sandstorm, follows the Azure Coast into Azure City by night and ends at the lighthouse on Sunrise Cape as the sun comes up.
 

@@ -635,10 +635,10 @@ normal=normalize((viewMatrix*vec4(up+vec3(rough.x,0.,rough.y)*.8,0.)).xyz);`)
 // is left between them, or the shadow of the car cuts its red light off.
 reflectedLight.directSpecular*=1.-.75*wet*airDark.z;
 // Dry asphalt mirrors the sky low over the road, most where tyres have polished it: the
-// lanes shine toward the horizon and under the sun.
+// lanes shine toward the horizon and under the sun, less in a shadow or it would fade.
 {
  vec3 eye=normalize(airRay),face=normalize(up+vec3(rough.x,0.,rough.y)*.3),bounce=reflect(eye,face);float graze=pow(1.-clamp(dot(-eye,up),0.,1.),6.),slick=.25+.75*max(polish,.8*tar);
- reflectedLight.indirectSpecular+=airColor(vec3(bounce.x,abs(bounce.y),bounce.z))*graze*slick*.55*openSky*(1.-wet)*(1.-.6*airDark.z);
+ reflectedLight.indirectSpecular+=airColor(vec3(bounce.x,abs(bounce.y),bounce.z))*graze*slick*.55*openSky*(1.-wet)*(1.-.6*airDark.z)*mix(.35,1.,clamp(directLight.color.r/max(sunTint.r,.01),0.,1.));
  reflectedLight.directSpecular+=directLight.color*pow(max(dot(normalize(bounce*vec3(1.,.55,1.)),normalize(sunWay*vec3(1.,.55,1.))),0.),26.)*slick*.16*(1.-wet);
 }
 if(wet>0.){

@@ -15,7 +15,7 @@ from browsers import Browsers
 
 # The name of a picture, as `picture` in cups.js, and the metres where it is taken.
 PLACES = {'sunrise': 5250, 'sunrise-evening': 1780, 'sunrise-dawn': 110,
-          'sunset': 900, 'sunset-day': 3510, 'sunset-rain': 5720,
+          'sunset': 4640, 'sunset-day': 3510, 'sunset-rain': 5720,
           # Its letters show, so they have to be turned as in a mirrored round.
           'sunset-rain-mirrored': 5720,
           'tokyo': 295, 'tokyo-firstlight': 5540, 'tokyo-squall': 4130,

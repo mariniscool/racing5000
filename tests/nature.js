@@ -37,6 +37,18 @@ soraTest('trees stand on the land and never in the road',({check})=>{
  }
  check(far>50||!['sunset','sunrise'].includes(world.id),'only '+far+' trees far from the road')
 });
+// The owner's wish: one long stretch with the city and the sun over the bay in full view.
+soraTest('no tree stands before the sun on the way to Light City',({check})=>{
+ if(!sunset||world.light.length<5)return;
+ const trees=landmarks.flatMap(g=>g.children.flatMap(o=>{const {spot,look}=o.geometry.attributes;if(!spot)return [];const sizes=o.material.uniforms.sizes.value;
+  return Array.from({length:spot.count},(_,i)=>{const {x,z}=sizes[look.getX(i)],k=spot.getW(i);return [spot.getX(i),spot.getY(i)+k*z,spot.getZ(i),k*x,g.name]})}));
+ for(let s=4450;s<=5040;s+=10){
+  setSky(s);const {x,y,z}=air.airSun.value,eye=at(s-7,2,2);
+  for(const [a,top,c,wide,name] of trees){const l=Math.hypot(a-eye.x,c-eye.z),ahead=((a-eye.x)*x+(c-eye.z)*z)/(l*Math.hypot(x,z));
+   check(ahead<cos(min(1.5,.8*wide/l))||(top-eye.y)/l<y-.02,name+': a tree before the sun, seen from '+s)}
+ }
+ reset();draw()
+});
 soraTest('rocks in the sea stand in shallow water',({check})=>{
  if(!shoals.length)return;
  const [x,z,r]=shoals[floor(shoals.length/2)],{value}=water.material.uniforms.shoals;water.onBeforeRender(0,0,{position:V(x,0,z)});

@@ -21,7 +21,7 @@ addWorld('roads',{name:'Road Shapes',board:'roads2',length:2800,hidden:true,
  pads:[[760,1.65],[2060,4.7]],ramps:[[860,4.7]],
  traffic:{seed:7,bus:0,oncoming:[[90]]},
  surf:s=>cove(s,-1),
- light:[[0,0,skies.night],[480,440,skies.noon],[1964,60,skies.night],[2070,400,skies.noon]],
+ light:[[0,0,skies.night],[440,480,skies.noon],[1964,60,skies.night],[2030,460,skies.noon]],
  areas:[[1000,400,{slope:0x5f8a3c,road:0xa8a49a,land:{soil:[0x4f7a34,0x6a9444]},trees:[0x4a7038,0x5c8242],sea:[0x0e4a4a,0x4f9a86]}],[1960,80,{}]],
  // The default slope and land, except where they drop off to the sea.
  side(s,d){

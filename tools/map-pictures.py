@@ -13,7 +13,7 @@ import shots
 from browsers import Browsers
 
 # The metres of the large picture, and of one in each of its `sectors`, in their order.
-PLACES = {'sunset': (900, [450, 1590, 3510, 5720, 8570]),
+PLACES = {'sunset': (4640, [450, 1590, 3510, 5720, 8570]),
           'tokyo': (290, [304, 1940, 4090, 5848, 8010]),
           'sunrise': (5250, [1060, 2420, 4698, 7650, 8820])}
 TAKE = r"""<script>addEventListener('load',()=>{
