@@ -177,6 +177,7 @@ const plainWorld={
  round:null,          // the round of a cup this page drives (cups.js)
  stage:34,            // where the cars stand in the story once a ride is over (scenes.js), metres past the finish
  hidden:false,        // left out of the choice of maps, and of the leaderboard's tabs except on its own page
+ after:null,          // the step of the career that opens this road (story.js); until it is done the map shows locked
  // Instanced props like props.js, each with the `surface` it is made of
  // (materials.js), and palettes by kind (scenery.js).
  props:{},tints:{},
@@ -241,5 +242,6 @@ function addWorld(id,w){
 }
 // The world a page's query asks for. Sunset Pass without one, or with one that
 // doesn't exist: old links with ?kort or ?lang lead there too.
-// A round of a cup (cups.js) brings its own.
-const pickWorld=query=>story.pick(query)||cups.pick(query)||worlds[query.get('world')]||worlds.sunset;
+// A round of a cup (cups.js) brings its own, and so does a step of the career.
+const locked=w=>!!w.after&&!story.done(w.after),asked=w=>w&&!locked(w)?w:worlds.sunset;
+const pickWorld=query=>story.pick(query)||cups.pick(query)||asked(worlds[query.get('world')]);

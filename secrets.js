@@ -300,9 +300,9 @@ const secrets=(()=>{
    add(id){if(all().has(id))return false;here.add(id);dirty=true;retry();return true},
    found:w=>worlds[w].secrets.filter(({id})=>all().has(id)).length}
  })();
- // The paints for finding them all, those of one road and that of all. Returns what is new.
- const roads=Object.keys(worlds).filter(id=>worlds[id].secrets.length),left=id=>worlds[id].secrets.length-log.found(id);
- const prizes=()=>shop.paint.filter(x=>x.secret&&!(x.secret==='all'?roads:[x.secret]).some(left)&&wallet.award('paint',x.id));
+ // The paints for finding them all, those of one road and that of the first three. Returns what is new.
+ const roads=Object.keys(worlds).filter(id=>worlds[id].secrets.length&&!locked(worlds[id])),first=roads.filter(id=>!worlds[id].after),left=id=>worlds[id].secrets.length-log.found(id);
+ const prizes=()=>shop.paint.filter(x=>x.secret&&!(x.secret==='all'?first:[x.secret]).some(left)&&wallet.award('paint',x.id));
  // One that was won but couldn't be stored then.
  prizes();
  // The list in the menu: what was found, and a hint for what wasn't.

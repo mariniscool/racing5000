@@ -1,9 +1,10 @@
 'use strict';
 // The choice of a map: every road that is no test, side by side in pictures, with what a
-// player has there. Its button stands under the name of the map. In practice and in a round
-// of a cup that button leads back instead (leaderboard.js, cup.js).
+// player has there. One that the career has yet to open stands among them, locked. The button
+// stands under the name of the map. In practice and in a round of a cup it leads back instead
+// (leaderboard.js, cup.js).
 const maps=(()=>{
- const list=Object.values(worlds).filter(w=>!w.hidden),panel=$('maps'),button=$('switch'),here=list.indexOf(world);
+ const list=Object.values(worlds).filter(w=>!w.hidden),free=list.filter(w=>!locked(w)),panel=$('maps'),button=$('switch'),here=free.indexOf(world);
  // Asked every time: a step of the career can start on the page as it is.
  const fixed=()=>practice||!!(world.round||world.episode);
  const el=(tag,cls,...inside)=>{const e=document.createElement(tag);if(cls)e.className=cls;e.append(...inside);return e};
@@ -17,8 +18,15 @@ const maps=(()=>{
   if(mine){a.setAttribute('aria-current','true');a.onclick=e=>{e.preventDefault();panel.close()}}
   return a
  }
+ // A road the career has yet to open: its picture in the dark, and the pieces of the map to it.
+ function closed(w){
+  const pieces=story.chapters.map(c=>({c,own:story.done(c.steps.at(-1).id)})),found=pieces.filter(p=>p.own).length,img=new Image;img.src=mapPictures[w.id][0];img.alt='';
+  const a=el('a','map locked',el('div','view',img,el('i'),el('b','',found===5?'THE GATE IS OPEN　❯❯':'LOCKED')),el('h3','',w.name),el('p','','Not on any map',el('span','',found+' of 5 pieces')),
+   el('div','areas',...pieces.map(({c,own})=>{const f=el('figure',own?'own':'',el('div','',own?c.piece:'?'),el('figcaption','',story.people[c.id].name));f.style.setProperty('--who','#'+story.people[c.id].color.toString(16).padStart(6,'0'));return f})));
+  a.href='?career';a.onclick=e=>{e.preventDefault();panel.close();career.show()};return a
+ }
  function show(){
-  $('mapList').replaceChildren(...list.map(card));panel.showModal();
+  $('mapList').replaceChildren(...list.map(w=>locked(w)?closed(w):card(w)));panel.showModal();
   panel.querySelector('.map:not([aria-current])')?.focus()
  }
  if(!fixed()){
@@ -27,5 +35,5 @@ const maps=(()=>{
  }
  $('mapsClose').onclick=()=>panel.close();
  // The link itself goes to the next map.
- return {list,show,state(){if(!fixed())button.href=link(list[(here+1)%list.length])}}
+ return {list,show,state(){if(!fixed())button.href=link(free[(here+1)%free.length])}}
 })();

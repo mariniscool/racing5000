@@ -5,7 +5,7 @@
 const aloft=(()=>{
 const {dice,pick,oblong}=azure,{rod}=metro,timber=0x3c2838,snow=0xeef2fc,brass=0xe8b04c;
 // Milo, Dash, Vega, Noor, Riko and Yuna.
-const six=[0x3f8dff,0xffb81c,0x8a5cff,0xfff4e4,0xff3448,0x7dffe6];
+const six=[0x3f8dff,0xffb81c,0x8a5cff,0xfff4e4,0xff3448,0x7dffe6],dyed=[...six.slice(0,5),0x40d4f4]; // the last as cloth, in warm light
 const mixed=(a,b,t)=>new T.Color(a).lerp(new T.Color(b),clamp(t)).getHex();
 // A paper lantern, r metres round, under x, y, z.
 function lantern(p,x,y,z,r,col){
@@ -173,6 +173,42 @@ const wish=(p,k)=>{const c=[0xff8a3a,0xffa84a,0xff6a48][k%3];p.put('post',0,.75,
 // One of the hands that carry the road: a palm of old stone under the deck, its arm down in the
 // clouds, and round the wrist a cord that glows. In the frame of the sculpture.
 function giant(p){p.sculpt('giant',Array.from({length:11},(_,i)=>i>9?0x7dffe6:i>8?0xd8cce8:0xa89cc0),{5:surface.rock,9:surface.rock,10:lit})}
+// The mills of the ridge, one for each of the six: a tower of stone with lit windows on a needle
+// of rock, and high in front of it a wheel of cloth like a pinwheel, 38 m across. The wheel turns
+// round its own origin and hangs at vaneAt.
+const vaneAt=[0,33,-6.4],vaneSize=19;
+function vaneTower(p,k){
+ const c=six[k%6],stone=[0x9c8fae,0x8a7d9e];for(let i=0;i<9;i++){const y=4*i-4,r=5.2-.3*i;p.put('tube',0,y+2,0,r,4.02,r,stone[i%2],surface.rock)}
+ for(const [y,a] of [[5,.2],[12,-.5],[19,.35],[26,-.15]])p.box(5*sin(a)*(1-y*.016),y,-5.15*cos(a)*(1-y*.0135),1.1,2.2,.5,0xffc070,lit,-a);p.box(0,.6,-5.3,2.2,4.4,.6,0x5a3a34,surface.wood);p.box(0,3.2,-5.6,3,.5,1,stone[0],surface.rock);
+ p.put('drum',0,29.4,0,4.6,.7,4.6,0xb4a8c4,surface.rock);for(let i=0;i<14;i++)p.put('stem',4.4*cos(i*PI/7),30.4,4.4*sin(i*PI/7),.07,1.4,.07,0x4a3440);p.put('tube',0,31.1,0,4.4,.1,4.4,0x4a3440);
+ p.put('drum',0,31.8,0,3,4.6,3,0xe8d8c8,surface.plaster);p.put('cone',0,37,0,4.4,6.4,4.4,mixed(c,0x30285a,.35),surface.roof);p.put('ball',0,40.6,0,.5,.7,.5,brass,surface.smooth);
+ rod(p,[0,33,0],[0,33,-7.4],.9,0x5a3e34,surface.wood);for(let i=0;i<16;i++){const a=i*PI/8;p.put('dot',4.9*cos(a),29,4.9*sin(a),.2,.26,.2,0xffc27a,lit)}
+}
+function vane(p,k){
+ const c=dyed[k%6],n=8,rows=6,cols=5,cream=0xfff2dc;
+ for(let i=0;i<n;i++){
+  // Its front edge runs straight out along a spar; the cloth bellies forward and runs back to the hub.
+  const u=2*PI*i/n,f=(r,v)=>{const w=min(1,(1-r)/.42),a=u+v*w*.74;return [vaneSize*r*cos(a),vaneSize*r*sin(a),-vaneSize*.17*sin(PI*.8*v)*w*r**.7]};bulk=9;
+  for(let a=0;a<rows;a++)for(let b=0;b<cols;b++)p.face(f(a/rows,b/cols),f(a/rows,(b+1)/cols),f((a+1)/rows,(b+1)/cols),f((a+1)/rows,b/cols),b===cols-1||a===rows-1?(i%2?c:cream):i%2?cream:c,surface.sheer);bulk=1/0;
+  const tip=f(1,0);rod(p,[0,0,.05],tip,.16,0x5a3e34,surface.wood);p.put('dot',tip[0],tip[1],-.1,.42,.42,.42,mixed(c,0xffffff,.3),lit)
+ }
+ p.put('bud',0,0,-.5,1.5,1.5,1.7,brass,surface.smooth);p.put('dot',0,0,-2.2,.7,.7,.5,c,lit)
+}
+// Cloths for the wind in the six colours. One hangs from the origin; the line they hang on runs
+// between two poles, w metres to either side of the road and y up.
+const cloth=(p,k)=>{const c=dyed[k%6],pale=mixed(c,0xffffff,.62);for(let i=0;i<4;i++)p.face([-.43,-.25*i,0],[-.43,-.25*(i+1),0],[.43,-.25*(i+1),0],[.43,-.25*i,0],i===1||i===2?pale:c,surface.plain)};
+const hang=(x,w,y)=>y-1.7*(1-(x/w)**2);
+function line(p,w,y){
+ for(const s of [-1,1]){p.put('post',s*w,y/2-3,0,.14,y+6,.14,0xe8d8c0,surface.wood);p.put('ball',s*w,y+.1,0,.24,.3,.24,brass,surface.smooth)}
+ for(let i=0;i<10;i++){const [a,b]=[i,i+1].map(j=>w*(j/5-1));p.face([a,hang(a,w,y),0],[b,hang(b,w,y),0],[b,hang(b,w,y)+.05,0],[a,hang(a,w,y)+.05,0],timber,surface.plain)}
+}
+// A banner beside the road, 9 m tall, with the sun on it: the pole stands, the cloth waves.
+const pole=p=>{p.box(0,.2,0,.7,.4,.7,0x8a7d9e,surface.rock);p.put('post',0,4.4,0,.09,9,.09,0xf4ece0,surface.smooth);p.put('ball',0,9.05,0,.17,.2,.17,brass,surface.smooth);p.put('stem',.75,8.62,0,.045,1.6,.045,0xf4ece0,surface.smooth,0,0,PI/2)};
+function banner(p,k){
+ const c=dyed[k%6],n=12,m=3,f=(i,j,z=0)=>[.1+1.35*j/m,8.55-6.6*i/n,z],white=0xfff4e2;
+ for(let i=0;i<n;i++)for(let j=0;j<m;j++)p.face(f(i,j),f(i+1,j),f(i+1,j+1),f(i,j+1),i===8||i===10?white:c,surface.sheer);
+ for(const z of [-.08,.08])for(let i=0;i<14;i++){const g=t=>[.775+.52*cos(t),6.7+.52*sin(t),z],a=i*PI/7,b=a+PI/7;p.face([.775,6.7,z],g(a),g(b),g(b),white,surface.sheer)}
+}
 // A pole with the streamers of a spring day, and one of them, 5 m long along +x: a carp of cloth
 // with its mouth at the origin.
 function mastOf(p,h=11){p.put('post',0,h/2-1,0,.13,h+2,.13,0xf4ece0,surface.smooth);p.put('ball',0,h+.2,0,.3,.3,.3,brass,surface.smooth);for(let i=0;i<6;i++){const a=i*PI/3;p.face([0,h-.35,0],[.75*cos(a),h-.35+.75*sin(a),0],[.75*cos(a+.5),h-.35+.75*sin(a+.5),0],[0,h-.35,0],i%2?0xff5a4a:0xffc84a,surface.plain)}}
@@ -207,14 +243,14 @@ function sheep(p,k){
 // gold between them, rays all round, and the six colours over the road.
 const ringIn=46,ringOut=60;
 function sunRing(p){
- const stone=[0xd8a890,0xc89484,0xe4b89c],n=72;
- hoop(p,ringIn+1.5,ringOut-3,-3.4,3.4,n,i=>stone[floor(dice(i,2)*3)],surface.rock,.004);hoop(p,ringIn,ringIn+2.4,-4.6,4.6,n*2,i=>i%2?0xf0c8a8:0xe4b494,surface.rock,.002);hoop(p,ringOut-4,ringOut-1,-4.2,4.2,n,i=>i%2?0xe0ac90:0xd09c84,surface.rock,.002);
- for(const [r,w] of [[ringIn+3,.5],[ringOut-4.6,.4]])glow(p,r,w,-4.7,t=>mixed(0xffd070,0xffa040,.5+.5*sin(t*40)),144);
- // Twenty-four rays, long and short by turns, and a stud of gold in the stone below each.
+ const amber=[0xffc08a,0xffb078,0xffd0a0],n=72;
+ hoop(p,ringIn+1.5,ringOut-3,-3.4,3.4,n,i=>amber[floor(dice(i,2)*3)],surface.sheer,.004);hoop(p,ringIn,ringIn+2.4,-4.6,4.6,n*2,i=>i%2?0xfff0d8:0xffe0bc,surface.sheer,.002);hoop(p,ringOut-4,ringOut-1,-4.2,4.2,n,i=>i%2?0xffd8a8:0xffc894,surface.sheer,.002);
+ for(const [r,w] of [[ringIn+3,.6],[ringOut-4.6,.5]])glow(p,r,w,-4.7,t=>mixed(0xffc860,0xff9a48,.5+.5*sin(t*40)),144);
+ // Rays of glass all round, long and short by turns, with a lamp in the stone below each.
  for(let i=0;i<48;i++){
-  const a=2*PI*(i+.5)/48,long=i%2?4.5:9,f=(r,t,z)=>[r*sin(a+t),r*cos(a+t),z],w=(i%2?.024:.034),col=i%2?0xf0c090:0xffd8a0;
-  for(const z of [-1,1]){const tip=f(ringOut-1+long,0,0),l=f(ringOut-1.4,-w,0),r=f(ringOut-1.4,w,0),m=f(ringOut-1.4,0,z*2.4);p.face(l,m,tip,tip,col,surface.smooth);p.face(m,r,tip,tip,mixed(col,0xb87a60,.35),surface.smooth)}
-  if(i%2)p.put('dot',...f((ringIn+ringOut)/2-.6,0,-3.9),1.1,1.1,.5,brass,surface.smooth);else p.put('dot',...f((ringIn+ringOut)/2-.6,0,-3.8),.5,2.2,.4,0xfff0c8,lit,0,0,-a)
+  const a=2*PI*(i+.5)/48,long=i%2?5:11,f=(r,t,z)=>[r*sin(a+t),r*cos(a+t),z],w=i%2?.02:.03,col=i%2?0xffdca8:0xfff0d0;
+  for(const z of [-1,1]){const tip=f(ringOut-1+long,0,0),l=f(ringOut-1.4,-w,0),r=f(ringOut-1.4,w,0),m=f(ringOut-1.4,0,z*2);p.face(l,m,tip,tip,col,surface.sheer);p.face(m,r,tip,tip,mixed(col,0xffa070,.3),surface.sheer)}
+  if(i%2)p.put('dot',...f((ringIn+ringOut)/2-.6,0,-3.9),1.1,1.1,.5,brass,surface.smooth);else p.put('dot',...f((ringIn+ringOut)/2-.6,0,-3.8),.5,2.2,.4,0xffe0a0,lit,0,0,-a)
  }
  six.forEach((c,i)=>{const a=(i-2.5)*.3,x=(ringIn+6.2)*sin(a),y=(ringIn+6.2)*cos(a);p.put('drum',x,y,-4,3.5,1.6,3.5,0xffd48a,surface.smooth,0,PI/2);p.put('drum',x,y,-4.9,2.9,.6,2.9,0x6a4450,surface.steel,0,PI/2);p.put('ball',x,y,-5.1,2.3,2.3,1.3,c,lit);flare(group,p.q(x,y,-9),30,c,.6)})
 }
@@ -224,5 +260,5 @@ function shrine(p,k){
  for(let i=0;i<=n;i++){const r=5-1.1*i,h=3.4-.3*i;p.box(0,y+h/2,0,2*r*.72,h,2*r*.72,0xa8443c,surface.plaster);for(const s of [-1,1]){p.box(0,y+h/2,s*r*.73,r*.8,h*.6,.1,c,lit);p.box(s*r*.73,y+h/2,0,.1,h*.6,r*.8,c,lit)}y+=h;p.slope(oblong(-r*1.25,-r*1.25,r*1.25,r*1.25),y-.3,oblong(-r*.6,-r*.6,r*.6,r*.6),y+1.5,0x3c4a90);y+=1.4}
  p.put('stem',0,y+1.6,0,.16,4,.16,brass);flare(group,p.q(0,5,0),30,c,.6)
 }
-return {six,mixed,lantern,post,string,hoop,glow,gateUp,moonGate,pylon,cables,beacon,beaconAt,house,bellTower,bellAt,airship,screws,screw,pier,dragonHead,dragonDisc,wish,giant,mastOf,carp,pinwheel,stick,kite,crane,sheep,sunRing,ringIn,ringOut,shrine}
+return {six,mixed,lantern,post,string,hoop,glow,gateUp,moonGate,pylon,cables,beacon,beaconAt,house,bellTower,bellAt,airship,screws,screw,pier,dragonHead,dragonDisc,wish,giant,vaneAt,vaneTower,vane,cloth,hang,line,pole,banner,mastOf,carp,pinwheel,stick,kite,crane,sheep,sunRing,ringIn,ringOut,shrine}
 })();
