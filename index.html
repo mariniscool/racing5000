@@ -202,9 +202,10 @@ body:is([data-garage],[data-cup],[data-career],[data-scene])>:not(canvas,dialog)
 #garageShelf.cars b{position:absolute;left:12px;top:10px;font:900 clamp(14px,1.45vw,24px)/1 Pass;text-shadow:0 1px 6px var(--ink)}
 #garageShelf.cars small{position:absolute;right:0;bottom:0;padding:5px 11px;background:var(--ink);font:900 clamp(12px,1.05vw,18px)/1 Pass}
 #garageShelf.cars .own{color:var(--soft)}#garageShelf.cars .can{background:var(--gold);color:var(--ink)}#garageShelf.cars [aria-pressed=true]{box-shadow:0 0 0 4px var(--stripe0)}
-#garageShelf:is(.paint,.rims,.neon){grid-template-columns:repeat(auto-fill,minmax(clamp(46px,5.1vw,84px),1fr));align-content:center;justify-items:center;gap:4px}
-#garageShelf:is(.paint,.rims,.neon) button{display:grid;justify-items:center;gap:4px}
-#garageShelf:is(.paint,.rims,.neon) i{width:clamp(38px,3.7vw,62px);height:clamp(26px,4.6vh,42px);transform:skewX(-11deg);background:linear-gradient(100deg,#ffffff8c,transparent 42%),var(--c)}
+/* However small the window, 36 paints fit in two rows. */
+#garageShelf:is(.paint,.rims,.neon){grid-template-columns:repeat(auto-fill,minmax(min(clamp(46px,5.1vw,84px),(100% + 4px)/18 - 4px),1fr));align-content:center;justify-items:center;gap:4px}
+#garageShelf:is(.paint,.rims,.neon) button{display:grid;justify-items:center;gap:4px;width:100%}
+#garageShelf:is(.paint,.rims,.neon) i{width:min(100%,clamp(38px,3.7vw,62px));height:clamp(26px,4.6vh,42px);transform:skewX(-11deg);background:linear-gradient(100deg,#ffffff8c,transparent 42%),var(--c)}
 #garageShelf :is(.metal,.gold) i{background:linear-gradient(105deg,#fff9 8%,transparent 38%,#0006 62%,#fff5 88%),var(--c)}#garageShelf .matte i{background:var(--c)}
 #garageShelf .pearl i{background:linear-gradient(105deg,#ffb0e0 0,transparent 45%,#54e0ff 100%),var(--c)}#garageShelf .chrome i{background:linear-gradient(#fff 0 12%,#9fc2e8 40%,#4b4652 52%,#e8c8b0 62%,#fff)}
 #garageShelf.neon i:not(.none){background:linear-gradient(transparent 22%,var(--c) 34%,#fff 46% 54%,var(--c) 66%,transparent 78%),color-mix(in srgb,var(--c) 34%,var(--ink))}#garageShelf i.none{background:linear-gradient(64deg,transparent 47%,var(--cream) 47% 53%,transparent 53%),#fff6e81a}
