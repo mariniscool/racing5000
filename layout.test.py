@@ -21,7 +21,8 @@ page=(ROOT/'Sora.html').read_text(encoding='utf-8')
 SIZES=[(1280,720),(1024,768),(760,480)]
 check = r"""
 <script>
-(()=>{
+// The loading screen goes with the page's load event (play.js).
+addEventListener('load',()=>{
  const W=innerWidth,H=innerHeight,problems=[];
  const shown=e=>e&&e.checkVisibility({checkOpacity:true,checkVisibilityCSS:true})&&e.getBoundingClientRect().width>0;
  // Text is measured by its glyph boxes, so wide centered containers don't count.
@@ -177,7 +178,7 @@ check = r"""
  for(const id of ['coupe','hyper']){showroom.choose(id);settle();garageItems(id)}
  $('garage').close();
  console.log('SORA_LAYOUT '+JSON.stringify({size:W+'x'+H,mode:finished,problems}))
-})()
+})
 </script>
 """
 # The last round of a cup. Frames without an origin keep nothing, so it is put there first.

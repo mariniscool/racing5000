@@ -2,7 +2,7 @@
 
 Race five cars on three routes in your browser. Drift through bends to earn nitro.
 
-![Six places on Sunset Pass and Sunrise Pass](sora.jpg)
+![Six places on Sunset Pass, Sunrise Pass and Tokyo Midnight](sora.jpg)
 
 Download Sora.html and open it: that one file is the whole game, and it works offline. Or open index.html from this folder. You need a keyboard and a browser with WebGL 2, such as Chrome, Edge or Firefox on a computer.
 

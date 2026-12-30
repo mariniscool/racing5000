@@ -2,6 +2,14 @@
 const graphicsButton=q=>document.querySelector('#quality [data-quality="'+q+'"]');
 function graphicsFrames(n){for(let i=0;i<n;i++)draw()}
 
+// Looked at here after the first frame, before the clouds are loaded: a shader made
+// without the sky to reflect would be made once more with it. Portraits of trees have none.
+const skylessShaders=graphics.level?renderer.info.programs.filter(p=>{
+ const code=renderer.getContext().getShaderSource(p.fragmentShader);
+ return code.includes('#define STANDARD')&&!code.includes('#define USE_ENVMAP')&&!p.cacheKey.endsWith('portrait')
+}).length:0;
+soraTest('no shader is made twice at the start',({check})=>check(!skylessShaders,skylessShaders+' shaders without the sky'));
+
 soraTest('quality level saved and restored',({check})=>{
  // integration.test.py saves another level for each query before the game loads.
  const saved=soraSavedLevel??2;

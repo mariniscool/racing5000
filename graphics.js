@@ -25,8 +25,9 @@ const graphics=(()=>{
  const shiny=new Set([trafficSkin]);
  car.traverse(o=>{if(o.isMesh&&o.material.isMeshStandardMaterial)shiny.add(o.material)});
  function updateEnv(s){
-  if(!horizon.ready)return;
-  if(!views.length){
+  // Before the clouds are loaded there is a sky to compile for, or every shader is made twice.
+  env??=pmrem.fromScene(skyScene,0,.1,100);
+  if(horizon.ready&&!views.length){
    const now=skyTime.value;skyTime.value=0;
    for(const own of [...moments.map(m=>m.sky),...secrets.skies]){
     // The disc itself is left to the sun light's own highlight.
@@ -34,11 +35,11 @@ const graphics=(()=>{
     views.push(pmrem.fromScene(skyScene,0,.1,100));stats.envBuilds++
    }
    // A one-off hitch; the frame loop must not read it as slowness.
-   skyTime.value=now;env??=views[0].clone();mixed=-1;changed=true
+   skyTime.value=now;mixed=-1;changed=true
   }
   // Mixing two such pictures costs next to nothing, so it can follow the car.
   const {at,t}=momentAt(s),[a,b,k]=detour?detour.view(s):[max(at-1,0),at,t],now=a*1e4+b*100+k;
-  if(now!==mixed){mixed=now;post.blend(views[a],views[b],k,env)}
+  if(views.length&&now!==mixed){mixed=now;post.blend(views[a],views[b],k,env)}
   scene.environment=level?env.texture:null;
   for(const m of shiny)m.envMap=level?null:env.texture
  }
