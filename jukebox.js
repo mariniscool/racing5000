@@ -4,11 +4,11 @@
 // A race lets it start with the countdown, so that it falls in on GO.
 const jukebox=(()=>{
  const loaded={};let out,wall,on=null,cue=false,swell=0;
- // What belongs here: a tune that is not written yet gives way to that of the duels.
+ // What belongs here: every road has a tune of its own name, and the duels, the menu and the story have theirs.
  const wanted=()=>{
   if(!music||muted||document.hidden||podium.open)return '';
-  const name=mode==='ready'||mode==='finish'||scenes.playing||showroom.open||career.open?'calm':race.duel?'duel':world.tune;
-  return tunes[name]?name:'duel'
+  if(mode==='ready'||mode==='finish'||scenes.playing||showroom.open||career.open)return world.episode||scenes.playing?'calm':'menu';
+  return race.duel?'duel':tunes[world.id]?world.id:'sunset'
  };
  function load(name){
   return loaded[name]||=Promise.all([tunes[name].base,tunes[name].more].filter(Boolean).map(mp3=>{
@@ -50,7 +50,7 @@ const jukebox=(()=>{
   plug();
   if(name&&(on?.name!==name||cue))start(name);cue=false;
   if(!name&&on){stop(on,.25);on=null}
-  const driving=mode==='drive',s=run.s,calm=on?.name==='calm',deep=driving&&tunnel(s)?gloom(s):0,away=mode==='pause'||mode==='crash';
+  const driving=mode==='drive',s=run.s,calm=on&&!tunes[on.name].more,deep=driving&&tunnel(s)?gloom(s):0,away=mode==='pause'||mode==='crash';
   out.gain.setTargetAtTime(name?(calm?.6:away?.25:.44)*(t<held?.25:1):0,t,t<held?.05:.25);
   wall.frequency.setTargetAtTime(away?520:19000*(.05)**deep,t,.16);
   // Nitro brings all of it at once, a drift by the time it is held long; then it ebbs away.

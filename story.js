@@ -56,8 +56,8 @@ const story=(()=>{
     after:[
      ['milo','hail','That engine! I heard it all the way from the harbour! YUNA!','behind'],
      ['milo','sink','…Oh. You\'re not Yuna.','behind'],
-     ['milo','point','That\'s her car, though. How did you get it to start?','both'],
-     ['milo','open','Okay. That was me. I charged the battery. Every month, for two years.','them'],
+     ['milo','point','That\'s her car, though. And it STARTED! I knew it would!','both'],
+     ['milo','open','I climb in through the window every month and charge the battery. For two years now.','them'],
      ['milo','cross','Just in case.','them'],
      ['milo','thumb','I\'m Milo! We race on Sunrise Pass tomorrow. Come! She\'d want to get out.','both']]},
    {id:'party',kind:'race',road:'sunrise',level:1,goal:3,heat:4,crew:['ren','aiko','lou','kai','milo'],pays:5000,title:'THE LOCALS',about:'Finish in the top three on Sunrise Pass',
@@ -79,23 +79,23 @@ const story=(()=>{
      ['milo','fist','I take all of them. ALWAYS. Try to keep up!','both']],
     after:[
      ['milo','hail','Nobody\'s passed me up here since HER!','behind'],
-     ['milo','pinky','Okay. A deal\'s a deal. This came in the mail, the morning after. No name on it.','them'],
+     ['milo','pinky','Okay. A deal\'s a deal. This was in my mailbox, the morning after. No name on it.','them'],
      ['milo','hold','','both','piece'],
      ['milo','hold','It\'s a piece of a map. I think the others each got one too. Nobody says so.','both','piece'],
      ['milo','cross','People don\'t send half a sentence if they\'re not coming back.','them'],
      ['milo','point','Start with Dash. He\'s easy to find. Just follow the sirens!','both']],
     lost:[['milo','little','Ha! THIS close! Again? Please say again!']],
-    radio:[[.02,'Here we goooo!','Here we goooo!'],[.2,'Hey! Wait for me!','See that? EVERY jump!'],[.42,'You\'re doing the thing she did!','Mist! I love the mist!'],[.62,'How are you so FAST in that old thing?','You can still catch me, you know!'],[.84,'No no no, almost there!','I can see the top!']]}]},
+    radio:[[.02,'Here we goooo!','Here we goooo!'],[.2,'Hey! Wait for me!','See that? EVERY jump!'],[.42,'You\'re doing the thing she did!','Mist! I love the mist!'],[.62,'How are you so FAST?','You can still catch me, you know!'],[.84,'No no no, almost there!','I can see the top!']]}]},
   {id:'dash',title:'TEN MINUTES',car:'COUPÉ',piece:'FOR THE FASTEST.',steps:[
    {id:'sirens',kind:'chase',road:'tokyo',look:'firstlight',level:1,heat:1,pays:5000,title:'FOLLOW THE SIRENS',about:'Shake off the police all the way through Tokyo',
     before:[
-     ['dash','call','That\'s Yuna\'s car. Who are you?','grid'],
-     ['dash','call','Never mind. The police have seen it too.','car'],
+     ['dash','call','So you\'re the one who woke up Yuna\'s car. Who are you?','grid'],
+     ['dash','call','Never mind. The police would like to know that too.','car'],
      ['dash','call','House rule: nobody brakes. See you at the other end.','meet']],
     after:[
      ['dash','hail','Over here! Did they follow you? No? Shame.','behind'],
      ['dash','salute','I\'m Dash. Sorry about the police. They\'re sort of mine.','both'],
-     ['dash','open','So. Does Milo still charge that battery?','them'],
+     ['dash','open','So her car still runs. That\'s Milo\'s work, isn\'t it?','them'],
      ['dash','thumb','Good kid. Bring him along tomorrow. I\'ll bring tyres.','both']],
     lost:[['dash','call','Happens to me every week. Again?']],
     radio:[[.02,'There they are. Wave.'],[.35,'I once lost them by parking.'],[.68,'You\'re good at this. That\'s a bit worrying.'],[.9,'Nearly out. Pity.']]},
@@ -119,7 +119,7 @@ const story=(()=>{
      ['dash','call','Go and make some noise for me? Use your nitro. They hate nitro.','car'],
      ['dash','call','Two of them off the road will do. I\'m not greedy.','meet']],
     after:[
-     ['dash','hail','I could hear that from my kitchen!','behind'],
+     ['dash','hail','I live right there! I heard ALL of it from my kitchen!','behind'],
      ['dash','salute','That\'s what I did for her that night. Be loud, and go the wrong way.','both'],
      ['dash','point','Tokyo. Tonight. You and me. It\'s going to pour. Can\'t wait.','them']],
     lost:[['dash','call','They\'re back. One of them is using my garden hose.'],['dash','call','Still here. They\'ve ordered pizza. To MY house.']],
@@ -130,7 +130,7 @@ const story=(()=>{
      ['dash','thumb','If you see brake lights, they\'re not mine.','both']],
     after:[
      ['dash','hail','You took the gap! SHE always took the gap!','behind'],
-     ['dash','little','Okay, okay. This came in the mail. Two years ago.','them'],
+     ['dash','little','Okay, okay. This was in my mailbox. Two years ago.','them'],
      ['dash','hold','','both','piece'],
      ['dash','hold','"For the fastest." I thought that was me. I bought a LOT of tyres.','both','piece'],
      ['milo','call','You got one TOO? You never SAID!','them'],
@@ -141,8 +141,8 @@ const story=(()=>{
   {id:'vega',title:'NOBODY WATCHING',car:'ROADSTER',piece:'IT OPENS',steps:[
    {id:'eyes',kind:'drift',road:'sunrise',goal:1,pays:6000,title:'ALL EYES',about:'Drift your way to BRONZE on Sunrise Pass',
     before:[
-     ['vega','hail','So YOU\'RE the one in Yuna\'s car! Darling! Show me!','window'],
-     ['vega','peace','Two thousand phones on this road tonight. If nobody sees it, it never happened.','both'],
+     ['vega','hail','So YOU\'RE the one with Yuna\'s car! Darling! Show me!','window'],
+     ['vega','peace','Two thousand phones on this road today. If nobody sees it, it never happened.','both'],
      ['vega','up','Slide. Everywhere. Make them gasp.','both']],
     after:[
      ['vega','hail','They LOVED you! Somebody dropped a phone in the sea!','behind'],
@@ -167,7 +167,7 @@ const story=(()=>{
      ['vega','peace','I\'m only here for the picture.','grid'],
      ['dash','thumb','She\'s here for us.','grid']],
     after:[
-     ['vega','open','You passed me in the long bend. It was beautiful. Nobody filmed it. I checked.','both'],
+     ['vega','open','That last stretch. It was beautiful. And nobody filmed it. I checked.','both'],
      ['vega','flat','I can\'t stop thinking about it.','them'],
      ['vega','up','Tonight, Sunrise Pass. No crowd, no phones. I want to know something.','both']],
     lost:[['vega','open','Lovely picture. You\'re not in it. Again?']],
@@ -238,7 +238,7 @@ const story=(()=>{
      ['riko','call','They followed you here. Lose them. Then maybe.','meet']],
     after:[
      ['riko','stop','That\'s close enough.','both'],
-     ['riko','open','Her engine sounds right. You looked after her.','them'],
+     ['riko','open','You got her car running again. You looked after it.','them'],
      ['riko','flat','I put that sheet on her, you know.','them'],
      ['riko','fist','One race. Then you leave me alone.','both']],
     lost:[['riko','call','No.']],
@@ -265,8 +265,10 @@ const story=(()=>{
     after:[
      ['riko','flat','I stood at that gate all night. At dawn she drove back down to me.','both'],
      ['riko','open','She gave me her key. "For someone who wants to know what\'s up there."','them'],
-     ['riko','limp','Then she walked back up. I took her car home and put a sign on the door.','them'],
-     ['riko','point','Everybody came for the garage. You looked under the sheet.','both'],
+     ['riko','limp','And five envelopes. I took them round before anybody was awake.','them'],
+     ['milo','call','YOU were the MAILMAN?','them'],
+     ['riko','flat','Then she walked back up. I took her car home and put a sign on the door.','them'],
+     ['riko','point','Everybody asked about the garage. You asked about the car.','both'],
      ['riko','hold','','both','piece'],
      ['riko','hold','"Come together." I couldn\'t show them. I was the one who braked.','both','piece'],
      ['vega','call','So. Are we five?','them'],

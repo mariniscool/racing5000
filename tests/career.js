@@ -4,7 +4,7 @@
 // opens on what the version before the career had stored (tests/saved.json).
 const inStory=fn=>{const was=localStorage.getItem('sora-career');try{localStorage.removeItem('sora-career');return fn(x=>localStorage.setItem('sora-career',typeof x==='string'?x:JSON.stringify(x)))}finally{if(was===null)localStorage.removeItem('sora-career');else localStorage.setItem('sora-career',was)}};
 // Who can win a step by holding drifts through the bends, without ever earning nitro.
-const plainly=['wake','party','milo'];
+const plainly=['wake','party','milo','sirens','rule','rude','eyes','house','there','lower'];
 function careerRide(nitro){
  const {kind,goal,find}=career.step,place=secrets.places.find(p=>p.id===find);soraDrift=0;
  for(let i=0;i<40000&&mode==='drive';i++){
@@ -49,15 +49,17 @@ soraTest('career: whatever is said can be shown, and every step can be started',
   for(const s of c.steps){
    check(!ids.has(s.id)&&['ride','race','chase','drift','secret','duel'].includes(s.kind)&&!worlds[s.road].hidden&&(!s.look||cups.looks[s.road][s.look])&&cupPictures[s.road+(s.look?'-'+s.look:'')]&&s.pays>0&&s.title&&s.about,s.id+' lacks something');ids.add(s.id);
    check(career.asks(s)&&(s.kind!=='race'||s.goal>=1&&s.goal<=3&&s.level)&&(!s.crew||s.crew.length===5&&s.crew.every(id=>story.people[id]))&&(!['race','chase','duel'].includes(s.kind)||s.heat>0),s.id+' asks nothing');
-   const said=[...s.before||[],...s.after||[],...s.lost||[]];let shot='';
+   const said=[...s.before||[],...s.after||[]];let shot='';
    check(s.before&&s.after&&said.length<30,s.id+' tells nothing');
    for(const [who,gesture,text,to,thing] of said){
     shot=to||shot;check(text.length<=100&&!/[^\x20-\x7e…—é]/.test(text),words(s,text)+' does not fit');
     check(!who||story.people[who]&&(gesture==='hail'||gesture==='sink'?sculptures['arm'+who[0].toUpperCase()+who.slice(1)]:gesture==='call'||gesture==='message'||hands[who][gesture]),words(s,text)+' has no hand '+who+' '+gesture);
     check(s.id==='wake'&&said.indexOf(said.find(l=>l[2]===text))<s.before.length||scenes.views[shot],words(s,text)+' has no picture '+shot);
-    check(!thing||scenes.things.includes(thing)||cupPictures[thing],words(s,text)+' holds '+thing)
+    check(!thing||scenes.things.includes(thing)||gesture==='message'&&secretPictures[thing],words(s,text)+' holds '+thing)
    }
-   for(const [at,ahead,behind] of s.radio||[])check(at>=0&&at<1&&ahead.length<=60&&behind.length<=60,s.id+': '+ahead)
+   // On the way they speak over the radio, with a hand at the wheel.
+   for(const [who,text] of [...(s.radio||[]).flatMap(([at,ahead,behind,who=c.id])=>{check(at>=0&&at<1,s.id+': '+at);return [[who,ahead],...behind?[[who,behind]]:[]]}),...(s.lost||[]).map(([who,,text])=>[who,text]),...s.found?[[c.id,s.found]]:[]])check(text&&text.length<=60&&hands[who]?.wheel&&!/[^\x20-\x7e…—é]/.test(text),words(s,text)+' does not fit the radio');
+   check(s.kind!=='secret'||s.found&&(worlds[s.road].secrets||[]).some(p=>p.id===s.find),s.id+' asks for a place that is not there')
   }
  }
  check(steps_()&&story.note.length===3,'the steps are not in order');
@@ -106,8 +108,9 @@ soraTest('career step: told, driven and won with what everybody starts with',({c
  try{
   graphics.choose(1);
   check(model.id==='coupe'&&!wallet.parts('coupe')&&wallet.money===10000&&story.next()===s,'starts with more than everybody has');
-  scenes.play(s.before,{who:s.kind==='duel'||s.kind==='ride'||s.kind==='race'?null:s.chapter.id,from:s.chapter,indoors:s.id==='wake'});listen(s.before);
-  check(!scenes.playing&&mode==='ready'&&car.parent===scene&&$('notice').textContent.includes(s.title),'the scene does not end');
+  // The page has shown it once already, when it opened.
+  localStorage.setItem('sora-career',JSON.stringify({...JSON.parse(localStorage.getItem('sora-career')),seen:[]}));career.intro();listen(s.before);
+  check(!scenes.playing&&mode==='ready'&&car.parent===scene&&story.seen(s.id)&&$('notice').textContent.includes(s.title),'the scene does not end');
   // The same ride at every try.
   const same=()=>JSON.stringify([race.level?rivals.field.map(r=>[r.name,r.d.s,r.bends]):0,world.id,contest().level]);const first=same();reset();change('ready');check(same()===first,'another try is another ride');
   if(s.kind==='duel'){
@@ -118,13 +121,14 @@ soraTest('career step: told, driven and won with what everybody starts with',({c
    toggle();check(mode==='drive'&&run.s<1,'again');reset();change('ready')
   }
   const before=wallet.money;toggle();careerRide(!plainly.includes(s.id));
-  check(mode==='finish'&&career.won&&!run.wrecks,s.id+' ended in '+mode+', '+(race.level?'place '+(race.order().indexOf(null)+1)+' in '+run.time.toFixed(2)+' against '+race.times?.map(t=>t.toFixed(2)):'')+' '+run.wrecks+' crashes');
+  // Only the police ever push anybody into a wall.
+  check(mode==='finish'&&career.won&&run.wrecks<=(s.kind==='chase'?2:0),s.id+' ended in '+mode+', '+(race.level?'place '+(race.order().indexOf(null)+1)+' in '+run.time.toFixed(2)+' against '+race.times?.map(t=>t.toFixed(2)):'')+' '+run.wrecks+' crashes');
   console.log('SORA_STEP',s.id,run.time.toFixed(2),race.level?'place '+(race.order().indexOf(null)+1)+', '+race.times.map(t=>t.toFixed(2)):'',(wallet.money-before)+' dollars');
   check(story.done(s.id)&&wallet.money===before+purse.total&&purse.lines.some(([what,n])=>what==='CAREER'&&n===s.pays),'not kept or paid: '+JSON.stringify(purse.lines));
   if(s.kind==='duel')check(wallet.has('paint',s.chapter.id),'no paint');
   check(s.kind==='ride'||s.kind==='secret'||!Object.keys(localStorage).some(k=>k.startsWith('sora-ranked-v'+RANKED_VERSION)&&!k.endsWith('daily')&&JSON.parse(localStorage[k]).length),'a contest was ranked');
   toggle();listen(s.after);const next=story.next();
-  check(!scenes.playing&&(s.kind==='duel'||!next?$('career').open:next.road===s.road&&!next.look?career.step===next:to==='?career='+next.id),'after it comes '+to);
+  check(!scenes.playing&&(s.kind==='duel'?$('career').open:to==='?career='+next.id),'after it comes '+to);
   if(s.kind==='duel')check(document.querySelectorAll('#careerMap .piece').length===s.chapter.number,'the map has not grown');
   check(new Set(told).size>=told.length-2,'says the same twice');
   // Again, for the fun of it: it pays as any ride does, and the story stays where it is.

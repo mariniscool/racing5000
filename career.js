@@ -141,12 +141,12 @@ const career=(()=>{
    card.append(list);return card
   }));
   $('careerMap').innerHTML=map(fresh);
-  const foot=$('careerNext');foot.hidden=!next;$('careerGo').hidden=!next;
+  const foot=$('careerNext');$('careerGo').hidden=!next;
   if(next){
    const img=el('img');img.src=cupPictures[next.road+(next.look?'-'+next.look:'')];img.alt='';
    foot.replaceChildren(img,el('div','',el('small','',next.chapter.number+'.'+next.number+'　'+worlds[next.road].name+' · '+next.about),el('b','',next.title+'　'),el('em','',dollars(next.pays)+(next.kind==='duel'?' + '+shop.paint.find(p=>p.id===next.chapter.id).name:''))));
    $('careerGo').textContent=next.id==='wake'?'OPEN THE GARAGE　❯❯':'GO　❯❯';$('careerGo').onclick=()=>begin(next)
-  }
+  }else foot.replaceChildren(el('div','',el('small','','Snow Peak · The gate behind the observatory'),el('b','','SKY ROAD OPENS SOON')));
   document.body.dataset.career='';if(!panel.open)panel.showModal();(next?$('careerGo'):$('careerClose')).focus();
   if(fresh)jukebox.sting('piece')
  }
@@ -159,6 +159,6 @@ const career=(()=>{
  }
  panel.addEventListener('close',leave);$('careerClose').onclick=leave;
  $('careerBtn').onclick=()=>show();
- const api={enter,finish,state,draw,advance,show,begin,asks,piece,go:url=>location.assign(url),get step(){return step},get won(){return !!result?.won},get result(){return result},get open(){return panel.open}};
+ const api={enter,intro,finish,state,draw,advance,show,begin,asks,piece,go:url=>location.assign(url),get step(){return step},get won(){return !!result?.won},get result(){return result},get open(){return panel.open}};
  return api
 })();
