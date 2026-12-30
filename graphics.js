@@ -208,7 +208,8 @@ const graphics=(()=>{
  // What the car drives past, in its paint and windows (car.js), on HIGH: the world without
  // the sky, in a small cube round the car. One of its sides is drawn a frame, never the one
  // below. Until its next turn the shader moves each side along with the car, so what
- // passes glides over the body instead of jumping.
+ // passes glides over the body instead of jumping. It shows every landmark within reach, also
+ // one that the picture leaves out by now, or that would vanish from the rear window.
  const around=(()=>{
   const target=new T.WebGLCubeRenderTarget(1,{type:T.HalfFloatType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter}),eyes=new T.CubeCamera(.3,320,target),{cube,cubed,since}=passing,centres=since.value.map(()=>V(1e6)),here=V(),clear=new T.Color(),turns=[5,0,4,1,2];
   let turn=0;
@@ -218,12 +219,12 @@ const graphics=(()=>{
    if(target.width!==256)target.setSize(256,256);
    here.copy(car.position);here.y+=.8;
    // After a jump, as to the start, all sides at once.
-   const far=centres[5].distanceToSquared(here)>1600,u=water.material.uniforms,hidden=[car,sky,plume].filter(o=>o.visible),alpha=renderer.getClearAlpha(),count=air.shadeInfo.value.x,tall=heightPixels.value;
-   renderer.getClearColor(clear);renderer.setClearColor(0,0);for(const o of hidden)o.visible=false;
+   const far=centres[5].distanceToSquared(here)>1600,u=water.material.uniforms,hidden=[car,sky,plume].filter(o=>o.visible),gone=landmarks.filter(o=>!o.visible),alpha=renderer.getClearAlpha(),count=air.shadeInfo.value.x,tall=heightPixels.value;
+   renderer.getClearColor(clear);renderer.setClearColor(0,0);for(const o of hidden)o.visible=false;for(const o of gone)o.visible=true;
    u.mirror.value=null;u.mirrored.value=0;air.shadeInfo.value.x=0;heightPixels.value=256;cube.value=null;
    eyes.position.copy(here);eyes.updateMatrixWorld();placeLights(here);forest.whole(true);
    for(const i of far?turns:[turns[turn=(turn+1)%5]]){centres[i].copy(here);renderer.setRenderTarget(target,i);renderer.render(scene,eyes.children[i])}
-   renderer.setRenderTarget(null);forest.whole(false);for(const o of hidden)o.visible=true;placeLights(camera.position);
+   renderer.setRenderTarget(null);forest.whole(false);for(const o of hidden)o.visible=true;for(const o of gone)o.visible=false;placeLights(camera.position);
    cube.value=target.texture;heightPixels.value=tall;air.shadeInfo.value.x=count;renderer.setClearColor(clear,alpha);
    centres.forEach((p,i)=>since.value[i].copy(here).sub(p));stats.aroundFrames++
   }
@@ -343,7 +344,10 @@ const graphics=(()=>{
     vec3 c=texture2D(frame,at).rgb*exposure;
     if(shade>0.)c*=1.-shadowAt(at)*shade*(1.-smoothstep(.52,1.6,max(c.r,max(c.g,c.b))));
     c+=texture2D(near,coord).rgb*strength.x+texture2D(far,coord).rgb*strength.y;
-    if(shafts>0.)c+=texture2D(rays,coord).rgb*shafts;
+    if(shafts>0.){
+     // Four soft taps over the noise of the first sample, or it shows as dots in shade and clear sky.
+     vec2 t=1.5/vec2(textureSize(rays,0));c+=(texture2D(rays,coord+t).rgb+texture2D(rays,coord-t).rgb+texture2D(rays,coord+vec2(t.x,-t.y)).rgb+texture2D(rays,coord-vec2(t.x,-t.y)).rgb)*.25*shafts;
+    }
     if(shown>0.){
      vec2 d=(coord-flare.xy)*vec2(aspect,1.);
      c+=shown*(vec3(1.,.48,.3)*.35*exp(-abs(d.y)*100.-abs(d.x)*2.2)

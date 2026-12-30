@@ -166,7 +166,7 @@ function side(s,d){
  for(let i=0;i<9;i++){
   const wide=a[i].clone().setY(0).distanceTo(a[i+1].clone().setY(0)),steep=abs(a[i+1].y-a[i].y)>.75*wide;
   const [flat,rock,made]=skin(s,(a[i].y+a[i+1].y)/2);
-  quad(steep?surface.rock:made,a[i],a[i+1],b[i+1],b[i],steep?rock:flat)
+  quad(steep?s>1480&&s<4190?surface.rock:surface.ledge:made,a[i],a[i+1],b[i+1],b[i],steep?rock:flat)
  }
  // The ends of the banks at a bridge.
  for(const e of [s,s+2])if(bridge(e)!==bridge(e-1)){const q=e===s?a:b;for(let i=0;i<8;i++)quad(surface.rock,q[i],q[i+1],q[i+1].clone().add(V(0,-36,0)),q[i].clone().add(V(0,-36,0)),0xa89a86)}
@@ -537,7 +537,7 @@ function terraces(){
   const p=(s,l,y)=>at(s,d*l,y),e=s+6,a=g(s,high),b=g(e,high),w=d>0?near:far;
   if(abs(g(s,far)-g(s,near))<.4)continue;
   quad(surface.grass,p(s,near,a),p(s,far,a),p(e,far,b),p(e,near,b),j%2?0x94a254:0x86984c);
-  quad(surface.rock,p(s,w,g(s,w)-1.2),p(e,w,g(e,w)-1.2),p(e,w,b+.35),p(s,w,a+.35),(s/6)%2?0xd2bd98:0xc6ae86);
+  quad(surface.ledge,p(s,w,g(s,w)-1.2),p(e,w,g(e,w)-1.2),p(e,w,b+.35),p(s,w,a+.35),(s/6)%2?0xd2bd98:0xc6ae86);
   if(d>0&&dice(s,j+20)<.16)flowers.push(stand(s+3,w,b+.45,0));
   if(dice(s,j+9*d)<(d<0?.82:.6))trees.push(stand(s+3,d*(l+(d<0?bed/2:2.2)+1.6*dice(s,j)-.8),(a+b)/2,6*dice(s,j+3),.95+.35*dice(s,j+4)))
  }
@@ -790,7 +790,7 @@ function build(s){
 // Keep the low sun warm but confine its glow to the disc's surroundings.
 const flat={peaks:[-1,0,0,0]},clearSky=ground=>({...flat,sky:[0xa2dcff,0x459fec,0x1556b4,ground],clouds:[0xfffbf4,0xa9c8ef,.18],glow:[0xffdfac,.25,6]});
 const limestone={slope:0x8a9a50,portal:[0xc4ab8a,0xccb494,0xe4d8c0,0xd6c8ac,0xffc28a],
-   land:{soil:[0x74934a,0x93a75a],rock:[0xc4ab8a,0xd8c4a4],peak:[0xcdbb9e,0xe0d2b8],shore:0xe6d5ad},
+   land:{soil:[0x74934a,0x93a75a],rock:[0xc4ab8a,0xd8c4a4],peak:[0xcdbb9e,0xe0d2b8],shore:0xe6d5ad,drawn:1},
    trees:[0x4a7038,0x5c8242,0x3a5c34,0x6f8f4c,0x4f7a3e]};
 addWorld('sunrise',{name:'Sunrise Pass',length:9000,board:'sunrise3',
  // Up to 4290 these end exactly where the coast begins: move one, and the others
@@ -854,7 +854,7 @@ addWorld('sunrise',{name:'Sunrise Pass',length:9000,board:'sunrise3',
   [4120,110,{...skies.noon,sun:[-1.9,.95,0xfff6e2,12],light:[-1.9,.85,0xfff0d6,4.1],haze:[.0006,300],...clearSky(0x8b9278),clouds:[0xfffbf4,0x9fbde6,.4]}],
   [5850,600,{...skies.sunset,sun:[-.75,.1,0xffc070,10],light:[-1,.4,0xff9a58,3.7],haze:[.0007,160],sky:[0x93c6f4,0x397ddd,0x142e80,0x4a2c44],clouds:[0xffdfc4,0x6080b5,.18],glow:[0xffae56,.45,6],...flat}],
   [6600,450,{...skies.night,sun:[-.75,-.16,0xff9a58,0],light:[-.75,.8,...skies.night.light.slice(2)],haze:[.0007,160],...flat}],
-  [8330,140,{...skies.sunrise,haze:[.0005,160],...clearSky(0x7c6a5c)}]],
+  [8330,140,{...skies.sunrise,haze:[.0005,160],...clearSky(0x7c6a5c),clouds:[0xffdcb4,0x8fa6d8,.42]}]],
  areas:[
   [1410,130,{road:0xc0a48e,line:[0xffcf73,0xffedd5,0xf5dfc2],bend:[0x44242a,0xffda73,0xcf4026],rail:[0xb07a62,0xcf9378,0x6d4a40,0xffdb63],slope:0xbb7f58,portal:[0xb07a54,0xb98660,0xd8c4a4,0xc9b492,0xffc28a],sea:[0x086a80,0x4fe6d4],
    land:{soil:[0xc4835a,0xd6a176],rock:[0xa2634a,0xbf8763],peak:[0xc78c66,0xd8a981],shore:0xdcc79c}}],

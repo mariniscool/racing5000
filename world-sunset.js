@@ -326,7 +326,7 @@ function landmarks(){
  landmark('Star Bridge',()=>{cables();for(const s of pylons)metro.pylon(azure.pen(azure.stand(s,0,0,-PI/2)),-34-at(s).y)},[2900,1e9]);landmark('Fjord',fjord,[2900,5600]);landmark('Meadows',meadows,[4060,5500]);
  landmark('Fjord wall',gorge,[2900,4060]);landmark('Waterfall',()=>pour([0]),[2900,4060]);
  landmark('Lighthouse',()=>lighthouse(lighthouseAt));
- for(const [a,b,from] of [[5418,5710,4030],[5710,6010,4030],[6010,6310,4030],[6310,6620,finalCity],[6620,6944,finalCity]])landmark('Neon '+a,neonCity(a,b),[from,b+130]);
+ for(const [a,b,from] of [[5418,5710,4030],[5710,6010,4030],[6010,6310,4030],[6310,6620,finalCity],[6620,6944,finalCity]])landmark('Neon '+a,neonCity(a,b),[from,b+60]);
  landmark('Light City',lightCity);landmark('Skytrain',skytrain,[3980,cityEnd+700]);landmark('Promenade',lightBay,[finalCity,cityEnd+900]);
  landmark('Observatory',()=>observatory(observatoryAt));
  for(const [a,b,from] of [[cityEnd+14,7400,6310],[7400,7850,6250],[7850,8300,6310],[8300,8900,6250]])landmark('Taiga '+a,taiga(a,b),[from,1e9]);landmark('Village',village,[6250,1e9]);landmark('Ski slope',skiSlope,[6700,1e9]);

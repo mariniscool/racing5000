@@ -125,7 +125,8 @@ void main(){
  n=normalize(n+vec3(wide.r-.5+.8*(fine.g-.5),0.,wide.g-.5+.8*(fine.r-.5))*mix(.15,1.7,rugged)*(1.-drawn));
  // r varies from facet to facet but is smooth in the normal, so it stays steady across one.
  float r=mix(clamp(fine.b*.7+wide.b*.3,0.,1.),.5+.5*sin(n.x*29.+n.z*23.),drawn),steep=1.-n.y;
- // Rock breaks through where it is steep, along its own bumps.
+ // Rock breaks through where it is steep, along its own bumps. Where drawn land is steeper still
+ // hardly any grass is left between them, or it lies on a wall like a check.
  vec4 stone=surfaceAt(drawn>.5?26:1,world*.55,own,spot),turf=surfaceAt(2,world,vec3(0.,1.,0.),spot);
  // Layers follow the hillside across facet edges. Let snow settle in
  // gullies, leaving the steep ledges exposed.
@@ -134,7 +135,7 @@ void main(){
  float strata=(.08*sin(bed)+.05*sin(bed*2.7))*(1.+.7*drawn)*(1.-smoothstep(.55,2.,fwidth(bed)));
  float h=world.y+22.*(r-.5)*drawn+68.*fold+14.*(stone.b-1.)-46.*(spur-.5)*rugged,snowy=${snowOn('world')};
  vec3 bent=n,wild=mix(1.,turf.b,1./(1.+.01*far))*heath(world.xz,bent),c=${either('soil')}*mix(wild,turf.b*meadow(world.xz),drawn);vec4 skin=turf;n=normalize(mix(bent,n,drawn));
- float bare=smoothstep(.2+.06*drawn,.4+.04*drawn,steep+(.16+.06*drawn)*(stone.b-1.)+(.3*(spur-.5)-.12*(brook-.45))*rugged),pale=smoothstep(150.,230.,h)*(1.-smoothstep(.55,.75,steep)),
+ float bare=smoothstep(.2+.06*drawn,.4+.04*drawn,steep+mix(.16,.22-.2*smoothstep(.28,.4,steep),drawn)*(stone.b-1.)+(.3*(spur-.5)-.12*(brook-.45))*rugged),pale=smoothstep(150.,230.,h)*(1.-smoothstep(.55,.75,steep)),
   white=smoothstep(mix(265.,-6.,snowy),mix(300.,8.,snowy),h)*(1.-smoothstep(.45,.62,steep+.25*(1.-stone.b)));
  vec3 cliff=mix(${either('rock')},${either('peak')},pale)*stone.b*(1.+strata+.46*fold)*mix(1.,mix(.6,1.25,spur)*(1.+.25*smoothstep(.5,.8,brook)),rugged);
  c=mix(c,cliff,mix(bare,1.,pale));

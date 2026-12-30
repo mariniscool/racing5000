@@ -13,14 +13,14 @@ function giant(p,k){
  if(!plain)for(let i=0;i<5;i++){const a=i*1.26+k,c=cos(a),s=sin(a),l=4.4+1.8*dice(k,i+3);p.face([r*.7*c,4.6,r*.7*s],[l*c-.35*s,-1,l*s+.35*c],[r*.9*c-.6*s,-1,r*.9*s+.6*c],[r*.7*c,4.6,r*.7*s],bark[i%3],surface.bark);p.face([r*.7*c,4.6,r*.7*s],[l*c-.35*s,-1,l*s+.35*c],[r*.9*c+.6*s,-1,r*.9*s-.6*c],[r*.7*c,4.6,r*.7*s],bark[(i+1)%3],surface.bark);if(i%2)p.put('bud',1.7*r*c,.4,1.7*r*s,1.1,.5,1.1,moss[i%3],surface.leaf)}
  // Boughs in whorls down to the middle of the trunk, sprays all along them, drooping under
  // their own weight.
- const whorls=plain?11:17,step=plain?2.6:1.75,c=new T.Color(),way=V();
+ const whorls=plain?17:21,step=plain?2.1:1.6,c=new T.Color(),way=V();
  for(let i=0;i<whorls;i++){
   const t=i/whorls,y=h*(.4+.6*t**.9),l=8.4*(1-t)**.75+1.2,m=Math.round((plain?5:5.5)+2.5*(1-t));
   for(let j=0;j<m;j++){
    const a=i*2.4+k+(j+.6*dice(i,j+k))*2*PI/m,long=l*(.72+.42*dice(k+i,j)),u=cos(a),v=sin(a),n=Math.ceil(long/step);if(!plain&&i<9)p.put('stem',.3*long*u,y-.06*long,.3*long*v,.05+.02*long,.6*long,.05+.02*long,bark[0],surface.bark,-a,0,PI/2+.2);
    for(let o=0;o<n;o++){
     // Toward its tip a bough gets narrower; its sprays stand to the left and right of it.
-    const q=long-(o+.45)*step,side=o?(o%2?1:-1)*(.35+.22*o)*min(1,step/2):0,wide=(plain?4.3:2.9)*(.86+.28*dice(i+k,j+o*9))*(.72+.28*(1-t));if(q<.6)break;
+    const q=long-(o+.45)*step,side=o?(o%2?1:-1)*(.35+.22*o)*min(1,step/2):0,wide=(plain?3.5:2.7)*(.86+.28*dice(i+k,j+o*9))*(.72+.28*(1-t));if(q<.6)break;
     spray(p.q(q*u-side*v,y-.012*q*q-.12*q+.5*dice(j,o+i),q*v+side*u),way.set(u-.4*side*v,.78,v+.4*side*u).applyMatrix3(leafWay.setFromMatrix4(p.m)).normalize(),wide,c.set(leaves[(i+j+k)%4]).multiplyScalar((1-.07*o)*(.9+.2*dice(k+i,j+o*7))),surface.spruce)
    }
   }

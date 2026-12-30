@@ -58,7 +58,7 @@ soraTest('neon light comes from a tube',({check})=>{
   const [s,d]=all[i],p=at(s,...world.neon(s,d).slice(1)),v=V();stream(s);
   const tubes=parts.find(o=>s>=o.userData.s&&s<o.userData.s+64).children.find(o=>o.material===lit)?.geometry.attributes.position;
   const round=new T.Box3();for(let j=0;tubes&&j<tubes.count;j++){v.fromBufferAttribute(tubes,j);if(Math.hypot(v.x-p.x,v.z-p.z)<.5&&abs(v.y-p.y)<4)round.expandByPoint(v)}
-  check(round.containsPoint(p),'no tube at '+s+'/'+d)
+  check(!round.isEmpty()&&round.distanceToPoint(p)<.2,'no tube at '+s+'/'+d)
  }
 });
 

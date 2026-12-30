@@ -283,7 +283,9 @@ float soaked=1.-smoothstep(-7.6,-6.6,place.y+.4*skin.b);diffuseColor.rgb*=1.-.5*
  .replace('#include <lights_fragment_maps>',`#include <lights_fragment_maps>
 // Leaves let light through: trees glow where they stand before the sun.
 if(card||sward||leafy)reflectedLight.directDiffuse+=material.diffuseColor*vec3(1.15,1.,.55)*sunTint*openSky*sunShade(airRay,facet)*.31831
- *(.35*max(-dot(airNormal,sunWay),0.)+.9*pow(max(dot(normalize(airRay),sunWay),0.),6.));`)
+ *(.35*max(-dot(airNormal,sunWay),0.)+(sward?.45:.9)*pow(max(dot(normalize(airRay),sunWay),0.),6.));
+// They are dull: without this whole sprays turned white against a low sun.
+if(card||sward||leafy)reflectedLight.directSpecular*=.2;`)
 }
 const solid=surfaceMaterial();
 // How much brighter lights are than their colour: by day a lamp is just a
@@ -581,7 +583,9 @@ ${ripples}${blowing}`)
 vec2 rough=(skin.rg*2.-1.)*(.76-.34*polish)*(1.-.6*race)*(1.-.72*wet)*(1.-pool)/(1.+.02*length(airRay0))+rings;
 normal=normalize((viewMatrix*vec4(up+vec3(rough.x,0.,rough.y)*.8,0.)).xyz);`)
  .replace('#include <lights_fragment_maps>',`#include <lights_fragment_maps>
-// Wet asphalt draws every lamp out into a streak toward the camera.
+// Wet asphalt draws every lamp out into a streak toward the camera. Little of the moon's sheen
+// is left between them, or the shadow of the car cuts its red light off.
+reflectedLight.directSpecular*=1.-.75*wet*airDark.z;
 if(wet>0.){
  vec3 eye=normalize(airRay),bounce=reflect(eye,normalize(up+vec3(rough.x,0.,rough.y)*.05));float gloss=.04+.96*pow(1.-clamp(dot(-eye,up),0.,1.),5.);
  // In smooth pools a lamp holds its shape. On wet grit the reflection

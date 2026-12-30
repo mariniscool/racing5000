@@ -1,4 +1,4 @@
-"""Makes backdrop.js, the clouds and mountains of sky.js: python3 tools/backdrop.py [clouds|peaks]
+"""Makes backdrop.js, the clouds and mountains of sky.js: python3 tools/backdrop.py [clouds|day|dusk|peaks]
 
 Needs numpy, scipy, numba and Pillow with WebP, and three minutes; with a word behind it (or
 `crags`) only that part is made again. Nothing here is a photo. The clouds are heaps of vapour that light
@@ -106,7 +106,7 @@ def march(S,F,wide,rows,sun,cover,dark,at,clear):
             if al>.002:out[r,q,0]=L;out[r,q,1]=A;out[r,q,2]=al;out[r,q,3]=D/al
     return out
 @njit(parallel=True)
-def ice(S,wide,rows,at):
+def ice(S,wide,rows,at,much):
     """Thin streaks of ice, 9 km up, combed by the wind."""
     tall=rows.size;out=np.zeros((tall,wide),np.float32)
     for r in prange(tall):
@@ -114,15 +114,15 @@ def ice(S,wide,rows,at):
         for q in range(wide):
             a=(q+.5)/wide*2*np.pi-np.pi;x=l*np.sin(a)*np.cos(e);z=-l*np.cos(a)*np.cos(e);u=x*.86+z*.5;v=z*.86-x*.5;w=tap(S,u/90.+at[1],.2,v/90.+at[0])-.5;v+=9.*w;n=0.;k=1.;m=0.
             for o in range(5):f=2.**o;n+=k*tap(S,u/130.*f+.3*o,.13*o,v/21.*f);m+=k;k*=.55
-            out[r,q]=ease(.46,.80,n/m+.35*w)*ease(.03,.2,e)
+            out[r,q]=ease(.46,.80,n/m+.35*w+much)*ease(.03,.2,e)
     return out
 def clouds(name,wide,tall):
     """Where the sun stands (azimuth, elevation), how cloudy it is and how dark inside, how clear
     round the sun, and which clouds."""
-    az,el,cover,dark,clear,seed=dict(day=(2.2,.95,.57,9.,0.,205),dusk=(.37,.16,.56,8.,.2,204))[name]
+    az,el,cover,dark,clear,seed=dict(day=(2.2,.95,.57,9.,0.,205),dusk=(.37,.16,.54,8.,.2,17))[name]
     S,F=volumes();at=np.random.default_rng(seed).random(2);rows=np.radians(76)*(1-(np.arange(tall)+.5)/tall)**1.35 # as in sky.js
     o=march(S,F,wide,rows,np.array([np.sin(az)*np.cos(el),np.sin(el),-np.cos(az)*np.cos(el)]),cover,dark,at,clear);near=np.exp(-o[...,3]/70)
-    return np.sqrt(np.minimum(1,o[...,0]*near/4)),np.minimum(1,o[...,1]*near),o[...,2]*near,ice(S,wide,rows,at)
+    return np.sqrt(np.minimum(1,o[...,0]*near/4)),np.minimum(1,o[...,1]*near),o[...,2]*near,ice(S,wide,rows,at,.05*(name=='dusk'))
 
 # ---- Mountains
 @njit
@@ -237,8 +237,8 @@ def picture(bands,quality):
     print(len(bands[0][0]),'x',len(bands[0]),len(out.getvalue())>>10,'kB',flush=True);return 'data:image/webp;base64,'+b64encode(out.getvalue()).decode()
 if __name__=='__main__':
     file=Path(__file__).resolve().parent.parent/'backdrop.js';made=dict(re.findall(r"^(\w+):'(.*)'",file.read_text(),re.M)) if file.exists() else {};only=sys.argv[1:]
-    if not only or 'clouds' in only:
-        for name in('day','dusk'):made[name]=picture(clouds(name,4096,640),62)
+    for name in('day','dusk'):
+        if not only or 'clouds' in only or name in only:made[name]=picture(clouds(name,4096,640),62)
     if not only or 'peaks' in only:made['peaks']=picture(peaks(4096,256),70)
     if not only or 'crags' in only:bands,made['heights']=crags();made['crags']=picture(bands,72)
     file.write_text("// The clouds and mountains of sky.js, made by tools/backdrop.py. Don't edit by hand.\nconst backdrop={\n"+',\n'.join(f"{k}:'{v}'" for k,v in made.items())+'\n};\n',encoding='utf-8')

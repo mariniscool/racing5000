@@ -279,6 +279,8 @@ void main(){
  if(h>0.&&h<few){
   vec4 c=bankMix>=1.?clouds(bankTo,a,h,turn):mix(clouds(bankFrom,a,h,turn),clouds(bankTo,a,h,turn),bankMix);
   float shown=(1.-smoothstep(.6*few,few,h))*(1.-smoothstep(.94,.97,h));c.r*=c.r*4.;
+  // The moon is no sun: the edges of a cloud before it glow, they don't burn.
+  c.r/=1.+1.1*c.r*smoothstep(.6,1.,airDark.z);
   col=mix(col,cloudLit*(.75+.6*exp(-3.*q)),.5*c.a*shown);
   col=col*(1.-c.b*shown)+(cloudLit*c.r*.62+cloudShade*c.g*.85)*shown;
  }
@@ -289,7 +291,7 @@ void main(){
   vec3 n=vec3(m.x*2.-1.,0.,m.y*2.-1.);n.y=sqrt(max(0.,1.-dot(n,n)));
   float lit=max(dot(n,sunWay),0.),snow=smoothstep(.42,.62,m.b);
   vec3 c=mix(mix(peakFoot*(.3+1.6*m.b),mix(peakFoot,peakSnow,.35)*m.b,snow),mix(peakLit*(.35+1.7*m.b),peakSnow*1.25*m.b,snow),smoothstep(0.,1.,lit*1.15));
-  float clear=pow(max(m.a,.001),airShape.y*450.)*smoothstep(-.1,.45,up/size);
+  float clear=pow(max(m.a,.001),airShape.y*220.)*smoothstep(-.1,.45,up/size);
   col=mix(col,mix(airColor(normalize(vec3(d.x,.012,d.z))),c,clear),smoothstep(.03,.4,m.a));
  }
  // The reflections on the car and the road see the ground too.

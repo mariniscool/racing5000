@@ -28,7 +28,7 @@ const night={...skies.night,stars:.16,sky:[0x694376,0x17284e,0x050c21,0x101324],
  ambient:[0xbba6ff,0x694878,.84],moon:[.22,.25,1.3],stripes:[0xff668a,0xffac60,ice]};
 const blue={...night,sky:[0x326480,0x062941,0x020d20,0x111737],ambient:[0x9abaff,0x435497,.94],haze:[.00145,300],clouds:[0x617ee1,0x1b2451,.26]};
 const twilight={...blue,sky:[0x476790,0x124181,0x021836,0x08132e],moon:[-.34,.28,.62],haze:[.00103,250]};
-const ruby={...night,sky:[0xcd6966,0x613765,0x130e32,0x311a44],glow:[0xff7767,.32,2],ambient:[0xffc7ba,0x745178,.87]};
+const ruby={...night,sky:[0xcd6966,0x613765,0x130e32,0x311a44],clouds:[0xc46a90,0x3c1e4e,.36],glow:[0xff7767,.32,2],ambient:[0xffc7ba,0x745178,.87]};
 addWorld('tokyo',{name:'Tokyo Midnight',label:'Tokyo',length:end,bends,sectors,height,width,
  medals:[15700,13850,12900,12350],drift:[170000,290000,380000,465000],
  pads:[[145,1.65],[805,4.7],[1516,1.65],[2580,1.65],[3280,4.7],[3700,4.7],[4210,1.65],[5640,1.65],[6650,4.7],[7050,1.65],[7720,4.7],[8950,1.65]],
@@ -39,7 +39,7 @@ addWorld('tokyo',{name:'Tokyo Midnight',label:'Tokyo',length:end,bends,sectors,h
  streets:[[0,skyway],[arcade,end]],waterMirror:s=>ease(s,5160,5320)*(1-ease(s,6640,6800)),
  rain:[[-100,end+500,.16],[0,end+500,.84,8650]],thunder:[[4650,end+500,1,3970]],
  light:[[0,0,night],[1460,500,ruby],[2900,780,blue],[4690,800,twilight],[6300,900,{...night,stars:0,moon:[-.34,.28,.18],clouds:[0x715288,0x151739,.82]}]],
- colors:{road:0x85829b,line:[0xffb954,0xf5ebff,0xdedff5],sea:[0x080f34,0x163376],
+ colors:{road:0x85829b,line:[0xffb954,0xf5ebff,0xdedff5],sea:[0x080f34,0x163376],land:{soil:[0x3a384c,0x4a465c]},
   rail:[0x8c9cb8,0xaabdd7,0x5c6884,ice],lamp:[0x282447,0x4a4662,0xfff0cc,0xff9f7e],bend:[0x110e31,0xffc552,0xff682a]},
  areas:[[1490,480,{road:0x8d828c,line:[0xffbf54,0xffe6c6,0xffc7ba],bend:[0x441225,0xffda73,red],lamp:[0x371824,0x643a32,0xffd9a0,0xffa463]}],[3030,510,{road:0x6577a3,bend:[ink,ice,violet],lamp:[0x24294b,0x515e7b,0xffdea6,0xff9638]}],[5040,470,{road:0x5b7494,line:[0xffce76,0xb7f8ff,0xdedff5],bend:[ink,ice,0x468fff]}],
   [6820,600,{road:0x826b95,bend:[ink,0xffdc5e,pink]}]],
