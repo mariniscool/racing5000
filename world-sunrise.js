@@ -505,8 +505,9 @@ function harbour(){
 // A ship under sail before an arch of rock in the sea, among stacks.
 function seaRocks(){
  const m=afar(5740,-.84,600,1.5,.35),p=azure.pen(m);
- azure.rock(p,[[-46,-10,19],[-44,8,16],[-38,26,12],[-26,41,10],[-8,49,9.5],[12,48,10],[27,38,12],[36,22,14],[40,6,17],[42,-10,20]],3,undefined,20);
- for(const [x,z,h,r,k] of [[-86,10,34,13,5],[82,-14,42,12,6],[112,24,22,11,7],[-122,-20,16,9,8]]){const q=azure.pen(m.clone().multiply(new T.Matrix4().makeTranslation(x,0,z)));azure.rock(q,[[0,-8,r*1.2],[1,h*.35,r],[-1,h*.7,r*.8],[1,h*.92,r*.62],[1,h,.6]],k,undefined,h*.6)}
+ const stone=[0xe0c4a0,0xb98f6c],put=(name,x,z,size,turn,green,reach)=>{const n=m.clone().multiply(new T.Matrix4().makeRotationY(turn).scale(V(size,size,size)).setPosition(x,0,z)),o=V().setFromMatrixPosition(n);azure.pen(n).crag(name,stone,green);if(reach)shoals.push([o.x,o.z,reach*size*1.5])};
+ put('seaarch',0,0,1,0,40);for(const x of [-46,43]){const o=V(x,0,0).applyMatrix4(m);shoals.push([o.x,o.z,24])}
+ put('stack',-88,10,.86,1,24,15);put('stack',84,-14,1.05,3,24,15);put('stack',116,26,.55,5,24,15);put('skerry',-126,-20,1.1,2,9,17);put('skerry',150,-6,.8,4,9,17);put('skerry',-62,44,.55,.6,9,17)
 }
 // Yachts race round the arch, on the water that shows all the way down from the ridge.
 function regatta(){

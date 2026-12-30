@@ -314,12 +314,14 @@ const surfCode=`float surfPhase(vec2 p){
 // The sea: waves of every length tilt the surface, which reflects the sky (more toward the
 // horizon) over a body that turns lighter where the floor is near. Their crests break into
 // foam, and foam rolls in where the water ends. On HIGH it also mirrors the world above it (graphics.js).
+// Rocks that stand in the sea, [x, z, radius]: round the nearest ones the water is shallow.
+const shoals=[];
 const water=new T.Mesh(new T.PlaneGeometry(9000,20000),new T.ShaderMaterial({fog:false,
-uniforms:{mirror:{value:null},mirrored:{value:0},mirrorFade:{value:1},mirrorMatrix:{value:new T.Matrix4()},seaFloor:{value:seaFloor},wind:{value:world.wind},
+uniforms:{mirror:{value:null},mirrored:{value:0},mirrorFade:{value:1},mirrorMatrix:{value:new T.Matrix4()},seaFloor:{value:seaFloor},shoals:{value:new Float32Array(24)},wind:{value:world.wind},
  deep:{value:new T.Color(world.colors.sea[0])},shallow:{value:new T.Color(world.colors.sea[1])}},
 vertexShader:`varying vec3 p;void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
 fragmentShader:`#include <air>
-varying vec3 p;uniform sampler2D mirror,seaFloor;uniform mat4 mirrorMatrix;uniform float mirrored,mirrorFade,wind;uniform vec3 deep,shallow;
+varying vec3 p;uniform sampler2D mirror,seaFloor;uniform mat4 mirrorMatrix;uniform float mirrored,mirrorFade,wind;uniform vec3 deep,shallow,shoals[8];
 ${surfCode}
 float cloud(vec2 q){return texture2D(cloudField,q).r;}
 // The web that foam leaves on the water, 0 to 1.
@@ -347,7 +349,9 @@ void main(){
  g+=chop*.1*wind;
  vec3 n=normalize(vec3(-g.x,1.,-g.y)),r=reflect(v,n);float spread=sqrt(rough);r.y=abs(r.y)+.55*spread;r=normalize(r);
  // Metres of water, up to 24; the bottom shows through the first few, sand with dark meadows of weed.
- float depth=24.*(1.-texture2D(seaFloor,(p.xz/16.+.5)/256.).r),clear=exp(-depth*.2),weed=smoothstep(.47,.6,cloud(p.xz/150.+.37)+.3*(cloud(p.xz/37.)-.5));
+ float depth=24.*(1.-texture2D(seaFloor,(p.xz/16.+.5)/256.).r);
+ for(int i=0;i<8;i++)if(shoals[i].z>0.)depth=min(depth,max(0.,distance(p.xz,shoals[i].xy)-shoals[i].z+14.*(cloud(p.xz/60.)-.5))*.3+.25);
+ float clear=exp(-depth*.2),weed=smoothstep(.47,.6,cloud(p.xz/150.+.37)+.3*(cloud(p.xz/37.)-.5));
  float shade=sunShade(ray,vec3(0.,1.,0.)),lit=max(sunWay.y,0.);
  vec3 light=(skyLight+sunTint*lit*shade)*.31831;
  // Intersecting ripples concentrate sunlight on the shallow bottom.
@@ -371,3 +375,4 @@ void main(){
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }`}));water.rotation.x=-PI/2;water.position.set(0,-8,-6300);water.renderOrder=1;scene.add(water);
+water.onBeforeRender=(_,__,{position:{x,z}})=>{const far=([a,b])=>(a-x)**2+(b-z)**2;shoals.sort((a,b)=>far(a)-far(b)).slice(0,8).forEach((q,i)=>water.material.uniforms.shoals.value.set(q,i*3))};

@@ -334,8 +334,8 @@ if(t){
 (fork?.beside||world.side)(s,d);
 const guard=!onZebra&&world.rail(s,d);
 if(guard==='wall'){
- // A low stone wall with a lighter coping, and every other stone darker.
- edge(d,7.22,7.22,.1,wall[s/2&1],.78,surface.rock);edge(d,7.16,7.66,.78,wall[2],.78);edge(d,7.16,7.16,.7,wall[2],.78);edge(d,7.6,7.6,-.4,wall[1],.78)
+ // A low wall of stone with a lighter coping.
+ edge(d,7.22,7.22,.1,wall[0],.78,surface.ashlar);edge(d,7.16,7.66,.78,wall[2],.78);edge(d,7.16,7.16,.7,wall[2],.78);edge(d,7.6,7.6,-.4,wall[1],.78)
 }else if(guard){
  // Two triangles for 2 m of steel; every other plate laps over the last, bolted at a post.
  const c=new T.Color(rail[0]),l=d*(7.27+o),l2=d*(7.27+o2),was=indoor;if(s%4===0)indoor=.004;

@@ -50,6 +50,17 @@ function pen(m,cell=0){
   for(let i=0;i<faces.length;i++){const k=parts[floor(i/3)],j=3*faces[flip&&i%3?i%3===1?i+1:i-1:i];emit(made[k]??made,v.set(points[j],points[j+1]+h,points[j+2]).applyMatrix4(m),tints[k])}
   bulk=1/0
  }
+ // A rock of sculptures.js in the sea at y=0: two colours in layers, dark where the tide wets it, and
+ // grass on what is flat above `green`.
+ function crag(name,cols,green=1e9,grass=0x7f9a4c){
+  const {size,points,faces}=sculpture(name),[a,b,wet,turf]=[...cols,0x443c34,grass].map(c=>new T.Color(c)),flip=m.determinant()<0,t=[V(),V(),V()],c=new T.Color(),u=V(),w=V();bulk=size*m.getMaxScaleOnAxis();
+  for(let i=0;i<faces.length;i+=3){
+   for(const j of [0,1,2]){const n=3*faces[i+(flip&&j?3-j:j)];t[j].set(points[n],points[n+1],points[n+2])}
+   const up=u.subVectors(t[1],t[0]).cross(w.subVectors(t[2],t[0])).normalize().y*(flip?-1:1),y=(t[0].y+t[1].y+t[2].y)/3,flat=up>.6&&y>green;
+   for(const v of t){if(flat)c.copy(turf).multiplyScalar(.9+.2*dice(floor(v.x),floor(v.z)));else c.copy(a).lerp(b,.5+.5*sin(v.y*.55+.12*v.x)).lerp(wet,.75*clamp(1-(v.y-.6)/1.6));emit(flat?surface.grass:surface.rock,v.applyMatrix4(m),c)}
+  }
+  bulk=1/0
+ }
  const face=(a,b,c,d,col,made=surface.plaster)=>quad(made,q(...a),q(...b),q(...c),q(...d),col);
  // A wall with windows, w by h metres each with the wall round it.
  function wall([x0,z0],[x1,z1],y0,y1,col,w=2.6,h=3.8,from=0,to){
@@ -92,7 +103,7 @@ function pen(m,cell=0){
    face([a,y,z],[b,y,z],[b,y-.95,z-out],[a,y-.95,z-out],c,surface.plain);face([a,y-.95,z-out],[b,y-.95,z-out],[b,y-1.3,z-out],[a,y-1.3,z-out],c,surface.plain)
   }
  }
- return {m,q,put,box,sculpt,face,wall,walls,opening,lid,ledge,slope,balcony,awning}
+ return {m,q,put,box,sculpt,crag,face,wall,walls,opening,lid,ledge,slope,balcony,awning}
 }
 // The names of the hotels in lit letters: one picture for all of them.
 const names=['HOTEL AZUR','MIRAMAR','GRAND HOTEL','RIVIERA','SPLENDIDE','BELLE VUE','CASINO','LE PALAIS'];
@@ -526,17 +537,6 @@ function clipper(p){
  });
  for(let i=0;i<3;i++)p.face([0,30-6*i,-10.4-i],[0,7.5+i,-29+4.4*i],[.4,8+i,-14-i*1.5],[.4,8+i,-14-i*1.5],0xfff4de,surface.plain)
 }
-// Rock along a line of points [x, y, radius] in the plane z=0, in layers of colour.
-function rock(p,line,k,cols=[0xc99a76,0xb5835f,0xd8b08c,0xa8755a],green){
- const n=9,ring=line.map(([x,y,r],i)=>{
-  const [a,b]=[line[max(0,i-1)],line[min(line.length-1,i+1)]],l=Math.hypot(b[0]-a[0],b[1]-a[1]),u=[(b[1]-a[1])/l,(a[0]-b[0])/l];
-  return Array.from({length:n},(_,j)=>{const t=2*PI*j/n+.4*dice(k,i),q=r*(.72+.6*dice(i*n+j,k));return [x+u[0]*q*cos(t),y+u[1]*q*cos(t),q*sin(t)]})
- });
- for(let i=0;i<ring.length-1;i++)for(let j=0;j<n;j++){
-  const q=[ring[i][j],ring[i][(j+1)%n],ring[i+1][(j+1)%n],ring[i+1][j]],y=(q[0][1]+q[2][1])/2,flat=green&&abs((q[1][0]-q[0][0])*(q[3][2]-q[0][2])-(q[1][2]-q[0][2])*(q[3][0]-q[0][0]))>.8*Math.hypot(q[1][0]-q[0][0],q[1][1]-q[0][1],q[1][2]-q[0][2])*Math.hypot(q[3][0]-q[0][0],q[3][1]-q[0][1],q[3][2]-q[0][2]);
-  p.face(...q,flat&&y>green?0x7f9a4c:cols[floor(max(0,y+60)/5.5+dice(j,k))%cols.length],flat&&y>green?surface.grass:surface.rock)
- }
-}
 // Arches of stone below a road from a to b. foot(s) is the height of the ground.
 function arches(a,b,foot,col=0xd2ba94){
  const n=Math.round((b-a)/22),long=(b-a)/n,r=(long-3.6)/2,top=-1.7,spring=top-.9-r,m=12,c=(a+b)/2;
@@ -673,5 +673,5 @@ function plant(make,places,{k=0,key,code,detail,small=detail,reach=0,tree,tints}
   o.castShadow=m!==lit&&!code;if(small)o.layers.set(SMALL);o.userData={detail,grown:max(...places.map(p=>p.getMaxScaleOnAxis()))};o.computeBoundingSphere();o.boundingSphere.radius+=reach;group.add(o)
  }
 }
-return {dice,pick,pen,sculpture,stand,grown,oblong,oval,rounded,palace,deco,flats,tower,sail,casino,fountain,villa,palm,yacht,sloop,parasol,tub,cypress,bench,column,person,passer,garland,fireworks,cottage,pot,trimming,church,mill,sails,skiff,pine,drape,lemon,clipper,rock,arches,lighthouse,lampAt,beams,fort,balloon,fires,flags,pennants,wheel,wheelLegs,wheelSize,plant,cast}
+return {dice,pick,pen,sculpture,stand,grown,oblong,oval,rounded,palace,deco,flats,tower,sail,casino,fountain,villa,palm,yacht,sloop,parasol,tub,cypress,bench,column,person,passer,garland,fireworks,cottage,pot,trimming,church,mill,sails,skiff,pine,drape,lemon,clipper,arches,lighthouse,lampAt,beams,fort,balloon,fires,flags,pennants,wheel,wheelLegs,wheelSize,plant,cast}
 })();

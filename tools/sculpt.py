@@ -54,6 +54,13 @@ def blend(a,b,k):
     if k<=0:return np.minimum(a,b)
     h=np.clip(.5+.5*(b-a)/k,0,1);return b+(a-b)*h-k*h*(1-h)
 cut=lambda a,b,k=0:-blend(-a,b,k)              # a without b
+def rough(size,seed):
+    """Noise between -1 and 1 that changes over `size` metres."""
+    grid=np.random.default_rng(seed).random((24,24,24),np.float32);q=[np.asarray(P[i])/size+100.5 for i in range(3)];w=[np.floor(a) for a in q];f=[a-b for a,b in zip(q,w)];f=[a*a*(3-2*a) for a in f];i=[b.astype(int)%24 for b in w];out=0
+    for a in(0,1):
+        for b in(0,1):
+            for c in(0,1):out=out+(f[0] if a else 1-f[0])*(f[1] if b else 1-f[1])*(f[2] if c else 1-f[2])*grid[(i[0]+a)%24,(i[1]+b)%24,(i[2]+c)%24]
+    return out*2-1
 
 @njit(cache=True)
 def thin(v,f,who,count,border):
@@ -307,11 +314,21 @@ def camel(lies=False):
     yield 3,np.maximum(cover(.045),-cover(.0)),0;yield 2,np.maximum(np.maximum(cover(.06),abs(P[0]+.03)-.5),2.14+y-P[1]),0
 lying=lambda:camel(True)
 
+# ---- rocks in the sea, in metres: layers that stick out one over the other, worn and broken.
+def weathered(f,k,big=1):
+    y=P[1]/(6.2*big)+.45*rough(34*big,k);step=y-np.floor(y);ledge=np.where(step<.78,step/.78,(1-step)/.22)
+    return f-big*(1.5*ledge+3.1*rough(19*big,k+1)+1.7*rough(8*big,k+2)+.75*rough(3.6*big,k+3))
+def seaarch():
+    yield 0,weathered(limb((-46,-14,0,18),(-45,8,0,15),(-39,27,0,11.5),(-26,41,0,10),(-8,49,0,9.5),(12,48,0,10),(27,38,0,12),(37,22,0,13.5),(41,6,0,16),(43,-14,0,19)),3),0
+def stack():yield 0,weathered(limb((0,-10,0,14),(1,12,0,11.5),(-1,26,0,9.5),(1,34,0,8),(1,39,0,4.5)),11),0
+def skerry():yield 0,weathered(limb((-9,-8,0,10),(-6,1,1,8),(3,4,0,7.5),(10,-2,-2,8),flat=1.2),21,.8),0
+
 FIGURES={ # low and high corner, step and how many triangles
  'man':(man,(-.4,0,-.45),(.4,1.8,.35),.0095,430),'coat':(coat,(-.4,0,-.5),(.4,1.8,.35),.0095,430),'hoodie':(hoodie,(-.42,0,-.45),(.42,1.8,.35),.0095,500),
  'dress':(dress,(-.42,0,-.45),(.42,1.8,.35),.0095,500),'suit':(suit,(-.4,0,-.45),(.4,1.8,.35),.0095,480),'fan':(fan,(-.5,0,-.45),(.5,2.3,.35),.0095,420),
  'lady':(lady,(-.32,.34,-.3),(.32,1.86,.32),.0075,2200),'ladyLeg':(lady_leg,(-.1,-.78,-.2),(.1,0,.14),.0055,420),'ladyArm':(lady_arm,(-.1,-.68,-.14),(.1,.09,.12),.006,360),'bag':(bag,(-.09,-.36,-.18),(.09,.03,.18),.006,460),
  'king':(king,(-8,-.2,-7),(8,25.2,7.2),.11,3800),'bust':(bust,(-4,-3.4,-4.4),(4,8.2,4),.075,3600),'hand':(hand,(-2.2,-2.4,-1.9),(2.9,5.6,1.6),.055,900),
+ 'seaarch':(seaarch,(-72,-13,-28),(72,68,28),.85,3000),'stack':(stack,(-24,-9,-22),(24,50,22),.6,900),'skerry':(skerry,(-26,-7,-22),(27,17,22),.45,520),
  'camel':(camel,(-1.5,0,-.75),(2.95,3.55,.75),.024,1100),'lying':(lying,(-1.5,0,-.8),(2.95,2.3,.8),.024,900)}
 
 # The same people for a crowd, with fewer triangles.
