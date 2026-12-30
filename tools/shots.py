@@ -127,7 +127,7 @@ sheet.fillStyle='#111';sheet.fillRect(0,0,3*w,names.length*(h+top));sheet.font='
 const changed=names.map((name,i)=>{
  const pair=[images[2*i],images[2*i+1]],y=i*(h+top),{width:W,height:H}=pair[1],c=canvas(W,H);
  if(pair[0].width!==W||pair[0].height!==H)throw Error('Other image size at '+name);
- const [a,b]=pair.map(image=>{c.drawImage(image,0,0);return c.getImageData(0,0,W,H)});
+ const [a,b]=pair.map(image=>{c.clearRect(0,0,W,H);c.drawImage(image,0,0);return c.getImageData(0,0,W,H)});
  let count=0;
  for(let p=0;p<b.data.length;p+=4){
   const same=a.data[p]===b.data[p]&&a.data[p+1]===b.data[p+1]&&a.data[p+2]===b.data[p+2];
