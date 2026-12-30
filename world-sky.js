@@ -79,7 +79,9 @@ const gateAt=104;
 // Snow on the first kilometre: spruces, rocks, and lanterns on the edge of the road.
 function snowGate(){
  const {stand,plant,dice}=azure;
- aloft.moonGate(over(gateAt));summit.observatory(azure.pen(stand(132,-96,groundAt(132,-96)+13,0,1.15)));
+ // In the last ride of the story the gate is shut until all six are there (story.js).
+ const last=world.episode?.id==='sky';aloft.moonGate(over(gateAt),!last);if(last){const gate=aloft.seal(azure.stand(gateAt,0,0,-PI/2));scene.add(gate.root);world.gate=gate;if(story.seen('sky'))gate.cue(6,true)}
+ summit.observatory(azure.pen(stand(132,-96,groundAt(132,-96)+13,0,1.15)));
  const trees=[[],[],[]],rocks=[],banks=[];
  for(let s=-30,k=0;s<bridgeIn-20;s+=7)for(const d of [-1,1]){k++;const l=d*(14+out(s,d)+70*dice(k,1)**1.6),y=groundAt(s,l);if(abs(s-gateAt)<16&&abs(l)<34||y<-34||abs(s-132)<48&&l<-46)continue;(dice(k,2)<.7?trees[k%3]:k%2?rocks:banks).push(stand(s,l,y-.3,6*dice(k,3),.8+.7*dice(k,4)))}
  trees.forEach((list,k)=>plant(wild.white,list,{k,tree:true}));plant(summit.rock,rocks);plant(summit.bank,banks,{detail:true});
@@ -163,7 +165,7 @@ function firstLight(){
  for(const k of [0,1,2,3,4,5])plant(aloft.banner,rows.filter((_,i)=>(i>>1)%6===k).map(([s,d])=>stand(s,d*(10.8+out(s,d)),.2,d<0?PI/2:-PI/2)),{k,key:'banner',code:'transformed.z+=position.x*.2*sin(t*3.3-position.x*2.+position.y*.8);'});
  for(const k of [0,1,2])plant(mist.meadow,Array.from({length:230},(_,i)=>{const s=floor(8330+760*dice(i,k+40)),l=(i%2?1:-1)*(10.4+out(s,1)+17*dice(i,k+44)**1.5);return stand(s,l,groundAt(s,l)-.05,6*dice(i,k),1.1+.7*dice(i,k+48))}),{k,detail:true});
  const crowd=[[],[],[],[],[]];for(let i=0;i<110;i++){const s=floor(8800+230*dice(i,1)),d=i%2?1:-1,l=d*(11.6+out(s,d)+3.4*dice(i,2)**1.4);crowd[i%5].push(stand(s,l,groundAt(s,l),.9*(dice(i,4)-.5)))}
- crowd.forEach((list,k)=>plant(azure.passer,list,{k,small:true}));
+ if(!world.episode?.empty)crowd.forEach((list,k)=>plant(azure.passer,list,{k,small:true}));
  plant(mist.lantern,each(8373,total+80,34,s=>[-1,1].map(d=>stand(s,d*(10.4+out(s,d)),.2))));
  const place=(f,l,h,y=0,k=1)=>new T.Matrix4().makeRotationY(-a+y).scale(V(k,k,k)).setPosition(o.x+sin(a)*f+cos(a)*l,o.y+h,o.z-cos(a)*f+sin(a)*l);
  const spots=[[-560,-70,-6],[-430,86,6],[-300,-104,18],[-170,92,-14],[260,-150,10],[330,140,34],[150,-210,-30],[470,-250,60],[520,230,-10],[640,-90,90],[700,320,70],[210,250,-40],[820,-340,20],[900,180,110],[60,-300,20],[-60,240,0],[-160,-190,-20]];
@@ -200,7 +202,7 @@ function build(s){
  }
 }
 addWorld('sky',{
- name:'Sky Road',length:total,bends,height,clouds:34,
+ name:'Sky Road',length:total,bends,height,clouds:34,after:'sky',stage:38,
  sectors:[[0,'Snow Gate'],[bridgeIn,'Aurora Bridge'],[harbourIn,'Lantern Harbour'],[handsIn-100,'Bridge of Hands'],[ridgeIn,'Wind Ridge'],[ringIn,'First Light']],
  // The lights of the bridges, the harbour with its bell, the wind on the ridge and the birds of the morning.
  sounds:[{play:'wind',from:-60,to:2460,level:.42},{play:'crowd',from:2960,to:3600,level:.34},{play:'horn',at:[3080,46],lead:150,level:.3},{play:'bell',at:[3512,30],lead:190,level:.62},
@@ -212,7 +214,7 @@ addWorld('sky',{
  signs:[[1010,['LANTERN HARBOUR',harbourIn],['FIRST LIGHT',ringIn]],[4050,['WIND RIDGE',ridgeIn],['FIRST LIGHT',ringIn]],[6158,['FIRST LIGHT',ringIn],['FINISH',total]]],
  sights:[['snow gate',0,gateAt],['needle',1060,needleAt[0]],['bridge 1',900,spans[0][2]],['bridge 2',1880,spans[1][2]],['quays',2860,3512],['hand 1',4770,hands[0]],['hand 2',4930,hands[1]],['mill 1',6420,mills[0][0]],['mill 2',6740,mills[1][0]],['mill 3',7040,mills[2][0]],['mill 4',7350,mills[3][0]],['mill 6',8170,mills[5][0]],['first light',8380,ringAt]],
  snow:[[-45,bridgeIn+20],[bridgeIn-50,2300,.22]],wet:[[bridgeIn+30,3760]],streets:[street],
- rail:(s,d)=>!within([street],s),lamp:(s,d)=>d<0&&!within([street,...spans],s),
+ rail:(s,d)=>!within([street],s),lamp:(s,d)=>d<0&&!within([[gateAt-60,gateAt+20],street,...spans],s),
  neon:(s,d)=>{const span=spans.find(([a,b])=>s>a&&s<b);return span?[aloft.mixed(span[4],span[5],(s-span[0])/(span[1]-span[0])),d*9.4,6.5]:within([street],s)?[0xffa050,d*11.5,6.6]:null},
  leaves:s=>s>2420&&s<4110||s>8300,tints:{leaf:[0xffa2dc,0xffc6f0,0xf47ac6,0xffdafa]},
  landmarks,build,

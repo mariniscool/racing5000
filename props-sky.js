@@ -36,14 +36,14 @@ const glow=(p,r,w,z,col,n=72,from=0,to=2*PI)=>{for(let i=0;i<n;i++){const [a,b]=
 // The moon gate at the start: a ring of old stone round the road under a cap of snow, with a
 // lamp for each of the six, and a wall with a roof to either side. Its middle is 4.6 m up.
 const gateUp=4.6;
-function moonGate(p){
+function moonGate(p,lamps=true){
  const q=azure.pen(p.m.clone().multiply(new T.Matrix4().makeTranslation(0,gateUp,0))),stones=[0x8a86a8,0x7a7698,0x989ab8,0x706c90];
  hoop(q,12.7,16,-2.2,2.2,30,i=>stones[floor(dice(i,4)*4)],surface.rock);hoop(q,12.3,13.2,-2.6,2.6,60,i=>i%2?0xa8a4c4:0x9a96b8,surface.rock,.004);
  glow(q,14.6,.16,-2.42,0x6af0e0);glow(q,12.75,.2,-2.63,0xffd48a);
  // Snow on its back, thickest on top.
  for(let i=0;i<13;i++){const a=(i-6)*.19,r=16.2,k=cos(a);wild.lump(q,r*sin(a),r*cos(a),0,2+.5*dice(i,1),.9*k+.25,i,snow,surface.snow,.25,2.9,1)}
  six.forEach((c,i)=>{
-  const a=(i-2.5)*.42,x=14.4*sin(a),y=14.4*cos(a);q.put('drum',x,y,-2.5,1.25,.5,1.25,0x4a4668,surface.steel,0,PI/2);q.put('drum',x,y,-2.75,1.02,.2,1.02,brass,surface.smooth,0,PI/2);q.put('ball',x,y,-2.8,.8,.8,.55,c,lit);
+  const a=(2.5-i)*.42,x=14.4*sin(a),y=14.4*cos(a);q.put('drum',x,y,-2.5,1.25,.5,1.25,0x4a4668,surface.steel,0,PI/2);q.put('drum',x,y,-2.75,1.02,.2,1.02,brass,surface.smooth,0,PI/2);if(!lamps)return;q.put('ball',x,y,-2.8,.8,.8,.55,c,lit);
   flare(group,q.q(x,y,-4),9,c,.55)
  });
  for(const s of [-1,1]){
@@ -52,6 +52,36 @@ function moonGate(p){
   p.box(s*27.4,.4,0,2.4,18,2.8,0x7a7698,surface.rock);p.put('cone',s*27.4,11,0,2.6,3.4,2.6,0x3a4470,surface.roof);wild.lump(p,s*27.4,11.6,0,1.6,1.4,3,snow,surface.snow,.2,1.6,1);
   for(const x of [18,22.4])lantern(p,s*x,3.2,-1.7,.62,0xffb45a);p.box(s*27.4,6.4,-1.45,1,1.9,.2,0xffc46a,lit);flare(group,p.q(s*20,2.4,-2.4),9,0xffa050,.45)
  }
+}
+// The gate as the last ride of the story finds it: its lamps dark, and shut by a full moon. cue(n)
+// lights the first n of them; with the sixth the moon melts away from its middle. open: how far, 0 to 1.
+function seal(m){
+ const root=new T.Group(),since=six.map(()=>1e9),now=()=>skyTime.value,far=1e9,uniforms={seconds:skyTime,gone:{value:0}};let from=far;
+ root.applyMatrix4(m.clone().multiply(new T.Matrix4().makeTranslation(0,gateUp,0)));
+ const moon=new T.Mesh(new T.CircleGeometry(12.7,90),new T.ShaderMaterial({uniforms,transparent:true,side:T.DoubleSide,vertexShader:`#include <air>
+  varying vec2 p;varying vec3 ray;void main(){p=position.xy;vec4 w=modelMatrix*vec4(position,1.);ray=w.xyz-cameraPosition;gl_Position=projectionMatrix*viewMatrix*w;}`,fragmentShader:`#include <air>
+  uniform float seconds,gone;varying vec2 p;varying vec3 ray;
+  float hash(vec2 p){return fract(sin(dot(mod(p,1000.),vec2(23.53,54.38)))*43758.54);}
+  float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
+  void main(){
+   float r=length(p)/12.7,a=.12*seconds*(1.-r);vec2 q=mat2(cos(a),-sin(a),sin(a),cos(a))*p;
+   float cloud=.5*noise(q*.32+7.)+.3*noise(q*.8+3.)+.2*noise(q*2.1),sea=smoothstep(.42,.62,cloud),k=.55*r+.62*noise(p*.55+seconds*.05)+.2*noise(p*1.9)-1.5*gone;
+   if(k<0.)discard;
+   vec3 c=mix(vec3(.86,.93,1.),vec3(.36,.52,.86),sea)*(.62+.1*sin(seconds*.8))+vec3(.2,.75,.8)*pow(r,7.);
+   c+=vec3(.75,1.5,1.35)*exp(-k*16.)*step(.001,gone);
+   gl_FragColor=vec4(haze(c,ray),1.);
+   #include <tonemapping_fragment>
+   #include <colorspace_fragment>
+  }`}));
+ moon.onBeforeRender=()=>{uniforms.gone.value=open()};root.add(moon);
+ const open=()=>clamp((now()-from)/2.6);
+ six.forEach((c,i)=>{
+  const a=(2.5-i)*.42,hue=new T.Color(c),mat=new T.MeshBasicMaterial({color:0}),ball=new T.Mesh(new T.SphereGeometry(.8,14,10),mat),halo=flare(root,V(14.4*sin(a),14.4*cos(a),-4.2),9,c,0);
+  ball.position.set(14.4*sin(a),14.4*cos(a),-2.8);ball.scale.z=.7;root.add(ball);
+  // A lamp flares up as it is lit, and then burns.
+  ball.onBeforeRender=()=>{const t=now()-since[i],on=clamp(t/.25),first=on*exp(-2.2*max(0,t-.25));mat.color.copy(hue).multiplyScalar(.05+1.25*on+1.6*first);halo.material.opacity=.6*on+.4*first;halo.scale.setScalar(9+15*first)}
+ });
+ return {root,cue(n,at_once=reduceMotion){since.forEach((t,i)=>{if(i<n&&t===1e9)since[i]=at_once?-1e9:now()});if(n>5&&from===far)from=at_once?-1e9:now()+.7;if(at_once&&n>5)moon.visible=false},get open(){return open()}}
 }
 // A pylon like the eye of a needle: two legs that meet in a point `high` metres over the deck and
 // again far below it, with lines of light along the inside. The road goes through the eye.
@@ -260,5 +290,5 @@ function shrine(p,k){
  for(let i=0;i<=n;i++){const r=5-1.1*i,h=3.4-.3*i;p.box(0,y+h/2,0,2*r*.72,h,2*r*.72,0xa8443c,surface.plaster);for(const s of [-1,1]){p.box(0,y+h/2,s*r*.73,r*.8,h*.6,.1,c,lit);p.box(s*r*.73,y+h/2,0,.1,h*.6,r*.8,c,lit)}y+=h;p.slope(oblong(-r*1.25,-r*1.25,r*1.25,r*1.25),y-.3,oblong(-r*.6,-r*.6,r*.6,r*.6),y+1.5,0x3c4a90);y+=1.4}
  p.put('stem',0,y+1.6,0,.16,4,.16,brass);flare(group,p.q(0,5,0),30,c,.6)
 }
-return {six,mixed,lantern,post,string,hoop,glow,gateUp,moonGate,pylon,cables,beacon,beaconAt,house,bellTower,bellAt,airship,screws,screw,pier,dragonHead,dragonDisc,wish,giant,vaneAt,vaneTower,vane,cloth,hang,line,pole,banner,mastOf,carp,pinwheel,stick,kite,crane,sheep,sunRing,ringIn,ringOut,shrine}
+return {six,mixed,lantern,post,string,hoop,glow,gateUp,moonGate,seal,pylon,cables,beacon,beaconAt,house,bellTower,bellAt,airship,screws,screw,pier,dragonHead,dragonDisc,wish,giant,vaneAt,vaneTower,vane,cloth,hang,line,pole,banner,mastOf,carp,pinwheel,stick,kite,crane,sheep,sunRing,ringIn,ringOut,shrine}
 })();

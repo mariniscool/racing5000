@@ -11,7 +11,7 @@ const career=(()=>{
  const nowhere='This browser saves nothing, so the story can\'t go on from one ride to the next';
 
  // What a step asks, in a few words.
- const asks=s=>({ride:'REACH THE FINISH',race:places[s.goal],duel:'BEAT '+s.chapter.id.toUpperCase(),chase:s.goal?s.goal+' TAKEDOWNS AND ESCAPE':'ESCAPE',drift:medals[s.goal]+' OR BETTER',secret:'FIND THE PLACE IN THE PHOTO'})[s.kind];
+ const asks=s=>s.asks||({ride:'REACH THE FINISH',race:places[s.goal],duel:'BEAT '+s.chapter.id.toUpperCase(),chase:s.goal?s.goal+' TAKEDOWNS AND ESCAPE':'ESCAPE',drift:medals[s.goal]+' OR BETTER',secret:'FIND THE PLACE IN THE PHOTO'})[s.kind];
  const crewOf=s=>s.crew?.map(id=>({name:story.people[id].name,color:story.people[id].color,car:rivals.duels[id]?.car}));
  // The ride of this step, always the same one.
  function set(){
@@ -24,18 +24,18 @@ const career=(()=>{
  // The place a step asks for, and whether this ride went through it.
  const found=()=>secrets.taken.includes(secrets.places.find(p=>p.id===step.find)?.k);
  // Whose car stands in a scene: of the one the chapter is about, if they are there and not on the phone.
- const there=lines=>lines.some(([who,how])=>who===step.chapter.id&&how!=='call'&&how!=='message')?step.chapter.id:null;
+ const there=lines=>!step.chapter.walks&&lines.some(([who,how])=>who===step.chapter.id&&how!=='call'&&how!=='message')?step.chapter.id:null;
  const again=()=>{const c=contest();if(c.level&&step.heat)c.heat=step.heat};
  function enter(){
   // A paint that was won but couldn't be stored then.
-  for(const c of story.chapters)if(beaten(c))wallet.award('paint',c.id);
+  for(const c of [...story.chapters,story.last])if(beaten(c))wallet.award('paint',c.id);
   if(step){set();addEventListener('load',()=>intro())}
   else if(!practice&&routeParams.has('career'))addEventListener('load',()=>show())
  }
  // The scene before a step plays by itself the first time.
  function intro(){
   if(story.seen(step.id)||!step.before){$('start').focus();return}
-  scenes.play(step.before,{who:['ride','duel','race'].includes(step.kind)?null:there(step.before),from:step.chapter,indoors:step.id==='wake'},()=>{story.see(step.id);$('start').focus()})
+  scenes.play(step.before,{who:['ride','duel','race'].includes(step.kind)?null:there(step.before),team:step.teams?.[0],from:step.chapter,indoors:step.id==='wake'},()=>{story.see(step.id);world.gate?.cue(6);$('start').focus()})
  }
  // Starts a step: here when this page has its world already, or else on its own page.
  function begin(s){
@@ -83,7 +83,7 @@ const career=(()=>{
   if(!s.after){go();return}
   // Both cars stand still behind the line.
   race.choose(0);chase.choose(0);driftRun.choose(0);reset();const offset=world.mirrored?2.4:-2.4;Object.assign(run,{s:total+world.stage,offset,follow:offset});outro=1;
-  scenes.play(s.after,{who:there(s.after),from:s.chapter},go)
+  scenes.play(s.after,{who:there(s.after),team:s.teams?.[1],from:s.chapter},go)
  }
 
  // ---- What is said on the way, with the hand of who says it at the wheel, top left. Never a warning.
@@ -124,9 +124,9 @@ const career=(()=>{
    '</svg><div class="words">'+story.chapters.map(c=>'<b>'+(beaten(c)?c.piece:'?')+'</b>').join('')+'</div>'
  }
  function show(fresh=null){
-  const next=story.next(),now=next?.chapter,count=story.chapters.filter(beaten).length;
+  const next=story.next(),now=next?.chapter,count=story.chapters.filter(beaten).length,[end]=story.last.steps;
   $('careerState').textContent='Career · '+(count?count+' of 5 pieces of the map':'Five drivers, five pieces of a map');
-  $('careerTitle').textContent=next?'THE ROAD TO SKY ROAD':'THE MAP IS WHOLE';
+  $('careerTitle').textContent=!next?'TEAM SORA':next===end?'THE MAP IS WHOLE':'THE ROAD TO SKY ROAD';
   $('careerHint').textContent=story.saved?'':nowhere;
   rows.replaceChildren(...story.chapters.map(c=>{
    const own=beaten(c),open=c===now||own,all=c.steps.length;
@@ -141,13 +141,18 @@ const career=(()=>{
    card.append(list);return card
   }));
   $('careerMap').innerHTML=map(fresh);
-  const foot=$('careerNext');$('careerGo').hidden=!next;
+  // Where the map ends the last ride begins.
+  if(count===5){const b=el('button',next?'go':'go done',end.chapter.title,el('i','',next?asks(end):'DONE'));b.onclick=()=>begin(end);$('careerMap').append(b)}
+  const foot=$('careerNext');
   if(next){
-   const img=el('img');img.src=cupPictures[next.road+(next.look?'-'+next.look:'')];img.alt='';
+   const img=el('img');img.src=cupPictures[next.road+(next.look?'-'+next.look:'')]||mapPictures[next.road]?.[0]||'';img.alt='';
    foot.replaceChildren(img,el('div','',el('small','',next.chapter.number+'.'+next.number+'　'+worlds[next.road].name+' · '+next.about),el('b','',next.title+'　'),el('em','',dollars(next.pays)+(next.kind==='duel'?' + '+shop.paint.find(p=>p.id===next.chapter.id).name:''))));
    $('careerGo').textContent=next.id==='wake'?'OPEN THE GARAGE　❯❯':'GO　❯❯';$('careerGo').onclick=()=>begin(next)
-  }else foot.replaceChildren(el('div','',el('small','','Snow Peak · The gate behind the observatory'),el('b','','SKY ROAD OPENS SOON')));
-  document.body.dataset.career='';if(!panel.open)panel.showModal();(next?$('careerGo'):$('careerClose')).focus();
+  }else{
+   const img=el('img');img.src=mapPictures[end.road]?.[0]||'';img.alt='';foot.replaceChildren(img,el('div','',el('small','','The gate behind the observatory stays open now, for everything the other roads have'),el('b','','SKY ROAD IS OPEN')));
+   $('careerGo').textContent='DRIVE IT　❯❯';$('careerGo').onclick=()=>api.go(worlds[end.road].query)
+  }
+  document.body.dataset.career='';if(!panel.open)panel.showModal();$('careerGo').focus();
   if(fresh)jukebox.sting('piece')
  }
  function shut(){delete document.body.dataset.career;if(panel.open)panel.close()}

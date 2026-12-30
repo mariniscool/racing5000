@@ -30,7 +30,15 @@ const scenes=(()=>{
   his:[[6.4,-2.5,.6],[0,.5,.72],33,[-.12,.05,.02],[]],
   over:[[-7,1.7,1.5],[16,-.4,.7],27,[.1,-.02,0],[]],
   // All six before the sun comes up.
-  six:[[17,.9,3.3],[-7,.7,.9],43,[.5,0,.16]]
+  six:[[17,.9,3.3],[-7,.7,.9],43,[.5,0,.16]],
+  // The last ride: the gate over all of them, the five on either side of the road, the lamps of the gate,
+  // and two of the same car, one of them of light. At its end the ring with the sun, and all six before it.
+  gate:[[-17,5,2.7],[70,-1.6,10.5],46,[.7,0,.04]],
+  guard:[[43,2.3,1.5],[8,2.3,1.5],33,[-.4,0,.03]],
+  lamps:[[57,2.3,3.2],[104,10.5,10.6],50,[.5,0,.02]],
+  light:[[10.4,2.3,1.15],[0,-.2,.72],41,[-.25,0,.01]],
+  sun:[[-12.5,3.6,1.9],[60,2.4,8],44,[.5,0,.05]],
+  dawn:[[-33,4.2,4.9],[52,2.2,.4],36,[-.14,0,.07]]
  };
 
  // ---- What is drawn: a hand of hands.js in the colours of who it belongs to, and under its
@@ -61,6 +69,10 @@ const scenes=(()=>{
    '<path d="M73 32V19.500H75V22H85V19.500H87V32H85V24H75V32Z" fill="#170c26"/></svg>'
  };
  const things={
+  // Seven of them, and the cord for the last one.
+  seven:()=>team([['riko',219,8],['noor',168],['yuna',116],['vega',65],['dash',14],['milo',322,8],['you',270,5]],'TEAM SORA'),
+  cord:()=>{const ring=(w,c,more='')=>`<ellipse cx="86" cy="62" rx="47" ry="33" fill="none" stroke="${c}" stroke-width="${w}" ${more}/>`,ends=(w,c)=>`<path d="M88 95Q80 112 66 118M90 95Q102 110 104 124" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
+   return '<g class="rim" style="stroke:#fff6e8">'+ring(21,'#fff6e8')+ends(18,'#fff6e8')+'</g>'+ring(14,'#170c26')+ends(11,'#170c26')+ring(9,'#54e0d0')+ends(6.5,'#54e0d0')+ring(9,'#2a8f98','stroke-dasharray="3.4 6.2"')+'<circle cx="89" cy="95" r="9.500" fill="#170c26"/><circle cx="89" cy="95" r="6.800" fill="#54e0d0"/><path d="M84 93Q89 98 94 93" fill="none" stroke="#2a8f98" stroke-width="2.4"/>'},
   photo:()=>team([['riko',212],['noor',158,8],['vega',96],['dash',28],['milo',334,8],['yuna',268,5]],'TEAM SORA'),
   four:()=>team([['milo',334,8],['dash',28],['vega',96],['you',268,5]],'ROOM FOR MORE'),
   tracks,
@@ -93,7 +105,8 @@ const scenes=(()=>{
   const {userData:u}=arm,gesture=lines?.[at]?.[1],up=gesture!=='sink'&&views[shot]?.[4]?.length?1:0;
   u.up=reduceMotion?up:mix(u.up,up,min(1,dt*(up?6:1.5)));u.glad=mix(u.glad,+(gesture==='hail'),min(1,dt*(gesture==='hail'?9:2.4)))
  }
- const other=()=>guests?.[0].d||rivals.field[0]?.d;
+ // Who comes on foot stands at the car of the player.
+ const other=()=>chapter?.walks?run:guests?.[0].d||rivals.field[0]?.d;
  function drawArm(){
   const place=views[shot]?.[4],d=other();arm.visible=!!(d&&place?.length);if(!arm.visible)return;
   const [on,side,high,turned,lean]=place,{up,glad}=arm.userData,swing=reduceMotion?0:glad*sin(clockNow*13)*.34+(1-glad)*sin(clockNow*1.7)*.04;
@@ -112,15 +125,15 @@ const scenes=(()=>{
  // list: who, metres on from the player's car and to the right, and how long after the rest they come, if they do
  // so for the shot of all `six`. comes: whether the first is seen to arrive. far: they stand across the road, turned round.
  function visit(list,comes,far){
-  guests=list.map(([who,on,right,wait])=>({who,wait,far,from:wait>=0?1e9:comes&&!reduceMotion?0:-1e9,on:far?26:on,color:story.people[who].color,pose:stance(),
+  guests=list.map(([who,on,right,wait,turn=0,manner=who])=>({who,wait,far,turn,manner,from:wait>=0?1e9:comes&&!reduceMotion?0:-1e9,on:far?26:on,color:story.people[who].color,pose:stance(),
    d:Object.assign(createDrive(rivals.duels[who].car),{offset:run.offset+side_*(far?3.6:right)})}));
   cars=fleet(guests.map(g=>g.d.car),()=>guests);scene.add(cars.root);cars.reset();clearTyres();come(0);graphics.compile(cars.root)
  }
  function come(dt){
   for(const g of guests){
-   const [seconds,left,turned]=manners[g.who],{d,pose}=g,t=clamp((clockNow-g.from)/seconds),was=d.speed,s=run.s+g.on+(g.far?0:clockNow<g.from?-400:left(t));
+   const [seconds,left,turned]=manners[g.manner],{d,pose}=g,t=clamp((clockNow-g.from)/seconds),was=d.speed,s=run.s+g.on+(g.far?0:clockNow<g.from?-400:left(t));
    if(g.wait>=0&&shot==='six'&&g.from===1e9)g.from=reduceMotion?-1e9:clockNow+g.wait;
-   d.speed=dt&&abs(s-d.s)<9?max(0,s-d.s)/dt:0;d.accel=dt?(d.speed-was)/dt:0;d.s=s;pose.yaw=g.far?PI:turned(t);d.drifting=t<1&&abs(sin(pose.yaw/2))>.07;
+   d.speed=dt&&abs(s-d.s)<9?max(0,s-d.s)/dt:0;d.accel=dt?(d.speed-was)/dt:0;d.s=s;pose.yaw=g.far?PI:turned(t)+g.turn;d.drifting=t<1&&abs(sin(pose.yaw/2))>.07;
    g.braking=t>.4&&t<1;pose.wheel=clamp(-.9*sin(pose.yaw),-.55,.55);pose.pitch=mix(pose.pitch,clamp(d.accel*.0012,-.035,.035),min(1,9*dt));
    // Her lamps go on.
    g.dark=g.who==='noor'&&t<1&&(t<.5||t>.6&&t<.72)
@@ -132,12 +145,15 @@ const scenes=(()=>{
  const elbows={hatch:[-.1,-.7,.94],coupe:[-.25,-.7,.8],rally:[-.1,-.68,1],hyper:[-.1,-.56,.86]};
  // Where the others stop, for the last picture of the five chapters.
  const rest=[['milo',-5.4,2.3,.2],['dash',-6.6,6.9,1],['vega',-13,4.6,1.7],['noor',-7.6,-1.9,2.9]];
- // Plays a scene and calls done. who: whose car stands there too; from: the chapter it is in.
- function play(list,{who=null,indoors=false,from=null}={},done=()=>{}){
+ // All five at once: on either side of the road before the gate, and coming up to the sun one after the other.
+ const teams={gate:[['milo',12,7.9,,-.42],['dash',12,-3.3,,.42],['vega',19,7.9,,-.42],['noor',19,-3.3,,.42],['riko',26,7.9,,-.42]],
+  sun:[['milo',-5.4,2.3,.1],['dash',-6.6,6.9,.8],['vega',-13,4.6,1.5],['noor',-9.6,-2.1,2.2,0,'riko'],['riko',2.5,5,2.9]]};
+ // Plays a scene and calls done. who: whose car stands there too, or team: all of them; from: the chapter it is in.
+ function play(list,{who=null,team=null,indoors=false,from=null}={},done=()=>{}){
   if(!list?.length||practice){done();return}
   lines=list;at=-1;then=done;shot='';clockNow=0;inside=indoors;chapter=from;last=performance.now();
   const shows=name=>list.some(l=>l[3]===name);
-  if(inside)opening.enter();else if(who)visit([[who,2.5,5],...shows('six')?rest:[]],shows('arrive'),shows('far'));
+  if(inside)opening.enter();else if(team)visit(teams[team],false,false);else if(who)visit([[who,2.5,5],...shows('six')?rest:[]],shows('arrive'),shows('far'));
   if(!inside&&chapter&&['behind','window','screen'].some(shows))reach(chapter.id);
   // The arm comes over the roof or out of the window, wherever that is.
   const car=arm&&rivals.duels[chapter.id].car;rise=arm?crown(car)-crown('hatch'):0;
@@ -165,7 +181,8 @@ const scenes=(()=>{
   $('sceneLive').textContent=(p?.name?p.name+': ':'')+(text||(thing==='piece'?chapter.piece:thing==='note'?story.note.join(' '):''));
   typed=p&&text&&!reduceMotion?0:1;reveal();
   if(thing==='piece'&&was[4]!=='piece')jukebox.sting('piece');
-  if(more==='siren'&&was[5]!==more)wail()
+  if(more==='siren'&&was[5]!==more)wail();
+  if(more>0)world.gate?.cue(more)
  }
  // A siren a few streets away, that comes and goes.
  function wail(){

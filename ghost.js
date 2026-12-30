@@ -1,7 +1,9 @@
 'use strict';
 // The ghost: the best ride on this road in this car, driving along as a car of light. It
 // only looks at the trace of that ride (trail.js) and the clock, touches nothing and never
-// feeds back into a ride. Not in a race, chase, drift run, cup or practice.
+// feeds back into a ride. Not in a race, chase, drift run, cup or practice. In the last ride
+// of the story the same car of light is who you race (`light` in rivals.js), and it leaves
+// its line behind on the road.
 const ghost=(()=>{
  const option=$('ghostSetting'),{stride}=bestLine;
  try{option.checked=localStorage.getItem('sora-ghost')!=='0'}catch{option.checked=true}
@@ -85,8 +87,32 @@ const ghost=(()=>{
   jets.forEach((o,i)=>o.position.set((2*i-1)*fit.pipes[0],fit.pipes[1],fit.pipes[2]+.08))
  });
  const spin=new T.Object3D(),place=V();spin.rotation.order='YXZ';
+ // The line it leaves: the last places it was, a step apart, as a ribbon that fades.
+ const N=64,STEP=1.7,line=[],geo=new T.BufferGeometry(),spots=new T.BufferAttribute(new Float32Array(6*N),3).setUsage(T.DynamicDrawUsage);
+ geo.setAttribute('position',spots);geo.setAttribute('where',new T.BufferAttribute(new Float32Array(Array.from({length:2*N},(_,i)=>[i%2?1:-1,(i>>1)/(N-1)]).flat()),2));geo.setIndex(Array.from({length:N-1},(_,i)=>[0,1,2,2,1,3].map(k=>2*i+k)).flat());
+ const ribbon=new T.Mesh(geo,new T.ShaderMaterial({...added,side:T.DoubleSide,uniforms,vertexShader:`#include <air>
+  attribute vec2 where;varying vec2 at;varying vec3 ray;void main(){at=where;ray=position-cameraPosition;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);gl_Position.z-=.0006*gl_Position.w;}`,fragmentShader:`#include <air>
+  uniform vec3 hue;uniform float shown,seconds;varying vec2 at;varying vec3 ray;
+  void main(){float side=abs(at.x),edge=smoothstep(1.,.86,side)*smoothstep(.62,.86,side),a=(.2*(1.-side)+.75*edge)*pow(1.-at.y,1.4)*smoothstep(0.,.05,at.y)*(.8+.2*sin(at.y*90.+seconds*14.));
+   gl_FragColor=vec4(hue*1.5,a*shown*(1.-hazeAmount(ray)));
+   #include <tonemapping_fragment>
+   #include <colorspace_fragment>
+  }`}));
+ ribbon.frustumCulled=false;ribbon.renderOrder=1;ribbon.visible=false;scene.add(ribbon);
+ function leave({s,offset,y}){
+  if(line.length&&s<line[0][0]-1)line.length=0;
+  if(!line.length||s-line[0][0]>=STEP)line.unshift([s,offset,y]);
+  line.length=min(line.length,N-1);
+  const p=[[s,offset,y],...line];ribbon.visible=root.visible&&line.length>2;if(!ribbon.visible)return;
+  for(let i=0;i<N;i++){const [s,l,h]=p[min(i,p.length-1)];for(const d of [0,1]){const q=at(s,l+(d-.5)*1.9,h+.06);spots.setXYZ(2*i+d,q.x,q.y,q.z)}}
+  spots.needsUpdate=true
+ }
+ // Who you race, if it is only light, in the words of find().
+ const rider={root:new T.Group(),reset(){line.length=0},tick(){},draw(){},sound(){}};
+ const raced=()=>{if(!race.level||!rivals.duel?.light)return null;const {d,pose}=rivals.field[0];return {s:d.s,offset:d.offset,y:d.y,yaw:pose.yaw,power:clamp(max(d.boost,d.pad)/.35),from:null,to:null,gone:false,open:world.gate?.open??1}};
  function draw(){
-  const g=option.checked&&!practice&&!contest().level&&(mode==='drive'||mode==='pause'||mode==='finish'&&outro<1)&&run.time>0?find(run.time+2.19*outro):null;
+  ribbon.visible=false;
+  const other=raced(),g=other?other:option.checked&&!practice&&!contest().level&&(mode==='drive'||mode==='pause'||mode==='finish'&&outro<1)&&run.time>0?find(run.time+2.19*outro):null;
   root.visible=!!g;if(!g)return;
   const {s,offset,y,yaw,from,to}=g,far=air.airState.value.y;
   // On another road than the player it is behind rock, but for the mouth of the way in.
@@ -100,8 +126,8 @@ const ghost=(()=>{
   }
   // It thins out near the player's car, more so near the lens: whoever drives through it
   // must see the road. Far off it goes where the road does.
-  const near=place.distanceTo(car.position),shown=mix(.16,1,smoothstep(2.4,9,near))*smoothstep(3.5,9,place.distanceTo(camera.position))*(1-smoothstep(.75*far,.97*far,s-run.s))*(g.gone?exp(-2.2*(run.time+2.19*outro-times.at(-1))):1)*smoothstep(0,1.2,run.time);
-  root.visible=shown>.01&&s>run.s-14;if(!root.visible)return;
+  const near=place.distanceTo(car.position),shown=mix(other?.45:.16,1,smoothstep(2.4,9,near))*smoothstep(3.5,9,place.distanceTo(camera.position))*(1-smoothstep(.75*far,.97*far,s-run.s))*(g.gone?exp(-2.2*(run.time+2.19*outro-times.at(-1))):1)*(other?other.open:smoothstep(0,1.2,run.time));
+  root.visible=shown>.01&&s>run.s-(scenes.on?99:14);if(!root.visible)return;
   uniforms.shown.value=shown;uniforms.day.value=1-night.value;
   root.position.copy(place);root.rotation.set(tip,-aim,-bank);
   frame.rotation.y=-yaw;fire.uniforms.power.value=g.power*shown;for(const o of jets)o.visible=g.power>.05;for(const o of embers)o.material.opacity=.6*shown;
@@ -113,7 +139,8 @@ const ghost=(()=>{
    spin.rotation.set(-side*(s/fit.radius%(2*PI)),-yaw-(n?0:clamp(.3*bend-.9*yaw,-.5,.5))+(side<0?PI:0),0);spin.updateMatrix();
    for(const o of wheels)o.setMatrixAt(i,spin.matrix);i++
   });
-  for(const o of wheels)o.instanceMatrix.needsUpdate=true
+  for(const o of wheels)o.instanceMatrix.needsUpdate=true;
+  if(other)leave(g)
  }
- return {draw,find,root,option,get on(){return option.checked&&!practice}}
+ return {draw,find,root,rider,option,get on(){return option.checked&&!practice}}
 })();

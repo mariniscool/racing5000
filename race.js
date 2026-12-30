@@ -32,7 +32,7 @@ const race=(()=>{
   if(!level)return;
   // Under each car is the player's, but for a duel; in the story they look like their own.
   const own=duel?[rivals.duels[duel].car]:rivals.drivers.map((_,i)=>cast?.[i].car||model.id),key=own.join();
-  if(!made.has(key))made.set(key,fleet(own));
+  if(!made.has(key))made.set(key,rivals.duels[duel]?.light?ghost.rider:fleet(own));
   cars=made.get(key);
   scene.add(cars.root);
   rivals.reset(level,heat,model.id,duel);

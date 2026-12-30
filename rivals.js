@@ -34,13 +34,15 @@ const rivals=(()=>{
  // grit: how much faster than the car can go they are from 200 m behind, so a duel stays
  // one. sway: how far they weave over a straight (m). slide: how long they hold a drift
  // (s). close: how near they pass (1: with care). faults: what they do wrong. dark: they
- // drive without lamps.
+ // drive without lamps. light: no car at all but the light of an old ride (ghost.js), that
+ // minds nobody and that you can drive right through; `who` it was, as in `drivers`.
  const duels={
   milo:{level:1,car:'hatch',cruise:60.9,wait:6,grit:.1,drift:.45,from:.24,fault:.2,faults:['late','wide','early'],pads:1,jumps:1,line:.6,sway:1.5,home:1,late:.35,share:.6},
   dash:{level:2,car:'coupe',cruise:66,wait:3,grit:.05,drift:.5,from:.3,fault:.12,faults:['late','wide'],pads:.9,jumps:.8,line:.95,sway:.5,home:-1,late:0,share:.7,close:.25},
   vega:{level:2,car:'cabrio',pace:.96,cruise:63,wait:3,grit:.05,drift:1,from:.12,fault:.1,faults:['late'],pads:.6,jumps:.6,line:.8,sway:0,home:3,late:.2,share:.7,slide:2.6},
   noor:{level:2,car:'rally',pace:.98,cruise:65,wait:3,grit:.04,drift:.6,from:.32,fault:0,pads:.6,jumps:1,line:1,sway:0,home:-1.6,late:.1,share:.75,dark:true},
-  riko:{level:3,car:'hyper',pace:.9,cruise:66,wait:3.5,grit:.05,drift:.6,from:.34,fault:0,pads:.8,jumps:.6,line:.9,sway:0,home:1.8,late:0,share:.6}
+  riko:{level:3,car:'hyper',pace:.9,cruise:66,wait:3.5,grit:.05,drift:.6,from:.34,fault:0,pads:.8,jumps:.6,line:.9,sway:0,home:1.8,late:0,share:.6},
+  yuna:{level:3,car:'coupe',pace:.945,cruise:64,wait:3,grit:.05,drift:1,from:.3,fault:0,pads:1,jumps:1,line:.9,sway:0,home:1.8,late:0,share:0,light:true,who:{id:'yuna',name:'YUNA',color:0x7dffe6,home:1.8}}
  };
  const LENGTH=4.3,WIDTH=1.92;
  let field=[],level=levels[1],duel=null;
@@ -53,7 +55,7 @@ const rivals=(()=>{
   for(let i=0;i<9;i++)rand();
   if(duel){
    // As fast as their car is, and as the player's own asks for.
-   const own=handling[duel.car],k=(duel.pace||1)*(1+duel.share*(handling[car].top/handling.coupe.top-1)),who=drivers.find(d=>d.id===alone);
+   const own=handling[duel.car],k=(duel.pace||1)*(1+duel.share*(handling[car].top/handling.coupe.top-1)),who=duel.who||drivers.find(d=>d.id===alone);
    const d=Object.assign(createDrive(duel.car),{s:0,offset:2.3,follow:2.3,glued:true,tune:{...own,top:own.top*k,pull:own.pull*k,nitro:own.nitro*k}});
    field=[{...plan(0,who,d,rand),own:{...d.tune},dark:duel.dark,home:duel.home,go:duel.late,cruise:duel.cruise*k,phase:9*rand()}];
    return
@@ -193,7 +195,7 @@ const rivals=(()=>{
  // One step of the race for all five, `clock` seconds after the start. player is the
  // player's car, or null when it is done. Returns the hardest tap the player got.
  function step(dt,clock,player){
-  const cars=field.map(r=>r.d);if(player)cars.push(player);
+  const cars=field.map(r=>r.d),solid=player&&!duel?.light;if(solid)cars.push(player);
   for(const r of field){
    if(clock<r.go)continue;
    drive(r,dt,cars,player&&player.s);
@@ -203,7 +205,7 @@ const rivals=(()=>{
   for(let i=0;i<field.length;i++){
    const a=field[i].d;
    for(let j=i+1;j<field.length;j++)meet(a,field[j].d,dt);
-   if(!player)continue;
+   if(!solid)continue;
    const r=field[i],hit=meet(a,player,dt);
    // One tap until they are clear of each other.
    if(hit>=0){if(!r.touch&&hit>1&&(!tap||hit>tap.hit))tap={hit,r};if(hit>1||r.touch)r.touch=.3}
@@ -218,7 +220,7 @@ const rivals=(()=>{
   for(let i=0;i<30000&&field.some(r=>!r.time);i++)step(.01,clock+=.01,null);
   const times=field.map(r=>r.time);field=now;return times
  }
- const near=d=>field.some(r=>touching(r.d,d,.5));
+ const near=d=>!duel?.light&&field.some(r=>touching(r.d,d,.5));
  return {drivers,levels,duels,slot,start,reset,step,rest,touching,near,meet,steerTo,room,get field(){return field},get duel(){return duel}}
 })();
 // Makes meshes of n of the same in a group; `shadow` is how much of the index casts one.

@@ -22,8 +22,8 @@ small{display:block;font-weight:500;font-size:13px;letter-spacing:.03em}
 h2,h3,p{margin:0}
 kbd{font:900 12px Pass;border:2px solid #fff6e866;border-radius:3px;background:var(--ink);padding:3px 6px;margin-right:3px}
 /* Buttons: the one that goes on wears the sky, the others ink. */
-:is(#start,#garageGo,#cupGo,#careerGo,#driftGo,.cups .go,#driftFirst .go){background:var(--stripe0);color:var(--ink);transform:skewX(-11deg);font:900 clamp(17px,1.5vw,25px)/1 Pass;padding:.75em 1.5em;white-space:nowrap;transition:background .15s}
-:is(#start,#garageGo,#cupGo,#careerGo,#driftGo,.cups .go,#driftFirst .go):hover{background:var(--cream)}
+:is(#start,#garageGo,#cupGo,#careerGo,#driftGo,.cups .go,#driftFirst .go,#careerMap .go){background:var(--stripe0);color:var(--ink);transform:skewX(-11deg);font:900 clamp(17px,1.5vw,25px)/1 Pass;padding:.75em 1.5em;white-space:nowrap;transition:background .15s}
+:is(#start,#garageGo,#cupGo,#careerGo,#driftGo,.cups .go,#driftFirst .go,#careerMap .go):hover{background:var(--cream)}
 :is(#restart,#shareTime,#fastRetry,#garageTry,#garageTuning,#cupGarage,.cups .again,#nameForm button){background:#170c26d9;box-shadow:inset 0 0 0 2px #fff6e84d;color:var(--cream);transform:skewX(-11deg);font:900 clamp(13px,1vw,17px)/1 Pass;padding:.95em 1.2em;white-space:nowrap;text-decoration:none}
 :is(#restart,#shareTime,#fastRetry,#garageTry,#garageTuning,#cupGarage,.cups .again,#nameForm button):hover{background:var(--cream);color:var(--ink)}
 /* The slab the menus stand on. It draws back to the left when the ride begins. */
@@ -304,6 +304,8 @@ body:is([data-state=finish],[data-state=crash]) .goal{margin-top:1.6vh;font-size
 #careerMap{position:relative;min-height:0}#careerMap svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 #careerMap .words{position:absolute;inset:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;text-align:center;font-size:clamp(13px,1.75vw,32px);line-height:1;color:#4a2438;text-shadow:0 0 6px #f4e3c1,0 0 6px #f4e3c1,0 0 3px #f4e3c1}#careerMap .words b{padding:0 6%}
 #careerMap .words b:has(+b):is(:empty){opacity:0}
+/* Where the road on the map leaves for the clouds: the last ride. */
+#careerMap .go{position:absolute;right:1vh;top:-1.2vh;padding:.45em 1.1em;font-size:clamp(14px,min(1.5vw,2.9vh),28px);text-align:left}#careerMap .go i{display:block;margin-top:.15em;font-style:normal;font-weight:500;font-size:.66em}#careerMap .done{background:var(--ink);color:var(--cream)}
 .piece.fresh{animation:piece .9s cubic-bezier(.2,.9,.3,1)}@keyframes piece{from{transform:translateY(-60%) rotate(-5deg);opacity:0}}
 #careerFoot{display:flex;align-items:center;gap:16px}#careerNext{display:flex;align-items:center;gap:clamp(12px,1.4vw,24px);flex:1;min-width:0}#careerNext img{width:clamp(96px,min(11vw,18vh),190px);aspect-ratio:16/9;object-fit:cover;transform:skewX(-6deg)}
 #careerNext div{min-width:0}#careerNext small{font:400 clamp(12px,1vw,17px)/1.35 var(--text);letter-spacing:0;color:var(--soft)}#careerNext b{font-size:clamp(19px,2vw,36px);line-height:1.15}#careerNext em{font-size:clamp(14px,1.3vw,23px);color:var(--gold)}

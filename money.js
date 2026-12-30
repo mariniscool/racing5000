@@ -20,7 +20,7 @@ const shop={
   // Nor these: for whoever finds every secret place of that road, or of all (secrets.js).
   {id:'geode',name:'GEODE',color:0x7a3ff0,finish:'pearl',price:0,secret:'sunset'},{id:'glowcap',name:'GLOWCAP',color:0x35e8a4,finish:'pearl',price:0,secret:'sunrise'},{id:'sakura',name:'SAKURA',color:0xff91bc,finish:'pearl',price:0,secret:'tokyo'},{id:'aurora',name:'AURORA',color:0x4fd9ee,finish:'gold',price:0,secret:'all'},
   // Nor these: for whoever wins the duel against that driver (story.js).
-  {id:'milo',name:'MILO BLUE',color:0x2f7df0,finish:'metal',price:0,rival:'milo'},{id:'dash',name:'DASH AMBER',color:0xf6b21c,finish:'metal',price:0,rival:'dash'},{id:'vega',name:'VEGA VIOLET',color:0x7a4de8,finish:'pearl',price:0,rival:'vega'},{id:'noor',name:'NOOR WHITE',color:0xf2ede4,finish:'matte',price:0,rival:'noor'},{id:'riko',name:'RIKO RED',color:0xe0283c,finish:'metal',price:0,rival:'riko'}],
+  {id:'milo',name:'MILO BLUE',color:0x2f7df0,finish:'metal',price:0,rival:'milo'},{id:'dash',name:'DASH AMBER',color:0xf6b21c,finish:'metal',price:0,rival:'dash'},{id:'vega',name:'VEGA VIOLET',color:0x7a4de8,finish:'pearl',price:0,rival:'vega'},{id:'noor',name:'NOOR WHITE',color:0xf2ede4,finish:'matte',price:0,rival:'noor'},{id:'riko',name:'RIKO RED',color:0xe0283c,finish:'metal',price:0,rival:'riko'},{id:'yuna',name:'FIRST LIGHT',color:0x7dffe6,finish:'pearl',price:0,rival:'yuna'}],
  rims:[{id:'own',name:'FACTORY',price:0},
   ...[['steel','STEEL',0xc6ccd4],['black','BLACK',0x191a20],['white','WHITE',0xeeeeea],['bronze','BRONZE',0xa8703a],['gold','GOLD',0xe0ac3c],['red','RED',0xd8283a],['mint','MINT',0x6fe0ba],['pink','PINK',0xf06aa8]].map(([id,name,color])=>({id,name,color,price:3000}))],
  neon:[{id:'own',name:'NONE',price:0},

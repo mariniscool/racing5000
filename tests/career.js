@@ -118,7 +118,7 @@ soraTest('career step: told, driven and won with what everybody starts with',({c
   // Who has a car of their own in the story comes in it, and drives like the rest.
   if(s.kind==='race'){const own=rivals.field.map(r=>r.car||model.id);check(own.some(id=>id!==model.id)&&rivals.field.every(r=>r.d.car===model.id)&&scene.children.some(o=>o.isGroup&&o.children.length===new Set(own).size&&o.children.every(g=>g.isGroup)),'everybody drives '+own)}
   check(!s.crowd||landmarks.filter(g=>g.name.startsWith('Crowd')).length===judge.zones.length+3,'nobody came to watch');
-  check(!s.empty||!azure.cast(azure.passer).length&&!world.sounds.some(o=>o.play==='crowd'),'somebody is watching');
+  check(s.empty!==true||!azure.cast(azure.passer).length&&!world.sounds.some(o=>o.play==='crowd'),'somebody is watching');
   if(s.kind==='duel'){
    check(rivals.field.length===1&&rivals.field[0].name===story.people[s.chapter.id].name&&rivals.field[0].d.car===rivals.duels[s.chapter.id].car,'who is this');
    // Who loses has lost nothing, and can go again at once.
