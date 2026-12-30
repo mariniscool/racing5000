@@ -189,7 +189,7 @@ function flats(p,{w=31.2,d=14,floors=5,col=0xf0b48c,shut=0x3f8f8a,roof=0xc8693f,
   const x=-w/2+1.3+2.6*i;
   for(let f=0;f<floors;f++){
    const y=g+3.8*f+2;for(const s of [-1,1]){const a=x+s*1.12-.18;p.face([a,y-1.15,-.06],[a+.36,y-1.15,-.06],[a+.36,y+1.15,-.06],[a,y+1.15,-.06],shut,surface.plain)}
-   if((i+f)%3===0)p.balcony(x-1.15,x+1.15,y-1.6,0,white,0x3f4a55,.9)
+   if((i+f)%(shops?3:9)===0)p.balcony(x-1.15,x+1.15,y-1.6,0,white,0x3f4a55,.9)
   }
   if(shops&&i%2)p.awning(x-1.3,3.9,0,4,i%4===1?shut:0xe07a5a)
  }

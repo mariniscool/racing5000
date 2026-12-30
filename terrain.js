@@ -10,7 +10,7 @@
 // of the fog. Forests ride on each tile as one instanced draw (forest.js), fewer
 // trees of them below HIGH. Visual only: it never touches the simulation.
 const terrain=(()=>{
- const TILE=256,N=16,STEP=TILE/N,RANGE=1900,first=-45,last=centers.length-1;
+ const TILE=384,N=24,STEP=TILE/N,RANGE=1900,first=-45,last=centers.length-1;
  const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)};
  const ramp=(s,a,b,r)=>smooth(a-r,a+r,s)*(1-smooth(b-r,b+r,s));
  // Integer hash noise, so the world's rnd() sequence never moves.
@@ -285,7 +285,7 @@ void main(){
  // are released, a little later than they come: but after a jump at once, so that a
  // restart draws no more than a fresh page.
  const seen=V(1e9,0,0);
- function frame(p,all=false,budget=2){
+ function frame(p,all=false,budget=1){
   if(seen.distanceTo(p)>150)all=true;seen.copy(p);
   const ci=floor(p.x/TILE),cj=floor(p.z/TILE),reach=Math.ceil(RANGE/TILE)+1,want=[];
   const near=(i,j)=>max(0,abs((i+.5)*TILE-p.x)-TILE/2)**2+max(0,abs((j+.5)*TILE-p.z)-TILE/2)**2;

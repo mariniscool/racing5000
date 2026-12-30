@@ -246,7 +246,7 @@ function carvedCity(a,b){return ()=>{
  fronts.forEach(([s,d,,,h],i)=>{if(s>=a&&s<b&&i%2&&s<2320)ruins.pueblo(pen(stand(s+20,d*30,h-7,.1*sin(i))),i)})
 }}
 const cityStreet=()=>{
- const {pen,stand,plant}=azure,flags=[],lights=[],people=[];
+ const {pen,stand}=azure;
  [[2060,23,1],[2108,21,2],[2204,22,3],[2252,24,0],[2300,20,5]].forEach(([s,y,k])=>ruins.canopy(pen(stand(s,0,0,-PI/2)),k,22,y));
  for(const [s,y,k] of [[2158,17,1],[2342,15,2]])ruins.footbridge(pen(stand(s,0,y,-PI/2)),25,k);
  for(const s of [2050,2096,2146,2192,2240,2288,2330])azure.garland(pen(stand(s,0,0,PI/2)),44,10.5);

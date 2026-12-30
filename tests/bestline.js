@@ -78,7 +78,7 @@ soraTest('quality recovery has hysteresis',({check})=>{
 soraTest('forest coverage is independent of distance',({check})=>{
  const q=graphics.chosen;
  try{
-  for(const [level,share] of [[0,.3],[1,.6],[2,1]]){
+  for(const [level,share] of [[0,.35],[1,.7],[2,1]]){
    graphics.choose(level);
    let count=0;
    for(const {userData:{forest:g}} of terrain.tiles.values())if(g){

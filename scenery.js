@@ -343,20 +343,26 @@ let lasting,standing=false;
 const landmarks=[];
 // The far version of a landmark is the front of its own list of triangles: whatever
 // is small comes last, in order of size, and stays away while it covers less than a
-// pixel of a 1080p screen, or even less with luck. So the rest comes bit by bit, unseen. What
-// gives light is always there: however small, it blooms.
-function sorted(b,m){
- const n=b.p.length/9,small=[],order=[];
- for(let i=0;i<n;i++)(m!==lit&&b.bulk[i]<2.2?small:order).push(i);
+// pixel of a 1080p screen (two on LOW and MEDIUM), or even less with luck. So the rest comes
+// bit by bit, unseen. What gives light is always there: however small, it blooms.
+function sorted(b,m,which=[...Array(b.p.length/9).keys()]){
+ const n=which.length,small=[],order=[];
+ for(const i of which)(m!==lit&&b.bulk[i]<2.2?small:order).push(i);
  const big=order.length;small.sort((i,j)=>b.bulk[j]-b.bulk[i]);for(const i of small)order.push(i);
- const g=new T.BufferGeometry();if(m===solid)soften(b);
+ const g=new T.BufferGeometry();if(m===solid&&!b.soft)soften(b);
  for(const [key,from,k] of [['position',b.p,9],['color',b.c,9],['uv',b.uv,6],...m===solid?[['soft',b.soft,9]]:[]]){
   const to=new Float32Array(n*k);
-  if(!small.length)to.set(from);
-  else for(let at=0;at<n;at++){const src=order[at]*k;for(let j=0;j<k;j++)to[at*k+j]=from[src+j]}
+  for(let at=0;at<n;at++){const src=order[at]*k;for(let j=0;j<k;j++)to[at*k+j]=from[src+j]}
   g.setAttribute(key,new T.BufferAttribute(to,k/3))
  }
  g.userData={big,small:small.map(i=>b.bulk[i])};return g
+}
+// The triangles of a big one in parts, cut across its longest side: what is behind the
+// camera, out of the sun's box or far away then costs nothing, or less.
+function parted(b,list=[...Array(b.p.length/9).keys()]){
+ if(list.length<4e4)return [list];
+ const mid=k=>i=>b.p[i*9+k]+b.p[i*9+k+3]+b.p[i*9+k+6],long=k=>{let low=1e9,high=-1e9;for(const i of list){const v=mid(k)(i);low=min(low,v);high=max(high,v)}return high-low},at=mid(long(0)>long(2)?0:2);
+ list.sort((i,j)=>at(i)-at(j));const n=list.length>>1;return [list.slice(0,n),list.slice(n)].flatMap(l=>parted(b,l))
 }
 // Every frame: how much of each landmark shows from the camera.
 function sift(){
@@ -364,7 +370,7 @@ function sift(){
  for(const g of landmarks)for(const o of g.children){
   if(o.userData.detail&&!graphics.level){o.visible=false;continue}
   const {big,small}=o.geometry.userData;if(!small)continue;
-  const {center,radius}=o.isInstancedMesh?o.boundingSphere:o.geometry.boundingSphere,least=.001*max(0,camera.position.distanceTo(center)-radius)/(o.userData.grown||1);
+  const {center,radius}=o.isInstancedMesh?o.boundingSphere:o.geometry.boundingSphere,least=[.0025,.0018,.001][graphics.level]*max(0,camera.position.distanceTo(center)-radius)/(o.userData.grown||1);
   let a=0,b=small.length;while(a<b){const m=(a+b)>>1;if(small[m]>=least)a=m+1;else b=m}
   o.geometry.setDrawRange(0,3*(big+a));o.visible=big+a>0
  }
@@ -377,8 +383,8 @@ function landmark(name,make,seen=[-1e9,1e9]){
  }));
  const section=[group,buffers];
  group=new T.Group();group.name=name;group.userData.seen=seen;buffers=new Map();make();batchLights(group,farLamps);
- for(const [m,b] of buffers){
-  const o=new T.Mesh(sorted(b,m),lasting.get(m)||m);o.geometry.computeBoundingSphere();o.castShadow=m!==lit;group.add(o)
+ for(const [m,b] of buffers)for(const list of parted(b)){
+  const o=new T.Mesh(sorted(b,m,list),lasting.get(m)||m);o.geometry.computeBoundingSphere();o.castShadow=m!==lit;group.add(o)
  }
  scene.add(group);landmarks.push(group);[group,buffers]=section
 }

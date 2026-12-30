@@ -559,13 +559,17 @@ float polish=track*clamp(.8+1.6*streak+.7*(worn-.5),0.,1.);
 float chip=smoothstep(.28,.43,skin.b+.35*(worn-.5));
 skin.b=mix(skin.b,.44,.55*race);
 vec3 enamel=diffuseColor.rgb*(.54+.62*chip)*(1.-.23*polish);
+// Where wheels and weather took the paint off, the road shows through in flakes; from afar
+// that is a mean grey.
+float bare=smoothstep(.55,.64,.62*skin.b+.5*texture(surfaces,vec3(vRoad.yx/1.7+.37,10.)).b+.3*(cloudy+worn-1.)+.06*track);
+enamel=mix(enamel,vec3(.05,.05,.057)*2.*skin.b,.85*mix(.2+.16*track,bare,1.-smoothstep(14.,50.,length(airRay0))));
 diffuseColor.rgb*=(1.+(.3*near+race)*streak)*(1.-(.16+.16*rush)*seam*near)*2.*skin.b*(.62+.36*cloudy)*(.72+.2*worn)*(1.-.2*polish)*(1.-.24*patched)*(1.-.42*tar)*(1.-.5*crack)*(1.-.3*smoothstep(5.6,7.,inner));
 float indoor=${tunnelStretch()};openSky=1.-.93*indoor;
 // Rain soaks the road and stands in its hollows.
 float wet=clamp(${stretches(world.rain,55)},0.,1.)*(1.-indoor),pool=wet*smoothstep(.46,.59,cloudy+.38*(worn-.5)-.08*polish+.08*smoothstep(5.2,6.8,inner));
  // A film of water remains on raised patches, with deeper pools by the drains.
 diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.45*wet),enamel*(1.-.21*wet),paint);
-totalEmissiveRadiance+=paint*enamel*(.25*airDark.z+.12*indoor);
+totalEmissiveRadiance+=paint*enamel*(.16*airDark.z+.12*indoor);
 ${ripples}${blowing}`)
  .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(mix(skin.a,.42,max(.65*polish+.35*tar,.68*paint)),.3-.24*pool,wet);')
  .replace('#include <normal_fragment_maps>',`vec3 up=normalize((vec4(normal,0.)*viewMatrix).xyz);if(up.y<0.)up=-up;
