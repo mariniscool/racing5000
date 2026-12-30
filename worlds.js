@@ -154,6 +154,7 @@ const plainWorld={
  neon:()=>null,
  leaves:()=>false,    // s => whether leaves fall
  surf:()=>0,          // s => how much sea there is to hear, 0 to 1
+ wind:1,               // the waves of the sea: 1 has white horses, under .6 it lies calm
  // What else there is to hear, by the name of a recording in sounds.js. Along a stretch:
  // {play, from, to, level}. Louder toward a place: {play, at:[s,l], reach, level}, silent
  // `reach` metres away. Once, as the car comes within `lead` metres of a place: {play, at, lead, level}.

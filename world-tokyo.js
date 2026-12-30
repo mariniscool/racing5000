@@ -48,7 +48,7 @@ addWorld('tokyo',{name:'Tokyo Midnight',label:'Tokyo',length:end,bends,sectors,h
   {play:'horn',at:[6080,-237],lead:220,level:.4},{play:'city',from:5340,to:end,level:.45},
   {play:'crowd',at:[7850,11],reach:250,level:.6},{play:'crowd',from:end-500,to:end+60,level:.78},
   {play:'fireworks',from:end-500,to:end+180,level:.65}],
- surf:s=>ease(s,5130,5470)*(1-ease(s,6500,6850)),rail:s=>high(s)&&!overRiver(s),lamp:s=>!overRiver(s)||s%128===0,neon,
+ wind:.55,surf:s=>ease(s,5130,5470)*(1-ease(s,6500,6850)),rail:s=>high(s)&&!overRiver(s),lamp:s=>!overRiver(s)||s%128===0,neon,
  forest:()=>false,land:riverbed,
  side,build,landmarks,sights:[['Tokyo Tower',0,515],['Pagoda',1940,2090],['Rainbow Bridge',5500,5700],['Bayside wheel',5580,6610],['Broadcast tower',5600,6940]]
 });

@@ -311,48 +311,62 @@ seaFloor.wrapS=seaFloor.wrapT=T.RepeatWrapping;seaFloor.minFilter=seaFloor.magFi
 const surfCode=`float surfPhase(vec2 p){
  return airState.z*1.35+1.6*sin(dot(p,vec2(.21,.17)))+.65*sin(dot(p,vec2(-.37,.28)));
 }`;
-// The sea: travelling waves tilt the surface, which reflects the sky (more
-// toward the horizon) over a body that turns lighter where the floor is near.
-// On HIGH it also mirrors the world above it (graphics.js).
+// The sea: waves of every length tilt the surface, which reflects the sky (more toward the
+// horizon) over a body that turns lighter where the floor is near. Their crests break into
+// foam, and foam rolls in where the water ends. On HIGH it also mirrors the world above it (graphics.js).
 const water=new T.Mesh(new T.PlaneGeometry(9000,20000),new T.ShaderMaterial({fog:false,
-uniforms:{mirror:{value:null},mirrored:{value:0},mirrorFade:{value:1},mirrorMatrix:{value:new T.Matrix4()},seaFloor:{value:seaFloor},
+uniforms:{mirror:{value:null},mirrored:{value:0},mirrorFade:{value:1},mirrorMatrix:{value:new T.Matrix4()},seaFloor:{value:seaFloor},wind:{value:world.wind},
  deep:{value:new T.Color(world.colors.sea[0])},shallow:{value:new T.Color(world.colors.sea[1])}},
 vertexShader:`varying vec3 p;void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
 fragmentShader:`#include <air>
-varying vec3 p;uniform sampler2D mirror,seaFloor;uniform mat4 mirrorMatrix;uniform float mirrored,mirrorFade;uniform vec3 deep,shallow;
+varying vec3 p;uniform sampler2D mirror,seaFloor;uniform mat4 mirrorMatrix;uniform float mirrored,mirrorFade,wind;uniform vec3 deep,shallow;
 ${surfCode}
-// The slope of one travelling wave, faded out before it gets finer than a pixel.
-vec2 wave(vec2 dir,float k,float speed,float slope){float ph=dot(p.xz,dir)*k+airState.z*speed;
-return dir*slope*cos(ph)*(1.-smoothstep(.5,1.5,fwidth(ph)));}
+float cloud(vec2 q){return texture2D(cloudField,q).r;}
+// The web that foam leaves on the water, 0 to 1.
+float web(vec2 q){
+ vec2 w=vec2(cloud(q*.4),cloud(q.yx*.4+.3))-.5;float a=1.-abs(2.*cloud(q+w*.5)-1.),b=1.-abs(2.*cloud(q*2.1-w*.4+.6)-1.);
+ return max(pow(a,9.),.8*pow(b,7.));
+}
 void main(){
  vec3 ray=p-cameraPosition,v=normalize(ray);
- vec2 swell=wave(vec2(.8,.6),.23,.9,.05)+wave(vec2(-.53,.85),.61,1.5,.045)+wave(vec2(.28,-.96),1.37,2.2,.04),
-  g=swell+wave(vec2(.97,.24),2.9,3.,.034)+wave(vec2(-.45,-.89),6.1,4.3,.028)+wave(vec2(.6,-.8),11.3,5.8,.022);
- // Two drifting scales of chop break up the long waves. Mipmaps settle
- // them into a smooth reflection where they are too small to see.
- vec2 chop=vec2(texture2D(cloudField,p.xz/23.+airState.z*vec2(.014,.028)).r,
-                texture2D(cloudField,p.zx/14.-airState.z*vec2(.022,.012)).r)-.5;
- g+=chop*.24;
- vec3 n=normalize(vec3(-g.x,1.,-g.y)),r=reflect(v,n);r.y=abs(r.y);
- // Metres of water, up to 24; the bottom shows through the first few.
- float depth=24.*(1.-texture2D(seaFloor,(p.xz/16.+.5)/256.).r),clear=exp(-depth*.22);
+ // Each wave is shorter than the last and runs its own way, and the long ones push the short ones
+ // toward their crests, which makes them sharp. A wave finer than a pixel is no slope any more
+ // but roughness, which spreads the reflection of the sun.
+ vec2 at=p.xz,g=vec2(0.),swell=vec2(0.);float k=.14,slope=.125*wind,high=0.,sum=0.,rough=.0009,far=0.;
+ for(int i=0;i<12;i++){
+  if(i>6&&shadeInfo.x<.5)break;
+  float turn=.75+1.25*sin(float(i)*2.4),ph=dot(at,vec2(cos(turn),sin(turn)))*k+airState.z*sqrt(9.8*k)*.86,crest=exp(sin(ph)-1.),step=crest*cos(ph);
+  vec2 way=vec2(cos(turn),sin(turn));float w=fwidth(dot(p.xz,way)*k),seen=1.-smoothstep(.5,1.7,w);
+  g+=way*step*slope*seen;at-=way*step*.36/k;rough+=.11*slope*slope*(1.-seen);
+  if(i<4){high+=crest;sum+=1.;swell=g;far=max(far,1.-seen);}
+  k*=1.42;slope*=.93;
+ }
+ high/=sum;
+ // Two drifting scales of chop break up the waves. Mipmaps settle them where they are too small to see.
+ vec2 chop=vec2(cloud(p.xz/23.+airState.z*vec2(.014,.028)),cloud(p.zx/14.-airState.z*vec2(.022,.012)))-.5;
+ g+=chop*.1*wind;
+ vec3 n=normalize(vec3(-g.x,1.,-g.y)),r=reflect(v,n);float spread=sqrt(rough);r.y=abs(r.y)+.55*spread;r=normalize(r);
+ // Metres of water, up to 24; the bottom shows through the first few, sand with dark meadows of weed.
+ float depth=24.*(1.-texture2D(seaFloor,(p.xz/16.+.5)/256.).r),clear=exp(-depth*.2),weed=smoothstep(.47,.6,cloud(p.xz/150.+.37)+.3*(cloud(p.xz/37.)-.5));
  float shade=sunShade(ray,vec3(0.,1.,0.)),lit=max(sunWay.y,0.);
  vec3 light=(skyLight+sunTint*lit*shade)*.31831;
  // Intersecting ripples concentrate sunlight on the shallow bottom.
  float focus=1.-smoothstep(.015,.095,abs(chop.x+.6*chop.y));
- vec3 body=mix(deep,shallow,clear)*(light+sunTint*lit*shade*.19*clear*focus);
- // Waves that stand against the light let some of it through.
- body+=shallow*light*.35*max(0.,.5*dot(v.xz,g)*6.);
+ vec3 body=mix(deep,shallow,clear*(1.-.62*weed*smoothstep(1.5,4.,depth)))*(light+sunTint*lit*shade*.19*clear*focus);
+ // Crests, and waves that stand against the light, let some of it through.
+ body+=mix(deep,shallow,.6)*light*(.9*max(0.,dot(v.xz,g))+.42*smoothstep(.42,.8,high)*(1.-far)*wind);
  vec3 col=airColor(r);
- if(mirrored==1.){vec4 q=mirrorMatrix*vec4(p,1.);vec4 m=texture2D(mirror,q.xy/q.w+(swell+.55*(g-swell))*vec2(.095,.27));m.a=min(m.a,1.);col=mix(col,col*(1.-m.a)+m.rgb,mirrorFade);}
- // The sun or moon breaks up into glitter on the waves.
- float s=max(dot(r,sunWay),0.);col+=sunTint*shade*(pow(s,420.)*9.+pow(s,60.)*.25);
- col=mix(body,col,.02+.98*pow(1.-clamp(dot(-v,n),0.,1.),5.));
- // Foam that rolls in where the water ends.
- float phase=surfPhase(p.xz)+depth*3.2+chop.y*3.;
- float crest=smoothstep(.12,.95,sin(phase)+chop.x);
- float foam=(1.-smoothstep(.6,3.6,depth))*mix(crest,.34,smoothstep(.8,2.8,fwidth(phase)));
- col=mix(col,vec3(.9)*light,.78*foam);
+ if(mirrored==1.){vec4 q=mirrorMatrix*vec4(p,1.);vec4 m=texture2D(mirror,q.xy/q.w+(swell+.5*(g-swell))*vec2(.07,.2));m.a=min(m.a,1.);col=mix(col,col*(1.-m.a)+m.rgb,mirrorFade);}
+ float face=clamp(dot(-v,n),0.,1.);col=mix(body,col,.02+.98*pow(1.-face,5.*exp(-2.69*spread))/(1.+22.7*pow(spread,1.5)));
+ // The sun or moon breaks up into glitter: how much of the sea is tilted just so that it shows it here.
+ vec3 mid=normalize(sunWay-v);vec2 off=mid.xz/max(mid.y,.05)+g;
+ col+=sunTint*shade*min(24.,exp(-dot(off,off)/(2.*rough))/(6.2832*rough)*(.02+.98*pow(1.-max(dot(mid,-v),0.),5.))/(4.*max(-v.y,.08)*pow(max(mid.y,.3),4.)));
+ // White horses where the wind is strong, and foam that rolls in where the water ends.
+ float gust=cloud(p.xz/460.-airState.z*.0016),rag=web(vec2(dot(p.xz,vec2(.73,.68))/26.,dot(p.xz,vec2(-.68,.73))/7.)+swell),horse=mix(smoothstep(.02,.3,high+.22*rag-mix(1.2,.72,gust*wind))*(.35+.65*rag),.05*gust*wind,far)*step(.6,wind);
+ float phase=surfPhase(p.xz)+depth*2.6+chop.y*2.4,roll=fract(phase/6.2832),near=(1.-smoothstep(1.,5.,depth))*(.45+.55*smoothstep(.2,1.1,depth));
+ float wash=near*mix(smoothstep(0.,.05,roll)*pow(1.-roll,2.2),.3,smoothstep(1.5,5.,fwidth(phase)))+.4*(1.-smoothstep(.02,.22,depth));
+ float foam=max(horse,wash);foam=clamp(foam*1.25-.25+foam*web(p.xz/9.+swell*2.)*1.1,0.,1.);
+ col=mix(col,vec3(.92)*light,.9*foam);
  gl_FragColor=vec4(haze(col,ray),1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
