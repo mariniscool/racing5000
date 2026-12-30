@@ -159,32 +159,46 @@ function lantern(p,x,y,z,r,c){
  }
  for(const d of [-1,1])p.box(x,y+d*r*.84,z,r*1.1,.13,r*1.1,ink)
 }
+// Wooden town houses, wall to wall: k picks what a house sells, its walls and its roof. Its front is
+// at z=0, w wide: a shop, a tea room or a lattice under a small roof, and rooms behind paper above.
+const timber=[0x5a3422,0x6e2f20,0x3a2a2a,0x7a4a2c],walls=[0xe6d6b8,0xd0a468,0xf0e8da,0x3c4a72,0xb8523a],cloth=[0xa02835,0x1f5a68,0x352857,0xc8862c],tiles=[0x4a5068,0x3a3c50,0x5a5260];
+function townHouse(p,k,w){
+ const {pick}=azure,wood=pick(timber,k),wall=pick(walls,k,1),tile=pick(tiles,k,2),kind=floor(3*dice(k,3)),up=2.7+.5*floor(2*dice(k,4)),base=3.15,eave=base+.75+up,deep=11,e=w/2,W=surface.wood,{slab,glass}=azure.trimming(p,w,deep),lamp=[0xffb45c,0xffc87c,0xff9a48][floor(3*dice(k,5))];
+ // The body, its posts and beams.
+ p.box(0,eave/2-1,deep/2+.12,w,eave+2,deep,wall,surface.plaster);
+ for(const x of [-e+.11,e-.11])p.box(x,eave/2,-.02,.22,eave,.3,wood,W);
+ for(const y of [base,eave-.14])p.box(0,y,-.03,w,.26,.34,wood,W);
+ // Below: 0 a shop, 1 a tea room behind paper, 2 a lattice with a door beside it.
+ if(kind===0){metro.shopWindow(p,1+k%2,-e+.24,e-.24,.12,2.72,-.04,0x3a2018);p.box(0,.02,-.12,w-.4,.24,.4,0x8a8690,surface.ashlar)}
+ else if(kind===1){glass(0,-e+.24,e-.24,.45,base-.13,glazed(26,lamp),k,.04);p.box(0,.38,-.55,w-.3,.14,1.1,wood,W);p.box(0,.18,-.2,w-.5,.3,.3,0x2a2026);for(const x of [-e*.55,e*.55]){p.box(x,.32,-1.7,1.5,.09,.5,0xb8262a,surface.smooth);for(const o of [-.6,.6])p.box(x+o,.14,-1.7,.08,.28,.4,wood,W)}}
+ else{
+  const door=e*.42;glass(0,-e+.24,e-door-.62,.5,base-.13,glazed(26,lamp),k,.04);glass(0,e-door-.5,e-.24,.1,base-.13,glazed(26,lamp),k+40,.04);p.box(-door/2-.2,.24,-.1,w-door-.6,.5,.3,0x2f2830,surface.ashlar);
+  bulk=.7;for(let x=-e+.32;x<e-door-.62;x+=.13)p.face([x-.024,.5,-.17],[x+.024,.5,-.17],[x+.024,base-.13,-.17],[x-.024,base-.13,-.17],wood,W);bulk=1/0;p.box(-door/2-.2,1.6,-.15,w-door-.6,.09,.1,wood,W);p.box(e-door-.56,base/2,-.06,.18,base,.3,wood,W)
+ }
+ // The small roof over the pavement, and what hangs from it.
+ const out=1.55,low=base+.02,roofAt=z=>low+.62*(1+z/out);
+ p.face([-e-.12,low,-out],[e+.12,low,-out],[e+.12,low+.62,.02],[-e-.12,low+.62,.02],tile,surface.roof);p.face([-e-.12,low-.13,-out],[e+.12,low-.13,-out],[e+.12,low+.49,.02],[-e-.12,low+.49,.02],wood,W);p.box(0,low-.05,-out,w+.26,.17,.09,tile,surface.roof);
+ bulk=.5;for(let x=-e+.3;x<e;x+=.62)p.face([x,low-.16,-out+.06],[x,low-.3,-out+.1],[x,low+.36,0],[x,low+.5,0],wood,W);bulk=1/0;
+ if(kind===0){const n=Math.round((w-1)/.62),c=pick(cloth,k,6);for(let i=0;i<n;i++){const x=(i-(n-1)/2)*.62;p.face([x-.29,base-.95,-.42-.05*(i%2)],[x+.29,base-.95,-.38+.04*(i%2)],[x+.29,base-.16,-.36],[x-.29,base-.16,-.36],i===(n>>1)?0xf0e4d0:c,surface.smooth)}}
+ else for(let i=-1;i<=1;i++)lantern(p,i*w*.3,low-.5,-out+.35,.3,(i+k)%2?red:gold);
+ if(dice(k,7)<.42)lantern(p,e*(k%2?.72:-.72),low-1,-out-.1,.62,red);
+ // Above: paper screens behind a rail, or a wide lattice, between walls with a beam across.
+ const y0=base+.95,y1=eave-.42,half_=e*(dice(k,8)<.5?.8:.6);glass(0,-half_,half_,y0,y1,glazed(26,lamp),k+80,.02);
+ for(const x of [-half_-.07,half_+.07])p.box(x,(y0+y1)/2,-.04,.14,y1-y0+.28,.2,wood,W);p.box(0,y1+.07,-.05,2*half_+.28,.14,.24,wood,W);p.box(0,y0-.07,-.05,2*half_+.28,.14,.24,wood,W);
+ if(dice(k,9)<.55){p.box(0,y0+.72,-.52,2*half_+.3,.07,.08,wood,W);p.box(0,y0+.1,-.3,2*half_+.3,.07,.55,wood,W);bulk=.6;for(let x=-half_-.1;x<=half_+.11;x+=(2*half_+.2)/Math.round(half_*6))p.face([x-.02,y0+.1,-.52],[x+.02,y0+.1,-.52],[x+.02,y0+.7,-.52],[x-.02,y0+.7,-.52],wood,W);bulk=1/0}
+ else{bulk=.7;for(let x=-half_;x<=half_;x+=.17)p.face([x-.03,y0,-.14],[x+.03,y0,-.14],[x+.03,y1,-.14],[x-.03,y1,-.14],wood,W);bulk=1/0}
+ // The roof: tiles to a thick ridge, rafters and a line of light under the eaves, and a gable at each end.
+ const ridge=eave+2.5,over=1.35,mid=deep*.46,s=.28;
+ p.face([-e-s,eave-.05,-over],[e+s,eave-.05,-over],[e+s,ridge,mid],[-e-s,ridge,mid],tile,surface.roof);p.face([-e-s,eave-.05,deep+.6],[e+s,eave-.05,deep+.6],[e+s,ridge,mid],[-e-s,ridge,mid],tile,surface.roof);p.face([-e-s,eave-.22,-over],[e+s,eave-.22,-over],[e+s,ridge-.17,mid],[-e-s,ridge-.17,mid],wood,W);
+ p.box(0,eave-.12,-over,w+2*s,.2,.1,tile,surface.roof);p.box(0,ridge+.1,mid,w+2*s+.1,.34,.42,tile,surface.roof);p.box(0,eave-.27,-over+.12,w,.045,.05,gold,lit);
+ for(const x of [-1,1]){p.box(x*(e+s),ridge+.2,mid,.2,.62,.6,tile,surface.roof);const g=x*(e-.02);p.face([g,eave-.2,-.1],[g,eave-.2,deep+.1],[g,ridge-.2,mid],[g,ridge-.2,mid],wall,surface.plaster);p.face([x*(e+s),eave-.24,-over],[x*(e+s),eave+.02,-over],[x*(e+s),ridge+.05,mid],[x*(e+s),ridge-.25,mid],wood,W)}
+ bulk=.5;for(let x=-e+.2;x<e;x+=.5)p.face([x,eave-.24,-over+.05],[x,eave-.38,-over+.1],[x,eave+.1,.05],[x,eave+.24,.05],wood,W);bulk=1/0
+}
 function teaHouse(s,d){
- const k=s/16+7*d,p=pen(stand(s,rim(s,d,14.5),.23)),col=k%3?0x9a3e27:0x613145;
- const h=6.8+2.7*(k%3===0),shopfront=k%4===0;
- p.box(0,h/2-1,6,15.8,h+2,12,col,surface.wood);
- p.slope(oblong(-8.2,-1.9,8.2,13),h,oblong(-7,4,7,7),h+3.2);
- if(k%3===0){
-  p.slope(oblong(-8,-2,8,2),6.6,oblong(-7,1,7,2),7.8,ink);
-  for(const x of [-6,-3,0,3,6])lantern(p,x,5.7,-2,.54,red)
- }
- p.box(0,h,-1.9,16.3,.28,.32,ink);p.box(0,h-.19,-1.87,16.2,.06,.12,gold,lit);
- for(const y of [1.65,4.95]){
-  if(shopfront&&y<2){for(const d of [-1,1])metro.shopWindow(p,d<0?1:2,3.75*d-3.7,3.75*d+3.7,.15,3.2,-.08,0x3a2018);continue}
-  // Paper screens: some rooms are bright, some nearly dark.
-  for(let j=0;j<5;j++){
-   const lamp=[1,.72,.9,.2,1.08][floor(5*dice(k*3+j,y))],c=new T.Color(y<2?[0xff9853,0xffbd7e,0xe55d41][k%3]:k%4?0xffcf88:0x9d694d).multiply(new T.Color().setRGB(lamp,lamp**1.5,lamp**2)),x=3.02*(j-2);
-   for(const [a,b] of [[-1,-1],[1,-1],[1,1],[1,1],[-1,1],[-1,-1]])emit(lit,p.q(x+a*1.51,y+b*1.16,-.13),b<0?c:c.clone().multiplyScalar(.62))
-  }
-  for(let j=-10;j<=10;j++)p.box(j*.75,y,-.24,.085,2.45,.19,0x401527,surface.wood);
-  p.box(0,y,-.21,15.2,.11,.14,ink)
- }
- p.box(0,3.37,-.75,16,.22,1.85,ink);
- if(k%3===0||shopfront){
-  const cloth=[0xa02835,0x296171,0x352857][k%3];
-  for(let i=-6;i<=6;i++)p.box(i*1.13,2.84,-1.45,1.08,1.04,.1,cloth,surface.wood);
-  if(shopfront)metro.stall(pen(stand(s+4,rim(s+4,d,9.95),.23)),k)
- }else for(let i=-3;i<=3;i++)lantern(p,i*2.15,2.9,-1.53,.39,i%2?red:gold);
+ const k=s/16+7*d,m=stand(s,rim(s,d,14.5),.23),two=dice(k,20)<.8,shift=.8*dice(k,21)-.4;
+ for(const [x,w,j] of two?[[-3.95+shift/2,8.1+shift,0],[4.05+shift/2,7.9-shift,1]]:[[0,15.9,0]])townHouse(pen(m.clone().multiply(new T.Matrix4().makeTranslation(x,0,.5*dice(k,22+j)))),abs(k)*2+j,w-.12);
+ for(let i=0;i<3;i++)if(dice(k,i+30)<.6)azure.pot(pen(stand(s-6+5.4*i,rim(s-6+5.4*i,d,13.7),.23)),i*2);
+ if(k%4===0)metro.stall(pen(stand(s+4,rim(s+4,d,9.95),.23)),k);
  if(k%2)azure.person(pen(stand(s-4,rim(s-4,d,9.5),.23,d*1.1)),k);
  const x=rim(s,d,12.6),q=pen(across(s));q.box(-x,4.98,0,1.28,5,.25,ink);poster(q,8+k%4,-x,4.98,-.14,1.2,4.8)
 }
@@ -444,7 +458,7 @@ function side(s,d){
   }else band(7.16,7.16,.33,.41,s>=bay?0x76cdff:violet,lit);
   if(s%40===0){box(s,d*4,-36,2.4,69,3.8,0x55618a);box(s,d*4,-2.8,9.8,1.9,4.2,0x647093)}
  }else{
-  band(9.5,34,.23,.22,old(s)?0x826176:0x575671,surface.plaster);
+  band(9.5,34,.23,.22,old(s)?0xa08890:0x6a6a84,old(s)?surface.ashlar:surface.concrete);
   if(s%16===0&&abs(s-7850)>17&&s<end+192)frontage(s,d);
   if(c&&!nearZebra(s)&&s%8===4){
    box(s,edge(s,7.85),.79,.16,1.15,.16,ink);box(s,edge(s,7.85),1.25,.18,.16,.18,old(s)?gold:c,lit)

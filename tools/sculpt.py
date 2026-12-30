@@ -314,6 +314,9 @@ FIGURES={ # low and high corner, step and how many triangles
  'king':(king,(-8,-.2,-7),(8,25.2,7.2),.11,3800),'bust':(bust,(-4,-3.4,-4.4),(4,8.2,4),.075,3600),'hand':(hand,(-2.2,-2.4,-1.9),(2.9,5.6,1.6),.055,900),
  'camel':(camel,(-1.5,0,-.75),(2.95,3.55,.75),.024,1100),'lying':(lying,(-1.5,0,-.8),(2.95,2.3,.8),.024,900)}
 
+# The same people for a crowd, with fewer triangles.
+FIGURES.update({name+'2':(*FIGURES[name][:4],n) for name,n in [('man',190),('coat',180),('hoodie',210),('dress',210),('suit',200),('fan',200)]})
+
 def one(name):return name,carve(*FIGURES[name])
 def main():
     args=[a for a in sys.argv[1:]];look=args.pop(args.index('--look')+1) if '--look' in args else None;only=[a for a in args if not a.startswith('--')]
@@ -354,7 +357,7 @@ def draw(list_,to):
         n/=np.linalg.norm(n,axis=1,keepdims=True)+1e-12;fn/=np.linalg.norm(fn,axis=1,keepdims=True)+1e-12;big=(H-40)/max(np.ptp(v[:,1]),np.ptp(v[:,0])*.8)
         for turn in(.35,1.9):
             c,s=np.cos(turn),np.sin(turn);R=np.array([[-c,0,s],[0,1,0],[s,0,c]]);w=v@R.T;W=int(np.ptp(w[:,0])*big)+40;img=np.full((H,W,3),.82);deep=np.full((H,W),1e9)
-            m=n[f];m=np.where((m*fn[:,None]).sum(2,keepdims=True)>.55,m,fn[:,None]);r=m@R.T;light=np.clip(r@np.array([-.45,.6,-.66]),0,1)*.95+.28+.12*r[...,1];col=(tone if name in('man','coat','hoodie','dress','suit','fan','lady','ladyLeg','ladyArm','bag') else stone)[who][:,None]*light[...,None]
+            m=n[f];m=np.where((m*fn[:,None]).sum(2,keepdims=True)>.55,m,fn[:,None]);r=m@R.T;light=np.clip(r@np.array([-.45,.6,-.66]),0,1)*.95+.28+.12*r[...,1];col=(tone if name.rstrip('2') in('man','coat','hoodie','dress','suit','fan','lady','ladyLeg','ladyArm','bag') else stone)[who][:,None]*light[...,None]
             p=np.stack([(w[:,0]-w[:,0].min())*big+20,H-20-(w[:,1]-w[:,1].min())*big,w[:,2]],1)[f];fill(img,deep,p,col);tiles.append((np.clip(img,0,1)**.8*255).astype(np.uint8))
     Image.fromarray(np.hstack(tiles)).save(to)
 

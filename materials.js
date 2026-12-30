@@ -309,7 +309,8 @@ diffuseColor.rgb*=mix(.8,${power.toFixed(2)},airDark.z);`)};
 // 2.6 by 3.8 of them with a room behind it, and colour the wall. glazed(k, colour) builds it
 // another way: 1 to 8 of FRONTS, or from 10 on what `opening` of the pen draws: one of the 12 shops
 // of props-city.js, 22, a hall in the rock, or a window in a thick wall with a frame of white, blue
-// or dark wood (23, 24 and 25). Its uv counts 8 along the opening and 4 up it. Windows reflect the sky by day and light up at night. A negative uv.x
+// or dark wood (23, 24 and 25), or 26, screens of paper before a lit room. Its uv counts 8 along
+// the opening and 4 up it. Windows reflect the sky by day and light up at night. A negative uv.x
 // marks a light in its own colour, below -2.5 a red one that flashes with the clock. They show
 // from afar, like a landmark.
 const glazed=(k,col)=>{const c=new T.Color(col);c.r+=2*k;return c};
@@ -411,6 +412,20 @@ vec3 casement(vec2 at,vec3 way,vec2 size,vec3 wall,vec3 wood,vec3 light,vec3 shi
  float frame=max(max(bars(q.x/size.x,2.,size.x,.035,px),bars(q.y/size.y,3.,size.y,.018,px)),1.-smoothstep(.07,.07+px,min(u,min(q.y,size.y-q.y))));
  return mix(c,wood*light,frame);
 }
+// Sliding screens of paper on a grid of thin wood, with the light and the shadows of the room on them.
+// Now and then one stands open. The colour is that of the lamp.
+vec3 screens(vec2 at,vec3 way,vec2 size,vec3 lamp,vec3 light,float k,float dusk,float px){
+ float many=max(1.,floor(size.x/.92+.5)),w=size.x/many,i=clamp(floor(at.x/w),0.,many-1.),r=hash(vec2(i+3.,k)),s=hash(vec2(k,3.));
+ vec2 q=vec2(at.x-i*w,at.y)+way.xy*(.05+.05*mod(i,2.))/way.z;vec3 glow=lamp*(.3+1.75*dusk)*mix(.3,1.,step(.2,s)),wood=vec3(.05,.022,.012)*light+glow*.012,c;
+ if(r<.17)c=room(at+vec2(.6,0.),way,vec3(size.x+1.2,2.8,4.4),glow,skyLight*(1.-dusk)*.2,vec2(k,s),px);
+ else{
+  vec2 f=at-vec2(size.x*(.2+.6*s),1.5);float x=at.x-size.x*fract(s*7.3)-.04*sin(airState.z*.6+k);
+  c=glow*(.34+.95/(1.+.5*dot(f,f)))*(1.-.62*person(vec2(x,at.y+.12),.3)*step(.45,fract(s*13.)))*(.86+.28*texture(cloudField,at*.21+s).r);
+  c=mix(c,wood*2.2,1.-smoothstep(.38,.38+px,q.y));
+  float sticks=max(bars(q.x/w,3.,w,.011,px),bars((q.y-.38)/(size.y-.38),max(2.,floor(size.y*2.2)),size.y-.38,.011,px));c=mix(c,wood+glow*.05,sticks*.92*step(.38,q.y));
+ }
+ return mix(c,wood*1.6,1.-smoothstep(.045,.045+px,min(min(q.x,w-q.x),min(q.y,size.y-q.y))));
+}
 void main(){
  // Whatever looks at its neighbours comes before the branch: lights and windows
  // meet inside one wall.
@@ -425,7 +440,8 @@ void main(){
  if(face.x<0.)c=tint*mix(.8,3.,dusk)*(face.x<-2.5?smoothstep(.15,.83,cos(airState.z*3.77+tint.g*64.)):1.);
  else if(kind>9.){
   vec2 size=vec2(8.,4.)*metres,at=vec2(fract(face.x/8.)*8.,face.y)*metres,q=at+way.xy*.14/way.z;float px=max(fine.x,fine.y);
-  if(kind>22.5){
+  if(kind>25.5)c=screens(at,way,size,paint,lightOn(ray,n)*1.7+dusk*airLow*.5,floor(face.x/8.),dusk,px);
+  else if(kind>22.5){
    vec3 d=reflect(v,n);c=casement(at,way,size,paint,kind<23.5?vec3(.82,.8,.74):kind<24.5?vec3(.04,.17,.42):vec3(.16,.08,.04),lightOn(ray,n)*1.7+dusk*airLow*.5,
     airColor(vec3(d.x,abs(d.y),d.z))*(.06+.94*pow(1.-min(way.z,1.),5.)),floor(face.x/8.),dusk,px);
   }else if(kind>21.)c=hall(at,way,size,paint,floor(face.x/8.));
