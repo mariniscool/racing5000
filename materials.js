@@ -53,6 +53,8 @@ surface.crown={kind:surface.clump.kind+.25,full:true};
 // Shutters with louvres.
 surface.slats={kind:surface.wood.kind+.05};
 surface.smooth={kind:surface.plain.kind+.05};surface.carved={kind:surface.plaster.kind+.05};
+// Round cloth that light falls through, from the sun behind it and by night from a flame inside.
+surface.sheer={kind:surface.plain.kind+.08};
 // Steam and spray: ragged at the edges, but no leaves.
 surface.puff={kind:surface.snow.kind+.28};
 // Half a palm frond: `rib` for the triangle along its rib and `edge` for the one along its
@@ -84,7 +86,23 @@ const surfaceSizes=[2.5,4,2.6,2.6,2.2,4.5,3.2,5,3.5,1.5,7,3,2.4,5.5,5,1.6,2.8,2.
 // The way cardWay() put in a number, and where a corner of a card stands from its middle at p:
 // it turns to the eye, but each its own way a little. Leaves point anywhere, boughs away from
 // their trunk, a little down, and those of a cypress up.
-const wayCode=`vec3 crownWay(float packed){
+const WIND=clamp(.55+.45*world.wind,.4,1.3).toFixed(2);
+// The wind: gusts that roll over the land, from nothing to 1 at p. What grows leans before them
+// and swings back, every tree in its own time: tree() is how far it stands aside at a share
+// `up` of its `tall` metres, in metres of the world.
+const windCode=`uniform vec4 airState,airWake;
+const vec2 windWay=vec2(.88,.475);
+float gustAt(vec2 p){
+ float t=airState.z;return smoothstep(-1.1,1.7,sin(dot(p,vec2(.071,.037))-1.5*t)+.7*sin(dot(p,vec2(.029,-.053))-.8*t+2.)+.4*sin(dot(p,vec2(.19,.11))-3.1*t));
+}
+vec2 tree(vec2 root,float tall,float up){
+ float t=airState.z,g=gustAt(root),own=dot(root,vec2(.37,.23)),beat=7./sqrt(tall+3.);
+ return ${WIND}*.034*tall*up*up*(windWay*(.15+.95*g+(.12+.3*g)*sin(beat*t+own))+vec2(-windWay.y,windWay.x)*(.1+.3*g)*sin(beat*.83*t+own*1.7));
+}
+// A push aside in the world, in the coordinates of a model that stands turned and scaled.
+vec2 turnedBy(vec2 push,mat4 own){return (vec3(push.x,0.,push.y)*mat3(own)).xz/dot(own[0].xyz,own[0].xyz);}`;
+const wayCode=`${windCode}
+vec3 crownWay(float packed){
  vec2 q=vec2(floor((packed-4096.)/2048.),mod(packed,2048.))/2047.*2.-1.;vec3 n=vec3(q.x,1.-abs(q.x)-abs(q.y),q.y);
  float t=max(-n.y,0.);n.x+=n.x<0.?t:-t;n.z+=n.z<0.?t:-t;return normalize(n);
 }
@@ -95,9 +113,13 @@ vec3 corner(vec3 p,vec2 kind,mat4 own){
  vec3 up=int(kind.x)==24?luck:spray==1?way+.7*luck:spray==2?vec3(way.x*.3,1.,way.z*.3)+.25*luck:vec3(way.x,1.6*way.y-1.3,way.z)+.3*luck;
  up+=.13*luck.yzx-eye*dot(up,eye);eye=normalize(eye+.55*luck.zxy);
  vec3 side=normalize(cross(up,eye));int k=gl_VertexID%3;up=cross(eye,side);
+ // Every spray nods in the wind, most in a gust.
+ vec3 w=(own*vec4(p,1.)).xyz;float g=${WIND}*gustAt(w.xz),beat=airState.z*(3.4+1.7*luck.x)+luck.y*6.3,nod=(.05+.17*g)*sin(beat);
+ vec3 blown=vec3(windWay.x,.12*sin(beat*.7),windWay.y)*mat3(own)*(.03+.13*g)*(.7+.5*sin(beat*.61+1.));
+ up=normalize(up+side*nod);side=cross(up,eye);
  // From the side a bough is thin.
  if(int(kind.x)==25&&spray%3==0)side*=.66;
- return (up*(k==0?2.:-1.)+side*(k==0?0.:k==1?-1.732:1.732))*wide*.5;
+ return blown+(up*(k==0?2.:-1.)+side*(k==0?0.:k==1?-1.732:1.732))*wide*.5;
 }`;
 const cardCode=`
 if(uv.y>4000.)transformed+=corner(position,uv,
@@ -263,6 +285,7 @@ if(kind==4&&fract(vKind.x)>.03&&fract(vKind.x)<.1){
  float row=place.y*14.,fine=1.-smoothstep(.3,.9,fwidth(row));skin.b*=mix(.8,.45+.7*smoothstep(0.,.4,fract(row)),fine);facet=normalize(facet+vec3(0.,.7*fine,0.));
 }
 diffuseColor.rgb*=skin.b;
+if(vKind.x>.07&&vKind.x<.09)totalEmissiveRadiance+=diffuseColor.rgb*(sunTint*(.05+.16*pow(max(dot(normalize(airRay0),sunWay),0.),3.))+vec3(1.,.5,.2)*1.3*airDark.z*smoothstep(.7,-.7,facet.y));
 if(stony||kind==26){
  // Rain has washed a steep face for ages: long pale and dark runs down it, broken by wide beds.
  float steep=1.-smoothstep(.35,.8,abs(facet.y)),run=texture(surfaces,vec3(spot.x*.7+.13,place.y/90.,5.)).b+texture(surfaces,vec3(spot.x*2.3,place.y/46.,3.)).b*.5,
@@ -515,6 +538,28 @@ if(pool>.05&&length(airRay0)<34.)for(int i=0;i<2;i++){
  rings+=d/max(r,.02)*sin(e*2.2)*exp(-e*e)*(1.-age)*pool*(.5-length(airRay0)/68.);
 }
 `;
+// Fallen leaves on the asphalt, in the colours of those that fall (tints.leaf): most along the
+// kerb and between the wheels, few where tyres pass, in drifts. From afar only their colour.
+const fallen=(world.tints.leaf||[]).map(c=>{const {r,g,b}=new T.Color(c);return `vec3(${[r,g,b].map(v=>v.toFixed(3)).join()})`});
+const litter=!world.litter.length?'':`{
+ float much=clamp(${stretches(world.litter,30)},0.,1.)*(1.-indoor),far=length(airRay0);
+ if(much>.01){
+  float drift=texture(surfaces,vec3(vRoad.xy/vec2(9.,23.)+.17,5.)).b,thick=much*clamp(.008+.05*smoothstep(3.,6.,inner)+.5*smoothstep(5.8,7.2,inner)+(.45+1.8*smoothstep(4.,7.,inner))*(drift-.55),.006,.8)*(1.-.8*track);
+  vec3 tone=(${fallen.join('+')})/${fallen.length}.;
+  if(far<60.)for(int i=0;i<2;i++){
+   vec2 q=vRoad.xy*(3.9+1.3*float(i))+float(i)*7.3,c=floor(q);vec3 h=fract(sin(vec3(dot(c,vec2(127.1,311.7)),dot(c,vec2(269.5,183.3)),dot(c,vec2(419.2,371.9))))*4375.85);
+   if(h.x>thick)continue;
+   // Half of them maple with its lobes, the others oval; both crumpled a little.
+   vec2 d=q-c-.5-.3*(h.yz-.5);float turned=h.y*6.283;d=mat2(cos(turned),sin(turned),-sin(turned),cos(turned))*d/vec2(.72+.5*fract(h.z*7.),1.);
+   float a=atan(d.x,d.y),r=length(d),edge=.33*(.7+.3*cos(6.9*a))*(.66+.34*cos(a));if(h.z<.6){r=abs(d.x);edge=.13*(1.-pow(abs(d.y-.04)/.33,1.7));}
+   float cover=(1.-smoothstep(edge-.02,edge+.02+.6*fwidth(q.x)+.3*fwidth(q.y),r))*(1.-smoothstep(38.,60.,far)),pick=fract(h.x*91.7+h.z*3.1)*${fallen.length}.;
+   vec3 leaf=${fallen.map((c,i)=>i<fallen.length-1?`pick<${i+1}.?${c}:`:c).join('')};
+   diffuseColor.rgb=mix(diffuseColor.rgb,leaf*(.45+.55*h.y)*(.72+.38*smoothstep(0.,.05,abs(d.x))),cover);
+  }
+  diffuseColor.rgb=mix(diffuseColor.rgb,tone*.7,.2*thick*smoothstep(30.,60.,far));
+ }
+}
+`;
 // What lies loose, sand or powder snow, runs over the road before the wind in long
 // snakes, thick and thin by gusts, and stays along the kerb.
 const loose=[[world.sand,'vec3(.85,.5,.24)'],[world.snow,'vec3(.8,.88,1.)']].filter(([list])=>list.length);
@@ -570,14 +615,17 @@ vec3 enamel=diffuseColor.rgb*(.54+.62*chip)*(1.-.23*polish);
 // that is a mean grey.
 float bare=smoothstep(.55,.64,.62*skin.b+.5*texture(surfaces,vec3(vRoad.yx/1.7+.37,10.)).b+.3*(cloudy+worn-1.)+.06*track);
 enamel=mix(enamel,vec3(.05,.05,.057)*2.*skin.b,.85*mix(.2+.16*track,bare,1.-smoothstep(14.,50.,length(airRay0))));
-diffuseColor.rgb*=(1.+(.3*near+race)*streak)*(1.-(.16+.16*rush)*seam*near)*2.*skin.b*(.62+.36*cloudy)*(.72+.2*worn)*(1.-.2*polish)*(1.-.24*patched)*(1.-.42*tar)*(1.-.5*crack)*(1.-.3*smoothstep(5.6,7.,inner));
+diffuseColor.rgb*=(1.+(.3*near+race)*streak)*(1.-(.16+.16*rush)*seam*near)*2.*skin.b*(.38+.62*cloudy)*(.62+.34*worn)*(1.-.24*polish)*(1.-.32*patched)*(1.-.5*tar)*(1.-.55*crack)*(1.-.22*smoothstep(5.6,7.,inner));
+// Dust and earth creep in from the verge, in tongues.
+float verge=smoothstep(5.7,7.3,inner+2.2*(texture(surfaces,vec3(vRoad.xy/vec2(5.,13.),5.)).b-.5)+.9*(worn-.5))*(1.-step(.86,pick)*.5);
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.23,.175,.12)*2.*skin.b,.5*verge);
 float indoor=${tunnelStretch()};openSky=1.-.93*indoor;
 // Rain soaks the road and stands in its hollows.
 float wet=clamp(${stretches(world.rain,55)},0.,1.)*(1.-indoor),pool=wet*smoothstep(.46,.59,cloudy+.38*(worn-.5)-.08*polish+.08*smoothstep(5.2,6.8,inner));
  // A film of water remains on raised patches, with deeper pools by the drains.
 diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.45*wet),enamel*(1.-.21*wet),paint);
 totalEmissiveRadiance+=paint*enamel*(.16*airDark.z+.12*indoor);
-${ripples}${blowing}`)
+${litter}${ripples}${blowing}`)
  .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(mix(skin.a,.42,max(.65*polish+.35*tar,.68*paint)),.3-.24*pool,wet);')
  .replace('#include <normal_fragment_maps>',`vec3 up=normalize((vec4(normal,0.)*viewMatrix).xyz);if(up.y<0.)up=-up;
 vec2 rough=(skin.rg*2.-1.)*(.76-.34*polish)*(1.-.6*race)*(1.-.72*wet)*(1.-pool)/(1.+.02*length(airRay0))+rings;
@@ -586,6 +634,13 @@ normal=normalize((viewMatrix*vec4(up+vec3(rough.x,0.,rough.y)*.8,0.)).xyz);`)
 // Wet asphalt draws every lamp out into a streak toward the camera. Little of the moon's sheen
 // is left between them, or the shadow of the car cuts its red light off.
 reflectedLight.directSpecular*=1.-.75*wet*airDark.z;
+// Dry asphalt mirrors the sky low over the road, most where tyres have polished it: the
+// lanes shine toward the horizon and under the sun.
+{
+ vec3 eye=normalize(airRay),face=normalize(up+vec3(rough.x,0.,rough.y)*.3),bounce=reflect(eye,face);float graze=pow(1.-clamp(dot(-eye,up),0.,1.),6.),slick=.25+.75*max(polish,.8*tar);
+ reflectedLight.indirectSpecular+=airColor(vec3(bounce.x,abs(bounce.y),bounce.z))*graze*slick*.55*openSky*(1.-wet)*(1.-.6*airDark.z);
+ reflectedLight.directSpecular+=directLight.color*pow(max(dot(normalize(bounce*vec3(1.,.55,1.)),normalize(sunWay*vec3(1.,.55,1.))),0.),26.)*slick*.16*(1.-wet);
+}
 if(wet>0.){
  vec3 eye=normalize(airRay),bounce=reflect(eye,normalize(up+vec3(rough.x,0.,rough.y)*.05));float gloss=.04+.96*pow(1.-clamp(dot(-eye,up),0.,1.),5.);
  // In smooth pools a lamp holds its shape. On wet grit the reflection

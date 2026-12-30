@@ -100,6 +100,16 @@ for(const m of [teal,dark,glass,lens])m.onBeforeCompile=shader=>{
   float lip=smoothstep(-.04,.1,p.y-.35*p.x);
   outgoingLight+=wet*(lip*(.48*skyLight+.042*wash+.1*gleam)-.42*outgoingLight);
  }
+ // The sun itself on the paint and glass: a hard glint with a soft one round it, and an edge
+ // of light where the car stands before it. In the shade the paint keeps its colour.
+ {
+  float hit=max(dot(bounce,sunWay),0.),before=smoothstep(.1,.95,dot(eye,sunWay));
+  outgoingLight+=directLight.color*polish*(6.*pow(hit,1400.)+.3*pow(hit,110.));
+  outgoingLight+=directLight.color*before*pow(edge,9.)*.34*smoothstep(-.25,.45,dot(airNormal,sunWay)+.3*airNormal.y);
+  #ifdef PAINT
+  outgoingLight+=diffuseColor.rgb*openSky*(.13*skyLight+.03*sunTint)*(1.-airDark.z);
+  #endif
+ }
  #include <opaque_fragment>`);
 };
 // A colour, and a finish of money.js: roughness, metalness, clear coat and pearl.

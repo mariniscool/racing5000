@@ -153,6 +153,7 @@ const plainWorld={
  // what stands round it: (s, side) => [colour, l, h], or null.
  neon:()=>null,
  leaves:()=>false,    // s => whether leaves fall
+ litter:[],           // where they lie on the road, stretches like those of rain, in up to five colours of tints.leaf
  surf:()=>0,          // s => how much sea there is to hear, 0 to 1
  wind:1,               // the waves of the sea: 1 has white horses, under .6 it lies calm
  // What else there is to hear, by the name of a recording in sounds.js. Along a stretch:

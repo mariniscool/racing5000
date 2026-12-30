@@ -596,12 +596,14 @@ function fort(p,w=64,d=40){
 }
 // A hot-air balloon in broad stripes, lit from inside: k picks the colours.
 function balloon(p,k){
- const [a,b]=[[0xf2703f,0xffd27a],[0x2f9aa8,0xfff0cc],[0xd8406a,0xffc27a],[0x5a62b8,0xffb86a],[0xf2a83a,0xe0563a]][k%5],n=16,rows=10;
+ const [a,b]=[[0xf2703f,0xffd27a],[0x2f9aa8,0xfff0cc],[0xd8406a,0xffc27a],[0x5a62b8,0xffb86a],[0xf2a83a,0xe0563a]][k%5],n=32,rows=14;
  const line=t=>{const y=17*t,r=t<.42?2+7.2*sin(t/.42*PI/2)**1.15:9.2*sqrt(max(0,1-((t-.42)/.58)**2.3));return [r,y+3]};
  for(let i=0;i<rows;i++){
-  const [r,y]=line(i/rows),[r2,y2]=line((i+1)/rows);
-  for(let j=0;j<n;j++){const u=2*PI*j/n,v=2*PI*(j+1)/n,c=new T.Color(i===6?b:(j>>1)%2?a:b).multiplyScalar((.62-.32*i/rows)*(1+.1*cos(u*3)));p.face([r*cos(u),y,r*sin(u)],[r*cos(v),y,r*sin(v)],[r2*cos(v),y2,r2*sin(v)],[r2*cos(u),y2,r2*sin(u)],c,lit)}
+  const [r,y]=line(i/rows),[r2,y2]=line((i+1)/rows),f=(r,y,j)=>{const w=r*(1+.045*sin(PI*(j%4)/4)),a=2*PI*j/n;return [w*cos(a),y,w*sin(a)]};
+  // Eight gores that bulge between their ropes, and a band round the widest part.
+  bulk=9;for(let j=0;j<n;j++)p.face(f(r2,y2,j),f(r2,y2,j+1),f(r,y,j+1),f(r,y,j),i===7||i===8?((j>>2)%2?b:a):(j>>2)%2?a:b,surface.sheer)
  }
+ bulk=1/0;
  p.box(0,-.6,0,2.2,1.7,2.2,0x8a5a34,surface.wood);p.box(0,.35,0,2.5,.25,2.5,0x5a3a24);for(const x of [-1,1])for(const z of [-1,1])p.put('stem',x*1.35,1.7,z*1.35,.05,3,.05,0x3a3028);p.put('bud',0,2.3,0,.5,1,.5,0xffe7a0,lit)
 }
 // Feather flags beside the road, a frame for each: poles that stand, and cloth that

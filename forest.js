@@ -54,6 +54,7 @@ const forest=(()=>{
    for(const o of kinds)o.painted=false
   }
   shared.skins.value=targets[0].texture;shared.ways.value=targets[1].texture;shared.rows.value=kinds.length;
+  const {z:time}=air.airState.value;air.airState.value.z=0;
   const was=renderer.getRenderTarget(),clear=renderer.getClearColor(new T.Color()),alpha=renderer.getClearAlpha();renderer.setClearColor(0,0);
   const turn=new T.Matrix4();
   for(const o of kinds)if(!o.painted){
@@ -64,12 +65,13 @@ const forest=(()=>{
    targets.forEach((t,i)=>{part.value=i;for(const box of [t.viewport,t.scissor])box.set(0,o.row*H,SIDES*W,H);renderer.setRenderTarget(t);renderer.render(stage,lens)});
    stage.remove(many);many.dispose();o.painted=true
   }
-  renderer.setRenderTarget(was);renderer.setClearColor(clear,alpha)
+  renderer.setRenderTarget(was);renderer.setClearColor(clear,alpha);air.airState.value.z=time
  }
 
  // Where the picture stands and which two sides of the tree show. `spot` is the place and the
  // size of a tree, `look` its row, how far it is turned and whether it has a model up close.
- const stand=`attribute vec4 spot;attribute vec3 look;uniform vec4 sizes[${MOST}];uniform float rows;
+ const stand=`${windCode}
+attribute vec4 spot;attribute vec3 look;uniform vec4 sizes[${MOST}];uniform float rows;
 flat varying vec3 turned;varying vec3 on;
 vec3 planted(out vec3 toEye){
  vec4 size=sizes[int(look.x)];
@@ -77,6 +79,7 @@ vec3 planted(out vec3 toEye){
  float q=fract((atan(toEye.x,toEye.z)-look.y)/6.283185+1.)*${SIDES}.,side=floor(q);
  turned=vec3(side,mod(side+1.,${SIDES}.),q-side);on=vec3(.5+.5*position.x,(look.x+position.y)/rows,0.);
  vec3 p=spot.xyz+spot.w*(vec3(toEye.z,0.,-toEye.x)*position.x*size.x+vec3(0.,mix(size.y,size.z,position.y),0.));
+ p.xz+=tree(spot.xz,spot.w*size.z,position.y);
  p.y-=pow(max(0.,distance(spot.xz,cameraPosition.xz)-1.5e3),2.)*2e-3;return p;
 }`,sides=`flat varying vec3 turned;varying vec3 on;
 vec4 seen(sampler2D pictures){return mix(texture2D(pictures,vec2((turned.x+on.x)/${SIDES}.,on.y)),texture2D(pictures,vec2((turned.y+on.x)/${SIDES}.,on.y)),turned.z);}`;
@@ -101,7 +104,7 @@ void main(){
  // The side of the crown that shows lies before the picture, which stands in its middle.
  vec3 at=ray+facing*deep*.75*max(n.z,0.);n=normalize(vec3(facing.z,0.,-facing.x)*n.x+vec3(0.,n.y,0.)+facing*n.z);
  float shade=sunShade(at,n),through=.35*max(-dot(n,sunWay),0.)+.9*pow(max(dot(normalize(ray),sunWay),0.),6.);
- vec3 light=mix(groundLight,skyLight,.5+.5*n.y)+sunTint*(max(dot(n,sunWay),0.)*shade+vec3(1.15,1.,.55)*through*mix(.35,1.,shade))+glowLight(ray,n);
+ vec3 light=skyOn(n)+sunTint*(max(dot(n,sunWay),0.)*shade+vec3(1.15,1.,.55)*through*mix(.35,1.,shade))+glowLight(ray,n);
  c*=light*.31831;
 ${lasting?' c=haze(c,ray);':` float far=length(ray);
  c=mix(c,airColor(normalize(vec3(ray.x,max(ray.y,.012*far),ray.z))),max(hazeAmount(ray*.75),smoothstep(1420.,1840.,far)));`}
@@ -127,7 +130,7 @@ void main(){vec3 toEye;gl_Position=projectionMatrix*viewMatrix*vec4(planted(toEy
  // models g of make(k) at `places`, a matrix each, in their own `tints`.
  function plant(make,places,{k,tints,detail}){
   const {g,row,high,wide,near:size}=kind(make,k),n=places.length,at=new Float32Array(n*4),white=new T.Color(1,1,1),colors=tints?.map(c=>new T.Color(c));g.userData={};
-  const tall={value:high},close={value:size},m=moving(lasting.get(solid),'wood',`float up=max(transformed.y,0.)/tall;transformed.xz+=.011*tall*up*up*vec2(sin(t*1.1)+.4*sin(t*2.7),.6*cos(t*.9));
+  const tall={value:high},close={value:size},m=moving(lasting.get(solid),'wood',`transformed.xz+=turnedBy(tree(instanceMatrix[3].xz,tall*length(instanceMatrix[0].xyz),max(transformed.y,0.)/tall),instanceMatrix);
  gone=smoothstep(.93,1.,distance(instanceMatrix[3].xyz,eye)/(length(instanceMatrix[1].xyz)*close*reach));`),build=m.onBeforeCompile;
   m.onBeforeCompile=shader=>{
    build(shader);Object.assign(shader.uniforms,{tall,close,eye:shared.eye,reach:shared.reach});

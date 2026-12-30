@@ -9,18 +9,21 @@ const skyTime={value:0},night={value:0},aurora={value:0};
 // One sky as plain numbers, so two can be mixed. Colours as linear light.
 const flatSky=o=>{
  const rgb=(c,k=1)=>{const {r,g,b}=new T.Color(c);return [r*k,g*k,b*k]},[az,el]=o.light;
+ // The clearer the day the harder its sun: more light from it, and less but more colour from the
+ // sky in the shade. Mist, a sandstorm and the moon stay as soft as they say.
+ const hard=clamp((o.light[3]-2)/1.4),shade=(c,k)=>{const l=rgb(c,k),m=(l[0]+l[1]+l[2])/3;return l.map(v=>max(0,m+(v-m)*(1+.22*hard))*(1-.34*hard))};
  return {low:rgb(o.sky[0]),mid:rgb(o.sky[1]),top:rgb(o.sky[2]),ground:rgb(o.sky[3]),glow:rgb(o.glow[0],o.glow[1]),
   // How tight the glow is, haze density, one over its height, cloud cover.
-  shape:[o.glow[2],o.haze[0],1/o.haze[1],o.clouds[2]],
+  shape:[o.glow[2],o.haze[0]*(1+.35*hard),1/o.haze[1],o.clouds[2]],
   // Stars, size of the painted mountains, lamps, brightness of the moon.
   dark:[o.stars,o.peaks[0],o.lamps,o.moon[2]],aurora:[o.aurora],
   disc:rgb(o.sun[2],o.sun[3]),cloudLit:rgb(o.clouds[0]),cloudShade:rgb(o.clouds[1]),
   peakFoot:rgb(o.peaks[1]),peakLit:rgb(o.peaks[2]),peakSnow:rgb(o.peaks[3]),
-  skyLight:rgb(o.ambient[0],o.ambient[2]),groundLight:rgb(o.ambient[1],o.ambient[2]),
+  skyLight:shade(o.ambient[0],o.ambient[2]),groundLight:shade(o.ambient[1],o.ambient[2]),
   sunAt:o.sun.slice(0,2),moonAt:o.moon.slice(0,2),
   lift:o.lift,gamma:o.gamma,gain:o.gain,look:[o.exposure,o.saturation],
   stripes:o.stripes.flatMap(c=>rgb(c)),
-  beam:{way:[az,el],tint:rgb(o.light[2],o.light[3]),sunny:o.sun[3]>0,bank:bank(o)}}
+  beam:{way:[az,el],tint:rgb(o.light[2],o.light[3]*(1+.38*hard)),sunny:o.sun[3]>0,bank:bank(o)}}
 };
 // The clouds that go with a sky, for the shader: the picture for a high sun behind you (1) or the
 // one for a low sun ahead (0), which side it is turned to and how far, so that the sun it was
@@ -68,6 +71,8 @@ const air={
  // 1 while the camera is in a tunnel, how far the road shows, and the clock for
  // clouds, stars and waves. The last component is rain on the car.
  airState:{value:new T.Vector4(0,400,0)},
+ // The air the car drags along: its place, a little behind the car, and how fast, up to 1.
+ airWake:{value:new T.Vector4()},
  // Lamps near the camera, nearest first: place from the camera and strength.
  lampAt:{value:new Float32Array(4*LAMPS)},lampHue:{value:new Float32Array(3*LAMPS)},
  beamAt:{value:new T.Vector4()},beamWay:{value:V(0,0,-1)},// headlights: place from the camera, strength
@@ -149,9 +154,13 @@ vec3 glowLight(vec3 ray,vec3 n){
  }
  return sum;
 }
+// Light from the whole sky: more and warmer from the side where the sun stands, so that
+// what is in the shade has a light and a dark side too.
+vec3 fromSun(vec3 n){return 1.+vec3(.4,.34,.24)*dot(n.xz,sunWay.xz)/max(length(sunWay.xz),.01);}
+vec3 skyOn(vec3 n){return mix(groundLight,skyLight,.5+.5*n.y)*fromSun(n);}
 // Everything that lights a matt surface.
 vec3 lightOn(vec3 ray,vec3 n){
- return (mix(groundLight,skyLight,.5+.5*n.y)+sunTint*max(dot(n,sunWay),0.)*sunShade(ray,n)+glowLight(ray,n))*.31831;
+ return (skyOn(n)+sunTint*max(dot(n,sunWay),0.)*sunShade(ray,n)+glowLight(ray,n))*.31831;
 }
 #endif
 `;
@@ -183,7 +192,7 @@ vec3 airRay=(vec4(-vViewPosition,0.)*viewMatrix).xyz,airNormal=(vec4(normal,0.)*
 openSky=1.-.88*airState.x;
 #endif`);
  swap('lights_fragment_begin','getDirectionalLightInfo( directionalLight, directLight );','getDirectionalLightInfo( directionalLight, directLight );\n\t\tdirectLight.color*=openSky*sunShade(airRay,airNormal);');
- swap('lights_fragment_begin','#if defined( RE_IndirectSpecular )','#if defined( RE_IndirectDiffuse )\n\tirradiance=irradiance*openSky+glowLight(airRay,airNormal);\n#endif\n#if defined( RE_IndirectSpecular )');
+ swap('lights_fragment_begin','#if defined( RE_IndirectSpecular )','#if defined( RE_IndirectDiffuse )\n\tirradiance=irradiance*openSky*fromSun(airNormal)+glowLight(airRay,airNormal);\n#endif\n#if defined( RE_IndirectSpecular )');
  // The sky lights surfaces through the hemisphere light on every level; the
  // reflected sky adds only its shine.
  swap('lights_fragment_maps','iblIrradiance += getIBLIrradiance( geometryNormal );','');
@@ -268,9 +277,12 @@ void main(){
  vec3 n=m.x*mx+m.y*my-sqrt(max(1.-r,0.))*moonWay;float lit=smoothstep(-.02,.25,dot(n,normalize(airSun-.6*moonWay)));
  col+=moon*(1.-.3*smoothstep(.45,.7,noise(m*2.6+4.)))*(lit*vec3(2.4,2.2,1.8)+.03*vec3(.4,.5,1.))*(1.-smoothstep(.9,1.,r));}
  col+=moon*vec3(.05,.07,.16)*(exp(-mq*9.)+1.5*exp(-mq*40.));
- // The sun's disc, a little darker and redder at its edge.
- float q=distance(d,airSun);
- col+=disc*mix(vec3(1.),vec3(1.,.7,.4),q*q/.0022)*(1.-smoothstep(.042,.047,q));
+ // The sun's disc. High up it is white with heat; the lower it stands, the more it is a ball
+ // of gold in an orange glow, dim enough to keep that colour in the picture, and redder at its foot.
+ float q=distance(d,airSun),low=(1.-smoothstep(.2,.42,airSun.y))*step(.01,disc.r),set=1.-smoothstep(.12,.26,airSun.y);
+ vec3 gold=min(disc.r,mix(7.,3.2,set))*mix(vec3(1.,.7,.2),vec3(.62,.21,.03),smoothstep(-.03,.045,airSun.y-h)*mix(.2,1.,set));
+ col=mix(col,vec3(1.15,.52,.13),low*.7*set*exp(-q*11.));
+ col=mix(col,mix(col+disc*mix(vec3(1.),vec3(1.,.7,.4),q*q/.0022),gold,low),1.-smoothstep(.042,.047,q));
  if(aurora>0.)col+=aurora*.55*smoothstep(0.,.08,h)*(curtain(d,6.,seconds*.06)+.6*curtain(d,9.,seconds*.05+2.));
  // The azimuth jumps from -pi to pi behind you: its change must not.
  vec2 turn=vec2(dFdx(a),dFdy(a));turn-=6.28319*floor(turn/6.28319+.5);

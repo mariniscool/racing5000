@@ -653,9 +653,9 @@ function draw(){
  // can see the crossing over the roof. Keep the view level throughout.
  let rise=0;
  if(!reduceMotion)for(const [a,b] of junctions)rise=max(rise,smoothstep(a-132,a,s)*(1-smoothstep(b-18,b+108,s)));
- const back=7.7+rise*1.75-.7*fast+max(0,1-camera.aspect)*4-1.11*endEase;
- camera.position.copy(at(s-back,follow+wide*4.25*endEase,2.4+rise*2.42-.3*fast-.89*endEase+.8*pose.lift)).add(secrets.jolt.eye);
- camera.lookAt(at(s+9+4*fast,offset*.76,.04+.09*fast+.55*pose.lift).add(secrets.jolt.look).lerp(at(s,offset,1.22),endEase));
+ const back=7.05+rise*2.4-.7*fast+max(0,1-camera.aspect)*4-1.11*endEase;
+ camera.position.copy(at(s-back,follow+wide*4.25*endEase,2+rise*2.82-.12*fast-.89*endEase+.8*pose.lift)).add(secrets.jolt.eye);
+ camera.lookAt(at(s+9+4*fast,offset*.76,.48-.44*rise+.09*fast+.55*pose.lift).add(secrets.jolt.look).lerp(at(s,offset,1.22),endEase));
  camera.fov=55+13*fast+6*nitroPull+19*clamp((1.3-camera.aspect)*1.6);
  if(mode==='crash'&&!chase.held||crashFX.wall)crashFX.animate(run);
  camera.updateProjectionMatrix();sky.position.copy(camera.position);along(null,()=>terrain.frame(camera.position));forest.frame(camera.position);

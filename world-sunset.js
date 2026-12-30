@@ -320,6 +320,7 @@ if(onBridge(s))span(s)
 // What the road was laid out for, in sight from far away.
 function landmarks(){
  for(const [a,b] of [[-45,290],[410,780],[780,1140],[1140,1500],[3400,3740],[4060,4400],[4400,4700],[4700,5050],[5050,5400]])landmark('Woods '+a,woods(a,b),[a<cityIn?-1e9:a<4100?2900:a<4600?3980:4060,b+130]);
+ for(const list of arbours){const a=list[0][0];landmark('Avenue '+a,avenue(list),[a<cityIn?-1e9:4060,list.at(-1)[0]+130])}
  const sun=(name,make)=>landmark(name,make,[-1e9,cityOut]);sun('Bay',bay);sun('Start',startLine);sun('Balloons',balloons);
  for(const [a,b] of [[1500,1820],[1820,2140],[2140,2460],[2460,2780],[2780,3096]])landmark('Harbour '+a,harbour(a,b),[a<2000?-1e9:a<2300?1300:1500,cityOut]);
  sun('Terraces',terraces); sun('Moorings',moorings);sun('Funfair',funfair);sun('Ferris wheel',bigWheel);sun('Clock tower',()=>metro.clockTower(azure.pen(clock())));
@@ -582,6 +583,18 @@ const woods=(a,b)=>()=>{
  }
  for(const name in lists)lists[name].forEach((list,k)=>grove(wild[name==='spruce'?'fir':name],k+1,list,['tuft','shrub','boulder'].includes(name)?{detail:true}:{tree:true}))
 };
+// Old trees that lean over the road, as [s, side]: rows on both sides whose crowns meet above
+// it, and a few that open the view of Light City and frame it. From 4430 to 5050 none may
+// stand in front of the city or the sun beside it (the owner's wish).
+const row=(a,b)=>Array.from({length:Math.ceil((b-a)/7.5)},(_,i)=>[a+7.5*i,i%2?1:-1]);
+const arbours=[row(128,252),row(1196,1392),[[4336,-1],[4366,-1],[4396,-1],[4420,-1],[4694,-1],[4711,-1]],row(5062,5330)];
+const avenue=list=>()=>{
+ const lists=[[],[]],{dice}=azure;
+ list.forEach(([s,d],i)=>{const k=list[0][0]+i+1,l=(d<0?10.6:10.3)+.5*dice(k,2);if(d>0&&[-6,-4,-2,0,2,4,6].some(x=>arrows.has(2*Math.round(s/2)+x))||at(s,d*l).y<0)return;
+  lists[k%4>>1].push([azure.stand(s,d*(l+out(s,d)),bank(s,d,l)-.3,(d>0?PI:0)+.5*(dice(k,3)-.5),.94+.2*dice(k,4)),pick2(k),s])});
+ lists.forEach((list,k)=>grove(wild.arbour,k+1,list,{tree:true}))
+};
+const pick2=k=>azure.pick([0xe8743a,0xf0a03c,0xd8482c,0xf2b84c,0xe25a34],k,5);
 // What floats moves with the swell.
 const bob='transformed.xy=rot(.05*sin(t*1.1))*transformed.xy;transformed.y+=.14*sin(t*.8);';
 const sailing='transformed.xy=rot(.13+.04*sin(t*.9))*transformed.xy;transformed.z-=26.*sin(t*.035);transformed.y+=.1*sin(t*.8);';
@@ -824,6 +837,9 @@ function peak(x,z,sz,d,M){
 }
 // Trees stay out of the cities, off the water and below the top.
 const forest=(s,side)=>s<8450&&!onPiste(s,43*side)&&(side<0?terrain.ramp(s,cityIn,cityOut,60):0)+terrain.ramp(s,quayEnd,cityOut,60)*(side>0)+terrain.ramp(s,finalCity,cityEnd,60)<.3;
+// The evening over the bay before Light City: the sun a ball of gold beside its towers.
+const golden={...skies.sunset,sun:[.37,.118,0xffc868,10],light:[.72,.4,0xffa450,4],sky:[0xff9450,0xe0647a,0x4a3c94,0x5a3c38],glow:[0xff9a40,.5,3.6],
+ ambient:[0xb6b2ea,0x9c7060,1.65],haze:[.0009,160],clouds:[0xffc48c,0x96587c,.44],peaks:[.9,0xb4748c,0xf0a07c,0xfcd0a8],stars:.08,lamps:.3,gain:[1.03,1,.95]};
 const sunset={...skies.sunset,haze:[.0009,160]},night={...skies.night,haze:[.0011,140]};
 addWorld('sunset',{
  name:'Sunset Pass',length:total,
@@ -849,6 +865,7 @@ addWorld('sunset',{
  streets,
  rain:[[finalCity-120,snowIn-120,.35,200],[finalCity,snowIn,.65,300]],thunder:[[finalCity+80,cityEnd]],neon,
  snow:[[snowIn,1e5]],
+ litter:[[-40,1500],[bridgeOut+20,finalCity]],
  leaves:s=>!town(s)&&!inValley(s)&&!onBridge(s)&&!onPeak(s),
  // Both cities, the funfair, a ship that leaves the harbour, the woods by day, the waterfall
  // at Star Bridge, and the feast on Snow Peak.
@@ -867,7 +884,7 @@ addWorld('sunset',{
  // tunnel behind it. Along the cliffs the sun sinks again, through a golden afternoon
  // into the haze over Light City. There it is night, with the aurora over Snow Peak.
  light:[[0,0,sunset],[960,540,night],[cityOut+20,120,{...skies.noon,haze:[.0008,220]}],
-  [bridgeOut+20,400,{...skies.afternoon,haze:[.0009,160]}],[4540,400,sunset],[4960,440,night],[cityEnd,1750,{...night,aurora:1}]],
+  [bridgeIn+20,400,{...skies.afternoon,haze:[.0009,160]}],[4180,400,golden],[4980,420,night],[cityEnd,1750,{...night,aurora:1}]],
  colors:{
   road:0x9d929c,line:[0xffb860,0xfff0dc,0xe0cfc4],zebra:0xffefda,verge:[0x8a7c80,0x665a62,0x9a8c90],
   rail:[0xaaa2a8,0xd8c0b8,0x5c5660,0xffbd66],lamp:[0x34303c,0x302c38,0xfff0c4,0xff975e],bend:[0x381c38,0xffbd5a,0xff5d19],
@@ -884,6 +901,6 @@ addWorld('sunset',{
   [bridgeOut,600,{}],
   [5000,480,{road:0x786987,line:[0xffb354,0xe7fbff,0xdedaff],bend:[0x231332,0x74f4ff,0xff4481],lamp:[0x201c38,0x353056,0xe2f3ff,0x84baff]}],
   [6830,480,{land:{drawn:0},road:0x8992aa,verge:[0xb6c4df,0xe1e9fa,0xbcc4dd],rail:[0xa8b4d0,0xdee6ff,0x5f6a88,0x81efff],bend:[0x1e2350,0xffcf65,0xee6434]}]],
- tints:{round:[0xb8463c,0xdc8a48,0x9c3a48,0x7a7a3c,0xd0604e],pine:[0x385840,0x2a4434,0x4d6e4a],cypress:[0x3c5a3e,0x2e4a38,0x5e6a34],rock:[0x8d6a58,0x7a5a4c,0x9a7a66,0x6e5648]}
+ tints:{leaf:[0xc0452a,0xd9772f,0xe0a03a,0x9a3a34],round:[0xb8463c,0xdc8a48,0x9c3a48,0x7a7a3c,0xd0604e],pine:[0x385840,0x2a4434,0x4d6e4a],cypress:[0x3c5a3e,0x2e4a38,0x5e6a34],rock:[0x8d6a58,0x7a5a4c,0x9a7a66,0x6e5648]}
 });
 })();

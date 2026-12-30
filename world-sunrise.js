@@ -390,6 +390,13 @@ const blossoms=(a,b,step)=>()=>{
  }
  trees.forEach((list,k)=>plant(mist.blossom,list,{k,tree:true}))
 };
+// Old ones that lean over the road, between the gates; at the start on the side of the lake only,
+// for the view of the waterfall.
+const bowers=(a,b,step,left)=>()=>{
+ const {stand,plant}=azure,trees=[[],[]];
+ for(let s=a,k=a;s<b;s+=step){const d=++k%2&&left?-1:1,l=d*(10.6+out(s,d)),g=groundAt(s,l);if(g<-3)continue;trees[k%4>>1].push(stand(s,l,g-.3,(d>0?PI:0)+.5*(dice(k,3)-.5),.92+.2*dice(k,4)))}
+ trees.forEach((list,k)=>plant(mist.bower,list,{k,tree:true}))
+};
 // The temple in the woods: a gate over the road under a tower with four faces, lower
 // towers beside it, galleries, and pillars along the way there.
 function temple(s){
@@ -425,6 +432,8 @@ const ridge=(a,b)=>()=>{
   for(let r=0;r<3;r++){k++;const e=s+3*dice(k,1),l=d*(10.6+out(e,d)+(r?5+16*dice(k,2):4*dice(k,2))),g=groundAt(e,l);if(dice(k,3)<.72&&abs(groundAt(e,l+d)-g)<2.2)flowers[floor(3*dice(floor(e/22),d))].push(stand(e,l,g-.05,6*dice(k,4),.9+.5*dice(k,5)))}
   k++;if(dice(k,6)<.42){const e=s,l=d*(17+out(e,d)+70*dice(k,7)),g=groundAt(e,l);if(!farmed(e,d,abs(l))&&(d>0||e<4360||e>4600))pines[k%2].push(stand(e,l,g-.6,6*dice(k,8),1+.6*dice(k,9)))}
  }
+ // A row along the road before the village, on the land side: the sea stays free.
+ for(let s=max(a,4590),k=0;s<min(b,5004);s+=19){const e=s+7*dice(++k,1),l=12.4+out(e,1)+2*dice(k,2);if(!bridge(e)&&abs(groundAt(e,l+1)-groundAt(e,l))<1.5)pines[k%2].push(stand(e,l,groundAt(e,l)-.5,6*dice(k,8),1.05+.3*dice(k,9)))}
  for(let s=a,k=a;s<b;s+=11)for(const d of [-1,1]){k++;const l=d*(12.5+out(s,d)+30*dice(k,2)**2);if(dice(k,1)<.6&&abs(groundAt(s,l+d)-groundAt(s,l))<1){stones[k%2].push(stand(s,l,groundAt(s,l)-.5,6*dice(k,3),.7+1.3*dice(k,4)))}}
  stones.forEach((list,k)=>plant(mist.stone,list,{k:k+1}));
  flowers.forEach((list,k)=>plant(mist.meadow,list,{k,detail:true}));pines.forEach((list,k)=>plant(azure.pine,list,{k:k+1,tree:true}))
@@ -724,7 +733,7 @@ function landmarks(){
  const green=(name,make)=>landmark(name,make,[-1e9,1480]),red=(name,make,from=1250)=>landmark(name,make,[from,4180]),blue=(name,make)=>landmark(name,make,[4700,1e9]);
  green('waterfall',()=>waterfall(215,-.6));green('bridge',()=>hangingBridge(bridges[0]));green('Herons',herons);
  for(const [a,b] of [[-40,300],[300,700],[700,1100]])green('jungle '+a,jungle(a,b));
- green('blossoms',blossoms(-40,150,12));green('blossoms 2',blossoms(1060,1375,13));green('red gates',redGates);
+ green('blossoms',blossoms(-40,150,12));green('blossoms 2',blossoms(1060,1375,13));green('red gates',redGates);green('bowers',bowers(24,150,21));green('bowers 2',bowers(1068,1372,11.5,true));
  // Small things come in while they are smaller than a pixel.
  for(let a=-40;a<1376;a+=236)landmark('undergrowth '+a,undergrowth(a,a+236),[a<600?-1e9:a-640,a+540]);
  green('mist walls',mistWalls(-40,150,[-1]));green('mist walls 2',mistWalls(246,950,[-1]));green('fallen giant',()=>fallenGiant(400));green('temple',()=>temple(806));green('lake',lake);
@@ -841,7 +850,7 @@ addWorld('sunrise',{name:'Sunrise Pass',length:9000,board:'sunrise3',
  lamp:(s,d)=>s>6900&&s<8300||s>5180&&s<5460&&d>0,
  landmarks,build,side,land,
  forest:(s,d,l)=>s<1480||d>0&&s>4180&&s<5060&&!farmed(s,d,l),
- leaves:s=>s<140||s>1050&&s<1380,tints:{leaf:[0xf6b4cc,0xfad0de,0xee98b8]},
+ leaves:s=>s<140||s>1050&&s<1380,litter:[[-40,140],[1050,1380]],tints:{leaf:[0xf6b4cc,0xfad0de,0xee98b8]},
  // A golden morning in the misty forest, with the sun over the lake. In the tunnel it
  // becomes noon: from behind on the left, so the walls on the right of the canyon are
  // lit; a sandstorm; and behind it the coast in the midday sun with a clear view of

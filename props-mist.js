@@ -58,7 +58,7 @@ function arch(p,w,h){
 }
 // A tree in blossom, some 10 m high, on a crooked trunk.
 function blossom(p,k){
- const pink=[0xf4a8c4,0xf9c6d8,0xec8fb2,0xfbdce6],bark=[0x4c3830,0x5a4338];
+ const pink=[0xffbcd8,0xffd8ea,0xf59cc4,0xffe8f4],bark=[0x4c3830,0x5a4338];
  const limb=(a,b,r,q)=>{for(let j=0;j<5;j++){const f=(o,r,j)=>[o[0]+r*cos(j*1.2566),o[1],o[2]+r*sin(j*1.2566)];p.face(f(a,r,j),f(a,r,j+1),f(b,q,j+1),f(b,q,j),bark[j%2],surface.bark)}};
  const lean=.9*(dice(k,1)-.5),knee=[lean,2.1,.6*(dice(k,2)-.5)],fork=[lean*.2,3.9,0];limb([0,-1.4,0],knee,.5,.36);limb(knee,fork,.36,.3);
  for(let i=0;i<5;i++){
@@ -67,6 +67,14 @@ function blossom(p,k){
   if(i%2)p.put('bud',x*1.45,y-1.1,z*1.45,1.25,.8,1.25,pink[(i+k+1)%4],surface.petals,a)
  }
  p.put('bud',.3,7.7,0,2.7,1.6,2.6,pink[(k+1)%4],surface.petals,k);p.put('bud',-.5,8.9,.4,1.6,1,1.5,pink[(k+3)%4],surface.petals,k)
+}
+// An old one that leans over the road along +x: its blossom hangs 6 m above it.
+function bower(p,k){
+ const pink=[0xffbcd8,0xffd8ea,0xf59cc4,0xffe8f4],wind=dice(k,1)-.5,fork=[.9,3.7,.4*wind,.4];
+ wild.limb(p,[[0,-1.6,0,.72],[.2,.8,0,.5],fork],0x7c5e50,7);
+ for(const [x,y,z,r] of [[3.4,7.2,-1.4,.17],[6.2,8.5,.9,.08],[2,7.8,3,.14],[-1.4,7.2,1.4,.15],[-.8,7.9,-2.6,.13],[1,9.6,0,.12]])wild.limb(p,[fork,[mix(fork[0],x,.45),mix(fork[1],y,.55),z*.4,mix(.36,r,.6)],[x,y,z,r]],0x6e5246,5);
+ [[3.1,8.1,-2.7,2.2],[3.9,8.3,2.2,2.1],[6.1,8.8,-.7,2],[7.6,8.2,1.4,1.5],[6,8,-3.4,1.5],[1.1,10,.1,2.4],[-2.2,8,1.9,2],[-1.6,7.9,-2.5,2.1],[.5,8.2,3.6,1.9],[3.4,9.9,.3,1.9]]
+  .forEach(([x,y,z,r],i)=>p.put('bud',x,y+.5*(dice(k,i+30)-.5),z+wind,r*1.25,r*.8,r*1.25,pink[(i+k)%4],surface.petals,i+k))
 }
 // A stone tower of the temple, in tiers that shrink, some 24 m high.
 // Every side has a calm face near the top.
@@ -137,5 +145,5 @@ function rootplate(p,x,y,r){
 const hub=46;
 function mast(p){for(let i=0;i<4;i++){const y=i*hub/4,r=2-.32*i;for(let j=0;j<10;j++){const f=(y,r,j)=>[r*cos(j*PI/5),y,r*sin(j*PI/5)];p.face(f(y,r,j),f(y,r,j+1),f(y+hub/4,r-.32,j+1),f(y+hub/4,r-.32,j),i===3&&j%2?0xe8ecee:0xf6f7f5,surface.plain)}}p.box(0,hub,.4,2.2,2.2,6.4,0xf6f7f5);p.box(0,hub,3.7,1.8,1.8,.3,0xd8452f)}
 function rotor(p){p.put('bud',0,0,0,1.3,1.3,1.5,0xf6f7f5);for(let i=0;i<3;i++){const a=i*2*PI/3,f=(x,y,z)=>[x*cos(a)-y*sin(a),x*sin(a)+y*cos(a),z];for(const [y,y2,z,w,w2,c] of [[1,6,0,.5,1.1,0xf6f7f5],[6,19,0,1.1,.6,0xf6f7f5],[19,23,0,.6,.15,0xd8452f]])p.face(f(-w*.4,y,z+.3),f(w,y,z-.2),f(w2,y2,z-.1),f(-w2*.4,y2,z+.1),c,surface.plain)}}
-return {hub,mast,rotor,pillars,cascades,lily,rootplate,giant,fern,stone,shrooms,meadow,fallen,gate,arch,blossom,prasat,roots,column,lantern,rainbow,moss,stones,vermilion}
+return {hub,mast,rotor,pillars,cascades,lily,rootplate,giant,fern,stone,shrooms,meadow,fallen,gate,arch,blossom,bower,prasat,roots,column,lantern,rainbow,moss,stones,vermilion}
 })();

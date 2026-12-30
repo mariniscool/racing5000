@@ -38,6 +38,14 @@ function maple(p,k){
   lump(p,lean*.7+o*cos(a),y,o*sin(a),r,r*.78,k*11+i,new T.Color(pale[i%4]).multiplyScalar(low?.82:1.05).getHex(),surface.crown,.34,r,low&&i%2?0:i>6?1:i%2)
  }
 }
+// An old one, 13 m high, that leans over the road along +x: its lowest leaves hang 6 m above it.
+function arbour(p,k){
+ const wind=dice(k,1)-.5,fork=[.9,3.9,.4*wind,.46];
+ limb(p,[[0,-1.6,0,.85],[.15,.7,0,.6],fork],0x8c6a50,7);
+ for(const [x,y,z,r] of [[3.4,7.4,-1.2,.2],[6.4,8.9,.8,.1],[2,8,3,.16],[-1.4,7.6,1.4,.18],[-.8,8.2,-2.6,.15],[1,10.4,0,.14]])limb(p,[fork,[mix(fork[0],x,.45),mix(fork[1],y,.55),z*.4,mix(.42,r,.6)],[x,y,z,r]],0x7a5a46,5);
+ [[3.1,8.5,-2.7,2.5],[3.9,8.7,2.2,2.4],[6.2,9.2,-.7,2.3],[7.8,8.6,1.5,1.7],[6.1,8.5,-3.5,1.7],[1.1,10.9,.1,2.8],[-2.3,8.4,1.9,2.3],[-1.7,8.3,-2.5,2.4],[.5,8.7,3.7,2.1],[3.6,10.6,.3,2.3],[-.5,6.6,-.2,1.9]]
+  .forEach(([x,y,z,r],i)=>lump(p,x,y+.5*(dice(k,i+30)-.5),z+wind,r*(.9+.25*dice(k,i+10)),r*.74,k*13+i,new T.Color(pale[(i+k)%4]).multiplyScalar(y>10?1.06:i%3?.94:.84).getHex(),surface.crown,.34,r))
+}
 // The same from afar.
 function crown(p,k){
  limb(p,[[0,-2,0,.42],[0,4,0,.2]],0x5a4030,4);
@@ -371,5 +379,5 @@ void main(){float d=length(at),a=smoothstep(.95,0.,d+.75*(.6*noise(at*2.1+own*40
 }`});
  const o=new T.InstancedMesh(g,drifting,places.length);places.forEach((q,i)=>o.setMatrixAt(i,q));o.computeBoundingSphere();o.boundingSphere.radius+=20;o.renderOrder=2;group.add(o)
 }
-return {axle,snout,mill,sails,lampAt,lighthouse,diner,barn,blooms,cabin,tri,lump,limb,maple,crown,birch,fir,spruce,white:(p,k)=>spruce(p,k,true),shrub,tuft,boulder,islet,dory,racer,stilts,camper,pale,gorge,brook,ravine,descent,rims,falling,vapour}
+return {axle,snout,mill,sails,lampAt,lighthouse,diner,barn,blooms,cabin,tri,lump,limb,maple,arbour,crown,birch,fir,spruce,white:(p,k)=>spruce(p,k,true),shrub,tuft,boulder,islet,dory,racer,stilts,camper,pale,gorge,brook,ravine,descent,rims,falling,vapour}
 })();

@@ -78,7 +78,7 @@ function batchLights(section,material=lamps){
 // The normal of round ground: at every corner the mean of the faces that meet there, unless
 // they meet at a sharp edge. Only for stone, grass, snow and sand, and for what is `fine`,
 // whose faces all know their outside; all else is flat.
-const round=new Set(['rock','moss','sandstone','grass','litter','heath','snow','sand','smooth','carved'].map(k=>surface[k].kind)),fine=new Set([surface.smooth.kind,surface.carved.kind]);
+const round=new Set(['rock','moss','sandstone','grass','litter','heath','snow','sand','smooth','carved'].map(k=>surface[k].kind)),fine=new Set([surface.smooth.kind,surface.carved.kind,surface.sheer.kind]);round.add(surface.sheer.kind);
 function soften(b){
  const {p,uv}=b,n=p.length/9,soft=new Float32Array(p.length),sum=new Map(),face=[],key=(i,k)=>Math.round(p[i]*k)*73856093^Math.round(p[i+1]*k)*19349663^Math.round(p[i+2]*k)*83492791;
  for(let t=0;t<n;t++){
@@ -155,12 +155,12 @@ for(const [k,{position,color,surface:made}] of Object.entries({...props,...world
 // on the prop's own coordinates (Y up, nose -Z) with `t`, the clock offset by the instance's
 // place. `rot` turns a pair of axes; `orbit` flies a circle of radius r round
 // the instance's origin, banked toward its centre.
-const leafy={value:0},wake={value:new T.Vector4()},animate={clock:skyTime,dusk:night,leafy,wake,metres:{get value(){return run.s}}};
+const leafy={value:0},animate={clock:skyTime,dusk:night,leafy,metres:{get value(){return run.s}}};
 function moving(base,key,code){
  const m=base.clone();
  m.onBeforeCompile=shader=>{
   base.onBeforeCompile(shader);Object.assign(shader.uniforms,animate);
-  shader.vertexShader=`uniform float clock,dusk,leafy,metres;uniform vec4 wake;uniform sampler2D cloudField;
+  shader.vertexShader=`uniform float clock,dusk,leafy,metres;uniform sampler2D cloudField;
 mat2 rot(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
 vec3 orbit(vec3 p,float r,float a,float bank){p.xy=rot(bank)*p.xy;p.x+=r;p.xz=rot(-a)*p.xz;return p;}
 `+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
@@ -175,8 +175,7 @@ vec3 orbit(vec3 p,float r,float a,float bank){p.xy=rot(bank)*p.xy;p.x+=r;p.xz=ro
 // circle wider and slower. Boats rock and sail a slow circle, balloons rise,
 // sink and drift. The lighthouse beam turns and brightens with dusk.
 // Lights that ride along (masthead, burner) share their prop's motion.
-const hub=props.rotor.hub,sway=moving(detailMat,'sway',`float h=max(transformed.y,0.);
- transformed.xz+=h*h*.005*vec2(sin(t*1.4)+.4*sin(t*3.1),.6*cos(t*1.1));`);
+const hub=props.rotor.hub,sway=moving(detailMat,'sway',`transformed.xz+=turnedBy(tree(instanceMatrix[3].xz,9.,max(transformed.y,0.)/9.),instanceMatrix);`);
 const sail=`transformed.xy=rot(.07*sin(t*.9))*transformed.xy;transformed.zy=rot(.04*sin(t*1.3))*transformed.zy;
  transformed=orbit(transformed+vec3(0,.25*sin(t*1.1),0),16.,t*.08,0.);`;
 const drift=`transformed.xz=rot(t*.03)*transformed.xz;transformed+=vec3(6.*sin(t*.04),3.*sin(t*.11),0);`;
@@ -271,15 +270,39 @@ function worldDetail(lv){
 const leaves=new T.InstancedMesh(detailGeo.leaf,detailMats.leaf=moving(detailMat,'leaf',`
  vec3 q=instanceMatrix[3].xyz,box=vec3(40,14,40),lo=vec3(20,4,20),p=cameraPosition+mod(q+vec3(1.3,-1.1,.7)*clock-cameraPosition+lo,box)-lo;
  transformed.xy=rot(t*3.1)*transformed.xy;transformed.yz=rot(t*2.3)*transformed.yz;
- vec3 aside=p-wake.xyz;p+=(aside/(1.+length(aside))+vec3(0,.8,0))*wake.w*2.6*exp(-dot(aside,aside)/20.);
+ vec3 aside=p-airWake.xyz;p+=(aside/(1.+length(aside))+vec3(0,.8,0))*airWake.w*2.6*exp(-dot(aside,aside)/20.);
  transformed=transformed*leafy*smoothstep(3.,7.,distance(p,cameraPosition))+p-q+.6*vec3(sin(t*1.7),0,cos(t*1.3));`),120);
 detailSeed=7;
 for(let i=0;i<120;i++){leaves.setMatrixAt(i,detailM.makeTranslation(dr()*40,dr()*14,dr()*40));leaves.setColorAt(i,detailTint.leaf[floor(dr()*detailTint.leaf.length)])}
 leaves.frustumCulled=false;leaves.userData.counts=[0,60,120];
 leaves.onBeforeRender=()=>{
  let n=0;for(let d=-30;d<=30;d+=10){const s=run.s+d;n+=!tunnel(s)&&world.leaves(s)}
- leafy.value=n/7*clamp(skyTime.value);const c=at(max(0,run.s-2),run.offset,.9+run.y);wake.value.set(c.x,c.y,c.z,clamp(run.speed/50))
+ leafy.value=n/7*clamp(skyTime.value)
 };
+// Where leaves lie on the road (world.litter) the car sweeps one up every half metre. It flies
+// along behind, tumbles and settles: `took` is when it took off, and its speed over x, z and up.
+const sweep=(()=>{
+ if(!world.litter.length)return ()=>{};
+ const most=90,g=detailGeo.leaf.clone(),took=new T.InstancedBufferAttribute(new Float32Array(most*4).fill(-1e3),4),m=moving(detailMat,'swept',`float age=clock-took.x,life=1.3+fract(took.w*7.3),still=(1.-exp(-1.5*age))/1.5;
+ transformed.xy=rot(age*8.+took.w*5.)*transformed.xy;transformed.yz=rot(age*6.+took.y)*transformed.yz;
+ vec3 way=vec3(took.y*still,took.w*age*exp(-1.3*age)+.12*sin(age*9.+took.w),took.z*still);
+ transformed=transformed*.75*smoothstep(0.,.07,age)*(1.-smoothstep(.7,1.,age/life))*smoothstep(1.,3.,distance(instanceMatrix[3].xyz+way,cameraPosition))+way;`),build=m.onBeforeCompile;
+ m.onBeforeCompile=shader=>{build(shader);shader.vertexShader='attribute vec4 took;\n'+shader.vertexShader};
+ g.setAttribute('took',took.setUsage(T.DynamicDrawUsage));
+ const o=new T.InstancedMesh(g,m,most),{dice}=azure;let last=0,k=0;
+ for(let i=0;i<most;i++)o.setColorAt(i,detailTint.leaf[floor(dice(i,3)*detailTint.leaf.length)]);
+ o.frustumCulled=false;o.layers.set(SMALL);scene.add(o);
+ return ()=>{
+  const {s,speed,offset,y}=run,n=[0,45,most][graphics.level],a=heading(s);o.count=n;o.visible=n>0;
+  if(s<last||s>last+30){if(s<last)took.array.fill(-1e3);last=s}
+  for(;last+.5<s;last+=.5){
+   if(!n||y>.3||speed<14||dice(++k,1)>showerFX.amid(world.litter,last))continue;
+   const i=k%n,p=at(last,offset+2.3*(dice(k,2)-.5),.12),along=speed*(.45+.4*dice(k,4)),aside=9*(dice(k,5)-.5);
+   o.setMatrixAt(i,detailM.makeTranslation(p.x,p.y,p.z));o.instanceMatrix.needsUpdate=true;
+   took.setXYZW(i,skyTime.value,sin(a)*along+cos(a)*aside,-cos(a)*along+sin(a)*aside,2.5+5*dice(k,6));took.needsUpdate=true
+  }
+ }
+})();
 // Grass, ferns and wild flowers on whatever grass lies within 34 m of the middle of the road
 // and 130 m of the car: three cards that cross, each with one of the four pictures of
 // surface.sward (materials.js reads the place on it from `soft`). One mesh for all, filled
@@ -296,7 +319,9 @@ const TURF=7000,turf=(()=>{
  // Mostly short grass, taller in patches, ferns in others and now and then a flower.
  int card=luck<.09+.16*smoothstep(.5,.62,field)?3:luck<.34-.5*(field-.5)?2:luck<.62?1:0;
  vSoft.xy=(clamp(soft.xy,.004,.996)+vec2(card&1,card>>1))*.5;vKind.x=${surface.sward.kind}.+.1*fract(luck*37.);
- transformed.xz+=transformed.y*.13*vec2(sin(t*2.3),cos(t*1.7));
+ vec2 root=instanceMatrix[3].xz,gone=root-airWake.xz;float g=gustAt(root),near=airWake.w*exp(-dot(gone,gone)/70.);
+ vec2 blow=windWay*(.1+.5*g)+vec2(sin(t*2.9),cos(t*2.3))*(.05+.1*g)+near*(gone/(1.5+length(gone))*1.1+.4*vec2(sin(t*17.),cos(t*14.)));
+ transformed.xz+=transformed.y*turnedBy(blow,instanceMatrix)*instanceMatrix[1].y;transformed.y*=1.-.3*min(1.,dot(blow,blow));
  float off=distance(instanceMatrix[3].xyz,cameraPosition);transformed*=(1.+.008*off)*(1.-smoothstep(95.,140.,off));`),TURF);
  m.setColorAt(0,new T.Color());m.frustumCulled=false;m.count=0;m.userData.counts=[0,0,0];m.layers.set(SMALL);scene.add(m);return m
 })();
@@ -333,7 +358,7 @@ function growTurf(){
  turf.userData.counts=[0,n>>1,n];turf.instanceMatrix.needsUpdate=turf.instanceColor.needsUpdate=true
 }
 // MEDIUM has no triangles to spare for it with five opponents or the police about.
-const showTurf=()=>{turf.count=graphics.level<2&&contest().level?0:turf.userData.counts[graphics.level];turf.visible=turf.count>0};
+const showTurf=()=>{const c=at(max(0,run.s-2),run.offset,.9+run.y);air.airWake.value.set(c.x,c.y,c.z,clamp(run.speed/50));turf.count=graphics.level<2&&contest().level?0:turf.userData.counts[graphics.level];turf.visible=turf.count>0};
 // Something big that is always there, unlike the sections: it doesn't dissolve, its
 // lights show from afar and it stands out of the haze (LASTING in sky.js) up to 2 km
 // away. make() builds it with the usual box, shape and quad. One mesh per material,
@@ -366,7 +391,7 @@ function parted(b,list=[...Array(b.p.length/9).keys()]){
 }
 // Every frame: how much of each landmark shows from the camera.
 function sift(){
- showTurf();
+ showTurf();sweep();
  for(const g of landmarks)for(const o of g.children){
   if(o.userData.detail&&!graphics.level){o.visible=false;continue}
   const {big,small}=o.geometry.userData;if(!small)continue;
