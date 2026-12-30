@@ -316,6 +316,7 @@ body:is([data-state=finish],[data-state=crash]) .goal{margin-top:1.6vh;font-size
 /* With a card in the hand: the hand higher, and the words under it, if there are any. */
 #scene.holds #sceneFace{bottom:11vh;right:-3vw;height:min(80vh,50vw)}#scene.holds #sceneBox{padding-right:12vw;min-height:clamp(84px,17vh,170px)}#scene.mute #sceneFace{bottom:5vh}#scene.mute #sceneBox{background:none}#scene.mute #sceneName{display:none}#sceneFace text{font-family:Pass;font-weight:900;font-style:italic}
 #sceneSkip{position:absolute;right:var(--side);top:4.2vh;padding:.7em 1em;background:#170c26b3;transform:skewX(-11deg);font:900 clamp(13px,1vw,17px)/1 Pass}#sceneSkip:hover{background:var(--cream);color:var(--ink)}
+#scenePhoto{position:absolute;left:var(--side);top:8vh;width:min(47vw,88vh);border:solid var(--cream);border-width:1.4vh 1.4vh 5vh;transform:rotate(-3deg);filter:drop-shadow(0 8px 22px #170c2670)}#scenePhoto:not([src]){display:none}
 .unseen{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 /* What the other says on the way. */
 #radio{position:absolute;left:var(--side);top:calc(4.2vh + 74px);display:flex;align-items:flex-end;pointer-events:none;max-width:34vw}#radioFace{flex:none;width:clamp(64px,7vw,118px);aspect-ratio:1;overflow:hidden;background:linear-gradient(var(--who),color-mix(in srgb,var(--who) 40%,var(--ink)));transform:skewX(-6deg)}#radioFace>svg{width:124%;height:auto;margin:-3% -12%;transform:skewX(6deg)}#radioFace .rim{stroke:none}
@@ -408,7 +409,7 @@ body:is([data-state=finish],[data-state=crash]) .goal{margin-top:1.6vh;font-size
 <div id="careerFoot"><div id="careerNext"></div><small id="careerHint"></small><button id="careerGo"></button></div>
 </dialog>
 <dialog id="scene" closedby="none" tabindex="-1" autofocus aria-label="Story">
-<div id="sceneFace"></div>
+<img id="scenePhoto" alt=""><div id="sceneFace"></div>
 <div id="sceneBox"><b id="sceneName"></b><p id="sceneText" aria-hidden="true"></p><i id="sceneMore" aria-hidden="true">❯❯</i></div>
 <button id="sceneSkip">SKIP　ESC</button><div id="sceneLive" class="unseen" aria-live="polite"></div>
 </dialog>

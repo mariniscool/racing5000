@@ -8,8 +8,8 @@ const race=(()=>{
  const COUNTDOWN=2.4,places=['','1ST','2ND','3RD','4TH','5TH','6TH'];
  const menu=$('raceMenu'),label=$('sectorLabel');
  // now: seconds since the start. times: everyone's finish once the player is done.
- // duel: who it is against, alone (`duels` in rivals.js). cast: other names and colours for
- // the five, where the story says who drives (story.js).
+ // duel: who it is against, alone (`duels` in rivals.js). cast: other names, colours and cars
+ // for the five, where the story says who drives (story.js).
  let level=0,now=0,wait=0,lamp=0,heat=1,over=false,times=null,tapped=null,cars=null,duel=null,cast=null;
  const made=new Map();
  // All from first to last, the player as null.
@@ -30,8 +30,9 @@ const race=(()=>{
   now=0;wait=COUNTDOWN;lamp=9;times=tapped=null;
   cars?.root.removeFromParent();
   if(!level)return;
-  const who=duel?garage.find(c=>c.id===rivals.duels[duel].car):model,key=who.id+(duel?' alone':'');
-  if(!made.has(key))made.set(key,rivalCars(duel?1:5,who));
+  // Under each car is the player's, but for a duel; in the story they look like their own.
+  const own=duel?[rivals.duels[duel].car]:rivals.drivers.map((_,i)=>cast?.[i].car||model.id),key=own.join();
+  if(!made.has(key))made.set(key,fleet(own));
   cars=made.get(key);
   scene.add(cars.root);
   rivals.reset(level,heat,model.id,duel);

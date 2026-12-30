@@ -173,6 +173,7 @@ const plainWorld={
  label:null,          // short name on the leaderboard's tabs; its name by default
  mirrored:false,      // left for right: the picture is turned over, and so are the steering keys
  round:null,          // the round of a cup this page drives (cups.js)
+ stage:34,            // where the cars stand in the story once a ride is over (scenes.js), metres past the finish
  hidden:false,        // left out of the choice of maps, and of the leaderboard's tabs except on its own page
  // Instanced props like props.js, each with the `surface` it is made of
  // (materials.js), and palettes by kind (scenery.js).

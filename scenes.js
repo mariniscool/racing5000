@@ -5,20 +5,30 @@
 // stands or glides beside the cars. The opening plays in the hall of the garage (showroom.js),
 // dark and closed at first. Any key or click goes on, Escape skips the whole scene.
 const scenes=(()=>{
- const panel=$('scene'),face=$('sceneFace'),box=$('sceneBox'),hue=c=>'#'+c.toString(16).padStart(6,'0');
- let lines=null,at=0,then=null,clockNow=0,shot='',since=0,last=0,typed=0,due=false,guest=null,parked=null,inside=false,arm=null,chapter=null;
+ const panel=$('scene'),face=$('sceneFace'),photo=$('scenePhoto'),box=$('sceneBox'),hue=c=>'#'+c.toString(16).padStart(6,'0');
+ let lines=null,at=0,then=null,clockNow=0,shot='',since=0,last=0,typed=0,due=false,guests=null,cars=null,inside=false,arm=null,rise=0,chapter=null;
  // Where the camera is, from the player's car: metres on along the road, to the right and
- // up, for the eye and for what it looks at, its angle, and how the eye glides (m/s). Where
- // the arm of who speaks shows, all of that is from their car, and last comes the place of
- // the arm, the way its palm looks and how it leans.
+ // up, for the eye and for what it looks at, its angle, and how the eye glides (m/s). With a
+ // fifth value all of that is from the car of who speaks, the way it faces; where their arm
+ // shows, that is the place of the arm, the way its palm looks and how it leans.
  const views={
   grid:[[8.6,3.1,.85],[-1.5,-3,.95],38,[-.22,-.1,.02]],
   car:[[5.2,2.9,.62],[0,-1.5,.62],34,[-.2,-.05,.03]],
   both:[[11,3.4,1.1],[0,.9,.8],40,[-.2,0,.02]],
   them:[[8.2,6.6,.8],[0,2.1,.85],37,[-.1,-.1,.02]],
   meet:[[-10,1.5,1.5],[0,3.6,1],42,[.3,0,-.03]],
-  behind:[[4.1,1.2,1.4],[-2.4,-.9,1.88],23,[-.05,-.03,.01],[-1.5,-.8,1.44,-PI/2-1,.1]],
-  window:[[5,-3.2,1.1],[.7,-.65,1.17],24,[-.06,0,.005],[.12,-.9,.99,PI/2-.75,.5]]
+  behind:[[4.1,1.2,1.4],[-1.5,-.45,1.63],15.5,[-.05,-.03,.008],[-1.5,-.82,1.57,-PI/2-1,.1]],
+  window:[[5,-3.2,1.1],[.7,-.65,1.17],24,[-.06,0,.005],[.12,-.9,.99,PI/2-.75,.5]],
+  // Somebody comes driving; the grid from its first car on; the road ahead from above.
+  arrive:[[13.5,.4,.62],[-7,2.9,.95],38,[-.12,.03,.01]],
+  line:[[33,2.6,1.05],[17,2,.75],40,[-.5,-.12,.03]],
+  high:[[-11,3.6,5.4],[16,-.6,.4],42,[.35,-.05,-.05]],
+  // Across from each other, as RIKO wants it: over the player's roof, close to his car, and over his.
+  far:[[-7.4,1.5,1.62],[20,1.1,.75],25,[.12,-.02,0]],
+  his:[[6.4,-2.5,.6],[0,.5,.72],33,[-.12,.05,.02],[]],
+  over:[[-7,1.7,1.5],[16,-.4,.7],27,[.1,-.02,0],[]],
+  // All six before the sun comes up.
+  six:[[17,.9,3.3],[-7,.7,.9],43,[.5,0,.16]]
  };
 
  // ---- What is drawn: a hand of hands.js in the colours of who it belongs to, and under its
@@ -31,26 +41,40 @@ const scenes=(()=>{
  const words=(x,y,size,text,fill,more='')=>`<text x="${x}" y="${y}" font-size="${size}" fill="${fill}" ${more}>${text}</text>`;
  const paper=(d,fill)=>`<path class="rim" style="stroke-width:8" d="${d}"/><path d="${d}" fill="${fill}" stroke="#170c26" stroke-width="2.6" stroke-linejoin="round"/>`;
  const CARD='M0 0H172V104H0Z';
- // Six hands on one another, each from its own side: the team, on the photo that all of them have.
- const team=()=>{
-  const list=[['riko',212,9],['noor',158,8],['vega',96,9],['dash',28,9],['milo',334,8],['yuna',268,5]];
+ // Hands on one another, each from its own side: the team, on the photo that all of them have, and who is back.
+ const team=(list,text)=>{
   return paper(CARD,'#fff6e8')+'<svg x="6" y="6" width="160" height="78" viewBox="0 0 160 78"><rect width="160" height="78" fill="#f0609a"/><path d="M0 0H160V30L0 52Z" fill="#ffa564"/><path d="M0 60L160 40V78H0Z" fill="#7a3a8c"/>'+
-   list.map(([who,a,out])=>`<g transform="translate(${80+out*cos(a*PI/180)} ${41-out*sin(a*PI/180)}) rotate(${-a-90}) scale(.104) translate(-700 -376)">${hand(who,'flat')}</g>`).join('')+'</svg>'+words(86,98.5,12,'TEAM SORA','#28345e','text-anchor="middle"')
+   list.map(([who,a,out=9])=>`<g transform="translate(${80+out*cos(a*PI/180)} ${41-out*sin(a*PI/180)}) rotate(${-a-90}) scale(.104) translate(-700 -376)">${hand(who,'flat')}</g>`).join('')+'</svg>'+words(86,98.5,12,text,'#28345e','text-anchor="middle"')
+ };
+ // NOOR's photo of that morning: the way up to the gate behind the observatory, in fresh snow. A spot of it is
+ // x aside of the middle, deep times as far as the edge of the picture.
+ const tracks=()=>{
+  const at=(x,deep)=>[80+(x-80)/deep,31+61/deep].map(v=>v.toFixed(1)),shape=(points,fill)=>`<path d="M${points.map(p=>p.join(' ')).join('L')}Z" fill="${fill}"/>`;
+  const rut=x=>[shape([at(x,1),at(x+7,1),at(x+7,14),at(x,14)],'#8f86c8'),...[1,1.3,1.7,2.2,2.9,3.8,5].map(d=>shape([at(x,d),at(x+7,d),at(x+7,d*1.06),at(x,d*1.06)],'#6a5fa8'))].join('');
+  const step=(k,d)=>{const [x,y]=at(80+(k%2?6:-6),d);return `<g transform="translate(${x} ${y}) scale(${(1/d).toFixed(3)})" fill="#4c4088"><ellipse rx="3.1" ry="4.2" cy="-5"/><ellipse rx="2.3" ry="2.4" cy="1.6"/></g>`};
+  return paper(CARD,'#fff6e8')+'<svg x="6" y="6" width="160" height="92" viewBox="0 0 160 92"><defs><linearGradient id="dawn" x2="0" y2="1"><stop stop-color="#4a3a8c"/><stop offset="1" stop-color="#ff9a86"/></linearGradient></defs><rect width="160" height="34" fill="url(#dawn)"/><path d="M0 34L14 20L26 27L44 9L60 26L72 19L88 30L104 16L122 28L140 12L160 24V40H0Z" fill="#6a5aa8"/><path d="M44 9L52 17.500L46 16L41 20L37 16Z M140 12L148 17L141 17L135 20L133 17Z M104 16L110 20L104 20L100 22L99 20Z" fill="#fff"/>'+
+   '<path d="M0 31Q40 29 80 31T160 30V92H0Z" fill="#e4e2fa"/><path d="M0 31Q30 30 58 32Q30 46 0 58Z M160 30Q130 31 102 32Q136 50 160 66Z" fill="#c9c4ee"/>'+
+   '<path d="M112 29V22A9 9 0 0 1 130 22V29Z" fill="#fff6e8"/><path d="M120 13.200L122.500 13.200L124 21H118.500Z" fill="#4a3a8c"/>'+
+   [8,30,112,134].map(rut).join('')+[1.06,1.3,1.62,2.03,2.55,3.2,4.1,5.4,7.4].map((d,k)=>step(k,d)).join('')+
+   '<path d="M73 32V19.500H75V22H85V19.500H87V32H85V24H75V32Z" fill="#170c26"/></svg>'
  };
  const things={
-  photo:team,
+  photo:()=>team([['riko',212],['noor',158,8],['vega',96],['dash',28],['milo',334,8],['yuna',268,5]],'TEAM SORA'),
+  four:()=>team([['milo',334,8],['dash',28],['vega',96],['you',268,5]],'ROOM FOR MORE'),
+  tracks,
   note:()=>paper(CARD,'#fff3d6')+[30,52,74,96].map(y=>`<path d="M8 ${y}H164" stroke="#7fa8c4" stroke-width=".9" opacity=".6"/>`).join('')+story.note.map((t,i)=>words(i<story.note.length-1?13:118,27.5+22*i,12.6,t,'#28345e')).join(''),
   piece:()=>career.piece(chapter)
  };
- // The phone of the player, 78 by 158: who calls, or the picture that somebody sent.
+ // The phone of the player, 78 by 158: who calls, or the picture that somebody sent, which also shows large beside it.
  const phone=(who,picture)=>{
   const {name,color}=story.people[who],c=hue(color);
   return '<rect class="rim" style="stroke-width:7" x="-1" y="-1" width="80" height="160" rx="11"/><rect x="-1"y="-1" width="80" height="160" rx="11" fill="#170c26"/><svg x="4" y="4" width="70" height="150" viewBox="0 0 70 150"><defs><linearGradient id="call" x2="0" y2="1"><stop stop-color="'+c+'"/><stop offset="1" stop-color="#170c26"/></linearGradient></defs><rect width="70" height="150" rx="7" fill="url(#call)"/>'+
    (picture?`<image href="${picture}" x="4" y="74" width="62" height="46" preserveAspectRatio="xMidYMid slice"/>`:`<g transform="translate(20 66) scale(.037)">${hand(who,story.people[who].sign)}</g>`)+
    words(35,18,14,name,'#170c26','text-anchor="middle"')+(picture?'':'<g class="waves" fill="#fff6e8">'+[8,14,22,12,26,16,24,10,15].map((h,i)=>`<rect x="${12+5.3*i}" y="${134-h/2}" width="2.8" height="${h}"/>`).join('')+'</g>')+'</svg>'
  };
+ const pictureOf=name=>cupPictures[name]||secretPictures[name]||'';
  // The whole picture of a line: call and message are on the phone of the player.
- const drawn=(who,gesture,thing)=>gesture==='call'?hand('you','phone',phone(who)):gesture==='message'?hand('you','phone',phone(who,cupPictures[thing]||secretPictures[thing]||'')):hand(who,gesture,things[thing]?.());
+ const drawn=(who,gesture,thing)=>gesture==='call'?hand('you','phone',phone(who)):gesture==='message'?hand('you','phone',phone(who,pictureOf(thing))):hand(who,gesture,things[thing]?.());
 
  // ---- The arm of who speaks in the world (sculptures.js): over the roof from behind their car, or
  // out of its window. It waves for `hail` and goes down for `sink`.
@@ -64,27 +88,56 @@ const scenes=(()=>{
   arm.castShadow=true;arm.visible=false;arm.frustumCulled=false;arm.rotation.order='YXZ';Object.assign(arm.userData,{up:0,glad:0});scene.add(arm);graphics.compile(arm)
  }
  function moveArm(dt){
-  const {userData:u}=arm,gesture=lines?.[at]?.[1],up=gesture==='sink'?0:1;
-  u.up=reduceMotion?up:mix(u.up,up,min(1,dt*(up?8:1.5)));u.glad=mix(u.glad,+(gesture==='hail'),min(1,dt*(gesture==='hail'?9:2.4)))
+  const {userData:u}=arm,gesture=lines?.[at]?.[1],up=gesture!=='sink'&&views[shot]?.[4]?.length?1:0;
+  u.up=reduceMotion?up:mix(u.up,up,min(1,dt*(up?6:1.5)));u.glad=mix(u.glad,+(gesture==='hail'),min(1,dt*(gesture==='hail'?9:2.4)))
  }
- const other=()=>parked?.d||rivals.field[0]?.d;
+ const other=()=>guests?.[0].d||rivals.field[0]?.d;
  function drawArm(){
-  const place=views[shot]?.[4],d=other();arm.visible=!!(d&&place);if(!arm.visible)return;
+  const place=views[shot]?.[4],d=other();arm.visible=!!(d&&place?.length);if(!arm.visible)return;
   const [on,side,high,turned,lean]=place,{up,glad}=arm.userData,swing=reduceMotion?0:glad*sin(clockNow*13)*.34+(1-glad)*sin(clockNow*1.7)*.04;
-  arm.position.copy(at_(d.s+on,d.offset+side,high-.75*(1-up)));arm.rotation.set(lean<0?-.12:0,turned-heading(d.s),swing+lean)
+  arm.position.copy(at_(d.s+on,d.offset+side,high+rise-.75*(1-up)));arm.rotation.set(lean<0?-.12:0,turned-heading(d.s),swing+lean)
  }
- // Someone's car beside the player's, for a scene after a ride without it.
- function visit(who){
-  const c=garage.find(c=>c.id===rivals.duels[who]?.car);if(!c)return;
-  parked={color:story.people[who].color,pose:stance(),braking:false,d:Object.assign(createDrive(c.id),{s:run.s+2.5,offset:run.offset+5})};
-  guest=rivalCars(1,c,()=>[parked]);scene.add(guest.root);guest.reset();graphics.compile(guest.root)
+
+ // ---- Someone's car beside the player's, for a scene after a ride without it. How each of them comes: for t from 0
+ // to 1 how many metres are still to go, and how far their car is turned. MILO comes too fast and has to back up, DASH
+ // slides in, VEGA turns round once; NOOR stood there all the time, and RIKO keeps his distance.
+ const ease=t=>t*t*(3-2*t),manners={
+  milo:[2.5,t=>t<.66?3.4-52*(1-t/.66)**2.3:3.4*(1-ease((t-.66)/.34)),()=>0],
+  dash:[2.1,t=>-46*(1-t)**2.1,t=>-1.45*sin(PI*min(1,1.06*t)**1.5)],
+  vega:[2.4,t=>-30*(1-t)**1.9,t=>2*PI*(ease(clamp(t*1.12))-1)],
+  noor:[1.5,()=>0,()=>0],riko:[2,t=>-60*(1-t)**2.4,()=>0]
+ };
+ // list: who, metres on from the player's car and to the right, and how long after the rest they come, if they do
+ // so for the shot of all `six`. comes: whether the first is seen to arrive. far: they stand across the road, turned round.
+ function visit(list,comes,far){
+  guests=list.map(([who,on,right,wait])=>({who,wait,far,from:wait>=0?1e9:comes&&!reduceMotion?0:-1e9,on:far?26:on,color:story.people[who].color,pose:stance(),
+   d:Object.assign(createDrive(rivals.duels[who].car),{offset:run.offset+(far?3.6:right)})}));
+  cars=fleet(guests.map(g=>g.d.car),()=>guests);scene.add(cars.root);cars.reset();clearTyres();come(0);graphics.compile(cars.root)
  }
+ function come(dt){
+  for(const g of guests){
+   const [seconds,left,turned]=manners[g.who],{d,pose}=g,t=clamp((clockNow-g.from)/seconds),was=d.speed,s=run.s+g.on+(g.far?0:clockNow<g.from?-400:left(t));
+   if(g.wait>=0&&shot==='six'&&g.from===1e9)g.from=reduceMotion?-1e9:clockNow+g.wait;
+   d.speed=dt&&abs(s-d.s)<9?max(0,s-d.s)/dt:0;d.accel=dt?(d.speed-was)/dt:0;d.s=s;pose.yaw=g.far?PI:turned(t);d.drifting=t<1&&abs(sin(pose.yaw/2))>.07;
+   g.braking=t>.4&&t<1;pose.wheel=clamp(-.9*sin(pose.yaw),-.55,.55);pose.pitch=mix(pose.pitch,clamp(d.accel*.0012,-.035,.035),min(1,9*dt));
+   // Her lamps go on.
+   g.dark=g.who==='noor'&&t<1&&(t<.5||t>.6&&t<.72)
+  }
+  cars.tick(dt,run.time+clockNow+2.19*outro)
+ }
+ // The highest point of a car.
+ const crown=id=>{const {position:p}=carShape(rivalCar[id].body).attributes;let y=0;for(let i=0;i<p.count;i++)y=max(y,p.getY(i));return y};
+ // Where the others stop, for the last picture of the five chapters.
+ const rest=[['milo',-5.4,2.3,.2],['dash',-6.6,6.9,1],['vega',-13,4.6,1.7],['noor',-7.6,-1.9,2.9]];
  // Plays a scene and calls done. who: whose car stands there too; from: the chapter it is in.
  function play(list,{who=null,indoors=false,from=null}={},done=()=>{}){
   if(!list?.length||practice){done();return}
   lines=list;at=-1;then=done;shot='';clockNow=0;inside=indoors;chapter=from;last=performance.now();
-  if(inside)opening.enter();else if(who)visit(who);
-  if(!inside&&chapter&&list.some(([, , ,to])=>to==='behind'||to==='window'))reach(chapter.id);
+  const shows=name=>list.some(l=>l[3]===name);
+  if(inside)opening.enter();else if(who)visit([[who,2.5,5],...shows('six')?rest:[]],shows('arrive'),shows('far'));
+  if(!inside&&chapter&&(shows('behind')||shows('window')))reach(chapter.id);
+  // The arm comes over the roof, however high that is.
+  rise=arm?crown(rivals.duels[chapter.id].car)-crown('hatch'):0;
   document.body.dataset.scene='';panel.classList.toggle('still',reduceMotion);
   if(!panel.open)panel.showModal();panel.focus();
   next();wake()
@@ -94,7 +147,7 @@ const scenes=(()=>{
   // First the whole line, then the next one.
   if(at>=0&&typed<1){typed=1;reveal();return}
   if(++at>=lines.length){finish();return}
-  const [who,gesture,text,to,thing]=lines[at],p=story.people[who],was=lines[at-1]||[],calls=gesture==='call'||gesture==='message';
+  const [who,gesture,text,to,thing]=lines[at],p=story.people[who],was=lines[at-1]||[],calls=gesture==='call'||gesture==='message',sent=gesture==='message'?pictureOf(thing):'';
   if(to&&to!==shot){shot=to;since=clockNow;if(inside)opening.shot(to)}
   panel.className=(p?'talk':'tell')+(text?'':' mute')+(thing&&!calls?' holds':'')+(reduceMotion?' still':'');
   if(p)panel.style.setProperty('--who',hue(p.color));
@@ -102,6 +155,8 @@ const scenes=(()=>{
    face.innerHTML=p?drawn(who,gesture,thing):'';
    if(face.firstChild&&!reduceMotion)face.animate([{transform:calls?'translateY(60vh)':'translate(34vw,9vh) rotate(9deg)'},{transform:'none'}],{duration:320,easing:'cubic-bezier(.2,1.25,.4,1)'})
   }
+  if(sent)photo.src=sent;else photo.removeAttribute('src');
+  if(sent&&!reduceMotion)photo.animate([{transform:'translateY(90vh) rotate(8deg)'},{transform:'rotate(-3deg)'}],{duration:420,easing:'cubic-bezier(.2,1.2,.4,1)'});
   $('sceneName').textContent=p?.name||'';$('sceneText').textContent=text;
   $('sceneLive').textContent=(p?.name?p.name+': ':'')+(text||(thing==='piece'?chapter.piece:thing==='note'?story.note.join(' '):''));
   typed=p&&text&&!reduceMotion?0:1;reveal();
@@ -112,18 +167,22 @@ const scenes=(()=>{
  function finish(){
   if(!lines)return;
   lines=null;if(inside)opening.leave();inside=false;
-  guest?.root.removeFromParent();arm?.removeFromParent();guest=parked=arm=null;
-  delete document.body.dataset.scene;if(panel.open)panel.close();face.replaceChildren();
+  if(cars){cars.root.removeFromParent();if(audio)cars.sound(audio.currentTime,false);clearTyres()}
+  arm?.removeFromParent();guests=cars=arm=null;
+  delete document.body.dataset.scene;if(panel.open)panel.close();face.replaceChildren();photo.removeAttribute('src');
   const done=then;then=null;done();if(!lines&&!career.open)window.draw()
  }
  // Its own frames, as the game draws none while it waits.
  function wake(){if(!due&&lines){due=true;requestAnimationFrame(frame)}}
  function frame(now){
   due=false;if(!lines)return;
-  advance(min(.05,max(0,(now-last)/1000)));last=now;window.draw();if(inside)volume();wake()
+  advance(min(.05,max(0,(now-last)/1000)));last=now;if(!lines)return;
+  window.draw();if(inside)volume();if(cars&&audio)cars.sound(audio.currentTime,guests.some(g=>g.d.speed>1));wake()
  }
  function advance(dt){
-  clockNow+=dt;if(inside)opening.tick(dt);if(arm)moveArm(dt);
+  clockNow+=dt;if(inside)opening.tick(dt);if(arm)moveArm(dt);if(guests)come(dt);
+  // A line without anybody or a word goes on by itself: a car that comes.
+  if(!lines[at][0]&&!lines[at][2]&&clockNow-since>(reduceMotion?0:2.7)){next();return}
   if(typed<1){typed=min(1,typed+dt*42/max(1,lines[at][2].length));reveal()}
  }
  // After dark two lamps light the picture (graphics.js): a warm one beside the camera, and one
@@ -132,12 +191,13 @@ const scenes=(()=>{
  // The eye of a scene outside, instead of the one behind the car.
  function aim(s){
   const [eye,look,fov,glide,place]=views[shot]||views.grid,t=reduceMotion?0:min(14,clockNow-since),from=place&&other(),o=from?from.offset:run.offset,[key,rim]=lamps;
+  // The way it faces, and how much higher or lower that car is.
+  const way=from&&guests?.[0].far?-1:1,up=shot==='behind'?rise:0,spot=([on,side,high],k=0)=>at_(s+way*(on+glide[0]*k),o+way*(side+glide[1]*k),high+up+glide[2]*k);
   if(from)s=from.s;
-  key.p.copy(at_(s+eye[0]*.8,o+eye[1]-1.6,2.8));key.power=8*night.value;
+  key.p.copy(at_(s+way*eye[0]*.8,o+way*eye[1]-1.6,2.8));key.power=2.5+5.5*night.value;
   rim.p.copy(at_(run.s-4.6,run.offset+6.4,3));rim.power=11*night.value;if(chapter)Object.assign(rim,new T.Color(story.people[chapter.id].color));
-  if(guest)guest.draw();if(arm)drawArm();
-  camera.position.copy(at_(s+eye[0]+glide[0]*t,o+eye[1]+glide[1]*t,eye[2]+glide[2]*t));
-  camera.lookAt(at_(s+look[0],o+look[1],look[2]));camera.fov=fov*(camera.aspect<1.5?1.12:1)
+  if(cars)cars.draw();if(arm)drawArm();
+  camera.position.copy(spot(eye,t));camera.lookAt(spot(look));camera.fov=fov*(camera.aspect<1.5?1.12:1)
  }
  const at_=(s,l,h)=>window.at(s,l,h);
  panel.oncancel=e=>{e.preventDefault();finish()};

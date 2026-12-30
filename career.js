@@ -12,7 +12,7 @@ const career=(()=>{
 
  // What a step asks, in a few words.
  const asks=s=>({ride:'REACH THE FINISH',race:places[s.goal],duel:'BEAT '+s.chapter.id.toUpperCase(),chase:s.goal?s.goal+' TAKEDOWNS AND ESCAPE':'ESCAPE',drift:medals[s.goal]+' OR BETTER',secret:'FIND THE PLACE IN THE PHOTO'})[s.kind];
- const crewOf=s=>s.crew?.map(id=>({name:story.people[id].name,color:story.people[id].color}));
+ const crewOf=s=>s.crew?.map(id=>({name:story.people[id].name,color:story.people[id].color,car:rivals.duels[id]?.car}));
  // The ride of this step, always the same one.
  function set(){
   if(step.kind==='duel')race.choose(1,{alone:step.chapter.id});
@@ -82,7 +82,7 @@ const career=(()=>{
   const s=step,go=()=>{const next=story.next();if(result.first&&next&&s.kind!=='duel')begin(next);else show(s.kind==='duel'&&result.first?s.chapter:null)};
   if(!s.after){go();return}
   // Both cars stand still behind the line.
-  race.choose(0);chase.choose(0);driftRun.choose(0);reset();Object.assign(run,{s:total+34,offset:-2.4,follow:-2.4});outro=1;
+  race.choose(0);chase.choose(0);driftRun.choose(0);reset();Object.assign(run,{s:total+world.stage,offset:-2.4,follow:-2.4});outro=1;
   scenes.play(s.after,{who:there(s.after),from:s.chapter},go)
  }
 

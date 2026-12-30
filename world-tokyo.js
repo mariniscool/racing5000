@@ -36,7 +36,7 @@ addWorld('tokyo',{name:'Tokyo Midnight',label:'Tokyo',length:end,bends,sectors,h
  crossings:[{at:[crossing],side:-1,lead:184,span:squareHalf},{at:[7850],side:-1,lead:214}],
  traffic:{seed:37,bus:1,oncoming:[[1400],[3180],[5820],[6820],[8730]]},
  signs:[[168,[sectors[1][1].toUpperCase(),market],['SKYWAY',skyway]],[3312,['RAINBOW BAY',bay],['AKIHABARA',arcade]],[6020,['AKIHABARA',arcade],['FINISH',end]]],
- streets:[[0,skyway],[arcade,end]],waterMirror:s=>ease(s,5160,5320)*(1-ease(s,6640,6800)),
+ stage:94,streets:[[0,skyway],[arcade,end]],waterMirror:s=>ease(s,5160,5320)*(1-ease(s,6640,6800)),
  rain:[[-100,end+500,.16],[0,end+500,.84,8650]],thunder:[[4650,end+500,1,3970]],
  light:[[0,0,night],[1460,500,ruby],[2900,780,blue],[4690,800,twilight],[6300,900,{...night,stars:0,moon:[-.34,.28,.18],clouds:[0x715288,0x151739,.82]}]],
  colors:{road:0x85829b,line:[0xffb954,0xf5ebff,0xdedff5],sea:[0x080f34,0x163376],land:{soil:[0x3a384c,0x4a465c]},

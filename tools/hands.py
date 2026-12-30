@@ -139,7 +139,7 @@ def field(x,y,z,cones,arm,side,up,wear,thing,kind):
             big=3.6+.62*(1-np.exp(-.55*max(k,0.)))+.05*k+fold*min(1.,max(0.,k)*.5);e=np.sqrt(max(r-big+.55,0.)**2+max(.55-k,0.)**2)-.55 if k<.55 and r>big-.55 else max(r-big,-k)
             d=e*.72
             if d<out:out=d;who=7;made=1.
-        if style==2:                                                # the sleeve of a racing suit
+        if style==2 or style==4:                                    # the sleeve of a racing suit, 4 without the glove
             k=u-from_;big=3.02+.09*k+.1*np.sin(1.7*k+1.2*np.sin(w+.4))+.05*np.sin(3.1*k-2*w);d=max(r-big,-k)*.8
             if d<out:out=d;who=7;made=1.
         if style==3:                                                # a soft sleeve, rolled up
@@ -315,7 +315,7 @@ SIZE=700                                                            # units of a
 PEN=8.4
 def draw(who,gesture,pixels=1000):
     """What is where in the drawing of a gesture. wide: how much wider than high it is."""
-    p=dict(wide=1,roll=0,yaw=0,pitch=0,zoom=25,shift=(0,0),light=(-.5,.78,.55),hold=None);p.update(POSES[gesture]);wear=PEOPLE[who]
+    p=dict(wide=1,roll=0,yaw=0,pitch=0,zoom=25,shift=(0,0),light=(-.5,.78,.55),hold=None);p.update(POSES[gesture]);wear=p.get('wear') or PEOPLE[who]
     hand=Hand(p['fingers'],p['thumb'],p.get('arm',(0,-1,0)),p.get('cup',0),wear['glove'])
     R=turn((0,0,1),radians(p['roll']))@turn((1,0,0),radians(p['pitch']))@turn((0,1,0),radians(p['yaw']));k=pixels/SIZE;flip=p.get('flip');l=np.array(p['light'],float)
     if flip:l[0]*=-1
@@ -376,12 +376,13 @@ POSES={
  'cross':dict(fingers=[[7,16,8,6],[-13,-2,20,10],[2,80,102,62],[4,80,100,60]],thumb=[(-.3,.66,-.7),(.5,.72,-.48),(.86,.42,-.28)],yaw=-20,roll=10,pitch=4,zoom=24,shift=(.8,-5.7)),
  'fist':dict(fingers=CURL,thumb=OVER,yaw=146,roll=14,pitch=-4,zoom=27,shift=(.6,-3.4)),
  'open':dict(fingers=[[-8,16,14,10],[-1,20,16,10],[6,24,18,10],[14,30,18,10]],thumb=[(-.86,.42,-.28),(-.74,.66,-.1),(-.66,.75,.02)],yaw=-128,roll=78,pitch=0,zoom=23,shift=(2.6,.6)),
+ 'calm':dict(fingers=[[-7,12,14,8],[0,14,16,8],[6,17,18,9],[13,22,18,10]],thumb=[(-.8,.5,-.34),(-.7,.68,-.22),(-.62,.76,-.2)],yaw=38,roll=60,pitch=25,zoom=23,shift=(2.6,-.8)),
  # A card between the thumb and the side of the index, as one hands it over.
  'hold':dict(wide=2,fingers=[[-2,54,62,30],[0,62,66,34],[2,68,70,36],[5,72,72,36]],thumb=(-5.36,9.8,-3.6,-1,.2,.35),yaw=74,roll=87,pitch=0,zoom=31,shift=(14.6,.6),hold=sheet((-4.36,17.6,-1.2),(0,-1,0),(0,0,1),8.6,5.2,.05,.1)),
  # A phone in the player's own hand.
  'phone':dict(fingers=[[-8,16,82,46],[-2,18,84,46],[4,22,84,44],[12,28,78,44]],thumb=(-7.6,8.8,-4.3,-1,-.3,.4),yaw=180,roll=26,pitch=0,zoom=21,shift=(.4,-7.2),hold=sheet((-1.5,9.2,-2.75),(-.9,-.44,0),(-.44,.9,0),3.9,7.9,.4,.9)),
  'salute':dict(fingers=[[-1,4,6,4],[2,3,6,4],[2,76,100,60],[4,78,100,60]],thumb=[(-.82,.5,-.28),(-.72,.68,-.12),(-.6,.8,0)],yaw=28,roll=34,pitch=2,zoom=24,shift=(2.2,-4.6)),
- 'watch':dict(fingers=LOOSE,thumb=[(-.6,.72,-.36),(-.3,.9,-.32),(-.1,.94,-.34)],yaw=12,roll=82,pitch=0,zoom=29,shift=(1,.2)),
+ 'watch':dict(wide=1.3,fingers=LOOSE,thumb=[(-.6,.72,-.36),(-.3,.9,-.32),(-.1,.94,-.34)],yaw=12,roll=82,pitch=0,zoom=29,shift=(3.4,.2)),
  'limp':dict(fingers=[[-4,14,20,12],[0,18,22,12],[3,22,24,14],[8,26,26,14]],thumb=[(-.62,.7,-.36),(-.36,.88,-.3),(-.2,.92,-.34)],arm=(0,-.42,-.9),yaw=70,roll=158,pitch=0,zoom=23,shift=(-1.6,4.6)),
  'stop':dict(fingers=[[-1,2,4,3],[0,1,4,3],[1,2,4,3],[3,4,5,4]],thumb=[(-.7,.68,-.24),(-.36,.93,-.06),(-.2,.97,.08)],yaw=172,roll=12,pitch=6,zoom=24.5,shift=(.8,-5.6)),
  'little':dict(fingers=[[-4,38,40,14],[0,74,90,50],[2,80,94,54],[4,82,96,54]],thumb=pinch(.9,-.2),yaw=106,roll=50,pitch=0,zoom=26,shift=(2.4,-3)),
@@ -392,6 +393,8 @@ POSES={
  'flat':dict(fingers=[[-7,4,6,4],[-1,3,6,4],[6,4,6,4],[13,7,8,5]],thumb=[(-.8,.55,-.22),(-.62,.78,-.06),(-.5,.86,.04)],yaw=0,roll=0,zoom=12,shift=(0,9),pen=4.6),
 }
 STRIPES=[(8.6,10.2,STRIPE),(10.8,11.6,BAND)]
+# RIKO without his glove, once: what he wore under it all the time.
+POSES['bare']=dict(POSES['watch'],yaw=20,wear=dict(sleeve=4,**{'from':6.6},glove=0,cord=3.1,stripes=[(8.8,9.4,STRIPE),(9.9,10.5,STRIPE)]))
 PEOPLE={
  'you':dict(sleeve=1,**{'from':3.0},glove=2,strap=1,stripes=[]),
  'milo':dict(sleeve=1,**{'from':3.5},glove=1,cord=2.45,holes=1,window=1,pads=1,strap=1,plaster=0,stripes=STRIPES),
@@ -421,10 +424,10 @@ def preview(names,to,pixels=560,wide=5):
 WANTED={
  'you':'hold phone flat',
  'milo':'wave thumb point up three cross fist open limp little pinky hold flat wheel',
- 'dash':'watch salute thumb point open little hold flat wheel',
- 'vega':'peace wave open up ring hold flat wheel',
- 'noor':'point up open three hold flat wheel',
- 'riko':'stop fist open limp point hold flat wheel',
+ 'dash':'watch salute thumb point open little hold calm flat wheel',
+ 'vega':'peace wave open up ring hold calm flat wheel',
+ 'noor':'point up open three hold calm flat wheel',
+ 'riko':'stop fist open limp point hold calm flat wheel bare',
  'yuna':'wave open thumb ring hold flat',
 }
 def one(pair):

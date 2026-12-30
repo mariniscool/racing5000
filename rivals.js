@@ -30,10 +30,11 @@ const rivals=(()=>{
  const stunts=[...ramps.map(([lip,lane])=>[lip,15,lane*spread(lip),1.4]),...busJump>0?[[busJump,22,1.3,1.75]]:[]].sort((a,b)=>a[0]-b[0]);
  // A duel (story.js): one of them alone, in their own car and the way they are. What a
  // duel doesn't say is as on `level`. share: how much of the lead of a faster car of the
- // player their own makes up for. pace: how much of what their car can do they use. grit: how much faster than the car can go they are from
- // 200 m behind, so a duel stays one. sway: how far they weave over a straight (m).
- // slide: how long they hold a drift (s). close: how near they pass (1: with care).
- // faults: what they do wrong. dark: they drive without lamps.
+ // player their own makes up for. pace: how much of what their car can do they use.
+ // grit: how much faster than the car can go they are from 200 m behind, so a duel stays
+ // one. sway: how far they weave over a straight (m). slide: how long they hold a drift
+ // (s). close: how near they pass (1: with care). faults: what they do wrong. dark: they
+ // drive without lamps.
  const duels={
   milo:{level:1,car:'hatch',cruise:60.9,wait:6,grit:.1,drift:.45,from:.24,fault:.2,faults:['late','wide','early'],pads:1,jumps:1,line:.6,sway:1.5,home:1,late:.35,share:.6},
   dash:{level:2,car:'coupe',cruise:66,wait:3,grit:.05,drift:.5,from:.3,fault:.12,faults:['late','wide'],pads:.9,jumps:.8,line:.95,sway:.5,home:-1,late:0,share:.7,close:.25},
@@ -54,7 +55,7 @@ const rivals=(()=>{
    // As fast as their car is, and as the player's own asks for.
    const own=handling[duel.car],k=(duel.pace||1)*(1+duel.share*(handling[car].top/handling.coupe.top-1)),who=drivers.find(d=>d.id===alone);
    const d=Object.assign(createDrive(duel.car),{s:0,offset:2.3,follow:2.3,glued:true,tune:{...own,top:own.top*k,pull:own.pull*k,nitro:own.nitro*k}});
-   field=[{...plan(0,who,d,rand),own:{...d.tune},home:duel.home,go:duel.late,cruise:duel.cruise*k,phase:9*rand()}];
+   field=[{...plan(0,who,d,rand),own:{...d.tune},dark:duel.dark,home:duel.home,go:duel.late,cruise:duel.cruise*k,phase:9*rand()}];
    return
   }
   // Another order on the grid every race.
@@ -290,8 +291,8 @@ function rivalCars(N=5,who=model,crew=()=>rivals.field){
   puffs.fill(0);
   crew().forEach((r,i)=>bodies.setColorAt(i,tint.set(r.color)));bodies.instanceColor.needsUpdate=true
  }
- // Smoke from tyres that slide and sparks off the rail, near enough to see.
- function tick(dt){
+ // Smoke from tyres that slide and sparks off the rail, near enough to see. now: the clock of the smoke.
+ function tick(dt,now=run.time){
   crew().forEach(({d,pose},i)=>{
    spins[i]=(spins[i]+min(d.speed/radius,26)*dt)%(2*PI);
    if(abs(d.s-run.s)>150)return;
@@ -299,7 +300,7 @@ function rivalCars(N=5,who=model,crew=()=>rivals.field){
    const slide=d.speed>12&&!d.air&&d.drifting?clamp((abs(pose.yaw)-.14)/.38):0;
    for(puffs[i]+=dt*slide*(graphics.level?20:9);puffs[i]>=1;puffs[i]--){
     const f=Math.random,side=f()<.5?-1:1,q=at(d.s-axles[1],d.offset+side*track-axles[1]*sin(pose.yaw),.15+d.y),a=heading(d.s),out=(pose.yaw>0?-1:1)*(1.5+3.5*f()),v=d.speed*(.7+.15*f()),n=puffIndex++%smokeCount,u=smoke.attributes;
-    u.from.setXYZW(n,q.x,q.y,q.z,run.time);u.move.setXYZW(n,sin(a)*v+cos(a)*out,.4+.9*f(),sin(a)*out-cos(a)*v,f());u.look.setXYZ(n,1.6+f(),.55*slide,slope(d.s))
+    u.from.setXYZW(n,q.x,q.y,q.z,now);u.move.setXYZW(n,sin(a)*v+cos(a)*out,.4+.9*f(),sin(a)*out-cos(a)*v,f());u.look.setXYZ(n,1.6+f(),.55*slide,slope(d.s))
    }
   })
  }
@@ -307,9 +308,10 @@ function rivalCars(N=5,who=model,crew=()=>rivals.field){
  function draw(){
   const dark=night.value,far=air.airState.value.y*.84,q=[lamps.attributes.position,lamps.attributes.hue,lamps.attributes.size];
   skin.envMap=teal.envMap;pool.opacity=.5*dark;pools.visible=dark>.02;
-  crew().forEach(({d,pose,braking:stop},i)=>{
-   const ahead=d.s-run.s,seen=ahead>-16&&ahead<far,power=clamp(max(d.boost,d.pad)/.35);
-   braking.setX(i,+stop);
+  crew().forEach(({d,pose,braking:stop,dark:off},i)=>{
+   const ahead=d.s-run.s,seen=ahead>(scenes.on?-99:-16)&&ahead<far,power=clamp(max(d.boost,d.pad)/.35);
+   // -1: without lamps, as NOOR drives.
+   braking.setX(i,off&&!stop?-1:+stop);
    if(!seen){
     for(const o of [bodies,shades,pools])o.setMatrixAt(i,none);
     for(let j=0;j<4;j++){rims.setMatrixAt(4*i+j,none);q[2].setX(4*i+j,0)}
@@ -331,11 +333,11 @@ function rivalCars(N=5,who=model,crew=()=>rivals.field){
    // On the ground below the car: its shadow, and the light of its lamps.
    tail.position.set(0,.05-max(0,lift),0);tail.rotation.set(-PI/2,0,-yaw);tail.scale.setScalar(1/(1+.12*max(0,lift)));tail.updateMatrixWorld();
    shades.setMatrixAt(i,tail.matrixWorld);
-   tail.rotation.set(0,-yaw,0);tail.translateZ(-8);tail.position.y=.066;tail.scale.setScalar(1);tail.updateMatrixWorld();pools.setMatrixAt(i,tail.matrixWorld);
+   tail.rotation.set(0,-yaw,0);tail.translateZ(-8);tail.position.y=.066;tail.scale.setScalar(1);tail.updateMatrixWorld();pools.setMatrixAt(i,off?none:tail.matrixWorld);
    for(const j of [0,1]){
     const side=2*j-1;
     q[0].setXYZ(4*i+j,...p.set(side*lampX,lampY,lampZ+.03).applyMatrix4(frame.matrixWorld));
-    tint.set(0xff1146).multiplyScalar(stop?1:.34+.4*dark);q[1].setXYZ(4*i+j,tint.r,tint.g,tint.b);q[2].setX(4*i+j,stop?1.35:.95);
+    tint.set(0xff1146).multiplyScalar(stop?1:off?0:.34+.4*dark);q[1].setXYZ(4*i+j,tint.r,tint.g,tint.b);q[2].setX(4*i+j,stop?1.35:.95);
     q[0].setXYZ(4*i+2+j,...p.set(side*pipeX,pipeY+.01,pipeZ+.22).applyMatrix4(frame.matrixWorld));
     q[1].setXYZ(4*i+2+j,.03*power,.37*power,1*power);q[2].setX(4*i+2+j,power?1.6:0);
     wheel.position.copy(p.set(side*pipeX,pipeY,pipeZ+.08).applyMatrix4(frame.matrix));wheel.rotation.copy(frame.rotation);wheel.scale.set(1,1,max(1e-4,power));wheel.updateMatrixWorld();
@@ -359,4 +361,13 @@ function rivalCars(N=5,who=model,crew=()=>rivals.field){
   voice.source?.playbackRate.setTargetAtTime(enginePitch(d.speed).rpm/recordings.engineMid.rpm*(1+.03*(max(d.boost,d.pad)>0)),t,.05)
  }
  return {root,reset,tick,draw,sound}
+}
+// Cars of more than one kind together: a group of rivalCars for each. own: the id of the car of each of the crew.
+function fleet(own,crew=()=>rivals.field){
+ const kinds=[...new Set(own)],cars=kinds.map(id=>{const list=[...own.keys()].filter(i=>own[i]===id);return rivalCars(list.length,garage.find(c=>c.id===id),()=>list.map(i=>crew()[i]))});
+ if(cars.length<2)return cars[0];
+ const root=new T.Group(),each=name=>(...a)=>{for(const c of cars)c[name](...a)};root.add(...cars.map(c=>c.root));
+ return {root,reset:each('reset'),tick:each('tick'),draw:each('draw'),
+  // Only the nearest is heard.
+  sound(t,active){const far=i=>abs(crew()[i].d.s-run.s),i=[...own.keys()].reduce((a,b)=>far(b)<far(a)?b:a);cars.forEach((c,k)=>c.sound(t,active&&kinds[k]===own[i]))}}
 }
