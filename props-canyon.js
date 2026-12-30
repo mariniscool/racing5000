@@ -6,11 +6,14 @@ const {dice,pick}=azure,gold=0xe8b84c;
 // The heights at which one layer of rock ends and the next begins, the same all
 // through the canyon, and the colour of each layer.
 const levels=[-16,-11,-7,-2,3,9,13,21,25,34,38,47,52,61,66,75,80,89,94,103,110,119,126,136,145,158,170,185,200,220];
-const red=[0x8f3d28,0xc0603a,0xe0a274,0xb24d2e,0xd58a5a,0x9c4229,0xc96f44,0xeab98a,0xa9482c,0xcf7a4c];
+const red=[0xa8644a,0xb37254,0xbf8866,0xab6a50,0xb87c5c,0xa3604a,0xb27052,0xc49474,0xa86650,0xb97a5a];
+// Two or three layers stand up together in one tall cliff, each a little back from the one
+// below; only the last of them ends in a wide ledge.
+const sheer=levels.map((y,k)=>.72*levels[k-k%3]+.28*y);
 const layer=y=>{let i=0;while(i<levels.length-2&&levels[i+1]<=y)i++;return i};
 const hue=(y,list=red)=>list[layer(y)%list.length];
-// Cliffs in steps: where the land is steep, each layer stands up straight and ends
-// in a flat ledge. It follows the lines of equal height through a grid over the
+// Cliffs in steps: where the land is steep, the layers stand up and end in ledges. The foot
+// of each spreads and its middle bulges, more or less from place to place. It follows the lines of equal height through a grid over the
 // land beside the road from a to b, up to `reach` metres away, so bends don't
 // matter. land(x,z) is the height there; rocks are [x, z, radius, height] of what
 // stands loose on it.
@@ -36,31 +39,46 @@ function cliffs(a,b,{reach,land,rocks=[],sides=[-1,1],walls=red,ledge,cell=9,thi
   const edge=9.5+out(clamp(v.s,0,total),v.side)+5,bulge=thick+2.5*sin(v.x*.05+2*sin(v.z*.031))+2.5*dice(i,j+3);
   return v.top=v.loose?v.y+v.loose+.4*bulge:mix(v.y-14,v.y+bulge,steep*terrain.smooth(edge,edge+6,v.d))
  };
- // Whether a corner reaches y, as more than a thin pillar.
- const reaches=(i,j,y)=>{
-  if(high(i,j)<y)return false;let n=0;
-  for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)n+=high(i+a,j+b)>=y;
+ // How far a corner rises above where layer k begins. That is `sheer`, but never under the
+ // ground, or the lower layers would stand on level land. As more than a thin pillar, it is there.
+ const over=(i,j,k)=>{const y=high(i,j),v=spot(i,j);return y-(v.far?levels[k]:max(sheer[k],min(levels[k],v.y+4)))};
+ const reaches=(i,j,k)=>{
+  if(over(i,j,k)<0)return false;let n=0;
+  for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)n+=over(i+a,j+b,k)>=0;
   return n>4
+ };
+ // Which way is down at a corner, for the bulges.
+ const fall=(i,j)=>{
+  const v=spot(i,j);if(v.dx!==undefined)return v;
+  const h=(a,b)=>{const y=high(a,b);return y>-90?y:high(i,j)};v.dx=h(i-1,j)-h(i+1,j);v.dz=h(i,j-1)-h(i,j+1);return v
+ };
+ const swell=(c,k,t)=>{
+  const wave=sin(c[0]*.21+k*2.1+1.3*sin(c[1]*.13))+sin(c[1]*.24-k*1.7+1.3*sin(c[0]*.11)),out=1.5*(1-t)**4+(.55+.45*wave)*(k%2?.9:.5)*sin(PI*min(1,t*1.15));
+  return [c[0]+c[2]*out,c[1]+c[3]*out]
  };
  const tint=new T.Color();
  for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){
   const q=[[i,j],[i+1,j],[i+1,j+1],[i,j+1]].map(([i,j])=>spot(i,j));if(q.some(v=>v.far)||q[0].s<a||q[0].s>=b||!sides.includes(q[0].side))continue;
   const at=[[i,j],[i+1,j],[i+1,j+1],[i,j+1]],h=at.map(([i,j])=>high(i,j)),low=min(...h),top=max(...h),floorY=min(...q.map(v=>v.y));
-  const all=k=>at.every(([i,j])=>reaches(i,j,levels[k]));let from=layer(max(low,-16));while(from&&!all(from))from--;
-  for(let k=from;k<levels.length-1&&levels[k]<=top;k++){
+  const all=k=>at.every(([i,j])=>reaches(i,j,k));let from=layer(max(low,-16));while(from&&!all(from))from--;
+  for(let k=from;k<levels.length-1&&sheer[k]<=top;k++){
    const y=levels[k],y2=levels[k+1];if(y2<floorY-1)continue;
    // The part of this cell that is at least y high, and the line where it begins.
-   const part=[],line=[],up=at.map(([i,j])=>reaches(i,j,y));
+   const part=[],line=[],up=at.map(([i,j])=>reaches(i,j,k)),o=at.map(([i,j])=>over(i,j,k));
    for(let n=0;n<4;n++){
     const m=(n+1)%4,p=q[n],r=q[m],inside=up[n];if(inside)part.push([p.x,p.z]);
-    if(inside!==up[m]){const t=h[n]>=y===h[m]>=y?.5:(y-h[n])/(h[m]-h[n]),c=[mix(p.x,r.x,t),mix(p.z,r.z,t)];part.push(c);line.push(c)}
+    if(inside!==up[m]){const t=o[n]>=0===o[m]>=0?.5:o[n]/(o[n]-o[m]),f=fall(...at[n]),g=fall(...at[m]),dx=mix(f.dx,g.dx,t),dz=mix(f.dz,g.dz,t),l=Math.hypot(dx,dz)||1,c=[mix(p.x,r.x,t),mix(p.z,r.z,t),dx/l,dz/l];part.push(c);line.push(c)}
    }
    if(part.length<3)continue;
    const glow=.93+.14*dice(i+k,j);
    if(!all(k+1)){tint.set(ledge?pick(ledge,i*3+k,j):hue(y+.1,walls)).multiplyScalar(ledge?glow:1.08*glow);const made=ledge?surface.grass:surface.sand;for(let n=1;n<part.length-1;n++)for(const [x,z] of [part[0],part[n],part[n+1]])emit(made,V(x,y2,z),tint)}
    tint.set(hue(y+.1,walls)).multiplyScalar(glow);
    if(!up[0])line.push(line.shift());          // each wall runs from where the part ends to where it begins again
-   for(let n=0;n+1<line.length;n+=2){const [[x,z],[u,w]]=[line[n],line[n+1]];quad(surface.sandstone,V(x,y-.4,z),V(u,y-.4,w),V(u,y2,w),V(x,y2,z),tint.getHex())}
+   const rows=q[0].d<72?[0,.28,.8,1]:[0,1];
+   for(let n=0;n+1<line.length;n+=2)for(let r=1;r<rows.length;r++){
+    const [a,b,c,d]=[[n,r-1],[n+1,r-1],[n+1,r],[n,r]].map(([n,r])=>{const t=rows[r],[x,z]=rows.length>2&&t<1?swell(line[n],k,t):line[n];return V(x,mix(y-.4,y2,t),z)});
+    quad(surface.sandstone,a,b,c,d,tint.getHex())
+   }
   }
  }
 }

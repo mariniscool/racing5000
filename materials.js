@@ -135,6 +135,12 @@ float grown(float empty,vec2 uv,float body){
  float fine=max(fwidth(uv.x),fwidth(uv.y))*512.;
  return mix((.5-empty)/max(fwidth(empty),.04)+.5,body*(1.-empty),smoothstep(1.5,5.,fine));
 }
+// Beds of rock on top of each other, one a unit of y (w a pixel): how far this one stands out,
+// how much that changes upward, and its luck. Finer than a pixel they blend.
+vec3 beds(float y,float w){
+ float i=floor(y),f=y-i,a=fract(sin(i*12.9898)*437.585),b=fract(sin((i+1.)*12.9898)*437.585),e=max(w,.14),t=smoothstep(1.-e,1.,f),far=smoothstep(.35,1.2,w);
+ return vec3(mix(mix(a,b,t),.5,far),(b-a)*step(1.-e,f)*.14/e*(1.-far)*4.*t*(1.-t),mix(fract(a*7.31),.4,far));
+}
 float grain(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 // The normal of the flat face at p. One seen exactly from its edge has no slope
 // to measure: it counts as level instead of as not a number, which bloom would
@@ -189,6 +195,16 @@ if(!card)diffuseColor.rgb*=hueAt(kind,spot);
 if(stony){
  vec4 wide=texture(surfaces,vec3(spot*.31+.2,13.)),vast=texture(surfaces,vec3(spot.yx*.087+.6,float(kind)));
  skin.b*=mix(1.,2.*wide.b,.55)*mix(1.,2.*vast.b,.35);skin.rg+=(wide.rg-.5)*.8+(vast.gr-.5)*.5;
+}
+if(kind==14){
+ // Sandstone lies in beds that sag a little, each of its own colour. The hard ones stand out,
+ // the soft ones have washed back into the shade, and joints split them from top to bottom.
+ float sag=60.*(texture(surfaces,vec3(place.xz/310.,5.)).b-.5)+9.*(texture(surfaces,vec3(place.xz/41.,5.)).b-.5),y=place.y+sag,px=fwidth(y),steep=1.-smoothstep(.45,.85,abs(facet.y));
+ vec3 wide=beds(y/5.3,px/5.3),mid=beds(y/1.45+7.,px/1.45),thin=beds(y/.37+3.,px/.37);
+ vec4 joint=texture(surfaces,vec3(spot.x*.42,place.y/52.,10.));
+ skin.b*=mix(1.,mix(.74,1.12,wide.x)*mix(.66,1.14,mid.x)*mix(.84,1.08,thin.x)*mix(1.,min(1.,2.*joint.b),.75),steep);
+ diffuseColor.rgb*=mix(vec3(1.),mix(vec3(.94,.84,.8),vec3(1.08,1.14,1.16),wide.z)*mix(vec3(1.),vec3(1.2,1.36,1.46),step(.8,mid.z)),steep);
+ skin.rg+=steep*(joint.rg-.5)*.9;facet=normalize(facet-vec3(0.,steep*(.9*wide.y+.8*mid.y+.35*thin.y),0.));
 }
 if(card){
  vec2 q;vec4 leaf=leafAt(vKind,vCorner,q,spot);cover=grown(leaf.a,spot,1.3);if(cover<=0.)discard;

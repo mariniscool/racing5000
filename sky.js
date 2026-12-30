@@ -20,7 +20,14 @@ const flatSky=o=>{
   sunAt:o.sun.slice(0,2),moonAt:o.moon.slice(0,2),
   lift:o.lift,gamma:o.gamma,gain:o.gain,look:[o.exposure,o.saturation],
   stripes:o.stripes.flatMap(c=>rgb(c)),
-  beam:{way:[az,el],tint:rgb(o.light[2],o.light[3]),sunny:o.sun[3]>0}}
+  beam:{way:[az,el],tint:rgb(o.light[2],o.light[3]),sunny:o.sun[3]>0,bank:bank(o)}}
+};
+// The clouds that go with a sky, for the shader: the picture for a high sun behind you (1) or the
+// one for a low sun ahead (0), which side it is turned to and how far, so that the sun it was
+// made for stands where this one does. At night that sun is the moon.
+const bank=o=>{
+ const [az,el]=o.sun[3]>0?o.sun:o.moon,high=+(el>.5),side=o.sun[3]>0&&(!high||az>0)?1:-1;
+ return [high,side,(high?2.2:.37)-side*az]
 };
 const toward=(az,el,out=V())=>out.set(sin(az)*cos(el),sin(el),-cos(az)*cos(el));
 // The moments of a ride: the world's own, or one all along in the sky a link asks for.
@@ -37,6 +44,20 @@ function momentAt(s){
 const skyNow={};
 for(const k in moments[0].sky)if(k!=='beam')skyNow[k]=new Float32Array(moments[0].sky[k]);
 const LAMPS=19;
+// The clouds and mountains (tools/backdrop.py), four channels each, and the clouds of the two
+// skies that are being mixed. `ready` once they are unpacked, before anything reflects them.
+const horizon={ready:false,pictures:{},from:{value:V()},to:{value:V()},mix:{value:1}};
+for(const name in backdrop){
+ const image=Object.assign(new Image(),{src:backdrop[name]}),t=new T.DataTexture(new Uint8Array(4),1,1);
+ t.wrapS=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;
+ horizon.pictures[name]={value:t};
+ addEventListener('load',()=>{
+  const {width:w,height:tall}=image,h=tall/4,c=Object.assign(document.createElement('canvas'),{width:w,height:tall}).getContext('2d',{willReadFrequently:true});c.drawImage(image,0,0);
+  const from=c.getImageData(0,0,w,tall).data,to=new Uint8Array(w*h*4);
+  for(let k=0;k<4;k++)for(let i=0,at=4*w*h*k;i<w*h;i++)to[4*i+k]=from[at+4*i];
+  t.dispose();t.image={data:to,width:w,height:h};t.anisotropy=4;t.needsUpdate=true;horizon.ready=true
+ })
+}
 const cloudField={value:null}; // Repeating noise made with the surfaces in materials.js.
 const air={
  cloudField,
@@ -184,6 +205,7 @@ function mixSky(a,b,t,inside=0){
  toward(mix(p.way[0],q.way[0],x),mix(p.way[1],q.way[1],x),air.sunWay.value);
  air.sunTint.value.fromArray(p.tint).lerp(nextTint.fromArray(q.tint),x).multiplyScalar(power);
  toward(skyNow.sunAt[0],skyNow.sunAt[1],air.airSun.value);
+ horizon.from.value.fromArray(p.bank);horizon.to.value.fromArray(q.bank);horizon.mix.value=p.bank.every((x,i)=>x===q.bank[i])?1:t;
  night.value=skyNow.dark[2];aurora.value=skyNow.aurora[0];
  air.airState.value.x=inside;air.airState.value.z=skyTime.value;
  sun.position.copy(air.sunWay.value).multiplyScalar(10);sun.color.setRGB(...air.sunTint.value);
@@ -200,18 +222,21 @@ setSky(0);
 // the land, over airColor.
 const skyMaterial=()=>new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,
 uniforms:{aurora,ground:{value:skyNow.ground},solid:{value:0},disc:{value:skyNow.disc},cloudLit:{value:skyNow.cloudLit},cloudShade:{value:skyNow.cloudShade},
- peakFoot:{value:skyNow.peakFoot},peakLit:{value:skyNow.peakLit},peakSnow:{value:skyNow.peakSnow},moonWay:{value:V()}},
+ peakFoot:{value:skyNow.peakFoot},peakLit:{value:skyNow.peakLit},peakSnow:{value:skyNow.peakSnow},moonWay:{value:V()},
+ ...horizon.pictures,bankFrom:horizon.from,bankTo:horizon.to,bankMix:horizon.mix},
 vertexShader:`varying vec3 ray;void main(){ray=position;gl_Position=(projectionMatrix*modelViewMatrix*vec4(position,1.)).xyww;}`,
 fragmentShader:`#include <air>
 varying vec3 ray;uniform float aurora,solid;uniform vec3 ground,disc,cloudLit,cloudShade,peakFoot,peakLit,peakSnow,moonWay;
 float hash(vec2 p){return fract(sin(dot(mod(p,1000.),vec2(23.53,54.38)))*43758.54);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
-float puffs(vec2 p){return texture2D(cloudField,p).r;}
-// Straight ridges between peaks every 1/k radians, a V notch where the sun sets
-// (azimuth .37), lower toward the right. Returns height and slope.
-float notch(float a){return mix(.13,1.,smoothstep(.03,.36,abs(a-.37)))*(1.-.6*smoothstep(.55,1.6,a))*(1.+.25*(1.-smoothstep(-.9,-.1,a)));}
-vec2 crest(float a,float k,float seed){float x=a*k,n=floor(x),v=notch(n/k)*hash(vec2(n,seed)),w=notch((n+1.)/k)*hash(vec2(n+1.,seed));
-return vec2(mix(v,w,x-n),(w-v)*k);}
+uniform sampler2D day,dusk,peaks;uniform vec3 bankFrom,bankTo;uniform float bankMix;
+// The clouds of one sky at azimuth a (ax, ay is how it changes over the screen): light from
+// the sun, light from the sky, how much they cover, and ice high above them.
+vec4 clouds(vec3 b,float a,float h,vec2 turn){
+ float side=b.y/6.28319,v=1.-pow(asin(clamp(h,.0001,.97))/1.32645,.740741);
+ vec2 at=vec2(side*a+(b.z+airState.z*.0004)/6.28319+.5,v),x=vec2(side*turn.x,dFdx(v)),y=vec2(side*turn.y,dFdy(v));
+ return b.x>.5?textureGrad(day,at,x,y):textureGrad(dusk,at,x,y);
+}
 // An aurora curtain: a wavy sheet hanging ahead (-z) whose foot runs across
 // the world about far units away and one unit up. Fixed-point steps find
 // where the ray's ground track meets it. Rays run up the sheet, green at the
@@ -245,44 +270,26 @@ void main(){
  float q=distance(d,airSun);
  col+=disc*mix(vec3(1.),vec3(1.,.7,.4),q*q/.0022)*(1.-smoothstep(.042,.047,q));
  if(aurora>0.)col+=aurora*.55*smoothstep(0.,.08,h)*(curtain(d,6.,seconds*.06)+.6*curtain(d,9.,seconds*.05+2.));
- // Thin streaks high above the lower banks. Look into each bank toward
- // the light twice: a neighbouring billow can shade all but its fine rim.
- if(h>.015&&airShape.w>0.){
-  vec2 p=d.xz/(h+.13)*.14+cloudDrift();
-  float height=smoothstep(.02,.16,h),cover=airShape.w;
-  vec2 high=p*vec2(.88,4.6)+seconds*.0004+.08*puffs(p*2.);
-  float wisps=.72*puffs(high)+.28*puffs(high*vec2(1.7,3.4));
-  col=mix(col,cloudLit,.53*height*cover*smoothstep(.47,.76,wisps));
-  vec2 light=mix(airSun.xz,moonWay.xz,smoothstep(.0,.15,-airSun.y));
-  p+=.045*(puffs(p*2.3)-.5);
-  float detail=puffs(p.yx*6.3)-.5,n=puffs(p)+.22*detail+.09*(puffs(p*14.)-.5);
-  float depth=n+cover-.96,mask=smoothstep(-.04,.05,depth)*height;
-  float side=n-.68*puffs(p+.016*light)-.32*puffs(p+.048*light);
-  // Dense cores stay in shade. Only exposed edges catch the light that
-  // passes through the thin fringe, gold by day and cool in moonlight.
-  float lit=smoothstep(-.08,.88,.48+3.6*side-2.1*depth+.45*detail);
-  float rim=(1.-smoothstep(.0,.105,depth))*smoothstep(-.12,.06,side);
-  vec3 back=airGlow*exp(-3.2*q)+moon*vec3(.21,.36,.78)*exp(-5.*mq);
-  vec3 c=mix(cloudShade,cloudLit,lit)+back*(.19+2.25*rim);
-  col=mix(col,c,mask*(.95-.64*exp(-13.*q)-.36*moon*exp(-15.*mq)));
+ // The azimuth jumps from -pi to pi behind you: its change must not.
+ vec2 turn=vec2(dFdx(a),dFdy(a));turn-=6.28319*floor(turn/6.28319+.5);
+ // The fewer clouds a sky has, the closer they keep to the horizon.
+ float few=mix(.07,1.4,smoothstep(.15,.42,airShape.w))*step(.01,airShape.w);
+ if(h>0.&&h<few){
+  vec4 c=bankMix>=1.?clouds(bankTo,a,h,turn):mix(clouds(bankFrom,a,h,turn),clouds(bankTo,a,h,turn),bankMix);
+  float shown=(1.-smoothstep(.6*few,few,h))*(1.-smoothstep(.94,.97,h));c.r*=c.r*4.;
+  col=mix(col,cloudLit*(.75+.6*exp(-3.*q)),.5*c.a*shown);
+  col=col*(1.-c.b*shown)+(cloudLit*c.r*.62+cloudShade*c.g*.85)*shown;
  }
- // Three ranges, far to near. Faces that turn toward the sun are lighter and
- // carry snow, and mist fills each valley.
- float size=airDark.y;
- if(h<.4*size)for(int j=0;j<3;j++){float i=float(j),amp=(.23-.075*i)*size;
- float top=.01-.018*i+amp*(crest(a,6.+5.*i,i).x+.22*crest(a,21.+12.*i,i+5.).x),depth=top-h;
- if(depth>0.){
- // Facet edges run down from every peak and saddle, away from the sun.
- // Long gullies below the skyline break up both the light and the snow line.
- float ridge=a+depth*sign(.37-a)*1.3;
- vec2 face=crest(ridge,6.+5.*i,i);
- float rock=textureLod(cloudField,vec2(ridge*3.,h+i*.27),0.).r-.5;
- float lit=smoothstep(-.4,.4,face.y*(a-.37)+rock*2.);
- vec3 c=mix(peakFoot,peakLit,.16+.62*lit+.25*rock)*(1.-.3*i);
- float snow=min(top-(.12-.035*i)*size,.07*size)*(.6+.8*crest(a,40.,i+9.).x);
- if(i<2.)c=mix(c,mix(peakFoot,peakSnow,.28+.72*lit),
-  smoothstep(-.002,.002,snow*(1.+1.9*rock)-depth));
- col=mix(c,airColor(normalize(vec3(d.x,.012,d.z))),(.72-.16*i)*(1.-smoothstep(-.015,max(top*.8,-.014),h)));}}
+ // The mountains, in the light that everything stands in. Haze lies thickest at their foot.
+ float size=.21*airDark.y,up=h/max(length(d.xz),.01);
+ if(size>0.&&up<size&&up>-.01){
+  float v=1.-up/size;vec4 m=textureGrad(peaks,vec2(a/6.28319+.5,min(v,.998)),vec2(turn.x/6.28319,dFdx(v)),vec2(turn.y/6.28319,dFdy(v)));
+  vec3 n=vec3(m.x*2.-1.,0.,m.y*2.-1.);n.y=sqrt(max(0.,1.-dot(n,n)));
+  float lit=max(dot(n,sunWay),0.),snow=smoothstep(.42,.62,m.b);
+  vec3 c=mix(mix(peakFoot*(.3+1.6*m.b),mix(peakFoot,peakSnow,.35)*m.b,snow),mix(peakLit*(.35+1.7*m.b),peakSnow*1.25*m.b,snow),smoothstep(0.,1.,lit*1.15));
+  float clear=pow(max(m.a,.001),airShape.y*450.)*smoothstep(-.1,.45,up/size);
+  col=mix(col,mix(airColor(normalize(vec3(d.x,.012,d.z))),c,clear),smoothstep(.03,.4,m.a));
+ }
  // The reflections on the car and the road see the ground too.
  col=mix(col,ground*(skyLight+sunTint*.5)*.32,solid*(1.-smoothstep(-.06,.02,h)));
  gl_FragColor=vec4(col,1.);

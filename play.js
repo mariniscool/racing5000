@@ -631,7 +631,7 @@ function draw(){
   w.position.x=w.userData.x*cos(yaw)-sin(yaw)*w.userData.z;
   w.position.z=w.userData.z*cos(yaw)+sin(yaw)*w.userData.x;
   w.position.y=wheelHeight(run,w.position.x,w.position.z,w.userData.z,angle,under,slope);
-  w.userData.spokes.visible=spin<1;w.userData.blur.visible=spin>0;w.userData.blur.material.opacity=.55*spin
+  w.userData.spokes.visible=spin<1;w.userData.blur.visible=spin>0;w.userData.blur.material.opacity=.92*spin
  }
  // The dark under the car and the glow of its tail lights lie on the surface
  // below it (a ramp deck or the road); with height they shrink and fade, but a

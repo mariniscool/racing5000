@@ -10,7 +10,7 @@ const graphics=(()=>{
  let chosen=graphicsLevel,level=chosen,changed=false;
  // Set by play.js: adopts the new level's render size cap.
  let onLevel=null;
- const stats={targets:0,envBuilds:0,postFrames:0,mirrorFrames:0,shadowFrames:0};
+ const stats={targets:0,envBuilds:0,postFrames:0,mirrorFrames:0,aroundFrames:0,shadowFrames:0};
  // Where the camera is, from lighting().
  const seen={s:0,inside:0};
  const tune={contact:.92,threshold:1.05,near:.44,far:.31,vignette:.18,shafts:.45,flare:.56,haze:.0006};
@@ -25,6 +25,7 @@ const graphics=(()=>{
  const shiny=new Set([trafficSkin]);
  car.traverse(o=>{if(o.isMesh&&o.material.isMeshStandardMaterial)shiny.add(o.material)});
  function updateEnv(s){
+  if(!horizon.ready)return;
   if(!views.length){
    const now=skyTime.value;skyTime.value=0;
    for(const own of [...moments.map(m=>m.sky),...secrets.skies]){
@@ -202,6 +203,31 @@ const graphics=(()=>{
    stats.mirrorFrames++
   }
   return {draw,release(){target.setSize(1,1)}}
+ })();
+
+ // What the car drives past, in its paint and windows (car.js), on HIGH: the world without
+ // the sky, in a small cube round the car. One of its sides is drawn a frame, never the one
+ // below. Until its next turn the shader moves each side along with the car, so what
+ // passes glides over the body instead of jumping.
+ const around=(()=>{
+  const target=new T.WebGLCubeRenderTarget(1,{type:T.HalfFloatType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter}),eyes=new T.CubeCamera(.3,320,target),{cube,cubed,since}=passing,centres=since.value.map(()=>V(1e6)),here=V(),clear=new T.Color(),turns=[5,0,4,1,2];
+  let turn=0;
+  eyes.coordinateSystem=renderer.coordinateSystem;eyes.updateCoordinateSystem();
+  function draw(){
+   cubed.value=+(level>1&&car.visible);if(!cubed.value)return;
+   if(target.width!==256)target.setSize(256,256);
+   here.copy(car.position);here.y+=.8;
+   // After a jump, as to the start, all sides at once.
+   const far=centres[5].distanceToSquared(here)>1600,u=water.material.uniforms,hidden=[car,sky,plume].filter(o=>o.visible),alpha=renderer.getClearAlpha(),count=air.shadeInfo.value.x,tall=heightPixels.value;
+   renderer.getClearColor(clear);renderer.setClearColor(0,0);for(const o of hidden)o.visible=false;
+   u.mirror.value=null;u.mirrored.value=0;air.shadeInfo.value.x=0;heightPixels.value=256;cube.value=null;
+   eyes.position.copy(here);eyes.updateMatrixWorld();placeLights(here);forest.whole(true);
+   for(const i of far?turns:[turns[turn=(turn+1)%5]]){centres[i].copy(here);renderer.setRenderTarget(target,i);renderer.render(scene,eyes.children[i])}
+   renderer.setRenderTarget(null);forest.whole(false);placeLights(camera.position);
+   cube.value=target.texture;heightPixels.value=tall;air.shadeInfo.value.x=count;for(const o of hidden)o.visible=true;renderer.setClearColor(clear,alpha);
+   centres.forEach((p,i)=>since.value[i].copy(here).sub(p));stats.aroundFrames++
+  }
+  return {draw,release(){target.setSize(1,1);for(const p of centres)p.setScalar(1e6)}}
  })();
 
  // From light to picture: bloom, light shafts, tone mapping and grade.
@@ -464,7 +490,7 @@ const graphics=(()=>{
  })();
  // One frame of the world, in all its passes.
  function render(){
-  mirror.draw();shade.frame();post.begin();
+  around.draw();mirror.draw();shade.frame();post.begin();
   renderer.render(scene,camera);post.end()
  }
 
@@ -514,7 +540,7 @@ const graphics=(()=>{
  function apply(){
   cold=true;changed=true;
   if(!level)post.release();
-  if(level<2)mirror.release();
+  if(level<2){mirror.release();around.release()}
   shade.use(level);
   shade.contact.material.uniforms.wide.value=level?0:.8;underShade.opacity=level?.6:.9;
   worldDetail(level);terrain.level(level);

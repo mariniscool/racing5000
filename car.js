@@ -30,13 +30,36 @@ const teal=skin(0xffffff,.4,.25,{clearcoat:1,clearcoatRoughness:.04}),dark=skin(
  glass=skin(0x10131f,.03,0,{transparent:true,opacity:.74,depthWrite:false,envMapIntensity:3.2}),
  lens=skin(0xffffff,.03,0,{transparent:true,opacity:.12,depthWrite:false,envMapIntensity:2}),
  red=new T.MeshBasicMaterial({color:0xff114c,vertexColors:true}),white=new T.MeshBasicMaterial({color:0xffefc6,vertexColors:true});
+// What the car drives past, on HIGH (`around` in graphics.js): a cube of six sides, whether it
+// is there, and how far the car has come since each side was drawn.
+const passing={cube:{value:null},cubed:{value:0},since:{value:Array.from({length:6},()=>V())}};
+teal.defines.PAINT='';
 // The sky map misses the lamps along the road. Reflect their bright cores
 // and softer surrounds on the windows and polished panels. Work in metres
 // from the reflected ray so the highlights grow as a light passes overhead.
 for(const m of [teal,dark,glass,lens])m.onBeforeCompile=shader=>{
  // Keep the drops on the body as it turns, even in a reflection.
  shader.vertexShader='varying vec3 panel;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\npanel=position;');
- shader.fragmentShader='varying vec3 panel;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+ Object.assign(shader.uniforms,passing);
+ shader.fragmentShader=`varying vec3 panel;uniform samplerCube cube;uniform float cubed;uniform vec3 since[6];
+ // The surroundings in direction r, some 9 m away: their light, and how much of the sky they hide.
+ vec4 roundabout(vec3 r,float rough){
+  if(cubed<.5)return vec4(0.);
+  vec3 a=abs(r);int i=a.x>a.y&&a.x>a.z?r.x>0.?0:1:a.y>a.z?r.y>0.?2:3:r.z>0.?4:5;
+  vec4 c=textureLod(cube,normalize(r)*9.+since[i],1.+5.*rough);return vec4(c.rgb,min(c.a,1.));
+ }
+ `+shader.fragmentShader.replace('#include <lights_physical_fragment>',`
+ #ifdef PAINT
+  // Metal flakes lie flat in the paint: bright where you look straight at it, deep where you look along.
+  float facing=clamp(dot(normal,normalize(vViewPosition)),0.,1.);
+  diffuseColor.rgb*=mix(.36,1.12,facing*sqrt(facing));
+ #endif
+ #include <lights_physical_fragment>`).replace('#include <lights_fragment_maps>',`#include <lights_fragment_maps>
+ vec3 mirrored=reflect(normalize(airRay),airNormal);
+ {vec4 seen=roundabout(mirrored,material.roughness);radiance=radiance*(1.-seen.a)+seen.rgb;}
+ #ifdef USE_CLEARCOAT
+ {vec4 seen=roundabout(mirrored,material.clearcoatRoughness);clearcoatRadiance=2.2*(clearcoatRadiance*(1.-seen.a)+seen.rgb);}
+ #endif`).replace('#include <opaque_fragment>',`
  vec3 eye=normalize(airRay),bounce=reflect(eye,airNormal);
  float edge=1.-clamp(dot(-eye,airNormal),0.,1.);
  float polish=1.-smoothstep(.42,.62,roughness);
@@ -63,7 +86,7 @@ for(const m of [teal,dark,glass,lens])m.onBeforeCompile=shader=>{
   sheen+=radiance*(.09+.18*rim)+sky*.12*smoothstep(.15,.95,bounce.y);
  #endif
  // Let the paint colour show through the brighter daytime sky.
- outgoingLight+=polish*(sheen*mix(.52,1.,airDark.z)+gleam*(.105+.32*rim)+wash*(.012+.036*rim));
+ outgoingLight+=polish*(sheen*mix(.52,1.,airDark.z)*(1.-.75*cubed)+gleam*(.105+.32*rim)+wash*(.012+.036*rim));
  // A bead has a shaded centre and a bright lip. Fade it before its
  // footprint falls below a pixel, so distant reflections don't sparkle.
  if(airState.w>0.&&polish>0.){
@@ -136,7 +159,12 @@ function takeCar(id){
  const shown=[];
  const show=(o,where,name,gain)=>{shown.push({o,where,name,gain});return o};
  for(const [name,m,gain] of [['paint',teal],['gloss',dark],['matte',rubber],['metal',metal],['stop',red,[1.85,1.3,1.2]],['lamp',white,[2,2,2]],['lens',lens],['glass',glass]])show(mesh(empty,m),'body',name,gain);
- const blurGeo=new T.CircleGeometry(.25,32).rotateY(PI/2);
+ // Spokes that turn too fast to see: a bright lip, the brake dark between them, and the hub.
+ const blurGeo=new T.CircleGeometry(.25,48).rotateY(PI/2),spun=(()=>{
+  const n=128,c=Object.assign(document.createElement('canvas'),{width:n,height:n}).getContext('2d'),g=c.createRadialGradient(n/2,n/2,0,n/2,n/2,n/2);
+  for(const [r,light,a] of [[0,.5,1],[.1,.9,1],[.17,.8,1],[.2,.2,.95],[.27,.55,.8],[.5,.62,.6],[.78,.5,.5],[.86,.25,.7],[.9,.95,1],[.96,1,1],[1,.5,1]])g.addColorStop(r,`rgba(${[light,light,light].map(v=>255*v)},${a})`);
+  c.fillStyle=g;c.fillRect(0,0,n,n);const t=new T.CanvasTexture(c.canvas);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t
+ })();
  for(const d of [-1,1]){
   // The glow is drawn half a metre toward an eye behind the car, or the curved
   // bumper cuts it off. From the front that would put it in the wheel arches.
@@ -149,7 +177,7 @@ function takeCar(id){
    // would strobe.
    side.scale.x=d;wheel.add(side);side.add(spokes);
    show(mesh(empty,rubber,side),'wheel','tyre');show(mesh(empty,rim,side),'wheel','rim');show(mesh(empty,rim,spokes),'wheel','spokes');
-   const blur=mesh(blurGeo,new T.MeshLambertMaterial({transparent:true,depthWrite:false}),side,.1);blur.visible=false;
+   const blur=mesh(blurGeo,new T.MeshLambertMaterial({map:spun,transparent:true,depthWrite:false}),side,.1);blur.visible=false;
    // The brake doesn't spin: it turns back as far as the wheel turns.
    show(mesh(empty,caliper,side),'wheel','brake').updateMatrixWorld=function(force){this.rotation.x=-wheel.rotation.x;T.Object3D.prototype.updateMatrixWorld.call(this,force)};
    wheel.userData={d,axle,spokes,blur};wheels.push(wheel)

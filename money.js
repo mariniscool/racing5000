@@ -5,7 +5,7 @@ const dollars=n=>'$'+Math.round(n).toLocaleString('en-US');
 // What there is to buy, by kind. A car is bought once, a colour once for all cars, and
 // parts for each car apart. The first of paint, rims and neon is how the car came.
 // finish: roughness, metalness, clear coat and how much its colour shifts with the angle.
-const finishes={gloss:[.4,.25,1,0],metal:[.3,.72,1,0],matte:[.62,.2,0,0],pearl:[.26,.55,1,1],chrome:[.05,1,1,0],gold:[.22,.8,1,0]};
+const finishes={gloss:[.36,.42,1,0],metal:[.3,.72,1,0],matte:[.62,.2,0,0],pearl:[.26,.55,1,1],chrome:[.05,1,1,0],gold:[.22,.8,1,0]};
 const shop={
  cars:{coupe:0,hatch:28000,cabrio:48000,rally:85000,hyper:250000},
  paint:[
