@@ -259,7 +259,7 @@ const driftRun=(()=>{
   // What the drift bar says while the car slides, wherever the nitro has nothing to say.
   get text(){return level&&judge.sliding?'DRIFT · '+Math.round(abs(run.slip)*57.3)+'° · '+Math.round(judge.slid)+' M':''},
   get angle(){return level&&judge.sliding?min(1,abs(run.slip)/.72):0},
-  get level(){return level},get root(){return mesh}}
+  get level(){return level},get medal(){return result?.medal||0},get root(){return mesh}}
 })();
 // What is on besides the time trial; without any, a race at level 0.
 const contest=()=>chase.level?chase:driftRun.level?driftRun:race;

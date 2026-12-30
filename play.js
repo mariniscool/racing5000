@@ -39,7 +39,7 @@ function change(m){
  if(finishing)celebrate(record);
  $('notice').style.color=record?'#ffda78':'';
  if(finishing&&!ended){saveResult(run);bestLine.finish(run)}
- if(finishing)purse.finish(ended?ended.rewards:soraBoard.rewards(run,record),run);
+ if(finishing)purse.finish([...ended?ended.rewards:soraBoard.rewards(run,record),...career.finish()],run);
  if(m==='pause'){
   run.drifting=run.ready=run.handDown=false;run.charge=run.hold=run.slide=0;
   run.feedbackTime=0;accumulator=0
@@ -61,14 +61,14 @@ function change(m){
  $('pause').textContent=m==='drive'?'Ⅱ':'▶';
  $('pause').ariaLabel=m==='drive'?'Pause':'Drive';
  if(m!=='drive'){clearInput();hud('drift','opacity',0)}
- maps.state();soraBoard.state(m);race.state(m);chase.state(m);driftRun.state(m);cup.state(m);volume();
+ maps.state();soraBoard.state(m);race.state(m);chase.state(m);driftRun.state(m);cup.state(m);career.state(m);volume();
  // The way to play that is on, and its level.
- const now=practice?'practiceBtn':cup.title?'cupBtn':chase.level?'chaseBtn':driftRun.level?'driftBtn':race.level?'raceBtn':'trialBtn';
- for(const b of $('modes').querySelectorAll('button:not(#garageBtn,#secretBtn)')){
+ const now=practice?'practiceBtn':career.step?'careerBtn':cup.title?'cupBtn':chase.level?'chaseBtn':driftRun.level?'driftBtn':race.level?'raceBtn':'trialBtn';
+ for(const b of $('modes').querySelectorAll('button:not(#garageBtn,#secretBtn,#careerBtn)')){
   if(b.id===now)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current');
   b.lastElementChild.textContent=b.id!==now?'':practice?'Sector '+(practiceIndex+1):cup.title?'Round '+(world.round.index+1):chase.level?police.levels[chase.level].name:race.level?rivals.levels[race.level].name:''
  }
- $('secretBtn').hidden=$('garageBtn').hidden||!!world.round;$('secretBtn').lastElementChild.textContent=secrets.tally;
+ $('secretBtn').hidden=$('garageBtn').hidden||!!(world.round||world.episode);$('secretBtn').lastElementChild.textContent=secrets.tally;
  // Not made yet when the game starts.
  if(m!=='drive'&&typeof showroom==='object')showroom.refresh()
 }
@@ -89,6 +89,7 @@ function reset(){
 function toggle(){
  // A round of a cup is driven once.
  if(cup.done&&mode!=='drive'&&mode!=='pause'){cup.advance();return}
+ if(career.won&&mode!=='drive'&&mode!=='pause'){career.advance();return}
  if(mode==='finish'||mode==='crash')reset();
  if(mode==='drive')change('pause');
  else{change('drive');last=performance.now();if(!muted)sound()}
@@ -615,10 +616,11 @@ function draw(){
  // Not while the garage has the car and the sun (showroom.js).
  if(typeof showroom==='object'&&showroom.open)return showroom.draw();
  if(typeof podium==='object'&&podium.open)return podium.draw();
+ if(scenes.indoors)return scenes.draw();
  const {speed,offset,time,follow,surge}=run;
  const endEase=.5-.5*cos(PI*outro);
  const s=run.s+finishSpeed*.73*(1-(1-outro)**3);
- stream(s);along(null,()=>traffic.draw(run,secrets.beyond));race.draw();chase.draw();driftRun.draw();bestLine.frame(run,mode==='drive'&&!contest().level);skyTime.value=time+2.19*outro+(crashFX.wall?0:crashFX.age);ghost.draw();
+ stream(s);along(null,()=>traffic.draw(run,secrets.beyond));race.draw();chase.draw();driftRun.draw();bestLine.frame(run,mode==='drive'&&!contest().level);skyTime.value=time+scenes.clock+2.19*outro+(crashFX.wall?0:crashFX.age);ghost.draw();
  // The car lies on the road: along its climb, and across it as it leans.
  const a=heading(s),pitch=Math.atan((at(s+2,offset).y-at(s-2,offset).y)/4),roll=lean(s);
  car.position.copy(at(s,offset,.027+run.y));car.rotation.set(pitch,-a,-roll,'YXZ');
@@ -658,6 +660,7 @@ function draw(){
  camera.lookAt(at(s+9+4*fast,offset*.76,.48-.44*rise+.09*fast+.55*pose.lift).add(secrets.jolt.look).lerp(at(s,offset,1.22),endEase));
  camera.fov=55+13*fast+6*nitroPull+19*clamp((1.3-camera.aspect)*1.6);
  if(mode==='crash'&&!chase.held||crashFX.wall)crashFX.animate(run);
+ if(scenes.on)scenes.aim(s);
  camera.updateProjectionMatrix();sky.position.copy(camera.position);along(null,()=>terrain.frame(camera.position));forest.frame(camera.position);
  let inside=0;
  for(const t of tunnelRanges)
@@ -701,7 +704,7 @@ function draw(){
  hud('slip','background',accent);
  hud('slip','boxShadow','0 0 15px '+accent);
  hud('coach','color',miss?'#ff9d8a':run.ready||boosting||aired||riding?accent:'#fff');
- drawDial(run,boosting);
+ drawDial(run,boosting);career.draw();
  plume.material.uniforms.carAt.value.copy(car.position).y+=.8;
  upload(marks,['position','mark'],markSent,markIndex,markCount,6);markSent=markIndex;
  upload(smoke,['from','move','look'],puffSent,puffIndex,smokeCount,1);puffSent=puffIndex;
@@ -780,8 +783,8 @@ graphics.onLevel=()=>{
  const scale=renderer.getPixelRatio()/maxRatio;
  maxRatio=screenRatio();renderer.setPixelRatio(min(maxRatio,maxRatio*scale))
 };
-for(const [game,key,{levels}] of [[race,'race',rivals],[chase,'chase',police],[driftRun,'drift',driftRun]]){const n=Number(routeParams.get(key));game.choose(levels[n]&&!world.round?n:0)}
-cup.enter();
+for(const [game,key,{levels}] of [[race,'race',rivals],[chase,'chase',police],[driftRun,'drift',driftRun]]){const n=Number(routeParams.get(key));game.choose(levels[n]&&!(world.round||world.episode)?n:0)}
+cup.enter();career.enter();
 reset();change('ready');draw();
 // The textures are there now (materials.js).
 addEventListener('load',()=>{draw();$('loader').remove()});

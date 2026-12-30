@@ -89,7 +89,7 @@ const showroom=(()=>{
    const o=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({transparent:true,depthWrite:false,map:turned(texture(1024,256,c=>{
     c.font='italic 1000 210px Arial';c.textAlign='center';c.textBaseline='middle';c.shadowColor=colour;c.shadowBlur=26;c.lineJoin='round';
     c.strokeStyle=colour;c.lineWidth=16;c.strokeText(text,512,132,900);c.shadowBlur=0;c.strokeStyle='#fff4e6';c.lineWidth=6;c.strokeText(text,512,132,900)}))}));
-   o.material.color.setScalar(2.2);o.position.set(x,y,z);o.rotation.y=ry;hall.add(o)
+   neon=o.material;o.position.set(x,y,z);o.rotation.y=ry;hall.add(o)
   };
   sign('SORA',3.8,.95,'#ff6a9e',W-.12,4.0,-1.9,-PI/2);
   makeFloor();
@@ -116,11 +116,11 @@ const showroom=(()=>{
  const mirror=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,samples:4,minFilter:T.LinearMipmapLinearFilter,generateMipmaps:true}),eye=new T.PerspectiveCamera(),look=V();
  function makeFloor(){
   floor=new T.Mesh(new T.PlaneGeometry(2*W,18.4),new T.ShaderMaterial({fog:false,
-   uniforms:{mirror:{value:null},mirrored:{value:0},mirrorMatrix:{value:new T.Matrix4()},pulse:{value:0},stripes:{value:neonStripes.map(c=>new T.Color(c))}},
+   uniforms:{power:{value:1},mirror:{value:null},mirrored:{value:0},mirrorMatrix:{value:new T.Matrix4()},pulse:{value:0},stripes:{value:neonStripes.map(c=>new T.Color(c))}},
    vertexShader:'varying vec3 at;void main(){at=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(at,1.);}',
    fragmentShader:`#include <air>
    #include <surface>
-   varying vec3 at;uniform sampler2D mirror;uniform float mirrored,pulse;uniform mat4 mirrorMatrix;uniform vec3 stripes[3];
+   varying vec3 at;uniform sampler2D mirror;uniform float mirrored,pulse,power;uniform mat4 mirrorMatrix;uniform vec3 stripes[3];
    float band(float d,float from,float to){float w=fwidth(d);return smoothstep(from-w,from+w,d)*(1.-smoothstep(to-w,to+w,d));}
    void main(){
     vec3 ray=at-cameraPosition,v=normalize(ray),n=vec3(0.,1.,0.);
@@ -147,7 +147,7 @@ const showroom=(()=>{
      seen/=.9;
     }
     col+=seen*fresnel*mix(1.25-.5*worn,1.,glass);
-    col+=mix(vec3(1.,.6,.32)*3.,vec3(.5,1.,.85)*9.,pulse)*band(far,2.9,2.945)+vec3(.3,.9,.75)*pulse*band(far,2.95+2.2*(1.-pulse),3.05+2.6*(1.-pulse));
+    col+=mix(vec3(1.,.6,.32)*3.,vec3(.5,1.,.85)*9.,pulse)*power*band(far,2.9,2.945)+vec3(.3,.9,.75)*pulse*band(far,2.95+2.2*(1.-pulse),3.05+2.6*(1.-pulse));
     gl_FragColor=vec4(haze(col,ray),1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -170,9 +170,11 @@ const showroom=(()=>{
   floor.visible=water.visible=true;u.mirror.value=mirror.texture;air.shadeInfo.value.x=count
  }
  // The lamps as the shaders want them, from the eye that looks.
+ let dim=1,neon=null;
+ const glow=k=>{lit.color.setScalar(k);neon.color.setScalar(2.2*k)};
  function light(from){
   const a=air.lampAt.value,c=air.lampHue.value;
-  lights.forEach(({p,c:hue,power},i)=>{a[4*i]=p.x-from.x;a[4*i+1]=p.y-from.y;a[4*i+2]=p.z-from.z;a[4*i+3]=power;c[3*i]=hue.r;c[3*i+1]=hue.g;c[3*i+2]=hue.b});
+  lights.forEach(({p,c:hue,power},i)=>{a[4*i]=p.x-from.x;a[4*i+1]=p.y-from.y;a[4*i+2]=p.z-from.z;a[4*i+3]=power*dim;c[3*i]=hue.r;c[3*i+1]=hue.g;c[3*i+2]=hue.b});
   a[4*lights.length+3]=0;air.beamAt.value.w=0
  }
 
@@ -198,17 +200,21 @@ const showroom=(()=>{
   for(const f of tail)f.material.opacity=.5;
   underglow.position.y=.02;underglow.rotation.set(-PI/2,0,0);underglow.material.uniforms.power.value=1.5
  }
- function draw(){
-  stage();skyTime.value=clockNow;
-  graphics.indoors(evening);air.airState.value.set(0,1e4,skyTime.value,0);
-  const [,x,y,z,ax,ay,az,fov]=shown.view;
+ // sky, lamps and view: another light in the hall and another eye, for the opening of the
+ // career (scenes.js); lamps is a share of what they give, shine that of what gives light
+ // itself, the car's lamps too.
+ function draw({sky:over=evening,lamps=1,view=shown.view.slice(1),shine=1,clock=clockNow}={}){
+  stage();skyTime.value=clock;dim=lamps;
+  if(!shine){for(const f of tail)f.material.opacity=0;underglow.material.uniforms.power.value=0}
+  graphics.indoors(over);air.airState.value.set(0,1e4,skyTime.value,0);
+  const [x,y,z,ax,ay,az,fov]=view;
   camera.position.set(x,y,z);camera.fov=fov;camera.updateProjectionMatrix();
   camera.up.set(0,1,0);camera.lookAt(ax,ay,az);camera.updateMatrixWorld();
   sky.position.copy(camera.position);
   hall.environment=graphics.level?env:null;for(const m of coats)m.envMap=graphics.level?null:env;
   light(camera.position);graphics.shade.frame();
-  floor.material.uniforms.pulse.value=pulse;reflectHall();light(camera.position);
-  graphics.post.begin();renderer.render(hall,camera);graphics.post.end()
+  floor.material.uniforms.pulse.value=pulse;floor.material.uniforms.power.value=shine;glow(shine);reflectHall();light(camera.position);
+  graphics.post.begin();renderer.render(hall,camera);graphics.post.end();dim=1;glow(1)
  }
  // What the paint reflects: the hall itself without the car, from where it stands.
  const coats=new Set();car.traverse(o=>{if(o.isMesh&&o.material.isMeshStandardMaterial)coats.add(o.material)});
@@ -250,16 +256,16 @@ const showroom=(()=>{
   }
   else for(const x of shop[page]){
    const b=el('button'),chip=el('i'),own=wallet.has(page,x.id),color=x.color??(page==='paint'?model.shape.fit.paint:page==='rims'?model.shape.fit.blur:null);
-   b.dataset.id=x.id;b.title=x.name;b.ariaLabel=x.name+(own?'':x.cup||x.secret?', '+wonBy(x):', '+dollars(x.price));b.className=(own?'own ':'')+(x.finish||'');
+   b.dataset.id=x.id;b.title=x.name;b.ariaLabel=x.name+(own?'':prized(x)?', '+wonBy(x):', '+dollars(x.price));b.className=(own?'own ':'')+(x.finish||'');
    if(color!==null)chip.style.setProperty('--c','#'+new T.Color(color).getHexString());else chip.className='none';
    b.setAttribute('aria-pressed',String(wearing()[page]===x));
-   b.append(chip,el('small',own?'':x.cup?'CUP':x.secret?'FIND':x.price<1000?'$'+x.price:'$'+x.price/1000+'K'));b.onclick=()=>tryOn(page,x);shelf.append(b)
+   b.append(chip,el('small',own?'':x.cup?'CUP':x.secret?'FIND':x.rival?'DUEL':x.price<1000?'$'+x.price:'$'+x.price/1000+'K'));b.onclick=()=>tryOn(page,x);shelf.append(b)
   }
   if(at)shelf.querySelector('[data-id="'+at+'"]')?.focus({preventScroll:true});shelf.scrollLeft=left
  }
- const wonBy=x=>x.cup?'for winning the '+cups.find(x.cup).name:'for finding every secret place'+(x.secret==='all'?'':' of '+worlds[x.secret].name);
+ const wonBy=x=>x.cup?'for winning the '+cups.find(x.cup).name:x.rival?'for beating '+x.rival.toUpperCase()+' in the career':'for finding every secret place'+(x.secret==='all'?'':' of '+worlds[x.secret].name);
  function paint(){
-  const own=wallet.owns(model.id),{money}=wallet,item=trial?.item,price=!own?shop.cars[model.id]:item?item.price:0,short=price-money,prize=own&&(item?.cup||item?.secret);
+  const own=wallet.owns(model.id),{money}=wallet,item=trial?.item,price=!own?shop.cars[model.id]:item?item.price:0,short=price-money,prize=own&&prized(item);
   fill();traits.forEach(show=>show());
   $('garageMoney').textContent=dollars(money);
   $('garageName').textContent=model.name;$('garageAbout').textContent=model.about;
@@ -271,7 +277,7 @@ const showroom=(()=>{
   tuning.hidden=page!=='parts'||!own;
   const parts=shop.parts.some(p=>wallet.level(model.id,p.id)),on=wallet.tuning(model.id);
   tuning.disabled=!parts;tuning.setAttribute('aria-pressed',String(parts&&on));tuning.textContent=parts?on?'PARTS ON':'PARTS OFF':'NO PARTS YET';
-  $('garageHint').textContent=prize&&item.secret?'Yours '+wonBy(item):!wallet.saved?'This browser saves nothing: money and cars last until you close the page':!own&&kinds.includes(page)?'Buy the car first to paint it':page==='parts'?'Times with parts on have a leaderboard of their own':page==='neon'?'Shines brightest at night':'';
+  $('garageHint').textContent=prize&&!item.cup?'Yours '+wonBy(item):!wallet.saved?'This browser saves nothing: money and cars last until you close the page':!own&&kinds.includes(page)?'Buy the car first to paint it':page==='parts'?'Times with parts on have a leaderboard of their own':page==='neon'?'Shines brightest at night':'';
   refresh()
  }
  // The button on the start screen: what there is to spend, in gold once it buys a car.
@@ -349,15 +355,20 @@ const showroom=(()=>{
   model=was;for(const refit of refits)refit();dress(wearing());
   if(page==='cars')fill()
  }
- function enter(){
+ // Takes the car, the sky and the sun into the hall, or gives them back.
+ function borrow(on){
+  if(!on){mirror.setSize(1,1);dress();scene.add(car,sky,water,sun,ambient);Object.assign(graphics.tune,was);tailGlow.visible=true;return}
   // After a crash the car is black and its lights are out.
   crashFX.stop();
   if(!built)build();
   trophies();
-  open=true;dirty=false;home=model.id;page='cars';trial=null;spun=0;shown.view=[...views.cars];shown.turn=views.cars[0];
   hall.add(car,sky,water,sun,ambient);was={...graphics.tune};Object.assign(graphics.tune,{shafts:.1,flare:.35,haze:0});
-  document.body.dataset.garage='';panel.showModal();paint();go.focus();last=performance.now();
   if(!env){light(V());graphics.indoors(evening);capture()}
+ }
+ function enter(){
+  borrow(true);
+  open=true;dirty=false;home=model.id;page='cars';trial=null;spun=0;shown.view=[...views.cars];shown.turn=views.cars[0];
+  document.body.dataset.garage='';panel.showModal();paint();go.focus();last=performance.now();
   volume();draw();wake()
  }
  let was=null;
@@ -366,8 +377,7 @@ const showroom=(()=>{
   // A car that was only looked at stays here.
   // In practice it may be the one that is tried.
   if(!wallet.owns(model.id)&&(model.id!==home||!practice))takeCar(practice||wallet.owns(home)?home:'coupe');
-  mirror.setSize(1,1);dress();open=false;scene.add(car,sky,water,sun,ambient);Object.assign(graphics.tune,was);
-  tailGlow.visible=true;
+  open=false;borrow(false);
   delete document.body.dataset.garage;paint();
   if(dirty||mode==='crash'||run.car!==model.id){reset();change('ready')}
   // What is left to save for after the shopping.
@@ -378,5 +388,5 @@ const showroom=(()=>{
  $('garageClose').onclick=()=>panel.close();
  $('garageBtn').onclick=enter;
  paint();
- return {enter,draw,frame,draw3d,frameAt,park:stage,turnTo,choose,views,shown,pictures,refresh,get next(){return dearest()[0]},get open(){return open},get page(){return page}}
+ return {enter,draw,look:draw,borrow,hall,rev,frame,draw3d,frameAt,park:stage,turnTo,choose,views,shown,pictures,refresh,get next(){return dearest()[0]},get open(){return open},get page(){return page}}
 })();

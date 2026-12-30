@@ -3,7 +3,9 @@
 // player has there. Its button stands under the name of the map. In practice and in a round
 // of a cup that button leads back instead (leaderboard.js, cup.js).
 const maps=(()=>{
- const list=Object.values(worlds).filter(w=>!w.hidden),panel=$('maps'),button=$('switch'),here=list.indexOf(world),fixed=practice||!!world.round;
+ const list=Object.values(worlds).filter(w=>!w.hidden),panel=$('maps'),button=$('switch'),here=list.indexOf(world);
+ // Asked every time: a step of the career can start on the page as it is.
+ const fixed=()=>practice||!!(world.round||world.episode);
  const el=(tag,cls,...inside)=>{const e=document.createElement(tag);if(cls)e.className=cls;e.append(...inside);return e};
  // A map opens in the way to play that is on, at its level.
  const link=w=>w.query+(chase.level?'&chase='+chase.level:driftRun.level?'&drift=1':race.level?'&race='+race.level:'');
@@ -19,11 +21,11 @@ const maps=(()=>{
   $('mapList').replaceChildren(...list.map(card));panel.showModal();
   panel.querySelector('.map:not([aria-current])')?.focus()
  }
- if(!fixed){
+ if(!fixed()){
   button.replaceChildren('⇄ Change map',el('span','',here<0?'':here+1+' / '+list.length));button.setAttribute('aria-haspopup','dialog');
-  button.onclick=e=>{e.preventDefault();show()}
+  button.onclick=e=>{if(fixed())return;e.preventDefault();show()}
  }
  $('mapsClose').onclick=()=>panel.close();
  // The link itself goes to the next map.
- return {list,show,state(){if(!fixed)button.href=link(list[(here+1)%list.length])}}
+ return {list,show,state(){if(!fixed())button.href=link(list[(here+1)%list.length])}}
 })();

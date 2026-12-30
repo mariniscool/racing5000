@@ -8,16 +8,18 @@ const race=(()=>{
  const COUNTDOWN=2.4,places=['','1ST','2ND','3RD','4TH','5TH','6TH'];
  const menu=$('raceMenu'),label=$('sectorLabel');
  // now: seconds since the start. times: everyone's finish once the player is done.
- let level=0,now=0,wait=0,lamp=0,heat=1,over=false,times=null,tapped=null,cars=null;
+ // duel: who it is against, alone (`duels` in rivals.js). cast: other names and colours for
+ // the five, where the story says who drives (story.js).
+ let level=0,now=0,wait=0,lamp=0,heat=1,over=false,times=null,tapped=null,cars=null,duel=null,cast=null;
  const made=new Map();
- // All six from first to last, the player as null.
+ // All from first to last, the player as null.
  function order(){
   const time=r=>r?times?times[r.i]:r.time||1e9:times?run.time:1e9,s=r=>r?r.d.s:run.s;
   return [null,...rivals.field].sort((a,b)=>time(a)-time(b)||s(b)-s(a))
  }
- function choose(n){
+ function choose(n,{alone=null,crew=null}={}){
   if(n){chase.choose(0);driftRun.choose(0)}
-  level=practice?0:n;heat=1;over=false;
+  level=practice?0:n;heat=1;over=false;duel=level?alone:null;cast=crew;
   document.body.dataset.race=level||chase.level||driftRun.level;
   for(const b of $('raceLevels').children)b.setAttribute('aria-pressed',String(+b.dataset.level===level));
   $('timeTrial').hidden=!level
@@ -28,13 +30,15 @@ const race=(()=>{
   now=0;wait=COUNTDOWN;lamp=9;times=tapped=null;
   cars?.root.removeFromParent();
   if(!level)return;
-  if(!made.has(model.id))made.set(model.id,rivalCars());
-  cars=made.get(model.id);
+  const who=duel?garage.find(c=>c.id===rivals.duels[duel].car):model,key=who.id+(duel?' alone':'');
+  if(!made.has(key))made.set(key,rivalCars(duel?1:5,who));
+  cars=made.get(key);
   scene.add(cars.root);
-  rivals.reset(level,heat,model.id);
+  rivals.reset(level,heat,model.id,duel);
+  if(cast)rivals.field.forEach((r,i)=>Object.assign(r,cast[i]));
   for(const r of rivals.field)r.pose=stance();
   cars.reset();
-  Object.assign(run,rivals.slot(5));run.follow=run.offset
+  Object.assign(run,rivals.start());run.follow=run.offset
  }
  // Counts down from three; true once the race is on.
  function started(dt){
@@ -63,19 +67,20 @@ const race=(()=>{
   const d={...run,s,speed};
   for(let t=dt;t>1e-6;t-=.01){now+=.01;tick(d,.01)}
  }
+ const title=()=>duel?'Duel · '+rivals.field[0].name:'Race · '+rivals.levels[level].name;
  function state(m){
   $('raceBtn').hidden=$('trialBtn').hidden=practice||$('switch').hidden;
   if(!level)return;
-  label.hidden=m!=='drive';label.textContent='Race · '+rivals.levels[level].name;
-  if(m==='ready')$('start').textContent='START RACE　❯❯';
+  label.hidden=m!=='drive';label.textContent=title();
+  if(m==='ready')$('start').textContent=duel?'START DUEL　❯❯':'START RACE　❯❯';
   if(m==='finish')$('start').textContent='NEXT RACE　❯❯'
  }
  // Whether the player won, and the prize. Who is still on the road drives the rest at once.
- function finish(){times=rivals.rest(now);over=true;const place=order().indexOf(null)+1;return {won:place===1,rewards:[[places[place]+' PLACE',pay.race[level][place-1]],...cup.finish(order())]}}
+ function finish(){times=rivals.rest(now);over=true;const place=order().indexOf(null)+1;return {won:place===1,rewards:duel?[[place===1?'DUEL WON':'DUEL',pay.duel[place-1]]]:[[places[place]+' PLACE',pay.race[level][place-1]],...cup.finish(order())]}}
  function summary(){
   const list=order(),at=list.indexOf(null)+1;
   const tiles=list.map((r,i)=>'<span'+(r?'':' class="you"')+'><i>'+(i+1)+' '+(r?r.name:'YOU')+'</i>'+clock(r?times[r.i]:run.time)+(cup.done?'<em>+'+cups.points[i]+' P</em>':'')+'</span>').join('');
-  return (at===1?'YOU WIN':places[at]+' PLACE')+'<small><b>'+clock(run.time)+'</b>'+(cup.title||'Race · '+rivals.levels[level].name)+' · '+run.boosts+' BOOSTS</small><div class="sectors">'+tiles+'</div>'
+  return (at===1?'YOU WIN':duel?list[0].name+' WINS':places[at]+' PLACE')+'<small><b>'+clock(run.time)+'</b>'+(cup.title||title())+' · '+run.boosts+' BOOSTS</small><div class="sectors">'+tiles+'</div>'
  }
  // The countdown, the player's place and how far off the cars before and behind are.
  function draw(){
@@ -103,5 +108,5 @@ const race=(()=>{
  function go(n){menu.close();choose(n);reset();change('ready');window.draw();$('start').focus()}
  return {choose,restart,started,tick,keepTime,rollOut,state,finish,summary,draw,order,
   near:d=>rivals.near(d),lights:[],sound:(t,active)=>cars?.sound(t,active&&level>0),bumped:()=>tapped&&{s:(tapped.r.d.s+run.s)/2,offset:(tapped.r.d.offset+run.offset)/2,side:Math.sign(tapped.r.d.offset-run.offset)||1},
-  get level(){return level},get times(){return times},get clock(){return now},set heat(n){heat=n;over=false}}
+  get level(){return level},get duel(){return duel},get times(){return times},get clock(){return now},set heat(n){heat=n;over=false}}
 })();

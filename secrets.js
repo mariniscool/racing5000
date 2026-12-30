@@ -313,7 +313,7 @@ const secrets=(()=>{
   $('secretPays').textContent=dollars(pay.secret);$('secretSweep').textContent=dollars(pay.sweep);
   $('secretList').replaceChildren(...roads.map(id=>{
    const w=worlds[id],head=el('h3','',w.name);
-   if(w.id===world.id||world.round)head.append(el('small','',log.found(id)+' / '+w.secrets.length));else{const a=el('a','','Go there ↗');a.href=w.query;head.append(a)}
+   if(w.id===world.id||world.round||world.episode)head.append(el('small','',log.found(id)+' / '+w.secrets.length));else{const a=el('a','','Go there ↗');a.href=w.query;head.append(a)}
    return el('section','',head,prize(shop.paint.find(x=>x.secret===id),true),el('div','places',...w.secrets.map(p=>{
     if(!log.has(p.id))return el('figure','',el('div','','?'),el('figcaption','hint',p.hint));
     const img=el('img');img.src=secretPictures[p.id];img.alt='';return el('figure','',el('div','',img),el('figcaption','',p.name,el('small','',p.tokens[0]+(log.has('set-'+p.id)?' · 3 / 3':' · COLLECT 3'))))

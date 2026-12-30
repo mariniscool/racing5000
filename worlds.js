@@ -239,4 +239,4 @@ function addWorld(id,w){
 // The world a page's query asks for. Sunset Pass without one, or with one that
 // doesn't exist: old links with ?kort or ?lang lead there too.
 // A round of a cup (cups.js) brings its own.
-const pickWorld=query=>cups.pick(query)||worlds[query.get('world')]||worlds.sunset;
+const pickWorld=query=>story.pick(query)||cups.pick(query)||worlds[query.get('world')]||worlds.sunset;
