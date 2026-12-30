@@ -75,7 +75,7 @@ const terrain=(()=>{
   // Under the road, and as much lower where a banked one falls away.
   // The way into a secret place needs as much room, but under a mountain.
   if((d<31||d<46&&!inside&&forks.some(f=>f.side===side&&s>f.from+30&&s<f.leave+140))&&!flag){y=min(y,yr-3-max(0,side*tilts[s]*9.5));flag=1}
-  out.y=y;out.flag=flag;out.d=d;out.forest=world.forest(sz,side);
+  out.y=y;out.flag=flag;out.d=d;out.forest=world.forest(sz,side,d);
   return out
  }
 
@@ -264,6 +264,19 @@ void main(){
   }
   root.add(tile);tiles.set(i+','+j,tile)
  }
+ // The height of the land as it is drawn at x, z: on its facets, where the relief is smooth.
+ const corners=new Map();
+ function facet(x,z){
+  const corner=(a,b)=>{const key=a+','+b;let c=corners.get(key);if(!c){const u=a*STEP+(hash(a,b*7+3)-.5)*STEP*.55,w=b*STEP+(hash(a*5+1,b)-.5)*STEP*.55;corners.set(key,c=[u,ground(u,w,probe).y,w])}return c},i=floor(x/STEP),j=floor(z/STEP);
+  for(let b=j-1;b<=j+1;b++)for(let a=i-1;a<=i+1;a++){
+   const q=[corner(a,b),corner(a+1,b),corner(a+1,b+1),corner(a,b+1)];
+   for(const t of hash(a+999,b)>.5?[[0,3,1],[1,3,2]]:[[0,3,2],[0,2,1]]){
+    const [A,B,C]=t.map(m=>q[m]),e=(B[0]-A[0])*(C[2]-A[2])-(C[0]-A[0])*(B[2]-A[2]),u=((x-A[0])*(C[2]-A[2])-(C[0]-A[0])*(z-A[2]))/e,v=((B[0]-A[0])*(z-A[2])-(x-A[0])*(B[2]-A[2]))/e;
+    if(u>=0&&v>=0&&u+v<=1)return A[1]+u*(B[1]-A[1])+v*(C[1]-A[1])
+   }
+  }
+  return ground(x,z,probe).y
+ }
  function drop(key,tile){
   root.remove(tile);tile.traverse(o=>{if(o.isMesh)o.geometry.dispose()});tiles.delete(key)
  }
@@ -309,5 +322,5 @@ void main(){
   for(const {userData:{wet}} of tiles.values())if(wet&&wet.distanceToPoint(cam.position)<50&&view.intersectsSphere(wet))return true;
   return false
  }
- return {crags,smooth,ramp,ridges,bulk,brow,frame,level:setLevel,ground,nearest,seesWater,tiles,root,landMat}
+ return {crags,smooth,ramp,ridges,bulk,brow,frame,level:setLevel,ground,facet,nearest,seesWater,tiles,root,landMat}
 })();

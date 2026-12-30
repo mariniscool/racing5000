@@ -421,12 +421,34 @@ const ridge=(a,b)=>()=>{
  const {stand,plant}=azure,flowers=[[],[],[]],pines=[[],[]],stones=[[],[]];
  for(let s=a,k=a*3;s<b;s+=3.4)for(const d of [-1,1]){
   for(let r=0;r<3;r++){k++;const e=s+3*dice(k,1),l=d*(10.6+out(e,d)+(r?5+16*dice(k,2):4*dice(k,2))),g=groundAt(e,l);if(dice(k,3)<.72&&abs(groundAt(e,l+d)-g)<2.2)flowers[floor(3*dice(floor(e/22),d))].push(stand(e,l,g-.05,6*dice(k,4),.9+.5*dice(k,5)))}
-  k++;if(dice(k,6)<.42){const e=s,l=d*(17+out(e,d)+70*dice(k,7)),g=groundAt(e,l);if(d>0||e<4360||e>4600)pines[k%2].push(stand(e,l,g-.6,6*dice(k,8),1+.6*dice(k,9)))}
+  k++;if(dice(k,6)<.42){const e=s,l=d*(17+out(e,d)+70*dice(k,7)),g=groundAt(e,l);if(!farmed(e,d,abs(l))&&(d>0||e<4360||e>4600))pines[k%2].push(stand(e,l,g-.6,6*dice(k,8),1+.6*dice(k,9)))}
  }
  for(let s=a,k=a;s<b;s+=11)for(const d of [-1,1]){k++;const l=d*(12.5+out(s,d)+30*dice(k,2)**2);if(dice(k,1)<.6&&abs(groundAt(s,l+d)-groundAt(s,l))<1){stones[k%2].push(stand(s,l,groundAt(s,l)-.5,6*dice(k,3),.7+1.3*dice(k,4)))}}
  stones.forEach((list,k)=>plant(mist.stone,list,{k:k+1}));
  flowers.forEach((list,k)=>plant(mist.meadow,list,{k,detail:true}));pines.forEach((list,k)=>plant(azure.pine,list,{k:k+1,tree:true}))
 };
+// The farm on the slope above the ridge road: rows of lavender and vines along the hill, on terraces
+// behind walls of dry stone, and its house among cypresses. [from, to, nearest, furthest, vines]
+const plots=[[4408,4496,80,148],[4512,4580,70,138,1],[4594,4682,56,126]],farmed=(s,d,l)=>d>0&&s>4396&&s<4694&&l>50&&l<160;
+function farm(){
+ const {pen,dice,pick}=azure,way=V(),c=new T.Color(),spot=(s,l,up)=>{const p=at(s,l);p.y=terrain.facet(p.x,p.z)+up;return p},grow=(s,l,up,wide,col,made,light=1)=>spray(spot(s,l,up),way.set(.15*sin(s),.95,.1).normalize(),wide,c.set(col).multiplyScalar(light),made);
+ for(const [a,b,near,far,vines] of plots){
+  let r=0;for(let l=near;l<far;l+=vines?2.9:2.05,r++)for(let s=a,k=0;s<b;s+=vines?1.1:.8,k++){
+   const m=r*997+k,e=s+.25*dice(m,1),n=l+.3*dice(m,2),light=.86+.28*dice(m,3);
+   if(vines){grow(e,n,.55,1.35,pick([0x5f8f38,0x76a244,0x4f7c30],m,4),surface.maple,light);grow(e+.4,n,1.15,1.5,pick([0x7cab48,0x92b850,0x689a3c],m,5),surface.maple,light)}
+   else{grow(e,n,.2,1,0x8a9a6c,surface.aspen,light);grow(e+.2,n,.55,1.2,pick([0x8c5ed8,0xa076ea,0x764ac4],m,4),surface.cypress,light)}
+  }
+  // The walls between the terraces, stone on stone.
+  for(const l of [near-1.6,far+1.2])for(let s=a-2;s<b+2;s+=4){
+   const f=(e,n,up)=>spot(e,n,up),[p,q]=[s,s+4],top=.85+.2*dice(s,l);
+   quad(surface.ashlar,f(p,l,-.6),f(q,l,-.6),f(q,l,top),f(p,l,top),0xc9b89a);quad(surface.ashlar,f(p,l,top),f(q,l,top),f(q,l+.7,top),f(p,l+.7,top),0xd8c8aa);quad(surface.ashlar,f(q,l+.7,-.6),f(p,l+.7,-.6),f(p,l+.7,top),f(q,l+.7,top),0xc9b89a)
+  }
+ }
+ const place=(s,l,turn=0,size=1)=>{const m=azure.stand(s,l,0,turn,size),p=spot(s,l,-.4);return m.setPosition(p)};
+ azure.villa(pen(place(4504,104,-PI/2)),1);azure.villa(pen(place(4587,96,-PI/2)),2);
+ forest.plant(azure.cypress,[[4499,95],[4503,92],[4509,96],[4497,117],[4511,118],[4582,86],[4588,83],[4593,88],[4581,110]].map(([s,l],i)=>place(s,l,i,1+.3*dice(i))),{k:0});
+ forest.plant(azure.pine,[[4402,140],[4506,146],[4584,134],[4590,142]].map(([s,l],i)=>place(s,l,i,1.2)),{k:1})
+}
 // White wind turbines along the ridge, in sight all the way up.
 function turbines(){
  const {stand,plant}=azure,list=[[4470,150],[4560,128],[4650,112],[4740,100],[4830,88],[4910,76]].map(([s,l],i)=>stand(s,l,groundAt(s,l)-2,-PI/2-angles[s]+angles[4650]-.35,1));
@@ -706,7 +728,7 @@ function landmarks(){
  red('arch',()=>canyon.arch(2590));[[1580,1800],[1800,2010],[2010,2200],[2200,2400],[2400,2600],[2600,2830],[2830,3290],[3290,4086]].forEach(([a,b],i)=>red('canyon '+(i+1),canyonWalls(a,b),i<2?1080:1250));
  red('kings',kings);red('king fires',kingFires);red('falls',falls);for(const [a,b] of [[2000,2100],[2100,2200],[2200,2400]])red('carved city '+a,carvedCity(a,b));red('city street',cityStreet);red('oasis',oasis);red('oasis fall',oasisFall);red('cliff houses',cliffHouses);red('buried',buried);
  for(const [a,b] of [[1590,1980],[2620,3090],[3090,4030]])red('desert '+a,desert(a,b));red('poles',poles);red('plain',plain);red('railway',()=>railway(3090));
- landmark('ridge',ridge(4290,4600),[3950,4700]);landmark('ridge top',ridge(4600,4890),[3950,5060]);landmark('turbines',turbines,[3950,5060]);
+ landmark('ridge',ridge(4290,4600),[3950,4700]);landmark('ridge top',ridge(4600,4890),[3950,5060]);landmark('turbines',turbines,[3950,5060]);landmark('farm',farm,[4100,4860]);
  blue('village',village);blue('harbour',harbour);blue('sea arch',seaRocks);blue('regatta',regatta);blue('ship',()=>azure.clipper(azure.pen(afar(5740,-.93,400,1.35,PI/2+.75))));blue('terraces',terraces);blue('pines',pines);
  for(const [a,b] of bridges.slice(1))blue('arches',()=>azure.arches(a,b,s=>groundAt(s,0)));
  blue('lighthouse',lighthouse);blue('cape',cape);blue('fort',()=>{const p=at(8342,6),y=terrain.ground(p.x,p.z,{}).y-p.y;azure.fort(azure.pen(azure.stand(8322,6,y-3,-PI/2),30))});blue('balloons',balloons);landmark('Flypast',flypast,[8400,1e9]);
@@ -815,7 +837,7 @@ addWorld('sunrise',{name:'Sunrise Pass',length:9000,board:'sunrise3',
  medals:[15000,13200,12450,12270],drift:[60000,110000,175000,270000],
  lamp:(s,d)=>s>6900&&s<8300||s>5180&&s<5460&&d>0,
  landmarks,build,side,land,
- forest:(s,d)=>s<1480||d>0&&s>4180&&s<5060,
+ forest:(s,d,l)=>s<1480||d>0&&s>4180&&s<5060&&!farmed(s,d,l),
  leaves:s=>s<140||s>1050&&s<1380,tints:{leaf:[0xf6b4cc,0xfad0de,0xee98b8]},
  // A golden morning in the misty forest, with the sun over the lake. In the tunnel it
  // becomes noon: from behind on the left, so the walls on the right of the canyon are
