@@ -526,6 +526,8 @@ void main(){
 const streetFront=facade.clone();streetFront.uniforms=facade.uniforms;streetFront.fragmentShader=facade.fragmentShader.replace('void main(){',`void main(){\nvec3 airRay0=ray;${dissolve}`);
 // GLSL: 1 along the given stretches of road, or as much as their third number says, fading over their ends.
 const stretches=(list,fade=22)=>list.map(([a,b,much=1,rise])=>(much===1?'':much.toFixed(2)+'*')+`(smoothstep(${(rise?a:a-fade).toFixed(1)},${(a+(rise||fade)).toFixed(1)},along)-smoothstep(${(b-fade).toFixed(1)},${(b+fade).toFixed(1)},along))`).join('+')||'0.';
+// Where the road is wet, in the rain and without.
+const wetRoad=[...world.rain,...world.wet];
 // The road. uv is in metres over 14: across from the left kerb of a 14 m road,
 // and along. The magnitude of `halfWidth` follows the kerb and its sign
 // distinguishes a painted stripe from the asphalt below.
@@ -624,7 +626,7 @@ float verge=smoothstep(5.7,7.3,inner+2.2*(texture(surfaces,vec3(vRoad.xy/vec2(5.
 diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.23,.175,.12)*2.*skin.b,.5*verge);
 float indoor=${tunnelStretch()};openSky=1.-.93*indoor;
 // Rain soaks the road and stands in its hollows.
-float wet=clamp(${stretches(world.rain,55)},0.,1.)*(1.-indoor),pool=wet*smoothstep(.46,.59,cloudy+.38*(worn-.5)-.08*polish+.08*smoothstep(5.2,6.8,inner));
+float wet=clamp(${stretches(wetRoad,55)},0.,1.)*(1.-indoor),pool=wet*smoothstep(.46,.59,cloudy+.38*(worn-.5)-.08*polish+.08*smoothstep(5.2,6.8,inner));
  // A film of water remains on raised patches, with deeper pools by the drains.
 diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.45*wet),enamel*(1.-.21*wet),paint);
 totalEmissiveRadiance+=paint*enamel*(.16*airDark.z+.12*indoor);

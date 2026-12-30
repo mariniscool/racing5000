@@ -52,12 +52,12 @@ function pen(m,cell=0){
  }
  // A rock of sculptures.js in the sea at y=0: two colours in layers, dark where the tide wets it, and
  // grass on what is flat above `green`.
- function crag(name,cols,green=1e9,grass=0x7f9a4c){
+ function crag(name,cols,green=1e9,grass=0x7f9a4c,cover=surface.grass){
   const {size,points,faces}=sculpture(name),[a,b,wet,turf]=[...cols,0x443c34,grass].map(c=>new T.Color(c)),flip=m.determinant()<0,t=[V(),V(),V()],c=new T.Color(),u=V(),w=V();bulk=size*m.getMaxScaleOnAxis();
   for(let i=0;i<faces.length;i+=3){
    for(const j of [0,1,2]){const n=3*faces[i+(flip&&j?3-j:j)];t[j].set(points[n],points[n+1],points[n+2])}
    const up=u.subVectors(t[1],t[0]).cross(w.subVectors(t[2],t[0])).normalize().y*(flip?-1:1),y=(t[0].y+t[1].y+t[2].y)/3,flat=up>.6&&y>green;
-   for(const v of t){if(flat)c.copy(turf).multiplyScalar(.9+.2*dice(floor(v.x),floor(v.z)));else c.copy(a).lerp(b,.5+.5*sin(v.y*.55+.12*v.x)).lerp(wet,.75*clamp(1-(v.y-.6)/1.6));emit(flat?surface.grass:surface.rock,v.applyMatrix4(m),c)}
+   for(const v of t){if(flat)c.copy(turf).multiplyScalar(.9+.2*dice(floor(v.x),floor(v.z)));else c.copy(a).lerp(b,.5+.5*sin(v.y*.55+.12*v.x)).lerp(wet,.75*clamp(1-(v.y-.6)/1.6));emit(flat?cover:surface.rock,v.applyMatrix4(m),c)}
   }
   bulk=1/0
  }

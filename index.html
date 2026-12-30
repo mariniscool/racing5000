@@ -443,7 +443,7 @@ body:is([data-state=finish],[data-state=crash]) .goal{margin-top:1.6vh;font-size
 </dialog>
 <div id="loader">LOADING</div>
 <script src="font.js"></script><script src="three.min.js"></script><script src="drive.js"></script><script src="props.js"></script><script src="worlds.js"></script><script src="sculptures.js"></script>
-<script src="props-azure.js"></script><script src="props-canyon.js"></script><script src="props-ruins.js"></script><script src="props-mist.js"></script><script src="props-sunset.js"></script><script src="props-city.js"></script><script src="world-sunset.js"></script><script src="world-test.js"></script><script src="world-roads.js"></script><script src="world-sunrise.js"></script><script src="world-tokyo.js"></script><script src="world-sky.js"></script><script src="cups.js"></script><script src="story.js"></script><script>
+<script src="props-azure.js"></script><script src="props-canyon.js"></script><script src="props-ruins.js"></script><script src="props-mist.js"></script><script src="props-sunset.js"></script><script src="props-city.js"></script><script src="props-sky.js"></script><script src="world-sunset.js"></script><script src="world-test.js"></script><script src="world-roads.js"></script><script src="world-sunrise.js"></script><script src="world-tokyo.js"></script><script src="world-sky.js"></script><script src="cups.js"></script><script src="story.js"></script><script>
 const routeParams=new URLSearchParams(location.search);
 const world=pickWorld(routeParams),total=world.length,sectorStarts=world.sectors.map(([start])=>start);
 const practiceIndex=Number(routeParams.get('practice'))-1;

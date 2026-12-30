@@ -20,7 +20,7 @@ const ambience=(()=>{
   recording(a,recordings.gull,b=>{gull=b});recording(a,recordings.cheer,b=>{shout=b});
   recording(a,recordings.crash,b=>{wreck=b});
   // Tyres hiss on a wet road.
-  if(world.rain.length){const noise=a.createBufferSource(),high=a.createBiquadFilter();noise.buffer=fxNoise;noise.loop=true;high.type='highpass';high.frequency.value=2600;hiss=a.createGain();hiss.gain.value=0;noise.connect(high).connect(hiss).connect(fxBus);noise.start()}
+  if(wetRoad.length){const noise=a.createBufferSource(),high=a.createBiquadFilter();noise.buffer=fxNoise;noise.loop=true;high.type='highpass';high.frequency.value=2600;hiss=a.createGain();hiss.gain.value=0;noise.connect(high).connect(hiss).connect(fxBus);noise.start()}
   if(world.thunder.length)recording(a,recordings.thunder,b=>{clap=b});
   for(const o of calls)recording(a,recordings[o.play],b=>{o.buffer=b})
  }
@@ -70,7 +70,7 @@ const ambience=(()=>{
    const v=voices[name],[much,side]=heard[name]||[0,0];
    v.gain.gain.setTargetAtTime(much,t,.25);if(much)v.pan.pan.setTargetAtTime(clamp(side,-.9,.9),t,.2)
   }
-  hiss?.gain.setTargetAtTime(d.air?0:.1*clamp(d.speed/70)*min(1,showerFX.amid(world.rain,d.s))*(1-inside),t,.1);
+  hiss?.gain.setTargetAtTime(d.air?0:.1*clamp(d.speed/70)*min(1,showerFX.amid(wetRoad,d.s))*(1-inside),t,.1);
   // The storm blows harder than the wind over the snow.
   voices.gale?.source?.playbackRate.setTargetAtTime(.8+.25*min(1,showerFX.amid(world.sand,d.s))+.06*sin(.7*t)+.04*sin(1.9*t),t,.3);
   if(mode==='drive'&&!muted&&!(detour&&d.s>=detour.deep&&d.s<detour.light)){
