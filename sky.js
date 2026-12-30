@@ -50,9 +50,9 @@ const LAMPS=19;
 // The clouds and mountains (tools/backdrop.py), four channels each, and the clouds of the two
 // skies that are being mixed. `ready` once they are unpacked, before anything reflects them.
 const horizon={ready:false,pictures:{},from:{value:V()},to:{value:V()},mix:{value:1}};
-for(const name in backdrop)if(name!=='heights'){
+for(const name in backdrop)if(name!=='heights'&&(name!=='billows'||world.clouds)){
  const image=Object.assign(new Image(),{src:backdrop[name]}),t=new T.DataTexture(new Uint8Array(4),1,1);
- t.wrapS=T.RepeatWrapping;if(name==='crags')t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;
+ t.wrapS=T.RepeatWrapping;if(name==='crags'||name==='billows')t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;
  horizon.pictures[name]={value:t};
  addEventListener('load',()=>{
   const {width:w,height:tall}=image,h=tall/4,c=Object.assign(document.createElement('canvas'),{width:w,height:tall}).getContext('2d',{willReadFrequently:true});c.drawImage(image,0,0);
@@ -80,6 +80,30 @@ const air={
  shadeMap:{value:null},shadeMatrix:{value:new Float32Array(48)},shadeInfo:{value:new T.Vector4()},shadeFar:{value:V()},
  surfaces:{value:null},hues:{value:null}                                   // textures (materials.js)
 };
+if(world.clouds)Object.assign(air,{billows:horizon.pictures.billows,northern:aurora});
+// Above the clouds (`clouds` in worlds.js) a sea of them lies where the water is elsewhere. Heads from
+// the picture of backdrop.js stand on it, small ones on large ones, and drift with the wind. Whatever
+// goes into it, a mountain or the pier of a bridge, fades into its mist.
+const cloudCode=!world.clouds?'':`
+uniform sampler2D billows;uniform float northern;
+vec2 adrift(vec2 p,float size){return (p+airState.z*vec2(1.1,.5))/size;}
+float cloudTop(vec2 p,float lod){
+ return -8.+${world.clouds.toFixed(1)}*(.7*textureLod(billows,adrift(p,640.),lod).a+.5*textureLod(billows,adrift(p.yx,1830.)+.37,max(0.,lod-1.5)).a-.2);
+}
+// Light goes into a cloud and comes out all round: its dark side is never black, and its rims burn
+// when you look toward the sun. open: how much sky it sees, shade: how much sun.
+vec3 cloudLight(vec3 v,vec3 n,float open,float shade){
+ float on=dot(n,sunWay),through=pow(max(dot(v,sunWay),0.),5.);
+ vec3 c=sunTint*shade*(.85*smoothstep(-.55,1.,on)+.55*through*open);
+ c+=mix(groundLight,skyLight,.45+.55*n.y)*(.25+.75*open)+northern*vec3(.03,.42,.2)*open*(.6+.4*n.y);
+ return c*.31831*vec3(.94,.95,.97);
+}
+// What stands in the clouds, or just above them.
+vec3 clouded(vec3 c,vec3 ray){
+ vec3 p=cameraPosition+ray;if(p.y>44.||airState.x>.5)return c;
+ float over=p.y-cloudTop(p.xz,2.)+14.*(textureLod(cloudField,p.xz/120.+p.y*.004+airState.z*vec2(.012,.005),2.5).r-.5);
+ return mix(cloudLight(normalize(ray),vec3(0.,1.,0.),.7,.7),c,smoothstep(-1.,17.,over));
+}`;
 const airCode=`
 #ifndef AIR
 #define AIR
@@ -107,8 +131,9 @@ float hazeAmount(vec3 ray){
  float q=far*airShape.y;
  return max(end,1.-exp(-q*q*exp(-max(cameraPosition.y+ray.y-12.,0.)*airShape.z)-.25*q*exp(-max(cameraPosition.y+ray.y,0.)*airShape.z)));
 }
+${cloudCode}
 vec3 haze(vec3 c,vec3 ray){
- vec3 d=normalize(ray);
+ vec3 d=normalize(ray);${world.clouds?'c=clouded(c,ray);':''}
  return mix(c,airColor(normalize(vec3(d.x,max(d.y,.012),d.z)))*(1.-.6*airState.x),hazeAmount(ray));
 }
 // 1 in the sun, 0 in shadow: nine soft taps in the first map that holds the
@@ -342,7 +367,7 @@ const surfCode=`float surfPhase(vec2 p){
 // foam, and foam rolls in where the water ends. On HIGH it also mirrors the world above it (graphics.js).
 // Rocks that stand in the sea, [x, z, radius]: round the nearest ones the water is shallow.
 const shoals=[];
-const water=new T.Mesh(new T.PlaneGeometry(9000,20000),new T.ShaderMaterial({fog:false,
+const seaMaterial=()=>new T.ShaderMaterial({fog:false,
 uniforms:{mirror:{value:null},mirrored:{value:0},mirrorFade:{value:1},mirrorMatrix:{value:new T.Matrix4()},seaFloor:{value:seaFloor},shoals:{value:new Float32Array(24)},wind:{value:world.wind},
  deep:{value:new T.Color(world.colors.sea[0])},shallow:{value:new T.Color(world.colors.sea[1])}},
 vertexShader:`varying vec3 p;void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
@@ -401,5 +426,39 @@ void main(){
  gl_FragColor=vec4(haze(col,ray),1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
-}`}));water.rotation.x=-PI/2;water.position.set(0,-8,-6300);water.renderOrder=1;scene.add(water);
+}`});
+// The sea of clouds: rings round the camera, ever wider, that rise with the heads. What is too small for
+// a ring stays out of it, or it would flicker as you drive.
+const cloudSea=()=>{
+ const pos=[],index=[],N=160;
+ for(let r=5,k=0;r<2080;r*=1.058,k++)for(let i=0;i<N;i++){
+  const a=(i+.5*(k&1))*2*PI/N;pos.push(r*cos(a),r*sin(a),0);
+  if(k){const [p,q,u,v]=[(k-1)*N+i,(k-1)*N+(i+1)%N,k*N+i,k*N+(i+1)%N];index.push(...k&1?[p,q,u,q,v,u]:[p,v,u,p,q,v])}
+ }
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(index);
+ const m=seaMaterial();m.vertexShader=`#include <air>
+varying vec3 p;varying float size;
+void main(){size=.058*length(position.xy);p=vec3(position.x+8.*floor(cameraPosition.x/8.),0.,position.y+8.*floor(cameraPosition.z/8.));p.y=cloudTop(p.xz,log2(max(1.,size/.83)));gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`;
+ m.fragmentShader=`#include <air>
+varying vec3 p;varying float size;
+void main(){
+ vec3 ray=p-cameraPosition,v=normalize(ray);
+ vec4 a=texture2D(billows,adrift(p.xz,640.)),b=texture2D(billows,adrift(p.zx,1830.)+.37),e=texture2D(billows,adrift(p.xz,171.)+.61);
+ float tall=${(world.clouds/80).toFixed(3)};
+ vec2 lean=(a.rg-.5)*2.6+(b.gr-.5)*1.7+(e.rg-.5)*.7;
+ vec3 n=normalize(vec3(lean.x,1.,lean.y));
+ float open=clamp(.62*a.b+.3*b.b+.18*e.b+.35*(a.a-.4),0.,1.);
+ float shade=1.;
+ if(shadeInfo.x>.5||airDark.z>.5){float here=p.y;vec2 way=normalize(sunWay.xz)*1.;float rise=sunWay.y/max(length(sunWay.xz),.05);
+  for(int i=1;i<4;i++){float l=float(i*i)*13.;shade=min(shade,1.-smoothstep(-2.,14.,cloudTop(p.xz+way*l,1.)-here-l*rise));}}
+ vec3 col=cloudLight(v,n,open,.25+.75*shade);
+ gl_FragColor=vec4(mix(col,airColor(normalize(vec3(v.x,max(v.y,.012),v.z))),max(hazeAmount(ray),smoothstep(1500.,2040.,length(ray)))),1.);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+}`;
+ return new T.Mesh(g,m)
+};
+const water=world.clouds?cloudSea():new T.Mesh(new T.PlaneGeometry(9000,20000),seaMaterial());
+if(world.clouds)water.frustumCulled=false;else water.rotation.x=-PI/2;
+water.position.set(0,-8,-6300);water.renderOrder=1;scene.add(water);
 water.onBeforeRender=(_,__,{position:{x,z}})=>{const far=([a,b])=>(a-x)**2+(b-z)**2;shoals.sort((a,b)=>far(a)-far(b)).slice(0,8).forEach((q,i)=>water.material.uniforms.shoals.value.set(q,i*3))};

@@ -156,6 +156,7 @@ const plainWorld={
  litter:[],           // where they lie on the road, stretches like those of rain, in up to five colours of tints.leaf
  surf:()=>0,          // s => how much sea there is to hear, 0 to 1
  wind:1,               // the waves of the sea: 1 has white horses, under .6 it lies calm
+ clouds:0,             // instead of water a sea of clouds: how high they stand, from y -8 up. No road lower than that
  // What else there is to hear, by the name of a recording in sounds.js. Along a stretch:
  // {play, from, to, level}. Louder toward a place: {play, at:[s,l], reach, level}, silent
  // `reach` metres away. Once, as the car comes within `lead` metres of a place: {play, at, lead, level}.

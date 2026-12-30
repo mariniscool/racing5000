@@ -104,7 +104,7 @@ vec3 facet(){vec3 n=flatNormal(world);return n.y<0.?-n:n;}
 void finish(vec3 c){
  float far=length(ray);
  // Tops stand out of the haze, and land beyond the last tile is all sky.
- c=mix(c,airColor(normalize(vec3(ray.x,max(ray.y,.012*far),ray.z))),max(hazeAmount(ray*.75),smoothstep(${RANGE-480}.,${RANGE-60}.,far)));
+ ${world.clouds?'c=clouded(c,ray);':''}c=mix(c,airColor(normalize(vec3(ray.x,max(ray.y,.012*far),ray.z))),max(hazeAmount(ray*.75),smoothstep(${RANGE-480}.,${RANGE-60}.,far)));
  gl_FragColor=vec4(c,1.);
 }`;
  const landMat=new T.ShaderMaterial({fog:false,uniforms:{crags:horizon.pictures.crags},
@@ -241,7 +241,7 @@ void main(){
   const tile=new T.Group();
   tile.userData.x=(i+.5)*TILE;tile.userData.z=(j+.5)*TILE;
   // Where the sea shows: graphics.js mirrors it only while such a tile is in view.
-  tile.userData.wet=wet&&new T.Sphere(V(i*TILE+TILE/2,water.position.y,j*TILE+TILE/2),TILE*.72);
+  tile.userData.wet=wet&&!world.clouds&&new T.Sphere(V(i*TILE+TILE/2,water.position.y,j*TILE+TILE/2),TILE*.72);
   if(index.length){
    const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('normal',new T.BufferAttribute(lean,3));g.setIndex(index);g.computeBoundingSphere();
    g.boundingSphere.radius*=1.2;
