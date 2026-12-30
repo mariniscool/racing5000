@@ -588,7 +588,7 @@ const sailing='transformed.xy=rot(.13+.04*sin(t*.9))*transformed.xy;transformed.
 const reefs=[],afloat=m=>[-40,-30,-15,0,15,30,40].every(z=>{const p=V(0,0,z).applyMatrix4(m);return terrain.ground(p.x,p.z,{}).y<-9&&(abs(z)>30||reefs.every(([x,z,r])=>Math.hypot(p.x-x,p.z-z)>r))});
 // Islands of rock as [s, l, shape, size]. The boats that come after them stay clear of
 // all reefs, as [x, z, radius].
-const isles=list=>list.forEach(([s,l,k,size])=>{const p=at(s,l);if(roadClear(p,s,40)){wild.islet(azure.pen(azure.stand(s,l,water(s),k*2.1,size)),k);reefs.push([p.x,p.z,14*size])}});
+const isles=list=>list.forEach(([s,l,k,size])=>{const p=at(s,l);if(roadClear(p,s,40)){wild.islet(azure.pen(azure.stand(s,l,water(s),k*2.1,size)),k);reefs.push([p.x,p.z,14*size]);shoals.push([p.x,p.z,(5+4*(k%3!==1))*size])}});
 const water=s=>-8-centers[floor(s)].y;
 // The bay of Sun Pass: islands of rock with pines, a hamlet on stilts under the road,
 // yachts racing in the last sun and fishermen with their lanterns.

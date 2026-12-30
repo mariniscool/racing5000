@@ -76,15 +76,17 @@ function boulder(p,k){
 // An island of rock in the sea with a pine or two that the wind has bent; the
 // waterline is y=0.
 function islet(p,k){
- const h=5+7*dice(k,1),w=4+3.5*dice(k,2),cols=[0x8a6a58,0x9c7a62,0x745646];
- lump(p,0,-1,0,w*1.25,h*.55,k,cols[0],surface.rock,.36,w);lump(p,.12*w,h*.36,0,w*.92,h*.55,k+1,cols[1],surface.rock,.4,w*.8);lump(p,-.2*w,h*.62,.1*w,w*.62,h*.4,k+2,cols[k%3],surface.rock,.42);
- lump(p,-w*1.2,-.7,.5*w,w*.5,1.9,k+3,cols[2],surface.rock,.4);lump(p,w*1.4,-.8,-.4*w,w*.4,1.6,k+4,cols[2],surface.rock,.4);
+ const tall=k%3===1,h=tall?9+6*dice(k,1):5+4*dice(k,1),w=4+3.5*dice(k,2),name=tall?'stack':'skerry',{points}=azure.sculpture(name),wide=tall?w/17:w/15,high=h/(tall?42:14.5),stone=[[0xc89a7c,0x8f6650],[0xb88a72,0x7c5a4a]][k%2],turn=k*1.3;
+ const frame=(x,z,sx,sy,a)=>azure.pen(p.m.clone().multiply(new T.Matrix4().makeRotationY(a).scale(V(sx,sy,sx)).setPosition(x,0,z)));
+ frame(0,0,wide,high,turn).crag(name,stone,tall?24:7,0x8a8a3c);frame(-1.7*w,.6*w,w/42,w/38,turn+2).crag('skerry',stone);frame(1.8*w,-.5*w,w/52,w/44,turn+4).crag('skerry',stone);
+ // How high the rock is at x, z.
+ const top=(x,z)=>{const c=cos(turn),s=sin(turn),u=(x*c-z*s)/wide,v=(x*s+z*c)/wide;let y=0;for(let i=0;i<points.length;i+=3)if((points[i]-u)**2+(points[i+2]-v)**2<(tall?12:9))y=max(y,points[i+1]);return y*high};
  for(const [x,l,s] of [[-.2*w,1.4,1],[.35*w,.8,.72]].slice(0,1+(k%3>0))){
-  const y=h*(x<0?.9:.72),t=x+l*3.2*s;
+  const y=top(x,0)+.2,t=x+l*3.2*s;
   limb(p,[[x,y-.8,0,.34*s],[x+l*s,y+1.8*s,0,.24*s],[x+l*2.4*s,y+3.6*s,0,.17*s],[t,y+5.4*s,0,.08*s]],0x5a3c2c,5);
   for(const [dx,dy,r] of [[0,5.6,2],[-1.9,4.6,1.5],[1.6,4.5,1.4],[-3.4,3.2,1.1]])lump(p,t+dx*s,y+dy*s,.7*dice(k,dx)-.3,r*s,.62*r*s,k*3+dy*9,dy>5?0x4a6b48:0x3b5a40,surface.pine)
  }
- for(let i=0;i<3;i++)lump(p,-.2*w+(i-1)*1.2,h*.97-.2*i,.8*(i-1),1.2,.5,k+i+30,[0xb0683c,0x8a7a3c,0xc27a40][i],surface.tuft)
+ for(let i=0;i<4;i++){const x=(i-1.5)*.32*w,z=.8*(i%2)-.4;lump(p,x,top(x,z)+.15,z,1.1,.45,k+i+30,[0xb0683c,0x8a7a3c,0xc27a40][i%3],surface.tuft)}
 }
 // A small fishing boat under a lantern, its waterline at y=0 and its bow toward -z.
 function dory(p,k){
