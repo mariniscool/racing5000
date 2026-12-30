@@ -83,7 +83,7 @@ function snowGate(){
  const last=world.episode?.id==='sky';aloft.moonGate(over(gateAt),!last);if(last){const gate=aloft.seal(azure.stand(gateAt,0,0,-PI/2));scene.add(gate.root);world.gate=gate;if(story.seen('sky'))gate.cue(6,true)}
  summit.observatory(azure.pen(stand(132,-96,groundAt(132,-96)+13,0,1.15)));
  const trees=[[],[],[]],rocks=[],banks=[];
- for(let s=-30,k=0;s<bridgeIn-20;s+=7)for(const d of [-1,1]){k++;const l=d*(14+out(s,d)+70*dice(k,1)**1.6),y=groundAt(s,l);if(abs(s-gateAt)<16&&abs(l)<34||y<-34||abs(s-132)<48&&l<-46)continue;(dice(k,2)<.7?trees[k%3]:k%2?rocks:banks).push(stand(s,l,y-.3,6*dice(k,3),.8+.7*dice(k,4)))}
+ for(let s=-30,k=0;s<bridgeIn-20;s+=7)for(const d of [-1,1]){k++;const l=d*(14+out(s,d)+70*dice(k,1)**1.6),y=groundAt(s,l);if(forks.some(f=>f.clears(s,l))||abs(s-gateAt)<16&&abs(l)<34||y<-34||abs(s-132)<48&&l<-46)continue;(dice(k,2)<.7?trees[k%3]:k%2?rocks:banks).push(stand(s,l,y-.3,6*dice(k,3),.8+.7*dice(k,4)))}
  trees.forEach((list,k)=>plant(wild.white,list,{k,tree:true}));plant(summit.rock,rocks);plant(summit.bank,banks,{detail:true});
  plant(mist.lantern,each(24,bridgeIn-30,42,s=>[-1,1].map(d=>stand(s,d*(10.6+out(s,d)),.2))));
  for(const b of [-15,15])aloft.string(over(gateAt+3),[b,8,0],[b*.8,6.4,46],1.4,9,.34,aloft.six)
@@ -187,8 +187,8 @@ function landmarks(){
 const iceRing=[[7.5,.05,0],[7.52,1.3,.16],[7.5,2.5,.26],[7.45,3.7,.6],[7.1,4.9,.9],[6,5.75,.8],[4.6,6.25,.5],[4.2,6.56,.03],[0,6.57,.02],[-4.2,6.56,.03],[-5.4,6.4,.5],[-7,6.1,.6],[-7.7,5.3,.25]];
 const ices=[0x2f6fc4,0x3f86d8,0x58a4ea,0x7cc4f6,0xa4e0ff];
 function ice(s){
- const {dice}=azure,f=(s,i)=>{const [l,h,r]=iceRing[i],k=dice(s,i);return at(s,-(l-Math.sign(l)*r*k),h-(i>3?.5*r*dice(s,i+40):0))},e=s+2;
- for(let i=0;i<12;i++){const q=[f(s,i),f(e,i),f(e,i+1),f(s,i+1)],k=dice(s,i+20),c=new T.Color(ices[min(4,floor(i*.55+1.8*k))]).multiplyScalar(.85+.3*dice(s,i+60)),glows=i<7&&k>.86;for(const t of [[0,1,2],[0,2,3]])quad(glows?lit:surface.plain,q[t[0]],q[t[1]],q[t[2]],q[t[2]],glows?[0x1f8ae0,0x3a6af0,0x20b0d8][i%3]:c.multiplyScalar(t[1]===1?1.06:.94))}
+ const {dice}=azure,gone=forkAt(s,-1)?.gap(s),f=(s,i)=>{const [l,h,r]=iceRing[i],k=dice(s,i);return at(s,-(l-Math.sign(l)*r*k),h-(i>3?.5*r*dice(s,i+40):0))},e=s+2;
+ for(let i=gone?6:0;i<12;i++){const q=[f(s,i),f(e,i),f(e,i+1),f(s,i+1)],k=dice(s,i+20),c=new T.Color(ices[min(4,floor(i*.55+1.8*k))]).multiplyScalar(.85+.3*dice(s,i+60));for(const t of [[0,1,2],[0,2,3]]){const glows=i<7&&dice(s,i+20+9*t[1])>.9;quad(glows?lit:surface.plain,q[t[0]],q[t[1]],q[t[2]],q[t[2]],glows?[0x1f8ae0,0x3a6af0,0x20b0d8][i%3]:c.multiplyScalar(t[1]===1?1.06:.94))}}
  const p=over(s);for(const [x,h] of [[6.6,5.3],[5.2,6.1],[-6.4,6.2],[-7.4,5.4]]){const n=.5+1.5*dice(s,x);if(dice(s,h)<.7)p.put('cone',x+.5*dice(s,x+1),h-n/2+.2,1.4*dice(s,x+2),.16,-n,.16,0xc8f0ff)}
  if(s%12===0)for(let i=0;i<6;i++){const a=i*2.4+s,r=.9*sqrt(i),h=(2.2+3.6*dice(s,i))*(1-.09*i),x=-(11.2+out(s,1)+r*cos(a));p.put('dot',x,h*.3+groundAt(s,-x),r*sin(a),.3+.09*h,h,.3+.09*h,i%2?[0x1a6ab8,0x3448c0,0x1f8cb8,0x6a3cb8][(i+s/12)%4]:[0x6adcff,0x8aa8ff,0xb4f0ff,0xc79aff][(i+s/12)%4],i%2?lit:surface.plain,a,.25*cos(a),.25*sin(a))}
 }
@@ -214,7 +214,7 @@ addWorld('sky',{
  signs:[[1010,['LANTERN HARBOUR',harbourIn],['FIRST LIGHT',ringIn]],[4050,['WIND RIDGE',ridgeIn],['FIRST LIGHT',ringIn]],[6158,['FIRST LIGHT',ringIn],['FINISH',total]]],
  sights:[['snow gate',0,gateAt],['needle',1060,needleAt[0]],['bridge 1',900,spans[0][2]],['bridge 2',1880,spans[1][2]],['quays',2860,3512],['hand 1',4770,hands[0]],['hand 2',4930,hands[1]],['mill 1',6420,mills[0][0]],['mill 2',6740,mills[1][0]],['mill 3',7040,mills[2][0]],['mill 4',7350,mills[3][0]],['mill 6',8170,mills[5][0]],['first light',8380,ringAt]],
  snow:[[-45,bridgeIn+20],[bridgeIn-50,2300,.22]],wet:[[bridgeIn+30,3760]],streets:[street],
- rail:(s,d)=>!within([street],s),lamp:(s,d)=>d<0&&!within([[gateAt-60,gateAt+20],street,...spans],s),
+ slope:groundAt,rail:(s,d)=>!within([street],s),lamp:(s,d)=>d<0&&!within([[gateAt-60,gateAt+20],street,...spans],s),
  neon:(s,d)=>{const span=spans.find(([a,b])=>s>a&&s<b);return span?[aloft.mixed(span[4],span[5],(s-span[0])/(span[1]-span[0])),d*9.4,6.5]:within([street],s)?[0xffa050,d*11.5,6.6]:null},
  leaves:s=>s>2420&&s<4110||s>8300,tints:{leaf:[0xffa2dc,0xffc6f0,0xf47ac6,0xffdafa]},
  landmarks,build,

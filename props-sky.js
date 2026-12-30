@@ -290,5 +290,15 @@ function shrine(p,k){
  for(let i=0;i<=n;i++){const r=5-1.1*i,h=3.4-.3*i;p.box(0,y+h/2,0,2*r*.72,h,2*r*.72,0xa8443c,surface.plaster);for(const s of [-1,1]){p.box(0,y+h/2,s*r*.73,r*.8,h*.6,.1,c,lit);p.box(s*r*.73,y+h/2,0,.1,h*.6,r*.8,c,lit)}y+=h;p.slope(oblong(-r*1.25,-r*1.25,r*1.25,r*1.25),y-.3,oblong(-r*.6,-r*.6,r*.6,r*.6),y+1.5,0x3c4a90);y+=1.4}
  p.put('stem',0,y+1.6,0,.16,4,.16,brass);flare(group,p.q(0,5,0),30,c,.6)
 }
-return {six,mixed,lantern,post,string,hoop,glow,gateUp,moonGate,seal,pylon,cables,beacon,beaconAt,house,bellTower,bellAt,airship,screws,screw,pier,dragonHead,dragonDisc,wish,giant,vaneAt,vaneTower,vane,cloth,hang,line,pole,banner,mastOf,carp,pinwheel,stick,kite,crane,sheep,sunRing,ringIn,ringOut,shrine}
+// Flowers with petals: cosmos, marigolds, blue asters and daisies.
+function bloom(p,k){
+ const [a,b,heart]=[[0xff74b4,0xffb4da,0xffd24a],[0xffb42c,0xff8436,0x8a4420],[0x7a6cff,0xb09cff,0xffe48a],[0xfff8ee,0xffd4e8,0xffb82e]][k%4];
+ p.put('bud',0,.06,0,1.5,.2,1.5,0x6f9440,surface.tuft);
+ for(let i=0;i<8;i++){
+  const t=i*2.4+k,r=.66*sqrt(i),x=r*cos(t),z=r*sin(t),y=.44+.3*dice(k,i),q=.22+.08*dice(i,k),lean=.16*(dice(i,k+5)-.5);p.face([x-.018,.1,z],[x+.018,.1,z],[x+.012,y,z],[x-.012,y,z],0x5f8a3c,surface.leaf);
+  for(let j=0;j<5;j++){const u=j*1.2566+i,f=(w,h,d)=>[x+q*d*cos(u+w),y+h*q+lean*d*cos(u+w),z+q*d*sin(u+w)];p.face([x,y,z],f(-.52,.3,.74),f(0,.46,1.08),f(.52,.3,.74),i%3?a:b,surface.smooth)}
+  p.put('dot',x,y+.05,z,.075,.06,.075,heart,surface.smooth)
+ }
+}
+return {bloom,six,mixed,lantern,post,string,hoop,glow,gateUp,moonGate,seal,pylon,cables,beacon,beaconAt,house,bellTower,bellAt,airship,screws,screw,pier,dragonHead,dragonDisc,wish,giant,vaneAt,vaneTower,vane,cloth,hang,line,pole,banner,mastOf,carp,pinwheel,stick,kite,crane,sheep,sunRing,ringIn,ringOut,shrine}
 })();

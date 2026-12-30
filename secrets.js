@@ -16,6 +16,7 @@
 //  sky              the light in the hall, as one of `skies`
 //  sound            [name, level]: the recording to hear there (sounds.js)
 //  open             whether it leaves in the open air: then `beside` draws the land there
+//  roofless         whether the sky shows in the hall
 //  lamps            [s, l, h, colour, power, reach] in the hall
 //  signal           the same, in metres of the route: what shines out to be found
 //  site, beside     (s, d, place): 2 m of ground in the gap, and of the land beside the road there
@@ -253,7 +254,7 @@ const secrets=(()=>{
    for(const p of parts)p.visible=outside&&p.visible&&p.userData.s>=detour.to-1;
    for(const g of landmarks)g.visible=outside&&within([g.userData.seen],floor((s+32)/64)*64)&&!stands(detour).has(g)
   }else if(was)for(const g of landmarks)g.visible=within([g.userData.seen],floor((s+32)/64)*64);
-  if(inner||was)terrain.root.visible=water.visible=sky.visible=outside;
+  if(inner||was){for(const o of [terrain.root,water,leaves,turf,sweep.mesh])if(o)o.visible=outside;sky.visible=outside||!!detour.roofless}
   was=inner;motes.draw(inner&&!outside?detour.dust:null,s);
   // The name of what was found, for four seconds.
   const age=seen?run.time-seenAt:9,on=mode==='drive'&&age<4.2;
@@ -309,7 +310,7 @@ const secrets=(()=>{
  const el=(tag,cls,...inside)=>{const e=document.createElement(tag);if(cls)e.className=cls;e.append(...inside);return e};
  function prize(x,road){
   const own=wallet.has('paint',x.id),chip=el('i');chip.style.setProperty('--c','#'+new T.Color(x.color).getHexString());
-  return el('p','prize'+(own?' own':''),chip,own?'The paint '+x.name+' is yours':(road?'All three':'All nine places')+' win the paint '+x.name)
+  return el('p','prize'+(own?' own':''),chip,own?'The paint '+x.name+' is yours':(road?'All three':'All nine places'+(roads.length>first.length?' below the clouds':''))+' win the paint '+x.name)
  }
  function list(){
   $('secretPays').textContent=dollars(pay.secret);$('secretSweep').textContent=dollars(pay.sweep);

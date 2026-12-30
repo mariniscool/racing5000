@@ -263,7 +263,7 @@ const showroom=(()=>{
   }
   if(at)shelf.querySelector('[data-id="'+at+'"]')?.focus({preventScroll:true});shelf.scrollLeft=left
  }
- const wonBy=x=>x.cup?'for winning the '+cups.find(x.cup).name:x.rival?'for beating '+x.rival.toUpperCase()+' in the career':'for finding every secret place'+(x.secret==='all'?'':' of '+worlds[x.secret].name);
+ const wonBy=x=>x.cup?'for winning the '+cups.find(x.cup).name:x.rival?'for beating '+x.rival.toUpperCase()+' in the career':'for finding every secret place of '+(x.secret==='all'?'the first three roads':worlds[x.secret].name);
  function paint(){
   const own=wallet.owns(model.id),{money}=wallet,item=trial?.item,price=!own?shop.cars[model.id]:item?item.price:0,short=price-money,prize=own&&prized(item);
   fill();traits.forEach(show=>show());
