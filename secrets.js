@@ -70,6 +70,8 @@ const secrets=(()=>{
   const door=gap[1]+(o.open?12:0),t=(door-o.from)/STEP,sill=o.from+mix(run[floor(t)],run[floor(t)+1],t%1)/stretch,deep=Math.ceil(sill)+10;
   return {...o,air:o.sky.sky[0],k,own,stretch,x:s=>x(clamp(s-o.from,0,long)),gap,leave,door,sill,deep,light:o.to-(o.view||150),start:o.from+o.hall[0],end:o.from+o.hall[1],groups:[],points:[]}
  }
+ // The world of a step of the career (story.js) was copied before it had its places.
+ if(['ride','secret'].includes(world.episode?.kind))world.secrets=worlds[world.id].secrets;
  const places=world.secrets.map(survey),flat=places.map(p=>flatSky(p.sky));
  // What the rest of the game asks while the car is on its road.
  for(const p of places){

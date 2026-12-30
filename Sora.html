@@ -288,7 +288,7 @@ body:is([data-state=finish],[data-state=crash]) .goal{margin-top:1.6vh;font-size
 #careerRows{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(6px,.8vw,14px);min-height:0;padding:0 1.4vh}
 #careerRows section{position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;transform:skewX(-6deg);background:linear-gradient(color-mix(in srgb,var(--who) 78%,var(--ink)),color-mix(in srgb,var(--who) 26%,var(--ink)) 75%)}
 #careerRows .shut{background:#241736}#careerRows .now{outline:4px solid var(--cream)}
-#careerRows .who{position:absolute;inset:0 -8% 0;transform:skewX(6deg)}#careerRows .who>svg{position:absolute;right:-7%;top:-1%;width:auto;height:68%;overflow:hidden}#careerRows .shut .who>svg{filter:brightness(0) opacity(.45)}
+#careerRows .who{position:absolute;inset:0 -8% 0;transform:skewX(6deg)}#careerRows .who>svg{position:absolute;right:-13%;top:-1%;width:auto;height:63%;overflow:hidden}#careerRows .shut .who>svg{filter:brightness(0) opacity(.45)}
 #careerRows section:after{content:'';position:absolute;inset:38% 0 0;background:linear-gradient(transparent,#170c26d9 46%)}
 #careerRows :is(header,ol){position:relative;z-index:1;inset:auto;display:block}#careerRows header{padding:0 clamp(8px,1vw,18px)}
 #careerRows h3{font-size:clamp(22px,min(2.9vw,5.6vh),54px);line-height:.95}#careerRows .shut h3{color:#fff6e866}#careerRows header small{margin-top:3px;font-size:clamp(11px,1vw,17px)}#careerRows .shut small{color:#fff6e84d}
@@ -6289,15 +6289,18 @@ const cups=(()=>{
 //                   the medal of a drift run (1 is BRONZE)
 //  heat             which race it is; always the same, so another try is a fair one
 //  crew             who else drives: names of `people`, in the order of `drivers` (rivals.js)
+//  find, found      the secret place it asks for, and what is said there
+//  mirrored         the road turned over, as in the cups
 //  car              the only car that will do, where the story asks for it
 //  pays             once, on top of what the ride itself pays (money.js)
-//  before, after, lost  scenes: a list of [who, gesture, words, shot, thing]. who is null for
+//  before, after    scenes: a list of [who, gesture, words, shot, thing]. who is null for
 //                   what nobody says, `you` for the hands of the player. A gesture is one of
 //                   hands.js; `hail` and `sink` are the arm behind the car, `call` and `message`
 //                   the phone. A shot (scenes.js) stays until the next one. thing: what the hand
 //                   holds, note, photo or piece, or the picture of a message
-//  radio            what the other says on the way: [share of the road, words when the
-//                   player leads, words when they don't]
+//  radio            what is said on the way: [share of the road, words, words when the
+//                   player doesn't lead, who when it isn't the one of the chapter]
+//  lost             what is said at the start of the next try, such lines in turn
 const story=(()=>{
  // Nobody shows their face: `wear` has the colours of what hands.js draws, each lit, in shade
  // and where it shines, and `sign` is the gesture that stands for them. All who were in the
@@ -6344,24 +6347,209 @@ const story=(()=>{
      ['milo','open','In the morning her car was back in the garage. Engine still warm. No Yuna.','both'],
      ['milo','limp','After that the others stopped talking. To me, and to each other.','them'],
      ['milo','fist','Race me! Just us, all the way up Sunset Pass. Win, and I\'ll show you something.','both']],
-    lost:[['milo','thumb','They do that to everybody the first time. Again?','meet']]},
+    lost:[['milo','thumb','They do that to everybody the first time. Again?']],
+    radio:[[.02,'GO GO GO!'],[.36,'Look at you! You\'re DOING it!','They\'re not THAT fast! Go!'],[.72,'I TOLD them you were good!','There\'s still time! Loads of time!']]},
    {id:'milo',kind:'duel',road:'sunset',look:'day',heat:1,pays:8000,title:'JUST US',about:'Beat MILO to the top of Snow Peak',
     before:[
      ['milo','hail','Yuna taught me every jump on this road!','window'],
      ['milo','fist','I take all of them. ALWAYS. Try to keep up!','both']],
     after:[
-     ['milo','flat','Nobody\'s passed me up here since her.','behind'],
+     ['milo','hail','Nobody\'s passed me up here since HER!','behind'],
      ['milo','pinky','Okay. A deal\'s a deal. This came in the mail, the morning after. No name on it.','them'],
      ['milo','hold','','both','piece'],
      ['milo','hold','It\'s a piece of a map. I think the others each got one too. Nobody says so.','both','piece'],
      ['milo','cross','People don\'t send half a sentence if they\'re not coming back.','them'],
      ['milo','point','Start with Dash. He\'s easy to find. Just follow the sirens!','both']],
-    lost:[['milo','little','Ha! THIS close! Again? Please say again!','meet']],
+    lost:[['milo','little','Ha! THIS close! Again? Please say again!']],
     radio:[[.02,'Here we goooo!','Here we goooo!'],[.2,'Hey! Wait for me!','See that? EVERY jump!'],[.42,'You\'re doing the thing she did!','Mist! I love the mist!'],[.62,'How are you so FAST in that old thing?','You can still catch me, you know!'],[.84,'No no no, almost there!','I can see the top!']]}]},
-  {id:'dash',title:'TEN MINUTES',car:'COUPÉ',piece:'FOR THE FASTEST.',steps:[]},
-  {id:'vega',title:'NOBODY WATCHING',car:'ROADSTER',piece:'IT OPENS',steps:[]},
-  {id:'noor',title:'FOOTPRINTS',car:'RALLY CAR',piece:'WHEN ALL FIVE',steps:[]},
-  {id:'riko',title:'THE SIGN',car:'HYPERCAR',piece:'COME TOGETHER.',steps:[]}];
+  {id:'dash',title:'TEN MINUTES',car:'COUPÉ',piece:'FOR THE FASTEST.',steps:[
+   {id:'sirens',kind:'chase',road:'tokyo',look:'firstlight',level:1,heat:1,pays:5000,title:'FOLLOW THE SIRENS',about:'Shake off the police all the way through Tokyo',
+    before:[
+     ['dash','call','That\'s Yuna\'s car. Who are you?','grid'],
+     ['dash','call','Never mind. The police have seen it too.','car'],
+     ['dash','call','House rule: nobody brakes. See you at the other end.','meet']],
+    after:[
+     ['dash','hail','Over here! Did they follow you? No? Shame.','behind'],
+     ['dash','salute','I\'m Dash. Sorry about the police. They\'re sort of mine.','both'],
+     ['dash','open','So. Does Milo still charge that battery?','them'],
+     ['dash','thumb','Good kid. Bring him along tomorrow. I\'ll bring tyres.','both']],
+    lost:[['dash','call','Happens to me every week. Again?']],
+    radio:[[.02,'There they are. Wave.'],[.35,'I once lost them by parking.'],[.68,'You\'re good at this. That\'s a bit worrying.'],[.9,'Nearly out. Pity.']]},
+   {id:'rule',kind:'race',road:'sunrise',look:'evening',level:2,goal:3,heat:2,crew:['ren','tess','kai','milo','dash'],pays:6000,title:'THE HOUSE RULE',about:'Finish in the top three on Sunrise Pass, into the night',
+    before:[
+     ['milo','wave','DASH! You came! You actually CAME!','grid'],
+     ['dash','salute','Hey, kid. Two years. You got loud.','grid'],
+     ['dash','flat','House rule. Nobody brakes.','car'],
+     ['milo','point','That\'s not a rule. That\'s just YOU.','grid']],
+    after:[
+     ['dash','watch','She called me that night. "Give me ten minutes without police."','both'],
+     ['dash','thumb','I gave her forty.','them'],
+     ['dash','flat','She didn\'t say what for. I didn\'t ask. I always ask.','them'],
+     ['milo','limp','You could\'ve told me.','both'],
+     ['dash','open','Yeah, kid. I could\'ve.','them']],
+    lost:[['dash','flat','Somebody braked. I\'m not saying who.']],
+    radio:[[.02,'No brakes!'],[.34,'Look at that. Milo, are you seeing this?','You lifted. I heard that.'],[.7,'She\'d have liked you.','Plenty of road left. Use all of it.']]},
+   {id:'rude',kind:'chase',road:'sunset',look:'rain',level:1,goal:2,heat:3,pays:7000,title:'RUDE',about:'Push two police cars off the road with your nitro, and get away',
+    before:[
+     ['dash','call','They\'ve parked in front of my house. All of them. Rude.','grid'],
+     ['dash','call','Go and make some noise for me? Use your nitro. They hate nitro.','car'],
+     ['dash','call','Two of them off the road will do. I\'m not greedy.','meet']],
+    after:[
+     ['dash','hail','I could hear that from my kitchen!','behind'],
+     ['dash','salute','That\'s what I did for her that night. Be loud, and go the wrong way.','both'],
+     ['dash','point','Tokyo. Tonight. You and me. It\'s going to pour. Can\'t wait.','them']],
+    lost:[['dash','call','They\'re back. One of them is using my garden hose.'],['dash','call','Still here. They\'ve ordered pizza. To MY house.']],
+    radio:[[.02,'Oh, they\'re leaving. After you.'],[.32,'I\'m making tea. Take your time.'],[.64,'Is that you I hear? Lovely.'],[.88,'Kettle\'s on. Come home.']]},
+   {id:'dash',kind:'duel',road:'tokyo',look:'squall',heat:1,pays:10000,title:'NO BRAKES',about:'Beat DASH through the storm over Tokyo',
+    before:[
+     ['dash','hail','Look at that rain! Everybody else goes home!','window'],
+     ['dash','thumb','If you see brake lights, they\'re not mine.','both']],
+    after:[
+     ['dash','hail','You took the gap! SHE always took the gap!','behind'],
+     ['dash','little','Okay, okay. This came in the mail. Two years ago.','them'],
+     ['dash','hold','','both','piece'],
+     ['dash','hold','"For the fastest." I thought that was me. I bought a LOT of tyres.','both','piece'],
+     ['milo','call','You got one TOO? You never SAID!','them'],
+     ['dash','open','You never asked.','them'],
+     ['dash','point','Vega\'s next. She won\'t talk to you. She\'ll perform.','both']],
+    lost:[['dash','thumb','You braked. I saw it. It\'s fine. Again?']],
+    radio:[[.02,'No brakes!','No brakes!'],[.2,'Oh, you\'re one of THOSE.','That light was green. Greenish.'],[.42,'I can\'t see a thing. It\'s great.','Can you see anything? Me neither.'],[.62,'Okay. NOW I\'m enjoying this.','Careful, this is where I usually crash.'],[.84,'Leave me some road!','Hear that? No sirens. Weird.']]}]},
+  {id:'vega',title:'NOBODY WATCHING',car:'ROADSTER',piece:'IT OPENS',steps:[
+   {id:'eyes',kind:'drift',road:'sunrise',goal:1,pays:6000,title:'ALL EYES',about:'Drift your way to BRONZE on Sunrise Pass',
+    before:[
+     ['vega','hail','So YOU\'RE the one in Yuna\'s car! Darling! Show me!','window'],
+     ['vega','peace','Two thousand phones on this road tonight. If nobody sees it, it never happened.','both'],
+     ['vega','up','Slide. Everywhere. Make them gasp.','both']],
+    after:[
+     ['vega','hail','They LOVED you! Somebody dropped a phone in the sea!','behind'],
+     ['vega','ring','Tomorrow, Tokyo. A bigger crowd. Wear something shiny.','them']],
+    lost:[['vega','open','Polite applause. The worst kind. Again!']],
+    radio:[[.02,'And… lights!'],[.32,'Wider! They came to SEE it!'],[.62,'That one\'s going on a poster.'],[.88,'Big finish, darling. BIG.']]},
+   {id:'house',kind:'drift',road:'tokyo',goal:2,pays:7000,title:'FULL HOUSE',about:'Drift your way to SILVER in Tokyo',
+    before:[
+     ['vega','peace','Sold out. And I don\'t even sell tickets.','both'],
+     ['milo','call','She\'s doing the voice! She only does the voice when she\'s nervous!','both'],
+     ['vega','up','I can HEAR you, Milo.','them']],
+    after:[
+     ['vega','open','Now THAT was a show.','both'],
+     ['vega','flat','You know, Yuna told me about that road. Above the clouds. Nobody there.','them'],
+     ['vega','open','I said a road nobody can see is worth nothing.','them'],
+     ['vega','flat','She laughed. The next night she went.','both']],
+    lost:[['vega','open','Half of them went for noodles. Again!']],
+    radio:[[.02,'Good evening, Tokyo!'],[.32,'Look at all those little screens!'],[.62,'Nobody\'s blinking. Don\'t you blink either.'],[.88,'Leave them wanting more!']]},
+   {id:'picture',kind:'race',road:'sunset',look:'day',level:2,goal:3,heat:5,crew:['ren','kai','milo','dash','vega'],pays:8000,title:'FOR THE PICTURE',about:'Finish in the top three on Sunset Pass',
+    before:[
+     ['milo','wave','Dash! Vega! We\'re FOUR! That\'s nearly six!','grid'],
+     ['vega','peace','I\'m only here for the picture.','grid'],
+     ['dash','thumb','She\'s here for us.','grid']],
+    after:[
+     ['vega','open','You passed me in the long bend. It was beautiful. Nobody filmed it. I checked.','both'],
+     ['vega','flat','I can\'t stop thinking about it.','them'],
+     ['vega','up','Tonight, Sunrise Pass. No crowd, no phones. I want to know something.','both']],
+    lost:[['vega','open','Lovely picture. You\'re not in it. Again?']],
+    radio:[[.02,'Smile, everybody!'],[.4,'You look good out there.','I can\'t see you from up here!'],[.8,'Fine. You can stand in the middle.','They\'re setting up the camera!']]},
+   {id:'vega',kind:'duel',road:'sunrise',look:'evening',heat:1,pays:12000,title:'NO PHONES',about:'Beat VEGA over Sunrise Pass, into the night',
+    before:[
+     ['vega','hail','Listen! …Nothing. Not one person!','window'],
+     ['vega','peace','If I win, nobody will ever know. Horrible. Shall we?','both']],
+    after:[
+     ['vega','flat','That was the best run of my life. And nobody saw it.','them'],
+     ['vega','open','…Oh. Is that what she meant?','them'],
+     ['vega','hold','','both','piece'],
+     ['vega','hold','"It opens." I always thought it was about a show.','both','piece'],
+     ['milo','call','You\'re not doing the voice anymore!','them'],
+     ['vega','ring','Go and find Noor. She won\'t tell you a thing. She\'ll show you.','both']],
+    lost:[['vega','peace','Nobody saw that either. Lucky you. Again?']],
+    radio:[[.02,'No lights. No music.','No lights. No music.'],[.2,'Did you SEE that? No. Nobody did.','I just did a perfect bend. For NOBODY.'],[.42,'It\'s so quiet. And so pretty.','Look at that sky. I never look at the sky.'],[.62,'Oh, you\'re good. I\'d clap, but I\'m driving.','I\'m slower sideways. I don\'t care!'],[.84,'Don\'t you DARE let me win!','Is this what she did? All alone?']]}]},
+  {id:'noor',title:'FOOTPRINTS',car:'RALLY CAR',piece:'WHEN ALL FIVE',steps:[
+   {id:'there',kind:'secret',road:'sunset',find:'crystal',pays:7000,title:'THERE.',about:'Something glitters in the cliffs before the harbour. Drive in, then on to the finish',
+    before:[
+     ['noor','message','There.','grid','crystal'],
+     ['milo','call','She TEXTED you? From her that\'s a HUG!','car']],
+    after:[
+     ['noor','up','You looked.','both'],
+     ['noor','flat','Everyone drives past it. Every day.','them'],
+     ['noor','point','Next.','both']],
+    lost:[['noor','message','Look again.']],found:'Yes.'},
+   {id:'lower',kind:'secret',road:'tokyo',find:'platform',pays:7000,title:'LOWER.',about:'A green glow beyond the first jump. Drive in, then on to the finish',
+    before:[
+     ['noor','message','Lower.','grid','platform'],
+     ['dash','call','She once sent me a photo of a door. I\'m still looking for that door.','car']],
+    after:[
+     ['noor','open','Yuna sat down there for an hour. Then she asked: is there more?','both'],
+     ['noor','flat','I said no.','them'],
+     ['noor','up','There was one more.','them']],
+    lost:[['noor','message','Lower than that.']],found:'Quiet, isn\'t it.'},
+   {id:'storm',kind:'race',road:'sunset',look:'rain',level:2,goal:2,heat:4,crew:['tess','milo','dash','vega','noor'],pays:9000,title:'GOOD EVENING',about:'Finish in the top two on Sunset Pass, in the rain',
+    before:[
+     ['noor','up','Rain.','grid'],
+     ['vega','open','She means: good evening everyone, how lovely to see you after two years.','grid'],
+     ['noor','flat','That.','grid']],
+    after:[
+     ['noor','open','That morning there was fresh snow on Snow Peak.','both'],
+     ['noor','up','Tyre tracks up. Tyre tracks down.','them'],
+     ['noor','flat','And footprints. Only up.','them'],
+     ['milo','limp','You KNEW? Two YEARS, Noor!','both'],
+     ['noor','open','Nobody asked.','them']],
+    lost:[['noor','up','Again.']],
+    radio:[[.3,'Hm.','Late.'],[.7,'Good.','Later.']]},
+   {id:'noor',kind:'duel',road:'sunrise',look:'dawn',heat:1,pays:14000,title:'LIGHTS OFF',about:'Beat NOOR over Sunrise Pass, out of the night',
+    before:[
+     ['noor','hail','I drive with my lights off.','window'],
+     ['noor','flat','I know where the road is.','both']],
+    after:[
+     ['noor','up','You drove well.','both'],
+     ['dash','call','THREE words? I\'m framing that!','them'],
+     ['noor','hold','','both','piece'],
+     ['noor','hold','I told nobody. That was the mistake.','both','piece'],
+     ['noor','point','There\'s a gate behind the observatory. Two cars went up that night. One braked.','them'],
+     ['noor','flat','Ask Riko.','both']],
+    lost:[['noor','flat','Again.']],
+    radio:[[.02,'…','…'],[.2,'Hm.','Here.'],[.42,'Good line.','Mind the camel.'],[.62,'You see it now.','You look at the lights. Look at the road.'],[.84,'Go.','Sun\'s up.']]}]},
+  {id:'riko',title:'THE SIGN',car:'HYPERCAR',piece:'COME TOGETHER.',steps:[
+   {id:'no',kind:'chase',road:'sunset',look:'day',level:2,heat:2,pays:9000,title:'NO.',about:'Shake off the police all the way to Snow Peak',
+    before:[
+     ['riko','call','No.','grid'],
+     ['milo','call','He hung up! I didn\'t even SAY anything yet!','car'],
+     ['riko','call','They followed you here. Lose them. Then maybe.','meet']],
+    after:[
+     ['riko','stop','That\'s close enough.','both'],
+     ['riko','open','Her engine sounds right. You looked after her.','them'],
+     ['riko','flat','I put that sheet on her, you know.','them'],
+     ['riko','fist','One race. Then you leave me alone.','both']],
+    lost:[['riko','call','No.']],
+    radio:[[.02,'Oh, I know that one. He never gets tired.','','dash'],[.4,'Shall I call them for you? I\'ve got their number.','','dash'],[.8,'Riko\'s watching. He\'s pretending he isn\'t.','','dash']]},
+   {id:'five',kind:'race',road:'tokyo',look:'firstlight',mirrored:true,level:3,goal:3,heat:3,crew:['milo','dash','vega','noor','riko'],pays:12000,title:'ALL FIVE',about:'Finish in the top three against the whole team, in a mirrored Tokyo',
+    before:[
+     ['milo','wave','All FIVE of us on one grid! I\'m NOT crying!','grid'],
+     ['vega','peace','Somebody film this! …No. Don\'t.','grid'],
+     ['noor','up','Good.','grid'],
+     ['riko','stop','One race.','grid'],
+     ['dash','salute','He missed us.','grid']],
+    after:[
+     ['riko','limp','I was there. I drove up behind her.','them'],
+     ['riko','open','At the gate she opened her window. "Come with me," she said.','them'],
+     ['riko','flat','And I braked.','both'],
+     ['riko','fist','I haven\'t braked since.','both'],
+     ['riko','point','Snow Peak, tonight. Be there before the sun is.','them']],
+    lost:[['riko','stop','Too slow. Come back.']],
+    radio:[[.02,'FIVE! We\'re FIVE!','','milo'],[.34,'Riko, darling, are you smiling?','','vega'],[.42,'No.','','riko'],[.5,'He is.','','noor']]},
+   {id:'riko',kind:'duel',road:'sunset',look:'rain',heat:1,pays:20000,title:'BEFORE THE SUN',about:'Beat RIKO to the top of Snow Peak, before the sun comes up',
+    before:[
+     ['riko','hail','I won\'t wait for you.','window'],
+     ['riko','fist','She waited for me. A whole minute.','both']],
+    after:[
+     ['riko','flat','I stood at that gate all night. At dawn she drove back down to me.','both'],
+     ['riko','open','She gave me her key. "For someone who wants to know what\'s up there."','them'],
+     ['riko','limp','Then she walked back up. I took her car home and put a sign on the door.','them'],
+     ['riko','point','Everybody came for the garage. You looked under the sheet.','both'],
+     ['riko','hold','','both','piece'],
+     ['riko','hold','"Come together." I couldn\'t show them. I was the one who braked.','both','piece'],
+     ['vega','call','So. Are we five?','them'],
+     ['noor','call','Yes.','them'],
+     ['milo','call','YES! I mean. Yes.','both']],
+    lost:[['riko','stop','She was faster. Again.']],
+    radio:[[.02,'…','Keep up.'],[.2,'Hm.','You brake like I did.'],[.42,'Is that all? No. It isn\'t.','I know this road better than my own hands.'],[.62,'You drive like you want to know.','You still have to WANT it.'],[.84,'Go on, then. GO!','The sun\'s coming. Hurry.']]}]}];
  chapters.forEach((c,i)=>{c.number=i+1;c.steps.forEach((s,n)=>Object.assign(s,{chapter:c,number:n+1}))});
  const steps=chapters.flatMap(c=>c.steps),find=id=>steps.find(s=>s.id===id);
 
@@ -7247,13 +7435,14 @@ function glowMaterial(o){
 }
 const lit=glowMaterial();
 // Lit pictures, such as signs and tower fronts: `power` is how bright they are by
-// night, .8 of their colours by day. Those of a section dissolve with it.
-function signMaterial(map,power=1.6,section=false){
+// night, .8 of their colours by day. Those of a section dissolve with it. both: a sign with a
+// picture of its own, which reads right from behind too.
+function signMaterial(map,power=1.6,section=false,both=false){
  const m=new T.MeshBasicMaterial({map,side:T.DoubleSide,vertexColors:true});
  m.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <fog_pars_fragment>','#include <fog_pars_fragment>\n'+grainCode).replace('#include <map_fragment>',`#include <map_fragment>
 ${section?'vec3 airRay0=(vec4(vAir,0.)*viewMatrix).xyz;'+dissolve:''}
-diffuseColor.rgb*=mix(.8,${power.toFixed(2)},airDark.z);`)};
- m.customProgramCacheKey=()=>'sign'+power+section;return m
+diffuseColor.rgb*=mix(.8,${power.toFixed(2)},airDark.z);`);if(both)shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>','diffuseColor*=texture2D(map,gl_FrontFacing?vMapUv:vec2(1.-vMapUv.x,vMapUv.y));')};
+ m.customProgramCacheKey=()=>'sign'+power+section+both;return m
 }
 // Fronts of buildings in one draw: uv is metres along the wall and up it, a window to every
 // 2.6 by 3.8 of them with a room behind it, and colour the wall. glazed(k, colour) builds it
@@ -7739,7 +7928,7 @@ if(!c.equals(d)&&!d.equals(a)){emit(m,c,e,1,to);emit(m,d,e,0,to);emit(m,a,t,0,fr
 function strip(s,e,l,r,y,col,h=y,m=bandOf(s,abs(r-l),abs(h-y),col),l2=l,r2=r){quad(m,at(s,l,y),at(s,r,h),at(e,r2,h),at(e,l2,y),col)}
 const bandOf=(s,w,h,col)=>w<.5&&h>2||w<3&&w>1&&h<3?surface.plaster:w<3?surface.plain:indoor>.01?surface.concrete:snowed(h>.75*w?surface.rock:surface.grass,s,new T.Color(col));
 function signTex(label,bg,fg){
-return signMaterial(turned(texture(512,128,c=>{c.fillStyle=bg;c.fillRect(0,0,512,128);c.fillStyle=fg;c.font='italic 1000 80px Arial';c.textAlign='center';c.fillText(label,256,92,478)})),1.6,true)}
+return signMaterial(turned(texture(512,128,c=>{c.fillStyle=bg;c.fillRect(0,0,512,128);c.fillStyle=fg;c.font='italic 1000 80px Arial';c.textAlign='center';c.fillText(label,256,92,478)})),1.6,true,true)}
 
 // Roadside detail above LOW: the Blender props in props.js
 // become one InstancedMesh per kind and section, lit like `solid`. Geometry is
@@ -11222,8 +11411,8 @@ const graphics=(()=>{
   // The flames of a boost light the road, rails and walls beside the car. One
   // place is kept for them, so no lamp goes out as they start.
   const nitro=blaze.power.value*(9+7*blaze.burst.value);
-  // The red and blue of the police comes before lamps further on.
-  const most=LAMPS-!nitro,turning=contest().lights;
+  // The red and blue of the police, and the lamps of a scene, come before lamps further on.
+  const most=LAMPS-!nitro,turning=scenes.on?scenes.lamps:contest().lights;
   if(nitro>0){const {x,y,z}=car.position,h=heading(seen.s);n=1;a[0]=x-3*sin(h)-eye.x;a[1]=y+.7-eye.y;a[2]=z+3*cos(h)-eye.z;a[3]=nitro;c[0]=.12;c[1]=.55;c[2]=1}
   for(const {p,r,g,b,power} of turning){if(!power||n===most)continue;const i=n*4,j=3*n++;a[i]=p.x-eye.x;a[i+1]=p.y-eye.y;a[i+2]=p.z-eye.z;a[i+3]=power;c[j]=r;c[j+1]=g;c[j+2]=b}
   for(const {s,p,r,g,b,power,reach,indoor} of places){
@@ -11801,16 +11990,16 @@ const rivals=(()=>{
  const stunts=[...ramps.map(([lip,lane])=>[lip,15,lane*spread(lip),1.4]),...busJump>0?[[busJump,22,1.3,1.75]]:[]].sort((a,b)=>a[0]-b[0]);
  // A duel (story.js): one of them alone, in their own car and the way they are. What a
  // duel doesn't say is as on `level`. share: how much of the lead of a faster car of the
- // player their own makes up for. grit: how much faster than the car can go they are from
+ // player their own makes up for. pace: how much of what their car can do they use. grit: how much faster than the car can go they are from
  // 200 m behind, so a duel stays one. sway: how far they weave over a straight (m).
  // slide: how long they hold a drift (s). close: how near they pass (1: with care).
  // faults: what they do wrong. dark: they drive without lamps.
  const duels={
   milo:{level:1,car:'hatch',cruise:60.9,wait:6,grit:.1,drift:.45,from:.24,fault:.2,faults:['late','wide','early'],pads:1,jumps:1,line:.6,sway:1.5,home:1,late:.35,share:.6},
   dash:{level:2,car:'coupe',cruise:66,wait:3,grit:.05,drift:.5,from:.3,fault:.12,faults:['late','wide'],pads:.9,jumps:.8,line:.95,sway:.5,home:-1,late:0,share:.7,close:.25},
-  vega:{level:2,car:'cabrio',cruise:65,wait:3,grit:.05,drift:1,from:.12,fault:.1,faults:['late'],pads:.6,jumps:.6,line:.8,sway:0,home:3,late:.2,share:.7,slide:2.6},
-  noor:{level:2,car:'rally',cruise:66.5,wait:3,grit:.04,drift:.6,from:.32,fault:0,pads:.6,jumps:1,line:1,sway:0,home:-1.6,late:.1,share:.75,dark:true},
-  riko:{level:3,car:'hyper',cruise:68,wait:3.5,grit:.05,drift:.6,from:.34,fault:0,pads:.8,jumps:.6,line:.9,sway:0,home:1.8,late:0,share:.6}
+  vega:{level:2,car:'cabrio',pace:.96,cruise:63,wait:3,grit:.05,drift:1,from:.12,fault:.1,faults:['late'],pads:.6,jumps:.6,line:.8,sway:0,home:3,late:.2,share:.7,slide:2.6},
+  noor:{level:2,car:'rally',pace:.98,cruise:65,wait:3,grit:.04,drift:.6,from:.32,fault:0,pads:.6,jumps:1,line:1,sway:0,home:-1.6,late:.1,share:.75,dark:true},
+  riko:{level:3,car:'hyper',pace:.9,cruise:66,wait:3.5,grit:.05,drift:.6,from:.34,fault:0,pads:.8,jumps:.6,line:.9,sway:0,home:1.8,late:0,share:.6}
  };
  const LENGTH=4.3,WIDTH=1.92;
  let field=[],level=levels[1],duel=null;
@@ -11823,7 +12012,7 @@ const rivals=(()=>{
   for(let i=0;i<9;i++)rand();
   if(duel){
    // As fast as their car is, and as the player's own asks for.
-   const own=handling[duel.car],k=1+duel.share*(handling[car].top/handling.coupe.top-1),who=drivers.find(d=>d.id===alone);
+   const own=handling[duel.car],k=(duel.pace||1)*(1+duel.share*(handling[car].top/handling.coupe.top-1)),who=drivers.find(d=>d.id===alone);
    const d=Object.assign(createDrive(duel.car),{s:0,offset:2.3,follow:2.3,glued:true,tune:{...own,top:own.top*k,pull:own.pull*k,nitro:own.nitro*k}});
    field=[{...plan(0,who,d,rand),own:{...d.tune},home:duel.home,go:duel.late,cruise:duel.cruise*k,phase:9*rand()}];
    return
@@ -13519,7 +13708,7 @@ const career=(()=>{
  const nowhere='This browser saves nothing, so the story can\'t go on from one ride to the next';
 
  // What a step asks, in a few words.
- const asks=s=>({ride:'REACH THE FINISH',race:places[s.goal],duel:'BEAT '+s.chapter.id.toUpperCase(),chase:s.goal?s.goal+' TAKEDOWNS AND ESCAPE':'ESCAPE',drift:medals[s.goal]+' OR BETTER',secret:'FIND A SECRET PLACE'})[s.kind];
+ const asks=s=>({ride:'REACH THE FINISH',race:places[s.goal],duel:'BEAT '+s.chapter.id.toUpperCase(),chase:s.goal?s.goal+' TAKEDOWNS AND ESCAPE':'ESCAPE',drift:medals[s.goal]+' OR BETTER',secret:'FIND THE PLACE IN THE PHOTO'})[s.kind];
  const crewOf=s=>s.crew?.map(id=>({name:story.people[id].name,color:story.people[id].color}));
  // The ride of this step, always the same one.
  function set(){
@@ -13529,6 +13718,10 @@ const career=(()=>{
   if(step.kind==='drift')driftRun.choose(1);
   again()
  }
+ // The place a step asks for, and whether this ride went through it.
+ const found=()=>secrets.taken.includes(secrets.places.find(p=>p.id===step.find)?.k);
+ // Whose car stands in a scene: of the one the chapter is about, if they are there and not on the phone.
+ const there=lines=>lines.some(([who,how])=>who===step.chapter.id&&how!=='call'&&how!=='message')?step.chapter.id:null;
  const again=()=>{const c=contest();if(c.level&&step.heat)c.heat=step.heat};
  function enter(){
   // A paint that was won but couldn't be stored then.
@@ -13539,7 +13732,7 @@ const career=(()=>{
  // The scene before a step plays by itself the first time.
  function intro(){
   if(story.seen(step.id)||!step.before){$('start').focus();return}
-  scenes.play(step.before,{who:step.kind==='ride'||step.kind==='duel'||step.kind==='race'?null:step.chapter.id,from:step.chapter,indoors:step.id==='wake'},()=>{story.see(step.id);$('start').focus()})
+  scenes.play(step.before,{who:['ride','duel','race'].includes(step.kind)?null:there(step.before),from:step.chapter,indoors:step.id==='wake'},()=>{story.see(step.id);$('start').focus()})
  }
  // Starts a step: here when this page has its world already, or else on its own page.
  function begin(s){
@@ -13553,7 +13746,7 @@ const career=(()=>{
  // The ride is over: whether the goal is reached. Returns what the step itself pays, once.
  function finish(){
   if(!step)return [];
-  const place=()=>race.order().indexOf(null)+1,won={ride:()=>true,race:()=>place()<=step.goal,duel:()=>place()===1,chase:()=>chase.downs>=(step.goal||0),drift:()=>driftRun.medal>=step.goal,secret:()=>secrets.taken.length>0}[step.kind]();
+  const place=()=>race.order().indexOf(null)+1,won={ride:()=>true,race:()=>place()<=step.goal,duel:()=>place()===1,chase:()=>chase.downs>=(step.goal||0),drift:()=>driftRun.medal>=step.goal,secret:found}[step.kind]();
   const first=won&&story.win(step.id);
   if(won&&step.kind==='duel')wallet.award('paint',step.chapter.id);
   result={won,first};if(!won)tries++;
@@ -13587,22 +13780,22 @@ const career=(()=>{
   if(!s.after){go();return}
   // Both cars stand still behind the line.
   race.choose(0);chase.choose(0);driftRun.choose(0);reset();Object.assign(run,{s:total+34,offset:-2.4,follow:-2.4});outro=1;
-  scenes.play(s.after,{who:s.chapter.id,from:s.chapter},go)
+  scenes.play(s.after,{who:there(s.after),from:s.chapter},go)
  }
 
- // ---- What the other says during a duel, with their hand at the wheel, top left. Never a warning.
+ // ---- What is said on the way, with the hand of who says it at the wheel, top left. Never a warning.
  let said=-1,until=0;
  function say(who,words,seconds=3.4){
   $('radioFace').innerHTML=scenes.hand(who,'wheel');$('radioName').textContent=story.people[who].name;$('radioWords').textContent=words;
   radio.style.setProperty('--who',hue(story.people[who].color));radio.hidden=false;until=run.time+seconds;jukebox.blip()
  }
  function draw(){
-  if(!step?.radio||mode!=='drive'){if(!radio.hidden&&mode!=='pause')radio.hidden=true;return}
-  const n=step.radio.findLastIndex(([at])=>run.s>=at*total);
-  if(n>said){
-   said=n;const lost=tries&&!n&&step.lost?.[(tries-1)%step.lost.length],leads=race.order()[0]===null,[,ahead,behind]=step.radio[n];
-   if(lost)say(lost[0],lost[2]);else say(step.chapter.id,leads?ahead:behind)
-  }
+  if(!step||mode!=='drive'){if(!radio.hidden&&mode!=='pause')radio.hidden=true;return}
+  const talk=step.radio||[],n=talk.findLastIndex(([at])=>run.s>=at*total);
+  // Another try starts with what they think of the last one.
+  if(said<0&&tries&&step.lost&&run.s>=.02*total){said=max(0,n);const [who,,words]=step.lost[(tries-1)%step.lost.length];say(who,words)}
+  else if(n>said){said=n;const [,ahead,behind,who=step.chapter.id]=talk[n];say(who,behind&&race.level&&race.order()[0]!==null?behind:ahead)}
+  if(step.find&&said<9&&found()){said=9;say(step.chapter.id,step.found)}
   if(!radio.hidden&&run.time>until)radio.hidden=true
  }
 
@@ -13655,10 +13848,13 @@ const career=(()=>{
   if(fresh)jukebox.sting('piece')
  }
  function shut(){delete document.body.dataset.career;if(panel.open)panel.close()}
- panel.addEventListener('close',()=>{if(document.body.dataset.career===undefined)return;shut();
-  // A step that was finished has nothing left to do on this page.
-  if(result?.won){reset();if(step)set();reset();change('ready')}window.draw();$('start').focus()});
- $('careerClose').onclick=()=>panel.close();
+ // Closed by the player, not because a step begins. One that was finished has nothing left to do here.
+ function leave(){
+  if(document.body.dataset.career===undefined)return;
+  shut();if(result?.won){reset();if(step)set();reset();change('ready')}
+  window.draw();$('start').focus()
+ }
+ panel.addEventListener('close',leave);$('careerClose').onclick=leave;
  $('careerBtn').onclick=()=>show();
  const api={enter,finish,state,draw,advance,show,begin,asks,piece,go:url=>location.assign(url),get step(){return step},get won(){return !!result?.won},get result(){return result},get open(){return panel.open}};
  return api
@@ -15067,6 +15263,8 @@ const secrets=(()=>{
   const door=gap[1]+(o.open?12:0),t=(door-o.from)/STEP,sill=o.from+mix(run[floor(t)],run[floor(t)+1],t%1)/stretch,deep=Math.ceil(sill)+10;
   return {...o,air:o.sky.sky[0],k,own,stretch,x:s=>x(clamp(s-o.from,0,long)),gap,leave,door,sill,deep,light:o.to-(o.view||150),start:o.from+o.hall[0],end:o.from+o.hall[1],groups:[],points:[]}
  }
+ // The world of a step of the career (story.js) was copied before it had its places.
+ if(['ride','secret'].includes(world.episode?.kind))world.secrets=worlds[world.id].secrets;
  const places=world.secrets.map(survey),flat=places.map(p=>flatSky(p.sky));
  // What the rest of the game asks while the car is on its road.
  for(const p of places){
@@ -15453,15 +15651,17 @@ const scenes=(()=>{
  const panel=$('scene'),face=$('sceneFace'),box=$('sceneBox'),hue=c=>'#'+c.toString(16).padStart(6,'0');
  let lines=null,at=0,then=null,clockNow=0,shot='',since=0,last=0,typed=0,due=false,guest=null,parked=null,inside=false,arm=null,chapter=null;
  // Where the camera is, from the player's car: metres on along the road, to the right and
- // up, for the eye and for what it looks at, its angle, and how the eye glides (m/s).
+ // up, for the eye and for what it looks at, its angle, and how the eye glides (m/s). Where
+ // the arm of who speaks shows, all of that is from their car, and last comes the place of
+ // the arm, the way its palm looks and how it leans.
  const views={
   grid:[[8.6,3.1,.85],[-1.5,-3,.95],38,[-.22,-.1,.02]],
   car:[[5.2,2.9,.62],[0,-1.5,.62],34,[-.2,-.05,.03]],
   both:[[11,3.4,1.1],[0,.9,.8],40,[-.2,0,.02]],
   them:[[8.2,6.6,.8],[0,2.1,.85],37,[-.1,-.1,.02]],
   meet:[[-10,1.5,1.5],[0,3.6,1],42,[.3,0,-.03]],
-  behind:[[1.5,2.7,1.36],[2.5,6.2,1.72],25,[.03,.02,0]],
-  window:[[5.2,1.5,1.06],[1.6,4.3,1.12],27,[-.06,0,.005]]
+  behind:[[4.1,1.2,1.4],[-2.4,-.9,1.88],23,[-.05,-.03,.01],[-1.5,-.8,1.44,-PI/2-1,.1]],
+  window:[[5,-3.2,1.1],[.7,-.65,1.17],24,[-.06,0,.005],[.12,-.9,.99,PI/2-.75,.5]]
  };
 
  // ---- What is drawn: a hand of hands.js in the colours of who it belongs to, and under its
@@ -15510,13 +15710,11 @@ const scenes=(()=>{
   const {userData:u}=arm,gesture=lines?.[at]?.[1],up=gesture==='sink'?0:1;
   u.up=reduceMotion?up:mix(u.up,up,min(1,dt*(up?8:1.5)));u.glad=mix(u.glad,+(gesture==='hail'),min(1,dt*(gesture==='hail'?9:2.4)))
  }
+ const other=()=>parked?.d||rivals.field[0]?.d;
  function drawArm(){
-  const open=shot==='window',d=parked?.d||rivals.field[0]?.d;arm.visible=!!d&&(open||shot==='behind');if(!arm.visible)return;
-  const {up,glad}=arm.userData,a=heading(d.s),swing=reduceMotion?0:glad*sin(clockNow*13)*.34+(1-glad)*sin(clockNow*1.7)*.04;
-  // The palm looks to the eye: across the road, or ahead and across.
-  arm.material.color.setScalar(1+1.6*night.value);
-  arm.position.copy(at_(d.s+(open?.12:.1),d.offset+(open?-.9:1.2),(open?.99:1.5)-.75*(1-up)));
-  arm.rotation.set(open?0:-.12,PI/2-a+(open?-.75:.12),swing+(open?.5:.06))
+  const place=views[shot]?.[4],d=other();arm.visible=!!(d&&place);if(!arm.visible)return;
+  const [on,side,high,turned,lean]=place,{up,glad}=arm.userData,swing=reduceMotion?0:glad*sin(clockNow*13)*.34+(1-glad)*sin(clockNow*1.7)*.04;
+  arm.position.copy(at_(d.s+on,d.offset+side,high-.75*(1-up)));arm.rotation.set(lean<0?-.12:0,turned-heading(d.s),swing+lean)
  }
  // Someone's car beside the player's, for a scene after a ride without it.
  function visit(who){
@@ -15565,15 +15763,21 @@ const scenes=(()=>{
  function wake(){if(!due&&lines){due=true;requestAnimationFrame(frame)}}
  function frame(now){
   due=false;if(!lines)return;
-  advance(min(.05,max(0,(now-last)/1000)));last=now;window.draw();wake()
+  advance(min(.05,max(0,(now-last)/1000)));last=now;window.draw();if(inside)volume();wake()
  }
  function advance(dt){
   clockNow+=dt;if(inside)opening.tick(dt);if(arm)moveArm(dt);
   if(typed<1){typed=min(1,typed+dt*42/max(1,lines[at][2].length));reveal()}
  }
+ // After dark two lamps light the picture (graphics.js): a warm one beside the camera, and one
+ // beyond the cars in the colour of who is there.
+ const lamps=[{p:V(),r:1,g:.8,b:.6,power:0},{p:V(),r:1,g:1,b:1,power:0}];
  // The eye of a scene outside, instead of the one behind the car.
  function aim(s){
-  const [eye,look,fov,glide]=views[shot]||views.grid,t=reduceMotion?0:min(14,clockNow-since),o=run.offset;
+  const [eye,look,fov,glide,place]=views[shot]||views.grid,t=reduceMotion?0:min(14,clockNow-since),from=place&&other(),o=from?from.offset:run.offset,[key,rim]=lamps;
+  if(from)s=from.s;
+  key.p.copy(at_(s+eye[0]*.8,o+eye[1]-1.6,2.8));key.power=8*night.value;
+  rim.p.copy(at_(run.s-4.6,run.offset+6.4,3));rim.power=11*night.value;if(chapter)Object.assign(rim,new T.Color(story.people[chapter.id].color));
   if(guest)guest.draw();if(arm)drawArm();
   camera.position.copy(at_(s+eye[0]+glide[0]*t,o+eye[1]+glide[1]*t,eye[2]+glide[2]*t));
   camera.lookAt(at_(s+look[0],o+look[1],look[2]));camera.fov=fov*(camera.aspect<1.5?1.12:1)
@@ -15664,7 +15868,7 @@ const scenes=(()=>{
   const swish=()=>hush(700,2600,1.3,.22);
   return {enter,leave(){made.root.removeFromParent();showroom.borrow(false)},shot:shotTo,tick,draw}
  })();
- return {play,hand,phone,views,things:Object.keys(things),next,skip:finish,advance,aim,draw:()=>opening.draw(),get on(){return !!lines&&!inside},get indoors(){return !!lines&&inside},get playing(){return !!lines},get clock(){return clockNow},get line(){return lines?.[at]}}
+ return {play,hand,phone,views,things:Object.keys(things),next,skip:finish,advance,aim,draw:()=>opening.draw(),get on(){return !!lines&&!inside},get indoors(){return !!lines&&inside},get lamps(){return lamps},get playing(){return !!lines},get clock(){return clockNow},get line(){return lines?.[at]}}
 })();
 
 </script><script>
@@ -15734,9 +15938,9 @@ function change(m){
  maps.state();soraBoard.state(m);race.state(m);chase.state(m);driftRun.state(m);cup.state(m);career.state(m);volume();
  // The way to play that is on, and its level.
  const now=practice?'practiceBtn':career.step?'careerBtn':cup.title?'cupBtn':chase.level?'chaseBtn':driftRun.level?'driftBtn':race.level?'raceBtn':'trialBtn';
- for(const b of $('modes').querySelectorAll('button:not(#garageBtn,#secretBtn,#careerBtn)')){
+ for(const b of $('modes').querySelectorAll('button:not(#garageBtn,#secretBtn)')){
   if(b.id===now)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current');
-  b.lastElementChild.textContent=b.id!==now?'':practice?'Sector '+(practiceIndex+1):cup.title?'Round '+(world.round.index+1):chase.level?police.levels[chase.level].name:race.level?rivals.levels[race.level].name:''
+  if(b.id!=='careerBtn')b.lastElementChild.textContent=b.id!==now?'':practice?'Sector '+(practiceIndex+1):cup.title?'Round '+(world.round.index+1):chase.level?police.levels[chase.level].name:race.level?rivals.levels[race.level].name:''
  }
  $('secretBtn').hidden=$('garageBtn').hidden||!!(world.round||world.episode);$('secretBtn').lastElementChild.textContent=secrets.tally;
  // Not made yet when the game starts.

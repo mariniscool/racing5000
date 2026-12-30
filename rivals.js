@@ -30,16 +30,16 @@ const rivals=(()=>{
  const stunts=[...ramps.map(([lip,lane])=>[lip,15,lane*spread(lip),1.4]),...busJump>0?[[busJump,22,1.3,1.75]]:[]].sort((a,b)=>a[0]-b[0]);
  // A duel (story.js): one of them alone, in their own car and the way they are. What a
  // duel doesn't say is as on `level`. share: how much of the lead of a faster car of the
- // player their own makes up for. grit: how much faster than the car can go they are from
+ // player their own makes up for. pace: how much of what their car can do they use. grit: how much faster than the car can go they are from
  // 200 m behind, so a duel stays one. sway: how far they weave over a straight (m).
  // slide: how long they hold a drift (s). close: how near they pass (1: with care).
  // faults: what they do wrong. dark: they drive without lamps.
  const duels={
   milo:{level:1,car:'hatch',cruise:60.9,wait:6,grit:.1,drift:.45,from:.24,fault:.2,faults:['late','wide','early'],pads:1,jumps:1,line:.6,sway:1.5,home:1,late:.35,share:.6},
   dash:{level:2,car:'coupe',cruise:66,wait:3,grit:.05,drift:.5,from:.3,fault:.12,faults:['late','wide'],pads:.9,jumps:.8,line:.95,sway:.5,home:-1,late:0,share:.7,close:.25},
-  vega:{level:2,car:'cabrio',cruise:65,wait:3,grit:.05,drift:1,from:.12,fault:.1,faults:['late'],pads:.6,jumps:.6,line:.8,sway:0,home:3,late:.2,share:.7,slide:2.6},
-  noor:{level:2,car:'rally',cruise:66.5,wait:3,grit:.04,drift:.6,from:.32,fault:0,pads:.6,jumps:1,line:1,sway:0,home:-1.6,late:.1,share:.75,dark:true},
-  riko:{level:3,car:'hyper',cruise:68,wait:3.5,grit:.05,drift:.6,from:.34,fault:0,pads:.8,jumps:.6,line:.9,sway:0,home:1.8,late:0,share:.6}
+  vega:{level:2,car:'cabrio',pace:.96,cruise:63,wait:3,grit:.05,drift:1,from:.12,fault:.1,faults:['late'],pads:.6,jumps:.6,line:.8,sway:0,home:3,late:.2,share:.7,slide:2.6},
+  noor:{level:2,car:'rally',pace:.98,cruise:65,wait:3,grit:.04,drift:.6,from:.32,fault:0,pads:.6,jumps:1,line:1,sway:0,home:-1.6,late:.1,share:.75,dark:true},
+  riko:{level:3,car:'hyper',pace:.9,cruise:66,wait:3.5,grit:.05,drift:.6,from:.34,fault:0,pads:.8,jumps:.6,line:.9,sway:0,home:1.8,late:0,share:.6}
  };
  const LENGTH=4.3,WIDTH=1.92;
  let field=[],level=levels[1],duel=null;
@@ -52,7 +52,7 @@ const rivals=(()=>{
   for(let i=0;i<9;i++)rand();
   if(duel){
    // As fast as their car is, and as the player's own asks for.
-   const own=handling[duel.car],k=1+duel.share*(handling[car].top/handling.coupe.top-1),who=drivers.find(d=>d.id===alone);
+   const own=handling[duel.car],k=(duel.pace||1)*(1+duel.share*(handling[car].top/handling.coupe.top-1)),who=drivers.find(d=>d.id===alone);
    const d=Object.assign(createDrive(duel.car),{s:0,offset:2.3,follow:2.3,glued:true,tune:{...own,top:own.top*k,pull:own.pull*k,nitro:own.nitro*k}});
    field=[{...plan(0,who,d,rand),own:{...d.tune},home:duel.home,go:duel.late,cruise:duel.cruise*k,phase:9*rand()}];
    return

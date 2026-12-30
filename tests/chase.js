@@ -1,21 +1,22 @@
 // The police chase (police.js, chase.js). chased() drives a whole one: gas, Space held
 // through sharp bends, a key toward them and round what is in the way. Without `nitro`
 // it is a beginner, who never earns any.
+// Its keys for one step. hunt: with nitro it goes for the police instead of round them.
+function chaseKeys({nitro=false,hunt=false}={}){
+ const s=run.s,wide=half(s)-1.6,l=run.offset;
+ let to=null;
+ const b=police.blocks.find(b=>!b.done&&b.s>s-3&&b.s-s<190);
+ if(b)to=b.gap??(l>b.lane?1:-1)*5+b.lane;
+ const x=police.spikes.find(x=>x.s>s&&x.s-s<150);
+ if(x)to=x.offset>0?x.offset-4:x.offset+4;
+ const rams=hunt&&run.boost>.2,u=to===null&&police.units.filter(u=>u.d&&u.state==='hunt'&&u.d.s-s>-1&&u.d.s-s<(rams?60:32)&&(rams||abs(u.d.offset-l)<2.5)).sort((a,b)=>a.d.s-b.d.s)[0];
+ if(u)to=rams?u.d.offset:u.d.offset+(u.d.offset>0?-3.2:3.2);
+ if(to!==null)to=clamp(to,-wide,wide);
+ soraKeys({nitro,dodge:to===null?null:{KeyD:l<to-.35,KeyA:l>to+.35}})
+}
 function chased({level=1,heat=1,nitro=false,each=()=>{}}={}){
  chase.choose(level);chase.heat=heat;reset();change('ready');clearInput();toggle();soraDrift=0;
- for(let i=0;i<40000&&mode==='drive';i++){
-  const s=run.s,wide=half(s)-1.6,l=run.offset;
-  let to=null;
-  const b=police.blocks.find(b=>!b.done&&b.s>s-3&&b.s-s<190);
-  if(b)to=b.gap??(l>b.lane?1:-1)*5+b.lane;
-  const x=police.spikes.find(x=>x.s>s&&x.s-s<150);
-  if(x)to=x.offset>0?x.offset-4:x.offset+4;
-  const u=to===null&&police.units.filter(u=>u.d&&u.d.s-s>-1&&u.d.s-s<32&&abs(u.d.offset-l)<2.5).sort((a,b)=>a.d.s-b.d.s)[0];
-  if(u)to=u.d.offset+(u.d.offset>0?-3.2:3.2);
-  if(to!==null)to=clamp(to,-wide,wide);
-  soraKeys({nitro,dodge:to===null?null:{KeyD:l<to-.35,KeyA:l>to+.35}});
-  step(.01);each(i)
- }
+ for(let i=0;i<40000&&mode==='drive';i++){chaseKeys({nitro});step(.01);each(i)}
  return {mode,time:run.time,s:run.s,wrecks:run.wrecks,downs:chase.downs}
 }
 // Runs fn in a chase and puts the time trial back.

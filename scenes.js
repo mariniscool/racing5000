@@ -8,15 +8,17 @@ const scenes=(()=>{
  const panel=$('scene'),face=$('sceneFace'),box=$('sceneBox'),hue=c=>'#'+c.toString(16).padStart(6,'0');
  let lines=null,at=0,then=null,clockNow=0,shot='',since=0,last=0,typed=0,due=false,guest=null,parked=null,inside=false,arm=null,chapter=null;
  // Where the camera is, from the player's car: metres on along the road, to the right and
- // up, for the eye and for what it looks at, its angle, and how the eye glides (m/s).
+ // up, for the eye and for what it looks at, its angle, and how the eye glides (m/s). Where
+ // the arm of who speaks shows, all of that is from their car, and last comes the place of
+ // the arm, the way its palm looks and how it leans.
  const views={
   grid:[[8.6,3.1,.85],[-1.5,-3,.95],38,[-.22,-.1,.02]],
   car:[[5.2,2.9,.62],[0,-1.5,.62],34,[-.2,-.05,.03]],
   both:[[11,3.4,1.1],[0,.9,.8],40,[-.2,0,.02]],
   them:[[8.2,6.6,.8],[0,2.1,.85],37,[-.1,-.1,.02]],
   meet:[[-10,1.5,1.5],[0,3.6,1],42,[.3,0,-.03]],
-  behind:[[1.5,2.7,1.36],[2.5,6.2,1.72],25,[.03,.02,0]],
-  window:[[5.2,1.5,1.06],[1.6,4.3,1.12],27,[-.06,0,.005]]
+  behind:[[4.1,1.2,1.4],[-2.4,-.9,1.88],23,[-.05,-.03,.01],[-1.5,-.8,1.44,-PI/2-1,.1]],
+  window:[[5,-3.2,1.1],[.7,-.65,1.17],24,[-.06,0,.005],[.12,-.9,.99,PI/2-.75,.5]]
  };
 
  // ---- What is drawn: a hand of hands.js in the colours of who it belongs to, and under its
@@ -65,13 +67,11 @@ const scenes=(()=>{
   const {userData:u}=arm,gesture=lines?.[at]?.[1],up=gesture==='sink'?0:1;
   u.up=reduceMotion?up:mix(u.up,up,min(1,dt*(up?8:1.5)));u.glad=mix(u.glad,+(gesture==='hail'),min(1,dt*(gesture==='hail'?9:2.4)))
  }
+ const other=()=>parked?.d||rivals.field[0]?.d;
  function drawArm(){
-  const open=shot==='window',d=parked?.d||rivals.field[0]?.d;arm.visible=!!d&&(open||shot==='behind');if(!arm.visible)return;
-  const {up,glad}=arm.userData,a=heading(d.s),swing=reduceMotion?0:glad*sin(clockNow*13)*.34+(1-glad)*sin(clockNow*1.7)*.04;
-  // The palm looks to the eye: across the road, or ahead and across.
-  arm.material.color.setScalar(1+1.6*night.value);
-  arm.position.copy(at_(d.s+(open?.12:.1),d.offset+(open?-.9:1.2),(open?.99:1.5)-.75*(1-up)));
-  arm.rotation.set(open?0:-.12,PI/2-a+(open?-.75:.12),swing+(open?.5:.06))
+  const place=views[shot]?.[4],d=other();arm.visible=!!(d&&place);if(!arm.visible)return;
+  const [on,side,high,turned,lean]=place,{up,glad}=arm.userData,swing=reduceMotion?0:glad*sin(clockNow*13)*.34+(1-glad)*sin(clockNow*1.7)*.04;
+  arm.position.copy(at_(d.s+on,d.offset+side,high-.75*(1-up)));arm.rotation.set(lean<0?-.12:0,turned-heading(d.s),swing+lean)
  }
  // Someone's car beside the player's, for a scene after a ride without it.
  function visit(who){
@@ -126,9 +126,15 @@ const scenes=(()=>{
   clockNow+=dt;if(inside)opening.tick(dt);if(arm)moveArm(dt);
   if(typed<1){typed=min(1,typed+dt*42/max(1,lines[at][2].length));reveal()}
  }
+ // After dark two lamps light the picture (graphics.js): a warm one beside the camera, and one
+ // beyond the cars in the colour of who is there.
+ const lamps=[{p:V(),r:1,g:.8,b:.6,power:0},{p:V(),r:1,g:1,b:1,power:0}];
  // The eye of a scene outside, instead of the one behind the car.
  function aim(s){
-  const [eye,look,fov,glide]=views[shot]||views.grid,t=reduceMotion?0:min(14,clockNow-since),o=run.offset;
+  const [eye,look,fov,glide,place]=views[shot]||views.grid,t=reduceMotion?0:min(14,clockNow-since),from=place&&other(),o=from?from.offset:run.offset,[key,rim]=lamps;
+  if(from)s=from.s;
+  key.p.copy(at_(s+eye[0]*.8,o+eye[1]-1.6,2.8));key.power=8*night.value;
+  rim.p.copy(at_(run.s-4.6,run.offset+6.4,3));rim.power=11*night.value;if(chapter)Object.assign(rim,new T.Color(story.people[chapter.id].color));
   if(guest)guest.draw();if(arm)drawArm();
   camera.position.copy(at_(s+eye[0]+glide[0]*t,o+eye[1]+glide[1]*t,eye[2]+glide[2]*t));
   camera.lookAt(at_(s+look[0],o+look[1],look[2]));camera.fov=fov*(camera.aspect<1.5?1.12:1)
@@ -219,5 +225,5 @@ const scenes=(()=>{
   const swish=()=>hush(700,2600,1.3,.22);
   return {enter,leave(){made.root.removeFromParent();showroom.borrow(false)},shot:shotTo,tick,draw}
  })();
- return {play,hand,phone,views,things:Object.keys(things),next,skip:finish,advance,aim,draw:()=>opening.draw(),get on(){return !!lines&&!inside},get indoors(){return !!lines&&inside},get playing(){return !!lines},get clock(){return clockNow},get line(){return lines?.[at]}}
+ return {play,hand,phone,views,things:Object.keys(things),next,skip:finish,advance,aim,draw:()=>opening.draw(),get on(){return !!lines&&!inside},get indoors(){return !!lines&&inside},get lamps(){return lamps},get playing(){return !!lines},get clock(){return clockNow},get line(){return lines?.[at]}}
 })();

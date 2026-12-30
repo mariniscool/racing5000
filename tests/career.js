@@ -6,9 +6,16 @@ const inStory=fn=>{const was=localStorage.getItem('sora-career');try{localStorag
 // Who can win a step by holding drifts through the bends, without ever earning nitro.
 const plainly=['wake','party','milo'];
 function careerRide(nitro){
+ const {kind,goal,find}=career.step,place=secrets.places.find(p=>p.id===find);soraDrift=0;
  for(let i=0;i<40000&&mode==='drive';i++){
-  const field=race.level?rivals.field.map(r=>r.d):[],c=field.filter(c=>c.s>run.s&&c.s-run.s<28&&abs(c.offset-run.offset)<2.4&&c.speed<run.speed+1).sort((a,b)=>a.s-b.s)[0];
-  soraKeys({nitro,dodge:contest().level?c?{KeyD:c.offset<=0,KeyA:c.offset>0}:null:soraDodge()});if(world.mirrored)[keys.KeyA,keys.KeyD]=[keys.KeyD,keys.KeyA];
+  if(kind==='chase')chaseKeys({nitro,hunt:goal>chase.downs});
+  else if(kind==='drift')soraKeys({nitro,dodge:null});
+  else{
+   const field=race.level?rivals.field.map(r=>r.d):[],c=field.filter(c=>c.s>run.s&&c.s-run.s<28&&abs(c.offset-run.offset)<2.4&&c.speed<run.speed+1).sort((a,b)=>a.s-b.s)[0];
+   const wants=place&&!detour&&run.s>place.gap[0]-90&&run.s<place.leave+4,aim=wants&&place.side*(run.s<place.gap[0]?3.4:6.6),soon=run.offset+.3*run.lateral;
+   soraKeys({nitro,dodge:wants?{KeyD:soon<aim-.25,KeyA:soon>aim+.25}:race.level?c?{KeyD:c.offset<=0,KeyA:c.offset>0}:null:soraDodge()})
+  }
+  if(world.mirrored)[keys.KeyA,keys.KeyD]=[keys.KeyD,keys.KeyA];
   step(.01);if(i%200===0)career.draw()
  }
 }

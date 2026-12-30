@@ -525,8 +525,8 @@ const graphics=(()=>{
   // The flames of a boost light the road, rails and walls beside the car. One
   // place is kept for them, so no lamp goes out as they start.
   const nitro=blaze.power.value*(9+7*blaze.burst.value);
-  // The red and blue of the police comes before lamps further on.
-  const most=LAMPS-!nitro,turning=contest().lights;
+  // The red and blue of the police, and the lamps of a scene, come before lamps further on.
+  const most=LAMPS-!nitro,turning=scenes.on?scenes.lamps:contest().lights;
   if(nitro>0){const {x,y,z}=car.position,h=heading(seen.s);n=1;a[0]=x-3*sin(h)-eye.x;a[1]=y+.7-eye.y;a[2]=z+3*cos(h)-eye.z;a[3]=nitro;c[0]=.12;c[1]=.55;c[2]=1}
   for(const {p,r,g,b,power} of turning){if(!power||n===most)continue;const i=n*4,j=3*n++;a[i]=p.x-eye.x;a[i+1]=p.y-eye.y;a[i+2]=p.z-eye.z;a[i+3]=power;c[j]=r;c[j+1]=g;c[j+2]=b}
   for(const {s,p,r,g,b,power,reach,indoor} of places){

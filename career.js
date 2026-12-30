@@ -11,7 +11,7 @@ const career=(()=>{
  const nowhere='This browser saves nothing, so the story can\'t go on from one ride to the next';
 
  // What a step asks, in a few words.
- const asks=s=>({ride:'REACH THE FINISH',race:places[s.goal],duel:'BEAT '+s.chapter.id.toUpperCase(),chase:s.goal?s.goal+' TAKEDOWNS AND ESCAPE':'ESCAPE',drift:medals[s.goal]+' OR BETTER',secret:'FIND A SECRET PLACE'})[s.kind];
+ const asks=s=>({ride:'REACH THE FINISH',race:places[s.goal],duel:'BEAT '+s.chapter.id.toUpperCase(),chase:s.goal?s.goal+' TAKEDOWNS AND ESCAPE':'ESCAPE',drift:medals[s.goal]+' OR BETTER',secret:'FIND THE PLACE IN THE PHOTO'})[s.kind];
  const crewOf=s=>s.crew?.map(id=>({name:story.people[id].name,color:story.people[id].color}));
  // The ride of this step, always the same one.
  function set(){
@@ -21,6 +21,10 @@ const career=(()=>{
   if(step.kind==='drift')driftRun.choose(1);
   again()
  }
+ // The place a step asks for, and whether this ride went through it.
+ const found=()=>secrets.taken.includes(secrets.places.find(p=>p.id===step.find)?.k);
+ // Whose car stands in a scene: of the one the chapter is about, if they are there and not on the phone.
+ const there=lines=>lines.some(([who,how])=>who===step.chapter.id&&how!=='call'&&how!=='message')?step.chapter.id:null;
  const again=()=>{const c=contest();if(c.level&&step.heat)c.heat=step.heat};
  function enter(){
   // A paint that was won but couldn't be stored then.
@@ -31,7 +35,7 @@ const career=(()=>{
  // The scene before a step plays by itself the first time.
  function intro(){
   if(story.seen(step.id)||!step.before){$('start').focus();return}
-  scenes.play(step.before,{who:step.kind==='ride'||step.kind==='duel'||step.kind==='race'?null:step.chapter.id,from:step.chapter,indoors:step.id==='wake'},()=>{story.see(step.id);$('start').focus()})
+  scenes.play(step.before,{who:['ride','duel','race'].includes(step.kind)?null:there(step.before),from:step.chapter,indoors:step.id==='wake'},()=>{story.see(step.id);$('start').focus()})
  }
  // Starts a step: here when this page has its world already, or else on its own page.
  function begin(s){
@@ -45,7 +49,7 @@ const career=(()=>{
  // The ride is over: whether the goal is reached. Returns what the step itself pays, once.
  function finish(){
   if(!step)return [];
-  const place=()=>race.order().indexOf(null)+1,won={ride:()=>true,race:()=>place()<=step.goal,duel:()=>place()===1,chase:()=>chase.downs>=(step.goal||0),drift:()=>driftRun.medal>=step.goal,secret:()=>secrets.taken.length>0}[step.kind]();
+  const place=()=>race.order().indexOf(null)+1,won={ride:()=>true,race:()=>place()<=step.goal,duel:()=>place()===1,chase:()=>chase.downs>=(step.goal||0),drift:()=>driftRun.medal>=step.goal,secret:found}[step.kind]();
   const first=won&&story.win(step.id);
   if(won&&step.kind==='duel')wallet.award('paint',step.chapter.id);
   result={won,first};if(!won)tries++;
@@ -79,22 +83,22 @@ const career=(()=>{
   if(!s.after){go();return}
   // Both cars stand still behind the line.
   race.choose(0);chase.choose(0);driftRun.choose(0);reset();Object.assign(run,{s:total+34,offset:-2.4,follow:-2.4});outro=1;
-  scenes.play(s.after,{who:s.chapter.id,from:s.chapter},go)
+  scenes.play(s.after,{who:there(s.after),from:s.chapter},go)
  }
 
- // ---- What the other says during a duel, with their hand at the wheel, top left. Never a warning.
+ // ---- What is said on the way, with the hand of who says it at the wheel, top left. Never a warning.
  let said=-1,until=0;
  function say(who,words,seconds=3.4){
   $('radioFace').innerHTML=scenes.hand(who,'wheel');$('radioName').textContent=story.people[who].name;$('radioWords').textContent=words;
   radio.style.setProperty('--who',hue(story.people[who].color));radio.hidden=false;until=run.time+seconds;jukebox.blip()
  }
  function draw(){
-  if(!step?.radio||mode!=='drive'){if(!radio.hidden&&mode!=='pause')radio.hidden=true;return}
-  const n=step.radio.findLastIndex(([at])=>run.s>=at*total);
-  if(n>said){
-   said=n;const lost=tries&&!n&&step.lost?.[(tries-1)%step.lost.length],leads=race.order()[0]===null,[,ahead,behind]=step.radio[n];
-   if(lost)say(lost[0],lost[2]);else say(step.chapter.id,leads?ahead:behind)
-  }
+  if(!step||mode!=='drive'){if(!radio.hidden&&mode!=='pause')radio.hidden=true;return}
+  const talk=step.radio||[],n=talk.findLastIndex(([at])=>run.s>=at*total);
+  // Another try starts with what they think of the last one.
+  if(said<0&&tries&&step.lost&&run.s>=.02*total){said=max(0,n);const [who,,words]=step.lost[(tries-1)%step.lost.length];say(who,words)}
+  else if(n>said){said=n;const [,ahead,behind,who=step.chapter.id]=talk[n];say(who,behind&&race.level&&race.order()[0]!==null?behind:ahead)}
+  if(step.find&&said<9&&found()){said=9;say(step.chapter.id,step.found)}
   if(!radio.hidden&&run.time>until)radio.hidden=true
  }
 
@@ -147,10 +151,13 @@ const career=(()=>{
   if(fresh)jukebox.sting('piece')
  }
  function shut(){delete document.body.dataset.career;if(panel.open)panel.close()}
- panel.addEventListener('close',()=>{if(document.body.dataset.career===undefined)return;shut();
-  // A step that was finished has nothing left to do on this page.
-  if(result?.won){reset();if(step)set();reset();change('ready')}window.draw();$('start').focus()});
- $('careerClose').onclick=()=>panel.close();
+ // Closed by the player, not because a step begins. One that was finished has nothing left to do here.
+ function leave(){
+  if(document.body.dataset.career===undefined)return;
+  shut();if(result?.won){reset();if(step)set();reset();change('ready')}
+  window.draw();$('start').focus()
+ }
+ panel.addEventListener('close',leave);$('careerClose').onclick=leave;
  $('careerBtn').onclick=()=>show();
  const api={enter,finish,state,draw,advance,show,begin,asks,piece,go:url=>location.assign(url),get step(){return step},get won(){return !!result?.won},get result(){return result},get open(){return panel.open}};
  return api
