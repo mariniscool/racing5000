@@ -58,7 +58,7 @@ function arch(p,w,h){
 }
 // A tree in blossom, some 10 m high, on a crooked trunk.
 function blossom(p,k){
- const pink=[0xffbcd8,0xffd8ea,0xf59cc4,0xffe8f4],bark=[0x4c3830,0x5a4338];
+ const pink=[0xffa2dc,0xffc6f0,0xf47ac6,0xffdafa],bark=[0x4c3830,0x5a4338];
  const limb=(a,b,r,q)=>{for(let j=0;j<5;j++){const f=(o,r,j)=>[o[0]+r*cos(j*1.2566),o[1],o[2]+r*sin(j*1.2566)];p.face(f(a,r,j),f(a,r,j+1),f(b,q,j+1),f(b,q,j),bark[j%2],surface.bark)}};
  const lean=.9*(dice(k,1)-.5),knee=[lean,2.1,.6*(dice(k,2)-.5)],fork=[lean*.2,3.9,0];limb([0,-1.4,0],knee,.5,.36);limb(knee,fork,.36,.3);
  for(let i=0;i<5;i++){
@@ -70,7 +70,7 @@ function blossom(p,k){
 }
 // An old one that leans over the road along +x: its blossom hangs 6 m above it.
 function bower(p,k){
- const pink=[0xffbcd8,0xffd8ea,0xf59cc4,0xffe8f4],wind=dice(k,1)-.5,fork=[.9,3.7,.4*wind,.4];
+ const pink=[0xffa2dc,0xffc6f0,0xf47ac6,0xffdafa],wind=dice(k,1)-.5,fork=[.9,3.7,.4*wind,.4];
  wild.limb(p,[[0,-1.6,0,.72],[.2,.8,0,.5],fork],0x7c5e50,7);
  for(const [x,y,z,r] of [[3.4,7.2,-1.4,.17],[6.2,8.5,.9,.08],[2,7.8,3,.14],[-1.4,7.2,1.4,.15],[-.8,7.9,-2.6,.13],[1,9.6,0,.12]])wild.limb(p,[fork,[mix(fork[0],x,.45),mix(fork[1],y,.55),z*.4,mix(.36,r,.6)],[x,y,z,r]],0x6e5246,5);
  [[3.1,8.1,-2.7,2.2],[3.9,8.3,2.2,2.1],[6.1,8.8,-.7,2],[7.6,8.2,1.4,1.5],[6,8,-3.4,1.5],[1.1,10,.1,2.4],[-2.2,8,1.9,2],[-1.6,7.9,-2.5,2.1],[.5,8.2,3.6,1.9],[3.4,9.9,.3,1.9]]

@@ -23,12 +23,12 @@ const pink=0xff337e,ice=0x44efff,gold=0xffae44,red=0xff4326,violet=0x9762ff,ink=
 const overRiver=s=>s>=5240&&s<6720;
 const spectrum=[ice,ice,violet,violet,pink,pink,gold,gold,pink,violet,ice];
 const neon=(s,d)=>overRiver(s)||high(s)&&s%128||forkAt(s,d)||abs(s-crossing)<=squareHalf+4||s>=end-500?null:
- [s>=7974&&s<=8154?spectrum[Math.round((s-7974)/18)]:old(s)?(d<0?0xff8f52:gold):high(s)?(d<0?ice:violet):sin(s*.13+d)>0?pink:ice,d*(8.1+out(s,d)),4];
+ [s>=7974&&s<=8154?spectrum[Math.round((s-7974)/18)]:old(s)?(d<0?red:gold):high(s)?(d<0?ice:violet):sin(s*.13+d)>0?pink:ice,d*(8.1+out(s,d)),4];
 const night={...skies.night,stars:.16,sky:[0x694376,0x17284e,0x050c21,0x101324],peaks:[-1,0,0,0],haze:[.002,260],
  ambient:[0xbba6ff,0x694878,.84],moon:[.22,.25,1.3],stripes:[0xff668a,0xffac60,ice]};
 const blue={...night,sky:[0x326480,0x062941,0x020d20,0x111737],ambient:[0x9abaff,0x435497,.94],haze:[.00145,300],clouds:[0x617ee1,0x1b2451,.26]};
 const twilight={...blue,sky:[0x476790,0x124181,0x021836,0x08132e],moon:[-.34,.28,.62],haze:[.00103,250]};
-const ruby={...night,sky:[0xcd6966,0x613765,0x130e32,0x311a44],clouds:[0xc46a90,0x3c1e4e,.36],glow:[0xff7767,.32,2],ambient:[0xffc7ba,0x745178,.87]};
+const ruby={...night,sky:[0xcd6966,0x613765,0x130e32,0x311a44],clouds:[0x5468c8,0x221f55,.39],glow:[0xff7767,.32,2],ambient:[0xffc7ba,0x745178,.87]};
 addWorld('tokyo',{name:'Tokyo Midnight',label:'Tokyo',length:end,bends,sectors,height,width,
  medals:[15700,13850,12900,12350],drift:[170000,290000,380000,465000],
  pads:[[145,1.65],[805,4.7],[1516,1.65],[2580,1.65],[3280,4.7],[3700,4.7],[4210,1.65],[5640,1.65],[6650,4.7],[7050,1.65],[7720,4.7],[8950,1.65]],
@@ -41,7 +41,7 @@ addWorld('tokyo',{name:'Tokyo Midnight',label:'Tokyo',length:end,bends,sectors,h
  light:[[0,0,night],[1460,500,ruby],[2900,780,blue],[4690,800,twilight],[6300,900,{...night,stars:0,moon:[-.34,.28,.18],clouds:[0x715288,0x151739,.82]}]],
  colors:{road:0x85829b,line:[0xffb954,0xf5ebff,0xdedff5],sea:[0x080f34,0x163376],land:{soil:[0x3a384c,0x4a465c]},
   rail:[0x8c9cb8,0xaabdd7,0x5c6884,ice],lamp:[0x282447,0x4a4662,0xfff0cc,0xff9f7e],bend:[0x110e31,0xffc552,0xff682a]},
- areas:[[1490,480,{road:0x8d828c,line:[0xffbf54,0xffe6c6,0xffc7ba],bend:[0x441225,0xffda73,red],lamp:[0x371824,0x643a32,0xffd9a0,0xffa463]}],[3030,510,{road:0x6577a3,bend:[ink,ice,violet],lamp:[0x24294b,0x515e7b,0xffdea6,0xff9638]}],[5040,470,{road:0x5b7494,line:[0xffce76,0xb7f8ff,0xdedff5],bend:[ink,ice,0x468fff]}],
+ areas:[[1490,480,{road:0x9f7476,line:[0xffbf54,0xffe6c6,0xffc7ba],bend:[0x441225,0xffda73,red],lamp:[0x371824,0x643a32,0xffd173,0xff592c]}],[3030,510,{road:0x6577a3,bend:[ink,ice,violet],lamp:[0x24294b,0x515e7b,0xffdea6,0xff9638]}],[5040,470,{road:0x5b7494,line:[0xffce76,0xb7f8ff,0xdedff5],bend:[ink,ice,0x468fff]}],
   [6820,600,{road:0x826b95,bend:[ink,0xffdc5e,pink]}]],
  sounds:[{play:'city',from:0,to:3480,level:.58},{play:'crowd',at:[crossing,12],reach:235,level:.58},
   {play:'crowd',from:1870,to:3100,level:.44},{play:'city',from:3450,to:5400,level:.29},
@@ -161,7 +161,7 @@ function lantern(p,x,y,z,r,c){
 }
 // Wooden town houses, wall to wall: k picks what a house sells, its walls and its roof. Its front is
 // at z=0, w wide: a shop, a tea room or a lattice under a small roof, and rooms behind paper above.
-const timber=[0x5a3422,0x6e2f20,0x3a2a2a,0x7a4a2c],walls=[0xe6d6b8,0xd0a468,0xf0e8da,0x3c4a72,0xb8523a],cloth=[0xa02835,0x1f5a68,0x352857,0xc8862c],tiles=[0x4a5068,0x3a3c50,0x5a5260];
+const timber=[0x8e2a1a,0x7a2c1c,0x4a2428,0x9a3c22],walls=[0xf0b070,0xe0803a,0xb83224,0x3c4a92,0xc8402a],cloth=[0xa02835,0x1f5a68,0x352857,0xc8862c],tiles=[0x4a5068,0x3a3c50,0x5a5260];
 // A lamp of paper in a wooden frame, on a post at the kerb.
 function andon(p){
  p.box(0,.3,0,.62,.6,.62,0x8a8690,surface.ashlar);p.box(0,1.9,0,.17,3.4,.17,0x3a2620,surface.wood);p.box(0,3.62,0,.78,.1,.78,0x3a2620,surface.wood);p.box(0,4.12,0,.56,.9,.56,0xffd9a4,lit);
@@ -169,7 +169,7 @@ function andon(p){
  p.slope(oblong(-.6,-.6,.6,.6),4.66,oblong(-.06,-.06,.06,.06),5.06,0x4a5068);p.box(0,4.63,0,.98,.07,.98,0x3a2620,surface.wood)
 }
 function townHouse(p,k,w){
- const {pick}=azure,wood=pick(timber,k),wall=pick(walls,k,1),tile=pick(tiles,k,2),kind=floor(3*dice(k,3)),up=2.7+.5*floor(2*dice(k,4)),base=3.15,eave=base+.75+up,deep=11,e=w/2,W=surface.wood,{slab,glass}=azure.trimming(p,w,deep),lamp=[0xffb45c,0xffc87c,0xff9a48][floor(3*dice(k,5))];
+ const {pick}=azure,wood=pick(timber,k),wall=pick(walls,k,1),tile=pick(tiles,k,2),kind=floor(3*dice(k,3)),up=2.7+.5*floor(2*dice(k,4)),base=3.15,eave=base+.75+up,deep=11,e=w/2,W=surface.wood,{slab,glass}=azure.trimming(p,w,deep),lamp=[0xffc574,0xffd894,0xffae5c][floor(3*dice(k,5))];
  // The body, its posts and beams.
  p.box(0,eave/2-1,deep/2+.12,w,eave+2,deep,wall,surface.plaster);
  for(const x of [-e+.11,e-.11])p.box(x,eave/2,-.02,.22,eave,.3,wood,W);

@@ -239,6 +239,7 @@ vertexShader:`varying vec3 ray;void main(){ray=position;gl_Position=(projectionM
 fragmentShader:`#include <air>
 varying vec3 ray;uniform float aurora,solid;uniform vec3 ground,disc,cloudLit,cloudShade,peakFoot,peakLit,peakSnow,moonWay;
 float hash(vec2 p){return fract(sin(dot(mod(p,1000.),vec2(23.53,54.38)))*43758.54);}
+float puffs(vec2 p){return texture2D(cloudField,p).r;}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
 uniform sampler2D day,dusk,peaks;uniform vec3 bankFrom,bankTo;uniform float bankMix;
 // The clouds of one sky at azimuth a (ax, ay is how it changes over the screen): light from
@@ -295,6 +296,15 @@ void main(){
   c.r/=1.+1.1*c.r*smoothstep(.6,1.,airDark.z);
   col=mix(col,cloudLit*(.75+.6*exp(-3.*q)),.5*c.a*shown);
   col=col*(1.-c.b*shown)+(cloudLit*c.r*.62+cloudShade*c.g*.85)*shown;
+ }
+ // By night broken clouds drift over the whole sky, their edges in the light of the city and the
+ // moon. Look into each toward the moon: a neighbour can shade all but its fine rim.
+ if(h>.015&&moon>0.&&airShape.w>0.){
+  vec2 p=d.xz/(h+.13)*.14+cloudDrift(),to=moonWay.xz;p+=.045*(puffs(p*2.3)-.5);
+  float detail=puffs(p.yx*6.3)-.5,n=puffs(p)+.22*detail+.09*(puffs(p*14.)-.5),depth=n+airShape.w-.96;
+  float side=n-.68*puffs(p+.016*to)-.32*puffs(p+.048*to),rim=(1.-smoothstep(0.,.105,depth))*smoothstep(-.12,.06,side);
+  vec3 c=mix(cloudShade,cloudLit,smoothstep(-.08,.88,.48+3.6*side-2.1*depth+.45*detail))+moon*vec3(.21,.36,.78)*exp(-5.*mq)*(.19+2.25*rim);
+  col=mix(col,c,min(1.,moon*6.)*smoothstep(-.04,.05,depth)*smoothstep(.02,.16,h)*(.95-.36*moon*exp(-15.*mq)));
  }
  // The mountains, in the light that everything stands in. Haze lies thickest at their foot.
  float size=.21*airDark.y,up=h/max(length(d.xz),.01);

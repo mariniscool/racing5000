@@ -77,7 +77,7 @@ const skies={
  night:{exposure:1.15,sun:[.37,-.16,0xff9a58,0],light:[-.75,.62,0x9fbcff,.95],
   sky:[0x2c4272,0x14224c,0x070c22,0x0c1220],glow:[0x4a5a9a,.12,2],ambient:[0x6f8cd0,0x2e3450,.62],
   haze:[.0024,120],clouds:[0x42558c,0x131b3a,.36],peaks:[.95,0x263a66,0x4a66a4,0x9fb6e6],moon:[-.3,.3,1],stars:1,aurora:0,lamps:1,
-  lift:[0,.004,.016],gamma:[.99,1,1.03],gain:[.97,.99,1.05],saturation:1.05,
+  lift:[0,.004,.016],gamma:[.99,1,1.03],gain:[.97,.99,1.05],saturation:1.13,
   stripes:[0xff7ecb,0xa878ff,0x5aa2ff]}
 };
 const plainWorld={

@@ -495,7 +495,9 @@ void main(){
   // In a town other houses stand in it.
   if(kind>0.){float turn=atan(d.x,d.z)*7.,high=.06+.3*hash(vec2(floor(turn),3.))+.12*hash(vec2(floor(turn*2.7),5.));
    sky=mix(sky,mix(airLow*.16,vec3(.9,.7,.45),dusk*.5*step(.72,hash(floor(vec2(turn*11.,d.y*70.))))*aa),1.-smoothstep(high-.01,high+.01,d.y));}
-  vec3 lamp=(fract(s*13.)>.74?vec3(.45,.75,1.):fract(s*13.)>.4?vec3(1.,.76,.5):vec3(1.,.58,.3))*(.25+1.7*dusk)*(.3+pow(fract(s*37.),2.)),shine=sky*fresnel+sunTint*sunShade(ray,n)*pow(max(dot(d,sunWay),0.),60.)*1.4;
+  float t=fract(s*13.),cool=.12+.8*hash(vec2(id*97.,5.)),shade2=hash(vec2(id*31.,9.));
+  // Each house has a light of its own, cold blue, violet or warm, with a few rooms in another.
+  vec3 lamp=(t<cool?shade2>.62?vec3(.72,.42,1.):vec3(.26,.7,1.):t<.5+.5*cool?vec3(1.,.72,.42):vec3(1.,.5,.24))*(.25+1.7*dusk)*(.3+pow(fract(s*37.),2.)),shine=sky*fresnel+sunTint*sunShade(ray,n)*pow(max(dot(d,sunWay),0.),60.)*1.4;
   vec3 pit=paint*.05+on*lamp*.8;
   if(near>0.&&pane>0.){
    vec2 size=vec2(2.6,3.8)*metres,lo=open.xy*size,hi=open.zw*size,q=fract(cell)*size+way.xy*made.z/way.z,over=max(lo-q,q-hi);float px=max(fine.x,fine.y);

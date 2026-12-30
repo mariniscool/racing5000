@@ -44,8 +44,9 @@ for(const m of [teal,dark,glass,lens])m.onBeforeCompile=shader=>{
  shader.fragmentShader=`varying vec3 panel;uniform samplerCube cube;uniform float cubed;uniform vec3 since[6];
  // The surroundings in direction r, some 9 m away: their light, and how much of the sky they hide.
  vec4 roundabout(vec3 r,float rough){
-  if(cubed<.5)return vec4(0.);
-  vec3 a=abs(r);int i=a.x>a.y&&a.x>a.z?r.x>0.?0:1:a.y>a.z?r.y>0.?2:3:r.z>0.?4:5;
+  // Below is the road under the car, in its shade: the nearest asphalt that the pictures show.
+  if(cubed<.5)return vec4(0.,0.,0.,.75*smoothstep(.15,.75,-r.y));
+  r.y=max(r.y,-.95*max(max(abs(r.x),abs(r.z)),.001));vec3 a=abs(r);int i=a.x>a.y&&a.x>a.z?r.x>0.?0:1:a.y>a.z?r.y>0.?2:3:r.z>0.?4:5;
   vec4 c=textureLod(cube,normalize(r)*9.+since[i],1.+5.*rough);return vec4(c.rgb,min(c.a,1.));
  }
  `+shader.fragmentShader.replace('#include <lights_physical_fragment>',`

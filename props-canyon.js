@@ -6,7 +6,7 @@ const {dice,pick}=azure,gold=0xe8b84c;
 // The heights at which one layer of rock ends and the next begins, the same all
 // through the canyon, and the colour of each layer.
 const levels=[-16,-11,-7,-2,3,9,13,21,25,34,38,47,52,61,66,75,80,89,94,103,110,119,126,136,145,158,170,185,200,220];
-const red=[0xa8644a,0xb37254,0xbf8866,0xab6a50,0xb87c5c,0xa3604a,0xb27052,0xc49474,0xa86650,0xb97a5a];
+const red=[0x9a3e26,0xc65e34,0xe6a672,0xb84a2a,0xdc8a54,0xa23e26,0xcf6c3e,0xf0bc88,0xb04528,0xd67844];
 // Two or three layers stand up together in one tall cliff, each a little back from the one
 // below; only the last of them ends in a wide ledge.
 const sheer=levels.map((y,k)=>.72*levels[k-k%3]+.28*y);
