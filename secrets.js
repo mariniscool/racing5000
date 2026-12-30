@@ -32,7 +32,7 @@ const secrets=(()=>{
   const {at,t}=momentAt(s),a=moments[max(at-1,0)].sky,b=moments[at].sky,o={};
   for(const k in skyNow)o[k]=a[k].map((v,i)=>mix(v,b[k][i],t));
   const p=a.beam,q=b.beam,same=p.sunny===q.sunny,x=same?t:+(t>=.5),power=same?1:x?smooth(.5,1,t):1-smooth(.1,.5,t);
-  o.beam={way:p.way.map((v,i)=>mix(v,q.way[i],x)),tint:p.tint.map((v,i)=>mix(v,q.tint[i],x)*power),sunny:(x?q:p).sunny};
+  o.beam={way:p.way.map((v,i)=>mix(v,q.way[i],x)),tint:p.tint.map((v,i)=>mix(v,q.tint[i],x)*power),sunny:(x?q:p).sunny,bank:(t<.5?p:q).bank,banks:[p.bank,q.bank,t]};
   return o
  }
  // Lays the road of a place: its line in steps of STEP, then the arrays road.js swaps in.

@@ -23,7 +23,7 @@ soraTest('a ramp launches the car and it lands on the road',({check})=>{
  check(!run.air&&run.y===0&&mode==='drive','landed on the road');
  check(abs(shadow-.077)<.02&&abs(height-.027)<.2,'shadow '+shadow.toFixed(3)+' m over the road, car '+height.toFixed(2));
  check(abs(flew-time)<.05,'slow motion: '+flew.toFixed(2)+' s real for a '+time.toFixed(2)+' s flight');
- check(near>6.8&&far<9.5,'the camera left the chase: '+near.toFixed(1)+' to '+far.toFixed(1)+' m');
+ check(near>6.15&&far<8.85,'the camera left the chase: '+near.toFixed(1)+' to '+far.toFixed(1)+' m');
 });
 soraTest('a boost pad gives its own boost, not a drift boost',({check})=>{
  const pad=padLanes.find(([s])=>s-30>=practiceStart&&s+60<practiceEnd);

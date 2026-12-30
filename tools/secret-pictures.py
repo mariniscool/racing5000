@@ -16,13 +16,13 @@ from browsers import Browsers
 PLACES = {'crystal': ('sunset', 105), 'station': ('sunset', 75), 'ice': ('sunset', 27),
           'mushrooms': ('sunrise', 45), 'tomb': ('sunrise', 105), 'sea': ('sunrise', 105),
           'platform': ('tokyo', 45), 'pond': ('tokyo', 70), 'parking': ('tokyo', 44)}
-TAKE = r"""<script>{
+TAKE = r"""<script>addEventListener('load',()=>{
 secrets.build();const p=secrets.places.find(p=>p.id===%s);take(p);
 document.body.dataset.state=mode='drive';run.s=p.start+%d;run.speed=52;run.time=5;run.offset=1;run.follow=.73;
 draw();
 const small=texture(400,225,g=>{g.imageSmoothingQuality='high';g.drawImage(renderer.domElement,0,0,400,225)}).source.data.toDataURL('image/webp',.82);
 mode='ready';document.body.textContent=JSON.stringify([small])
-}</script>"""
+})</script>"""
 
 
 def take(browser, name):

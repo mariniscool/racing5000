@@ -7,10 +7,10 @@
 // the land stays under the road's own strips, except over the tunnels, where
 // it covers them (the portals hide the seam). Far tiles sink below the horizon
 // and their haze thins with height, so the peaks stand out
-// of the fog. Forests of low conifers ride on each tile as one instanced draw,
-// fewer of them below HIGH. Visual only: it never touches the simulation.
+// of the fog. Forests ride on each tile as one instanced draw (forest.js), fewer
+// trees of them below HIGH. Visual only: it never touches the simulation.
 const terrain=(()=>{
- const TILE=256,N=16,STEP=TILE/N,RANGE=1900,first=-45,last=centers.length-1;
+ const TILE=384,N=24,STEP=TILE/N,RANGE=1900,first=-45,last=centers.length-1;
  const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)};
  const ramp=(s,a,b,r)=>smooth(a-r,a+r,s)*(1-smooth(b-r,b+r,s));
  // Integer hash noise, so the world's rnd() sequence never moves.
@@ -19,11 +19,19 @@ const terrain=(()=>{
   const i=floor(x),j=floor(z),u=x-i,v=z-j,a=u*u*(3-2*u),b=v*v*(3-2*v);
   return mix(mix(hash(i,j),hash(i+1,j),a),mix(hash(i,j+1),hash(i+1,j+1),a),b)
  }
- // Ridged noise, 0..1: sharp crests, finer detail along them.
- function ridges(x,z,f=1/820){
-  let sum=0,amp=1,norm=0,w=1;
-  for(let o=0;o<5;o++){let n=1-abs(2*noise(x*f+o*31.7,z*f-o*17.3)-1);n*=n*w;w=clamp(n*1.7);sum+=n*amp;norm+=amp;amp*=.5;f*=2.03}
-  return sum/norm
+ // A piece of mountainside worn down by water (tools/backdrop.py) that repeats every CRAG
+ // metres: here its height round the mean, and in the shader below its slopes and gullies.
+ const CRAG=1600,worn=Uint8Array.from(atob(backdrop.heights),c=>c.charCodeAt(0));
+ const crag=(x,z)=>{
+  const u=x/CRAG*256,v=z/CRAG*256,i=floor(u),j=floor(v),h=(a,b)=>worn[(j+b&255)*256+(i+a&255)]-128;
+  return mix(mix(h(0,0),h(1,0),u-i),mix(h(0,1),h(1,1),u-i),v-j)
+ };
+ // Ridged noise, 0..1: sharp crests, finer detail along them, and above `foot` spurs and gullies.
+ function ridges(x,z,f=1/820,foot=.3){
+  let sum=0,amp=1,norm=0,w=1,g=f;
+  for(let o=0;o<5;o++){let n=1-abs(2*noise(x*g+o*31.7,z*g-o*17.3)-1);n*=n*w;w=clamp(n*1.7);sum+=n*amp;norm+=amp;amp*=.5;g*=2.03}
+  sum/=norm;
+  return sum+.0015*crag(x,z)*smooth(foot,foot+.25,sum)
  }
  // The route runs steadily toward -z: the road distance at a given z.
  function along(z){
@@ -67,7 +75,7 @@ const terrain=(()=>{
   // Under the road, and as much lower where a banked one falls away.
   // The way into a secret place needs as much room, but under a mountain.
   if((d<31||d<46&&!inside&&forks.some(f=>f.side===side&&s>f.from+30&&s<f.leave+140))&&!flag){y=min(y,yr-3-max(0,side*tilts[s]*9.5));flag=1}
-  out.y=y;out.flag=flag;out.d=d;out.forest=world.forest(sz,side);
+  out.y=y;out.flag=flag;out.d=d;out.forest=world.forest(sz,side,d);
   return out
  }
 
@@ -99,27 +107,37 @@ void finish(vec3 c){
  c=mix(c,airColor(normalize(vec3(ray.x,max(ray.y,.012*far),ray.z))),max(hazeAmount(ray*.75),smoothstep(${RANGE-480}.,${RANGE-60}.,far)));
  gl_FragColor=vec4(c,1.);
 }`;
- const landMat=new T.ShaderMaterial({fog:false,
-  vertexShader:`varying vec3 world,ray;
-void main(){vec3 p=position;world=p;${sink}ray=p-cameraPosition;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+ const landMat=new T.ShaderMaterial({fog:false,uniforms:{crags:horizon.pictures.crags},
+  vertexShader:`varying vec3 world,ray,lean;
+void main(){vec3 p=position;world=p;lean=normal;${sink}ray=p-cameraPosition;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
   fragmentShader:`${common}
+varying vec3 lean;uniform sampler2D crags;
 ${surfCode}
 void main(){
  ${areasAt('world')}
+ // Drawn land has flat facets, meadows and beds of stone; the rest is as rugged as a photograph.
+ float drawn=${ofArea(({land})=>(land.drawn||0).toFixed(1))};
+ vec3 n=normalize(mix(normalize(lean),facet(),drawn)),own=n;vec2 spot;float far=length(ray),near=1./(1.+.004*far);
+ // The spurs and gullies of the land, finer than its points, and smaller ones down to a metre.
+ // spur: 1 on a crest, 0 in a hollow. brook: where water runs down.
+ vec4 wide=texture2D(crags,world.xz/${CRAG}.),fine=texture2D(crags,world.zx/389.+.31);
+ float rugged=smoothstep(.03,.22,1.-n.y)*(1.-drawn),spur=mix(.5,wide.b*.55+fine.b*.45,rugged),brook=max(wide.a,fine.a*.85);
+ n=normalize(n+vec3(wide.r-.5+.8*(fine.g-.5),0.,wide.g-.5+.8*(fine.r-.5))*mix(.15,1.7,rugged)*(1.-drawn));
  // r varies from facet to facet but is smooth in the normal, so it stays steady across one.
- vec3 n=facet();vec2 spot;float r=.5+.5*sin(n.x*29.+n.z*23.),steep=1.-n.y,near=1./(1.+.004*length(ray));
- // Rock breaks through where it is steep, along its own bumps.
- vec4 stone=surfaceAt(1,world*.55,n,spot),turf=surfaceAt(2,world,n,spot);
+ float r=mix(clamp(fine.b*.7+wide.b*.3,0.,1.),.5+.5*sin(n.x*29.+n.z*23.),drawn),steep=1.-n.y;
+ // Rock breaks through where it is steep, along its own bumps. Where drawn land is steeper still
+ // hardly any grass is left between them, or it lies on a wall like a check.
+ vec4 stone=surfaceAt(drawn>.5?26:1,world*.55,own,spot),turf=surfaceAt(2,world,vec3(0.,1.,0.),spot);
  // Layers follow the hillside across facet edges. Let snow settle in
  // gullies, leaving the steep ledges exposed.
  float fold=texture2D(cloudField,world.xz/460.).r-.5;
- float bed=world.y*.31+fold*6.+1.4*(stone.b-1.);
- float strata=(.14*sin(bed)+.08*sin(bed*2.7))*(1.-smoothstep(.55,2.,fwidth(bed)));
- float h=world.y+22.*(r-.5)+68.*fold+14.*(stone.b-1.),snowy=${snowOn('world')};
- vec3 c=${either('soil')}*turf.b*meadow(world.xz);vec4 skin=turf;
- float bare=smoothstep(.26,.44,steep+.22*(stone.b-1.)),pale=smoothstep(150.,230.,h)*(1.-smoothstep(.55,.75,steep)),
+ float bed=(world.y+.16*(1.-drawn)*world.x)*.31+fold*6.+1.4*(stone.b-1.);
+ float strata=(.08*sin(bed)+.05*sin(bed*2.7))*(1.+.7*drawn)*(1.-smoothstep(.55,2.,fwidth(bed)));
+ float h=world.y+22.*(r-.5)*drawn+68.*fold+14.*(stone.b-1.)-46.*(spur-.5)*rugged,snowy=${snowOn('world')};
+ vec3 bent=n,wild=mix(1.,turf.b,1./(1.+.01*far))*heath(world.xz,bent),c=${either('soil')}*mix(wild,turf.b*meadow(world.xz),drawn);vec4 skin=turf;n=normalize(mix(bent,n,drawn));
+ float bare=smoothstep(.2+.06*drawn,.4+.04*drawn,steep+mix(.16,.22-.2*smoothstep(.28,.4,steep),drawn)*(stone.b-1.)+(.3*(spur-.5)-.12*(brook-.45))*rugged),pale=smoothstep(150.,230.,h)*(1.-smoothstep(.55,.75,steep)),
   white=smoothstep(mix(265.,-6.,snowy),mix(300.,8.,snowy),h)*(1.-smoothstep(.45,.62,steep+.25*(1.-stone.b)));
- vec3 cliff=mix(${either('rock')},${either('peak')},pale)*stone.b*(1.+strata+.46*fold);
+ vec3 cliff=mix(${either('rock')},${either('peak')},pale)*stone.b*(1.+strata+.46*fold)*mix(1.,mix(.6,1.25,spur)*(1.+.25*smoothstep(.5,.8,brook)),rugged);
  c=mix(c,cliff,mix(bare,1.,pale));
  c=mix(c,${either('snow')},white);
  // Wet sand along the water, foam where the waves reach.
@@ -134,34 +152,11 @@ void main(){
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }`});
- // A conifer: two open six-sided cones, 1 m tall, on its own instanced
- // attributes (place and height, colour), so the world's InstancedMesh detail
- // stays as it is.
- const cone=(r,h,y)=>[...new T.ConeGeometry(r,h,6,1,true).translate(0,y,0).toNonIndexed().attributes.position.array];
- // Every other branch reaches further out and hangs lower.
- const conifer=[...cone(.36,.62,.36),...cone(.27,.5,.68)];
- for(let i=0;i<conifer.length;i+=3){const low=conifer[i+1]<.5,far=Math.hypot(conifer[i],conifer[i+2]);if(far>.1){const long=Math.round(Math.atan2(conifer[i],conifer[i+2])/PI*3)%2;conifer[i]*=long?1.12:.78;conifer[i+2]*=long?1.12:.78;conifer[i+1]+=long?-.03:.06}}
- const treePlace=`attribute vec4 spot;
-vec3 planted(){float a=fract(spot.x*.137+spot.z*.71)*6.283;vec3 p=position*spot.w;p.xz=mat2(cos(a),sin(a),-sin(a),cos(a))*p.xz;return p+spot.xyz;}`;
- const treeMat=new T.ShaderMaterial({fog:false,
-  vertexShader:`${treePlace}attribute vec3 tint;varying vec3 world,ray,paint;varying float hem,high;
-void main(){vec3 p=planted();world=p;high=position.y;hem=gl_VertexID<${conifer.length/6}?(position.y-.05)/.62+.22:(position.y-.43)/.5;paint=mix(tint,vec3(.62,.66,.78),smoothstep(.55,.8,position.y)*(${snowOn('spot')}))*(.6+.65*position.y);${sink}ray=p-cameraPosition;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
-  fragmentShader:`${common}varying vec3 paint;varying float hem,high;
-void main(){vec3 n=facet();vec2 spot;vec4 skin=surfaceAt(3,world*.7,n,spot);
- // Branches hang ragged at the hem of either cone, less so near the ground.
- if(hem<.32*(1.45-skin.b))discard;
- // Layers of branches: light at their tips, dark where the next one hangs over them.
- float row=high*7.+.9*skin.b,tier=mix(.62+.75*(1.-fract(row)),1.,smoothstep(.3,1.,fwidth(high)*7.));
- vec3 c=paint*skin.b*tier,glow=sunTint*pow(max(dot(normalize(ray),sunWay),0.),6.)*.25;
- finish(c*(lightOn(ray,bumped(n,skin,1./(1.+.008*length(ray))))+glow));
- #include <tonemapping_fragment>
- #include <colorspace_fragment>
-}`});
- // The same trees for the shadow maps.
- const treeDepth=new T.ShaderMaterial({fog:false,vertexShader:`${treePlace}
-void main(){gl_Position=projectionMatrix*viewMatrix*vec4(planted(),1.);}`,fragmentShader:'void main(){gl_FragColor=vec4(1.);}'});
+ // What grows on the land, as pictures of whole trees (forest.js): spruces, white ones in the
+ // snow, and broad trees where a colour of the world is a leaf's rather than a needle's.
+ const growth={green:[1,2].map(k=>forest.kind(wild.spruce,k)),white:[forest.kind(wild.white,1)],broad:[1,2].map(k=>forest.kind(wild.crown,k)),drawn:[1,2].map(k=>forest.kind(wild.fir,k))};
  // Share of the forest drawn per graphics level (LOW, MEDIUM, HIGH).
- const share=[.3,.6,1];
+ const share=[.35,.7,1];
  let level=typeof graphics==='object'?graphics.level:graphicsLevel;
 
  const tiles=new Map(),root=new T.Group();scene.add(root);
@@ -190,13 +185,13 @@ void main(){gl_Position=projectionMatrix*viewMatrix*vec4(planted(),1.);}`,fragme
     pos.push(...at(s+n*to,d*(i<2?l-out(s,-d):i<3?l+out(s,d):l),y??brow(t,s,l)-.3).toArray()));
    for(const [p,q] of [[2,3],[3,4],[4,5],[5,6],[6,7],[7,0]])index.push(...(d*to<0?[k+1,k+q,k+p]:[k+1,k+p,k+q]))
   }
-  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(index);
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(index);g.computeVertexNormals();
   g.computeBoundingSphere();g.boundingSphere.radius*=1.2;
   const crag=new T.Mesh(g,landMat);crag.castShadow=true;crag.userData={from:a,to:b,row:n};crags.push(crag);root.add(crag)
  }
  const probe={y:0,flag:0,d:0,forest:true};
  function build(i,j){
-  const n=N+1,pos=new Float32Array(n*n*3),flags=new Uint8Array(n*n),open=new Float32Array(n*n);let wet=false;
+  const n=N+1,pos=new Float32Array(n*n*3),lean=new Float32Array(n*n*3),flags=new Uint8Array(n*n),open=new Float32Array(n*n);let wet=false;
   for(let b=0;b<n;b++)for(let a=0;a<n;a++){
    const gx=i*N+a,gz=j*N+b,k=b*n+a;
    const x=gx*STEP+(hash(gx,gz*7+3)-.5)*STEP*.55,z=gz*STEP+(hash(gx*5+1,gz)-.5)*STEP*.55;
@@ -205,6 +200,12 @@ void main(){gl_Position=projectionMatrix*viewMatrix*vec4(planted(),1.);}`,fragme
    // tree line and where the world has them.
    open[k]=probe.d>52&&!probe.flag&&probe.y>-4&&probe.y<200&&probe.forest?1:0
   }
+  // Round slopes: the normal at every point, from the land on both sides of it, also
+  // where that belongs to the next tile.
+  const high=(a,b)=>{if(a>=0&&b>=0&&a<n&&b<n)return pos[(b*n+a)*3+1];const gx=i*N+a,gz=j*N+b;return ground(gx*STEP+(hash(gx,gz*7+3)-.5)*STEP*.55,gz*STEP+(hash(gx*5+1,gz)-.5)*STEP*.55,probe).y};
+  for(let b=0;b<n;b++)for(let a=0;a<n;a++){
+   const x=high(a-1,b)-high(a+1,b),z=high(a,b-1)-high(a,b+1),l=Math.hypot(x,2*STEP,z);lean.set([x/l,2*STEP/l,z/l],(b*n+a)*3)
+  }
   // The sea reads its depth from a map that wraps round the world: 1 at the
   // surface and above, 0 at 24 m deep.
   for(let b=0;b<N;b++)for(let a=0;a<N;a++){
@@ -212,7 +213,7 @@ void main(){gl_Position=projectionMatrix*viewMatrix*vec4(planted(),1.);}`,fragme
   }
   seaFloor.needsUpdate=true;
   const index=[],trees=[],y=k=>pos[k*3+1];
-  for(let b=0;b<N;b++)for(let a=0,tints=colorsAt(along(pos[3*b*n+2])).trees.map(c=>new T.Color(c));a<N;a++){
+  for(let b=0;b<N;b++)for(let a=0,s=along(pos[3*b*n+2]),white=snowy(floor(s)),{land:{drawn},trees:hues}=colorsAt(s),tints=hues.map(c=>new T.Color(c));a<N;a++){
    const k=b*n+a,q=[k,k+1,k+n+1,k+n],flip=hash(i*N+a+999,j*N+b)>.5;
    for(const t of flip?[[0,3,1],[1,3,2]]:[[0,3,2],[0,2,1]]){
     const v=t.map(m=>q[m]),f=v.map(m=>flags[m]);
@@ -220,11 +221,11 @@ void main(){gl_Position=projectionMatrix*viewMatrix*vec4(planted(),1.);}`,fragme
     if(v.every(m=>y(m)<-9.5))continue;
     index.push(...v)
    }
-   // Up to three trees a cell in the forest patches, on gentle slopes only.
+   // Up to six trees a cell in the forest patches, three on drawn land, on gentle slopes only.
    const patch=noise((i*N+a)/9,(j*N+b)/9),hs=q.map(y),rise=Math.max(...hs)-Math.min(...hs);
    if(rise>STEP*.85||!q.every(m=>open[m]))continue;
-   for(let t=0;t<3;t++){
-    if(hash(i*N+a+t*7919,j*N+b-t*104729)>smooth(.42,.72,patch)*.9)continue;
+   for(let t=0;t<(drawn?3:6);t++){
+    if(hash(i*N+a+t*7919,j*N+b-t*104729)>(drawn?smooth(.42,.72,patch)*.9:smooth(.3,.5,patch)*(t<3?.9:.75)))continue;
     const u=hash(i*N+a+t*31,j*N+b+57),w=hash(i*N+a-t*13,j*N+b+91);
     // Use the rendered triangle for all three coordinates. Bilinear
     // interpolation can leave a root suspended over a concave facet.
@@ -233,7 +234,8 @@ void main(){gl_Position=projectionMatrix*viewMatrix*vec4(planted(),1.);}`,fragme
     const pz=pos[3*k+2]*t0+pos[3*q[1]+2]*t1+pos[3*q[2]+2]*t2+pos[3*q[3]+2]*t3;
     const py=hs[0]*t0+hs[1]*t1+hs[2]*t2+hs[3]*t3-.6;
     // Random order, so a lower level draws an even share of the trees.
-    trees.push([hash(i*N+a+t,j*N+b+t*3),px,py,pz,(9+9*hash(i*N+a*3+t,j*N+b*5))*(1-.4*smooth(120,200,py)),tints[floor(hash(i*N+a+t*5,j*N+b*3)*tints.length)]])
+    const tint=tints[floor(hash(i*N+a+t*5,j*N+b*3)*tints.length)],luck=hash(i*N+a+t*11,j*N+b*7),all=growth[white?'white':drawn?'drawn':tint.r>tint.g*.95?'broad':'green'],{row,high,mean}=all[floor(luck*all.length)];
+    trees.push([hash(i*N+a+t,j*N+b+t*3),[px,py,pz,(9+9*hash(i*N+a*3+t,j*N+b*5))*(1-.4*smooth(120,200,py))/high,row,luck*40,white?tint.clone().setScalar(1):new T.Color(tint.r/mean.r,tint.g/mean.g,tint.b/mean.b)]])
    }
   }
   const tile=new T.Group();
@@ -241,23 +243,19 @@ void main(){gl_Position=projectionMatrix*viewMatrix*vec4(planted(),1.);}`,fragme
   // Where the sea shows: graphics.js mirrors it only while such a tile is in view.
   tile.userData.wet=wet&&new T.Sphere(V(i*TILE+TILE/2,water.position.y,j*TILE+TILE/2),TILE*.72);
   if(index.length){
-   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setIndex(index);g.computeBoundingSphere();
+   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('normal',new T.BufferAttribute(lean,3));g.setIndex(index);g.computeBoundingSphere();
    g.boundingSphere.radius*=1.2;
    const land=new T.Mesh(g,landMat);land.castShadow=true;tile.add(land)
   }
   if(trees.length){
    trees.sort((m,o)=>m[0]-o[0]);
-   const g=new T.InstancedBufferGeometry(),spot=new Float32Array(trees.length*4),tint=new Float32Array(trees.length*3);
-   trees.forEach(([,x,y,z,h,c],o)=>{spot.set([x,y,z,h],o*4);c.toArray(tint,o*3)});
-   // Its own copy of the cone: disposing a tile must not free a shared buffer.
-   g.setAttribute('position',new T.Float32BufferAttribute(conifer,3));
-   g.setAttribute('spot',new T.InstancedBufferAttribute(spot,4));g.setAttribute('tint',new T.InstancedBufferAttribute(tint,3));
+   const wood=forest.far(trees.map(t=>t[1])),g=wood.geometry;
    g.userData.trees=trees.length;g.instanceCount=Math.round(trees.length*share[level]);
    // Include the full canopy and the maximum horizon sink for visible trees.
    const bounds=new T.Box3(),point=V();
-   for(const [,x,y,z,h] of trees){
-    bounds.expandByPoint(point.set(x-h*.37,y,z-h*.37));
-    bounds.expandByPoint(point.set(x+h*.37,y+h,z+h*.37))
+   for(const [,[x,y,z,k]] of trees){
+    bounds.expandByPoint(point.set(x-k*4,y,z-k*4));
+    bounds.expandByPoint(point.set(x+k*4,y+k*12,z+k*4))
    }
    g.boundingSphere=bounds.getBoundingSphere(new T.Sphere());
    tile.userData.forest=g;
@@ -265,9 +263,22 @@ void main(){gl_Position=projectionMatrix*viewMatrix*vec4(planted(),1.);}`,fragme
    g.userData.halfHeight=box.y*.5;
    g.userData.mid=g.boundingSphere.center.y;
    g.userData.reach=Math.hypot(box.x,box.z)*.5;
-   const trunks=new T.Mesh(g,treeMat);trunks.castShadow=true;trunks.customDepthMaterial=treeDepth;tile.add(trunks)
+   tile.add(wood)
   }
   root.add(tile);tiles.set(i+','+j,tile)
+ }
+ // The height of the land as it is drawn at x, z: on its facets, where the relief is smooth.
+ const corners=new Map();
+ function facet(x,z){
+  const corner=(a,b)=>{const key=a+','+b;let c=corners.get(key);if(!c){const u=a*STEP+(hash(a,b*7+3)-.5)*STEP*.55,w=b*STEP+(hash(a*5+1,b)-.5)*STEP*.55;corners.set(key,c=[u,ground(u,w,probe).y,w])}return c},i=floor(x/STEP),j=floor(z/STEP);
+  for(let b=j-1;b<=j+1;b++)for(let a=i-1;a<=i+1;a++){
+   const q=[corner(a,b),corner(a+1,b),corner(a+1,b+1),corner(a,b+1)];
+   for(const t of hash(a+999,b)>.5?[[0,3,1],[1,3,2]]:[[0,3,2],[0,2,1]]){
+    const [A,B,C]=t.map(m=>q[m]),e=(B[0]-A[0])*(C[2]-A[2])-(C[0]-A[0])*(B[2]-A[2]),u=((x-A[0])*(C[2]-A[2])-(C[0]-A[0])*(z-A[2]))/e,v=((B[0]-A[0])*(z-A[2])-(x-A[0])*(B[2]-A[2]))/e;
+    if(u>=0&&v>=0&&u+v<=1)return A[1]+u*(B[1]-A[1])+v*(C[1]-A[1])
+   }
+  }
+  return ground(x,z,probe).y
  }
  function drop(key,tile){
   root.remove(tile);tile.traverse(o=>{if(o.isMesh)o.geometry.dispose()});tiles.delete(key)
@@ -277,7 +288,7 @@ void main(){gl_Position=projectionMatrix*viewMatrix*vec4(planted(),1.);}`,fragme
  // are released, a little later than they come: but after a jump at once, so that a
  // restart draws no more than a fresh page.
  const seen=V(1e9,0,0);
- function frame(p,all=false,budget=2){
+ function frame(p,all=false,budget=1){
   if(seen.distanceTo(p)>150)all=true;seen.copy(p);
   const ci=floor(p.x/TILE),cj=floor(p.z/TILE),reach=Math.ceil(RANGE/TILE)+1,want=[];
   const near=(i,j)=>max(0,abs((i+.5)*TILE-p.x)-TILE/2)**2+max(0,abs((j+.5)*TILE-p.z)-TILE/2)**2;
@@ -314,5 +325,5 @@ void main(){gl_Position=projectionMatrix*viewMatrix*vec4(planted(),1.);}`,fragme
   for(const {userData:{wet}} of tiles.values())if(wet&&wet.distanceToPoint(cam.position)<50&&view.intersectsSphere(wet))return true;
   return false
  }
- return {crags,smooth,ramp,ridges,bulk,brow,frame,level:setLevel,ground,nearest,seesWater,tiles,root,landMat,treeMat}
+ return {crags,smooth,ramp,ridges,bulk,brow,frame,level:setLevel,ground,facet,nearest,seesWater,tiles,root,landMat}
 })();

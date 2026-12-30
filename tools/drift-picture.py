@@ -11,7 +11,7 @@ import sys
 import shots
 from browsers import Browsers
 
-TAKE = r"""<script>{
+TAKE = r"""<script>addEventListener('load',()=>{
 let eye=null;const own=camera.updateProjectionMatrix.bind(camera);
 camera.updateProjectionMatrix=()=>{if(eye)eye();own()};
 muted=true;reset();change('ready');toggle();run.s=5760;run.speed=58;keys.KeyW=true;
@@ -26,7 +26,7 @@ eye=()=>{camera.position.copy(at(s-6.2,l+side*1.3,1.1));camera.lookAt(at(s+3,l+s
 draw();draw();
 const photo=renderer.domElement.toDataURL('image/webp',.82);
 mode='ready';document.body.textContent=JSON.stringify([photo])
-}</script>"""
+})</script>"""
 
 
 def main():

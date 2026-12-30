@@ -15,18 +15,18 @@ from browsers import Browsers
 
 # The name of a picture, as `picture` in cups.js, and the metres where it is taken.
 PLACES = {'sunrise': 5250, 'sunrise-evening': 1780, 'sunrise-dawn': 110,
-          'sunset': 900, 'sunset-day': 3510, 'sunset-rain': 5720,
+          'sunset': 4640, 'sunset-day': 3510, 'sunset-rain': 5720,
           # Its letters show, so they have to be turned as in a mirrored round.
           'sunset-rain-mirrored': 5720,
           'tokyo': 295, 'tokyo-firstlight': 5540, 'tokyo-squall': 4130,
           'tokyo-mirrored': 295, 'tokyo-firstlight-mirrored': 5540, 'tokyo-squall-mirrored': 4130}
 LIGHT = "<script>{const {about,...look}=cups.looks[%s][%s]||{};Object.assign(worlds[%s],look,{mirrored:%s})}</script>"
-TAKE = r"""<script>{
+TAKE = r"""<script>addEventListener('load',()=>{
 document.body.dataset.state=mode='drive';run.s=%d;run.speed=52;run.time=run.s/60;
 draw();
 const small=texture(480,270,g=>{g.imageSmoothingQuality='high';g.drawImage(renderer.domElement,0,0,480,270)}).source.data.toDataURL('image/webp',.82);
 mode='ready';document.body.textContent=JSON.stringify([small])
-}</script>"""
+})</script>"""
 
 
 def take(browser, name):

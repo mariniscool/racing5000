@@ -60,7 +60,7 @@ const summit=(()=>{
   for(const [y,r] of [[.55,.72],[1.5,.52],[2.2,.36]])p.put('ball',0,y,0,r,r,r,snow,surface.snow);p.put('cone',0,2.2,-.5,.07,.5,.07,0xf08030,surface.plain,0,-PI/2);p.put('drum',0,1.86,0,.4,.16,.4,[0xd8403a,0x3a80c0][k%2]);p.put('drum',0,2.55,0,.42,.05,.42,0x22202c);p.put('drum',0,2.76,0,.27,.42,.27,0x22202c);
   for(const s of [-1,1]){p.put('dot',s*.12,2.3,-.33,.05,.05,.05,0x181820);wild.limb(p,[[s*.4,1.6,0,.04],[s*1.1,2+.2*(k%2),0,.02]],0x4a3428,3)}for(const y of [1.3,1.6])p.put('dot',0,y,-.52,.05,.05,.05,0x181820)
  }
- function skier(p,k){azure.person(p,k);for(const s of [-1,1]){p.box(s*.16,.05,-.1,.12,.05,1.9,[0xf04a4a,0x3a9ae0,0xf4c040][k%3]);wild.limb(p,[[s*.42,1.05,-.25,.02],[s*.5,0,.35,.02]],0xd8d8e0,3)}}
+ function skier(p,k){azure.person(p,k);for(const s of [-1,1]){p.box(s*.16,.05,-.1,.12,.05,1.9,[0xf04a4a,0x3a9ae0,0xf4c040][k%3]);wild.limb(p,[[s*.22,.98,-.12,.016],[s*.4,0,.2,.016]],0xd8d8e0,3)}}
  // An arch of old ice over the road, lit from inside: its front to the player, 15 m
  // to either side and 17 m high at its lowest.
  function iceArch(p){
@@ -73,10 +73,8 @@ const summit=(()=>{
   }
   for(const s of [-1,1])for(let i=0;i<9;i++){const a=i*2.4,r=1.2+1.9*sqrt(i),h=5.4-1.35*sqrt(i);p.put('dot',s*(21+r*cos(a)),h*.35,-3+r*sin(a)*1.3,.5+.08*h,h,.5+.08*h,[0x6adcff,0x8aa8ff,0xb4f0ff][i%3],i%3?surface.plain:lit,a,.18*cos(a),.2*sin(a))}
  }
- // A bowl of fire on a stand, and its flame.
+ // A bowl for a fire on a stand.
  const bowl=p=>{p.put('drum',0,.15,0,.7,.3,.7,0x4a4658);p.put('post',0,.8,0,.16,1.4,.16,0x3a3648);p.put('cone',0,1.6,0,.75,-.7,.75,0x4a4658);p.put('drum',0,1.96,0,.62,.08,.62,0xffa040,lit)};
- const flame=p=>azure.fire(p,2);
- const flicker='float f=max(0.,transformed.y-2.);transformed.y+=f*(.22*sin(t*9.)+.14*sin(t*15.3));transformed.xz+=f*.13*vec2(sin(t*5.7),cos(t*6.9));';
  // The observatory beyond the finish: a round house of stone under a ribbed dome whose
  // slit stands open, with a smaller dome, a stair with lamps and a mast.
  function observatory(p){
@@ -172,5 +170,5 @@ const summit=(()=>{
  function build(s){
   if(s===lift)cableway(s)
  }
- return {build,lift,lodges,chalet,chapel,star,feast,rock,bank,snowman,skier,iceArch,bowl,flame,flicker,observatory}
+ return {build,lift,lodges,chalet,chapel,star,feast,rock,bank,snowman,skier,iceArch,bowl,observatory}
 })();

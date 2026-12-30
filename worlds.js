@@ -77,7 +77,7 @@ const skies={
  night:{exposure:1.15,sun:[.37,-.16,0xff9a58,0],light:[-.75,.62,0x9fbcff,.95],
   sky:[0x2c4272,0x14224c,0x070c22,0x0c1220],glow:[0x4a5a9a,.12,2],ambient:[0x6f8cd0,0x2e3450,.62],
   haze:[.0024,120],clouds:[0x42558c,0x131b3a,.36],peaks:[.95,0x263a66,0x4a66a4,0x9fb6e6],moon:[-.3,.3,1],stars:1,aurora:0,lamps:1,
-  lift:[0,.004,.016],gamma:[.99,1,1.03],gain:[.97,.99,1.05],saturation:1.05,
+  lift:[0,.004,.016],gamma:[.99,1,1.03],gain:[.97,.99,1.05],saturation:1.13,
   stripes:[0xff7ecb,0xa878ff,0x5aa2ff]}
 };
 const plainWorld={
@@ -153,7 +153,9 @@ const plainWorld={
  // what stands round it: (s, side) => [colour, l, h], or null.
  neon:()=>null,
  leaves:()=>false,    // s => whether leaves fall
+ litter:[],           // where they lie on the road, stretches like those of rain, in up to five colours of tints.leaf
  surf:()=>0,          // s => how much sea there is to hear, 0 to 1
+ wind:1,               // the waves of the sea: 1 has white horses, under .6 it lies calm
  // What else there is to hear, by the name of a recording in sounds.js. Along a stretch:
  // {play, from, to, level}. Louder toward a place: {play, at:[s,l], reach, level}, silent
  // `reach` metres away. Once, as the car comes within `lead` metres of a place: {play, at, lead, level}.
@@ -205,7 +207,7 @@ const plainWorld={
   verge:[0x77777c,0x55565a,0x8a8a8e],            // kerb, shoulder, the two lowered at a crossing
   gravel:[0x867965,0x817460],                    // the soft shoulder, by turns
   wall:[0xa39c90,0x989185,0xc4bdb0],             // a wall's stones, by turns, and its coping
-  rail:[0x6c7178,0xb4b9be,0x4a4e55,0xffbd66],    // beam, its top edge, posts, reflectors
+  rail:[0xaab0b4,0xb4b9be,0x4a4e55,0xffbd66],    // beam, its top edge, posts, reflectors
   lamp:[0x34373d,0x30333a,0xfff0c4,0xffb070],    // post, arm, bulb, glow
   bend:[0x26282e,0xffbd5a,0xff5d19],             // arrow boards: board, arrow, glow
   // Road, wall, lower band, upper band, ribs, ceiling, its sides, beams.
@@ -215,7 +217,7 @@ const plainWorld={
   slope:0x4f6a44,                                // the default side()'s slopes
   sea:[0x06364a,0x2fb3ac],                       // deep, and over a shallow bottom
   // The land: pairs that each facet picks a shade between.
-  land:{soil:[0x3e5a3a,0x55704a],rock:[0x6a6660,0x85807a],peak:[0x7e7a78,0x96918e],snow:[0xe8ecf2,0xf8fafc],shore:0xb09a78},
+  land:{soil:[0x3e5a3a,0x55704a],rock:[0x6a6660,0x85807a],peak:[0x7e7a78,0x96918e],snow:[0xe8ecf2,0xf8fafc],shore:0xb09a78,drawn:0},
   trees:[0x2f5433,0x3d6338,0x2a4c36,0x4c6b38,0x33583f]
  },
  // Areas with other colours, like `light`: [from, over how many metres, colours].

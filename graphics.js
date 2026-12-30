@@ -10,7 +10,7 @@ const graphics=(()=>{
  let chosen=graphicsLevel,level=chosen,changed=false;
  // Set by play.js: adopts the new level's render size cap.
  let onLevel=null;
- const stats={targets:0,envBuilds:0,postFrames:0,mirrorFrames:0,shadowFrames:0};
+ const stats={targets:0,envBuilds:0,postFrames:0,mirrorFrames:0,aroundFrames:0,shadowFrames:0};
  // Where the camera is, from lighting().
  const seen={s:0,inside:0};
  const tune={contact:.92,threshold:1.05,near:.44,far:.31,vignette:.18,shafts:.45,flare:.56,haze:.0006};
@@ -25,7 +25,9 @@ const graphics=(()=>{
  const shiny=new Set([trafficSkin]);
  car.traverse(o=>{if(o.isMesh&&o.material.isMeshStandardMaterial)shiny.add(o.material)});
  function updateEnv(s){
-  if(!views.length){
+  // Before the clouds are loaded there is a sky to compile for, or every shader is made twice.
+  env??=pmrem.fromScene(skyScene,0,.1,100);
+  if(horizon.ready&&!views.length){
    const now=skyTime.value;skyTime.value=0;
    for(const own of [...moments.map(m=>m.sky),...secrets.skies]){
     // The disc itself is left to the sun light's own highlight.
@@ -33,11 +35,11 @@ const graphics=(()=>{
     views.push(pmrem.fromScene(skyScene,0,.1,100));stats.envBuilds++
    }
    // A one-off hitch; the frame loop must not read it as slowness.
-   skyTime.value=now;env??=views[0].clone();mixed=-1;changed=true
+   skyTime.value=now;mixed=-1;changed=true
   }
   // Mixing two such pictures costs next to nothing, so it can follow the car.
   const {at,t}=momentAt(s),[a,b,k]=detour?detour.view(s):[max(at-1,0),at,t],now=a*1e4+b*100+k;
-  if(now!==mixed){mixed=now;post.blend(views[a],views[b],k,env)}
+  if(views.length&&now!==mixed){mixed=now;post.blend(views[a],views[b],k,env)}
   scene.environment=level?env.texture:null;
   for(const m of shiny)m.envMap=level?null:env.texture
  }
@@ -47,7 +49,7 @@ const graphics=(()=>{
  renderer.domElement.addEventListener('webglcontextlost',()=>{if(mode==='drive')change('pause')});
  renderer.domElement.addEventListener('webglcontextrestored',()=>{
   for(const view of views)view.dispose();
-  views=[];env?.dispose();env=null;sun.castShadow=renderer.shadowMap.enabled=false;apply();requestAnimationFrame(draw)
+  views=[];env?.dispose();env=null;forest.lost();sun.castShadow=renderer.shadowMap.enabled=false;apply();requestAnimationFrame(draw)
  });
 
  // Sun shadows. Three's own shadow pass draws one map per range, side by side;
@@ -57,7 +59,9 @@ const graphics=(()=>{
  // toward the sun things still cast: on HIGH as far for each, or a tall tower
  // would lose its shadow in the nearest map. What reaches beyond that is pressed
  // flat onto the map's near side instead of cut off.
- T.ShaderLib.depth.vertexShader=T.ShaderLib.depth.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\ngl_Position.z=max(gl_Position.z,-gl_Position.w);');
+ T.ShaderLib.depth.vertexShader='flat varying vec2 vKind;varying vec3 vCorner;\n'+wayCode+'\n'+T.ShaderLib.depth.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>'+cardCode).replace('#include <project_vertex>','#include <project_vertex>\ngl_Position.z=max(gl_Position.z,-gl_Position.w);vKind=uv;int own=gl_VertexID%3;vCorner=vec3(own==0,own==1,own==2);');
+ // Leaves throw the shadow of leaves (fuller() in materials.js).
+ T.ShaderLib.depth.fragmentShader=T.ShaderLib.depth.fragmentShader.replace('#include <common>','#include <common>\nflat varying vec2 vKind;varying vec3 vCorner;\n#include <surface>').replace('#include <logdepthbuf_fragment>','#include <logdepthbuf_fragment>\nif(vKind.y>4000.){vec2 q,leafUv;float empty=leafAt(vKind,vCorner,q,leafUv).a;if(grown(empty,leafUv,1.3)<.5)discard;}');
  const shade=(()=>{
   const plans=[null,{size:4096,ranges:[[90,83,190]]},{size:2048,ranges:[[16,8,420],[54,40,420],[200,160,420]]}];
   // A camera for each range: three sends a camera's projection to a shader only when
@@ -193,13 +197,39 @@ const graphics=(()=>{
    // What reads the mirror is drawn into it too, and must not read it then.
    u.mirror.value=null;
    u.mirrored.value=-u.mirrored.value;
-   renderer.setRenderTarget(target);renderer.render(scene,eye);renderer.setRenderTarget(null);
+   forest.whole(true);renderer.setRenderTarget(target);renderer.render(scene,eye);renderer.setRenderTarget(null);forest.whole(false);
    u.mirrored.value=-u.mirrored.value;u.mirror.value=target.texture;
    pavement.visible=true;for(const o of hidden)o.visible=true;renderer.setClearColor(clear,alpha);
    air.shadeInfo.value.x=count;placeLights(camera.position);
    stats.mirrorFrames++
   }
   return {draw,release(){target.setSize(1,1)}}
+ })();
+
+ // What the car drives past, in its paint and windows (car.js), on HIGH: the world without
+ // the sky, in a small cube round the car. One of its sides is drawn a frame, never the one
+ // below. Until its next turn the shader moves each side along with the car, so what
+ // passes glides over the body instead of jumping. It shows every landmark within reach, also
+ // one that the picture leaves out by now, or that would vanish from the rear window.
+ const around=(()=>{
+  const target=new T.WebGLCubeRenderTarget(1,{type:T.HalfFloatType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter}),eyes=new T.CubeCamera(.3,320,target),{cube,cubed,since}=passing,centres=since.value.map(()=>V(1e6)),here=V(),clear=new T.Color(),turns=[5,0,4,1,2];
+  let turn=0;
+  eyes.coordinateSystem=renderer.coordinateSystem;eyes.updateCoordinateSystem();
+  function draw(){
+   cubed.value=+(level>1&&car.visible);if(!cubed.value)return;
+   if(target.width!==256)target.setSize(256,256);
+   here.copy(car.position);here.y+=.8;
+   // After a jump, as to the start, all sides at once.
+   const far=centres[5].distanceToSquared(here)>1600,u=water.material.uniforms,hidden=[car,sky,plume].filter(o=>o.visible),gone=landmarks.filter(o=>!o.visible),alpha=renderer.getClearAlpha(),count=air.shadeInfo.value.x,tall=heightPixels.value;
+   renderer.getClearColor(clear);renderer.setClearColor(0,0);for(const o of hidden)o.visible=false;for(const o of gone)o.visible=true;
+   u.mirrored.value=0;air.shadeInfo.value.x=0;heightPixels.value=256;cube.value=null;
+   eyes.position.copy(here);eyes.updateMatrixWorld();placeLights(here);forest.whole(true);
+   for(const i of far?turns:[turns[turn=(turn+1)%5]]){centres[i].copy(here);renderer.setRenderTarget(target,i);renderer.render(scene,eyes.children[i])}
+   renderer.setRenderTarget(null);forest.whole(false);for(const o of hidden)o.visible=true;for(const o of gone)o.visible=false;placeLights(camera.position);
+   cube.value=target.texture;heightPixels.value=tall;air.shadeInfo.value.x=count;renderer.setClearColor(clear,alpha);
+   centres.forEach((p,i)=>since.value[i].copy(here).sub(p));stats.aroundFrames++
+  }
+  return {draw,release(){target.setSize(1,1);for(const p of centres)p.setScalar(1e6)}}
  })();
 
  // From light to picture: bloom, light shafts, tone mapping and grade.
@@ -315,7 +345,10 @@ const graphics=(()=>{
     vec3 c=texture2D(frame,at).rgb*exposure;
     if(shade>0.)c*=1.-shadowAt(at)*shade*(1.-smoothstep(.52,1.6,max(c.r,max(c.g,c.b))));
     c+=texture2D(near,coord).rgb*strength.x+texture2D(far,coord).rgb*strength.y;
-    if(shafts>0.)c+=texture2D(rays,coord).rgb*shafts;
+    if(shafts>0.){
+     // Four soft taps over the noise of the first sample, or it shows as dots in shade and clear sky.
+     vec2 t=1.5/vec2(textureSize(rays,0));c+=(texture2D(rays,coord+t).rgb+texture2D(rays,coord-t).rgb+texture2D(rays,coord+vec2(t.x,-t.y)).rgb+texture2D(rays,coord-vec2(t.x,-t.y)).rgb)*.25*shafts;
+    }
     if(shown>0.){
      vec2 d=(coord-flare.xy)*vec2(aspect,1.);
      c+=shown*(vec3(1.,.48,.3)*.35*exp(-abs(d.y)*100.-abs(d.x)*2.2)
@@ -462,7 +495,7 @@ const graphics=(()=>{
  })();
  // One frame of the world, in all its passes.
  function render(){
-  mirror.draw();shade.frame();post.begin();
+  around.draw();mirror.draw();shade.frame();post.begin();
   renderer.render(scene,camera);post.end()
  }
 
@@ -512,7 +545,7 @@ const graphics=(()=>{
  function apply(){
   cold=true;changed=true;
   if(!level)post.release();
-  if(level<2)mirror.release();
+  if(level<2){mirror.release();around.release()}
   shade.use(level);
   shade.contact.material.uniforms.wide.value=level?0:.8;underShade.opacity=level?.6:.9;
   worldDetail(level);terrain.level(level);

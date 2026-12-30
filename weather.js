@@ -250,7 +250,7 @@ const showerFX=(()=>{
  function pool(s,l){
   const {data,width:n}=air.surfaces.value.image,texel=(u,v,layer)=>data[4*(n*(n*layer+floor((v%1+1)%1*n))+floor((u%1+1)%1*n))+2]/255;
   const w=half(s)/7,a=abs(l),k=half(s)<5.49?abs(abs(a-3.5*w)-.78):min(abs(abs(a-1.62*w)-.78),abs(abs(a-4.72*w)-.78));
-  return smoothstep(.5,.62,texel(l/31+.3,s/31+.3,5)+.12*(texel(s*.031,l*.083,1)-.5)+.05*exp(-9*k*k))
+  return smoothstep(.5,.62,texel(l/31+.3,s/31+.3,5)+.12*(texel(s*.031,l*.083,10)-.5)+.05*exp(-9*k*k))
  }
  const last={clock:0,s:0,air:false,seen:false,wheels:[V(),V(),V(),V()]},due=new Float32Array(8);
  let next=0,sent=0,warm=0;

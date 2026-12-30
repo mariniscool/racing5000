@@ -6,11 +6,14 @@ const {dice,pick}=azure,gold=0xe8b84c;
 // The heights at which one layer of rock ends and the next begins, the same all
 // through the canyon, and the colour of each layer.
 const levels=[-16,-11,-7,-2,3,9,13,21,25,34,38,47,52,61,66,75,80,89,94,103,110,119,126,136,145,158,170,185,200,220];
-const red=[0x8f3d28,0xc0603a,0xe0a274,0xb24d2e,0xd58a5a,0x9c4229,0xc96f44,0xeab98a,0xa9482c,0xcf7a4c];
+const red=[0x9a3e26,0xc65e34,0xe6a672,0xb84a2a,0xdc8a54,0xa23e26,0xcf6c3e,0xf0bc88,0xb04528,0xd67844];
+// Two or three layers stand up together in one tall cliff, each a little back from the one
+// below; only the last of them ends in a wide ledge.
+const sheer=levels.map((y,k)=>.72*levels[k-k%3]+.28*y);
 const layer=y=>{let i=0;while(i<levels.length-2&&levels[i+1]<=y)i++;return i};
 const hue=(y,list=red)=>list[layer(y)%list.length];
-// Cliffs in steps: where the land is steep, each layer stands up straight and ends
-// in a flat ledge. It follows the lines of equal height through a grid over the
+// Cliffs in steps: where the land is steep, the layers stand up and end in ledges. The foot
+// of each spreads and its middle bulges, more or less from place to place. It follows the lines of equal height through a grid over the
 // land beside the road from a to b, up to `reach` metres away, so bends don't
 // matter. land(x,z) is the height there; rocks are [x, z, radius, height] of what
 // stands loose on it.
@@ -36,31 +39,46 @@ function cliffs(a,b,{reach,land,rocks=[],sides=[-1,1],walls=red,ledge,cell=9,thi
   const edge=9.5+out(clamp(v.s,0,total),v.side)+5,bulge=thick+2.5*sin(v.x*.05+2*sin(v.z*.031))+2.5*dice(i,j+3);
   return v.top=v.loose?v.y+v.loose+.4*bulge:mix(v.y-14,v.y+bulge,steep*terrain.smooth(edge,edge+6,v.d))
  };
- // Whether a corner reaches y, as more than a thin pillar.
- const reaches=(i,j,y)=>{
-  if(high(i,j)<y)return false;let n=0;
-  for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)n+=high(i+a,j+b)>=y;
+ // How far a corner rises above where layer k begins. That is `sheer`, but never under the
+ // ground, or the lower layers would stand on level land. As more than a thin pillar, it is there.
+ const over=(i,j,k)=>{const y=high(i,j),v=spot(i,j);return y-(v.far?levels[k]:max(sheer[k],min(levels[k],v.y+4)))};
+ const reaches=(i,j,k)=>{
+  if(over(i,j,k)<0)return false;let n=0;
+  for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)n+=over(i+a,j+b,k)>=0;
   return n>4
+ };
+ // Which way is down at a corner, for the bulges.
+ const fall=(i,j)=>{
+  const v=spot(i,j);if(v.dx!==undefined)return v;
+  const h=(a,b)=>{const y=high(a,b);return y>-90?y:high(i,j)};v.dx=h(i-1,j)-h(i+1,j);v.dz=h(i,j-1)-h(i,j+1);return v
+ };
+ const swell=(c,k,t)=>{
+  const wave=sin(c[0]*.21+k*2.1+1.3*sin(c[1]*.13))+sin(c[1]*.24-k*1.7+1.3*sin(c[0]*.11)),out=1.5*(1-t)**4+(.55+.45*wave)*(k%2?.9:.5)*sin(PI*min(1,t*1.15));
+  return [c[0]+c[2]*out,c[1]+c[3]*out]
  };
  const tint=new T.Color();
  for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){
   const q=[[i,j],[i+1,j],[i+1,j+1],[i,j+1]].map(([i,j])=>spot(i,j));if(q.some(v=>v.far)||q[0].s<a||q[0].s>=b||!sides.includes(q[0].side))continue;
   const at=[[i,j],[i+1,j],[i+1,j+1],[i,j+1]],h=at.map(([i,j])=>high(i,j)),low=min(...h),top=max(...h),floorY=min(...q.map(v=>v.y));
-  const all=k=>at.every(([i,j])=>reaches(i,j,levels[k]));let from=layer(max(low,-16));while(from&&!all(from))from--;
-  for(let k=from;k<levels.length-1&&levels[k]<=top;k++){
+  const all=k=>at.every(([i,j])=>reaches(i,j,k));let from=layer(max(low,-16));while(from&&!all(from))from--;
+  for(let k=from;k<levels.length-1&&sheer[k]<=top;k++){
    const y=levels[k],y2=levels[k+1];if(y2<floorY-1)continue;
    // The part of this cell that is at least y high, and the line where it begins.
-   const part=[],line=[],up=at.map(([i,j])=>reaches(i,j,y));
+   const part=[],line=[],up=at.map(([i,j])=>reaches(i,j,k)),o=at.map(([i,j])=>over(i,j,k));
    for(let n=0;n<4;n++){
     const m=(n+1)%4,p=q[n],r=q[m],inside=up[n];if(inside)part.push([p.x,p.z]);
-    if(inside!==up[m]){const t=h[n]>=y===h[m]>=y?.5:(y-h[n])/(h[m]-h[n]),c=[mix(p.x,r.x,t),mix(p.z,r.z,t)];part.push(c);line.push(c)}
+    if(inside!==up[m]){const t=o[n]>=0===o[m]>=0?.5:o[n]/(o[n]-o[m]),f=fall(...at[n]),g=fall(...at[m]),dx=mix(f.dx,g.dx,t),dz=mix(f.dz,g.dz,t),l=Math.hypot(dx,dz)||1,c=[mix(p.x,r.x,t),mix(p.z,r.z,t),dx/l,dz/l];part.push(c);line.push(c)}
    }
    if(part.length<3)continue;
    const glow=.93+.14*dice(i+k,j);
    if(!all(k+1)){tint.set(ledge?pick(ledge,i*3+k,j):hue(y+.1,walls)).multiplyScalar(ledge?glow:1.08*glow);const made=ledge?surface.grass:surface.sand;for(let n=1;n<part.length-1;n++)for(const [x,z] of [part[0],part[n],part[n+1]])emit(made,V(x,y2,z),tint)}
    tint.set(hue(y+.1,walls)).multiplyScalar(glow);
    if(!up[0])line.push(line.shift());          // each wall runs from where the part ends to where it begins again
-   for(let n=0;n+1<line.length;n+=2){const [[x,z],[u,w]]=[line[n],line[n+1]];quad(surface.rock,V(x,y-.4,z),V(u,y-.4,w),V(u,y2,w),V(x,y2,z),tint.getHex())}
+   const rows=q[0].d<72?[0,.28,.8,1]:[0,1];
+   for(let n=0;n+1<line.length;n+=2)for(let r=1;r<rows.length;r++){
+    const [a,b,c,d]=[[n,r-1],[n+1,r-1],[n+1,r],[n,r]].map(([n,r])=>{const t=rows[r],[x,z]=rows.length>2&&t<1?swell(line[n],k,t):line[n];return V(x,mix(y-.4,y2,t),z)});
+    quad(surface.sandstone,a,b,c,d,tint.getHex())
+   }
   }
  }
 }
@@ -77,11 +95,11 @@ function arch(s){
    const p=(x,z,y)=>at(s+z,d*x,y);
    for(let k=0;k<n;k++){
     const [x,u]=[xs[k],xs[k+1]],[z,w]=[deep(x),deep(u)];
-    for(const f of [-1,1])quad(surface.rock,p(x,f*z,a-.1),p(u,f*w,a-.1),p(u,f*w,b),p(x,f*z,b),col);
-    quad(surface.sand,p(x,-z,b),p(u,-w,b),p(u,w,b),p(x,z,b),col);quad(surface.rock,p(x,-z,a),p(u,-w,a),p(u,w,a),p(x,z,a),col)
+    for(const f of [-1,1])quad(surface.sandstone,p(x,f*z,a-.1),p(u,f*w,a-.1),p(u,f*w,b),p(x,f*z,b),col);
+    quad(surface.sand,p(x,-z,b),p(u,-w,b),p(u,w,b),p(x,z,b),col);quad(surface.sandstone,p(x,-z,a),p(u,-w,a),p(u,w,a),p(x,z,a),col)
    }
-   if(inner>1){const z=deep(xs[0]);quad(surface.rock,p(xs[0],-z,a-.1),p(xs[0],z,a-.1),p(xs[0],z,b),p(xs[0],-z,b),col)}
-   const w=deep(outer);quad(surface.rock,p(outer,-w,a-.1),p(outer,w,a-.1),p(outer,w,b),p(outer,-w,b),col)
+   if(inner>1){const z=deep(xs[0]);quad(surface.sandstone,p(xs[0],-z,a-.1),p(xs[0],z,a-.1),p(xs[0],z,b),p(xs[0],-z,b),col)}
+   const w=deep(outer);quad(surface.sandstone,p(outer,-w,a-.1),p(outer,w,a-.1),p(outer,w,b),p(outer,-w,b),col)
   }
  })
 }
@@ -124,7 +142,7 @@ function wagon(p,k){
  }
 }
 // Puffs of steam, one a place.
-const puff=p=>{for(let i=0;i<7;i++){const a=i*2.4,r=i?.85:0;p.put('ball',r*cos(a),.5*dice(i,3)-.15,r*sin(a),1.05-.07*i,.95-.06*i,1.05-.07*i,[0xf6efe6,0xe9ddd0][i%2],surface.frost)}};
+const puff=p=>{for(let i=0;i<7;i++){const a=i*2.4,r=i?.85:0;p.put('ball',r*cos(a),.5*dice(i,3)-.15,r*sin(a),1.05-.07*i,.95-.06*i,1.05-.07*i,[0xf6efe6,0xe9ddd0][i%2],surface.puff)}};
 // Desert plants and rocks.
 function cactus(p,k){
  const g=[0x5d7f4a,0x4f7446,0x6d8a50][k%3],h=5+2.5*dice(k,1);
@@ -136,13 +154,13 @@ function agave(p,k){
  if(k%2){p.put('stem',0,2,0,.07,4,.07,0x9c8450);for(let i=0;i<4;i++)p.put('bud',.35*cos(i*2),2.9+.4*i,.35*sin(i*2),.35,.16,.35,0xf2c23a,surface.leaf)}
 }
 function bush(p,k){for(let i=0;i<3;i++)p.put('bud',.8*cos(i*2.2+k),.4,.8*sin(i*2.2+k),.8,.6+.3*dice(k,i),.8,[0xa8954e,0xc0a95c,0x8f8a4c][(i+k)%3],surface.tuft)}
-function boulder(p,k){for(let i=0;i<2+k%2;i++)p.put('bud',1.6*i*cos(k*2+i),.5-.2*i,1.6*i*sin(k*2+i),1.8-.5*i,1.3-.3*i,1.6-.4*i,red[(k*3+i)%red.length],surface.rock,k+i)}
+function boulder(p,k){for(let i=0;i<2+k%2;i++)p.put('bud',1.6*i*cos(k*2+i),.5-.2*i,1.6*i*sin(k*2+i),1.8-.5*i,1.3-.3*i,1.6-.4*i,red[(k*3+i)%red.length],surface.sandstone,k+i)}
 // A pillar of soft rock under a hard cap.
 function hoodoo(p,k){
  const n=8,rings=[[-2,3.4],[1,2.7],[2.4,2.5],[4.2,1.9],[5.6,2.1],[7.4,1.5],[8.8,1.15],[9.3,2.5],[10.8,2.7],[11.8,1.6]],lean=dice(k,3)-.5;
  const at=(i,j)=>{const [y,r]=rings[i],a=2*PI*j/n,w=r*(.84+.32*dice(k*3+(i>>1),j%n));return [w*cos(a)+lean*y*.12,y,w*sin(a)]};
- for(let i=0;i<rings.length-1;i++)for(let j=0;j<n;j++)p.face(at(i,j),at(i,j+1),at(i+1,j+1),at(i+1,j),[0xb4552f,0xc0603a,0xcf7a4c,0xc0603a,0xd58a5a,0xcf7a4c,0x9c4229,0x9c4229,0xa9482c][i],surface.rock);
- const [,r]=rings.at(-1);p.put('bud',lean*1.4,11.8,0,r,.7,r,0xb24d2e,surface.rock)
+ for(let i=0;i<rings.length-1;i++)for(let j=0;j<n;j++)p.face(at(i,j),at(i,j+1),at(i+1,j+1),at(i+1,j),[0xb4552f,0xc0603a,0xcf7a4c,0xc0603a,0xd58a5a,0xcf7a4c,0x9c4229,0x9c4229,0xa9482c][i],surface.sandstone);
+ const [,r]=rings.at(-1);p.put('bud',lean*1.4,11.8,0,r,.7,r,0xb24d2e,surface.sandstone)
 }
 // A telegraph pole; its wires run to the next one, `to` metres on along x.
 function pole(p){p.put('post',0,3.6,0,.16,8,.16,0x6f5238,surface.wood);for(const y of [6.9,6])p.box(0,y,0,.16,.16,2.2,0x6f5238,surface.wood),[-.9,.9].forEach(z=>p.put('dot',0,y+.2,z,.1,.16,.1,0xbfe0dc))}
@@ -162,24 +180,17 @@ function cart(p){
  p.box(0,1.1,0,5,.9,2.2,0x8a6242,surface.wood);for(const x of [-1.7,1.7])for(const z of [-1.3,1.3]){for(let i=0;i<4;i++)p.box(x,.75,z,1.9,.12,.1,0x6a4830,surface.wood,0,0,i*PI/4);p.put('tube',x,.75,z,1,.14,1,0x6a4830,surface.wood,0,PI/2)}
  for(let i=0;i<4;i++)for(let j=0;j<6;j++){const f=(i,j)=>{const a=PI*j/6;return [-2.6+1.3*i,1.5+1.9*sin(a),1.2*cos(a)]};p.face(f(i,j),f(i+1,j),f(i+1,j+1),f(i,j+1),(i+j)%5?0xf0e6d2:0xe2d4ba,surface.plain)}
 }
-// The bones of a giant of old times that the wind laid bare: ribs that bend over the
-// road, w metres to each side and h high. x runs across the road, z along it.
+// The bones of a giant of old times that the wind laid bare (sculptures.js): ribs that bend
+// over the road, w metres to each side and h high, x across the road and z along it.
 const bone=[0xf0e2c4,0xe4d2ae,0xf7ecd4];
 function ribs(p,w,h,n=8,gap=8){
  for(let i=0;i<n;i++)for(const d of [-1,1]){
-  const k=1-.055*abs(i-2.5),m=9,at=j=>{const t=j/m,a=PI*(.47*t)-.1;return [d*w*(.16+.86*cos(a)),h*k*(sin(a)*1.06)-.6,i*gap+3.2*t*t]},r=j=>(1.05-.85*(j/m)**1.5)*(1-.04*i);
   if(i===5&&d<0)continue;                  // one that broke
-  for(let j=0;j<m;j++)for(let q=0;q<4;q++){
-   const c=(j,q)=>{const [x,y,z]=at(j),a=q*PI/2+.785,e=r(j),b=at(j+(j<m?1:0)),o=at(j-(j?1:0)),l=Math.hypot(b[0]-o[0],b[1]-o[1]),nx=(b[1]-o[1])/l,ny=-(b[0]-o[0])/l;return [x+nx*e*cos(a),y+ny*e*cos(a),z+e*.8*sin(a)]};
-   p.face(c(j,q),c(j,q+1),c(j+1,q+1),c(j+1,q),bone[(i+j+q)%3],surface.plaster)
-  }
+  const k=1-.055*abs(i-2.5);azure.pen(p.m.clone().multiply(new T.Matrix4().makeTranslation(0,-.6,i*gap)).scale(new T.Vector3(d*w,h*k,16-.6*i))).sculpt('rib',[bone[(i+(d>0))%3]],surface.carved)
  }
 }
 // Its skull, half in the sand, looking at -z.
-function skull(p){
- const b=surface.plaster;p.put('bud',0,2.6,3,4.4,3.6,4.6,bone[0],b,.3);p.put('bud',0,1.7,-2.6,2.9,2.3,4.8,bone[2],b,.8);p.put('bud',0,.9,-6.2,2.1,1.6,2.4,bone[0],b,.2);
- for(const d of [-1,1]){p.put('ball',d*2.7,3.3,.2,1.15,1.05,1.1,0x3a2a22);p.put('dot',d*.9,2.1,-7.4,.5,.6,.7,0x3a2a22);let a=[d*3.2,4.4,3.4];for(let i=0;i<6;i++){const n=[a[0]+d*(2.1-.35*i),a[1]+.35+.45*i,a[2]-.2-.5*i],w=1.15-.18*i,v=max(.05,w-.18);for(const [q,r] of [[[0,1,0],[0,0,1]],[[0,0,1],[0,-1,0]],[[0,-1,0],[0,0,-1]],[[0,0,-1],[0,1,0]]]){const f=(a,u,w)=>a.map((c,j)=>c+u[j]*w);p.face(f(a,q,w),f(a,r,w),f(n,r,v),f(n,q,v),bone[1],b)}a=n}for(let i=0;i<5;i++)p.put('dot',d*(1.6+.14*i),.5,-7+1.5*i,.28,.9,.28,0xfff6e2)}
-}
+const skull=p=>p.sculpt('skull',[bone[0],0x9a7448,0x4a3222],[surface.carved,surface.wood,surface.carved]);
 // A house of the ghost town with a false front, k picks its shape; w wide.
 function saloon(p,k,sign){
  const w=9+3*dice(k,1),h=5+2.6*floor(2*dice(k,2)),d=9,col=[0xa8764a,0x8f6644,0xb98a5c,0x7f7466][k%4],trim=[0x6a4830,0xd8c8a8,0x4f6a66][k%3],wood=surface.wood;

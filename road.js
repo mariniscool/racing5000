@@ -122,7 +122,7 @@ function zebra(s){
   flare(group,at(s-5.15,l,4.57),4,0xffac20,.65);
   for(let n=0;n<6;n++)box(s-11-3*n,d*(6.53+w(s-11-3*n)),.042,.15,.035,.43,0xffb33e,lit)
  }
- strip(s-4,s-3.68,-6.25-w(s-4),6.25+w(s-4),.025,0xfff3cf);
+ stripe(s-4,s-3.68,-6.25-w(s-4),6.25+w(s-4),.014,0xfff3cf);
 }
 // Gantries over the open road sign two places with the distance to go.
 function roadSign(name,km){
@@ -231,8 +231,8 @@ function pillar(s,d,ways){
  const {tunnel:walls}=colorsAt(s),p=(n,l,y)=>at(s+n,d*(l+out(s,d)),y);
  box(s,d*(8.05+out(s,d)),2.6,.7,5.3,1.8,walls[1]);
  for(const f of ways){
-  for(const l of [7.76,8.4])quad(surface.plaster,p(.9*f,l,3.9),p(.9*f,l,5.2),p(3.1*f,l,5.2),p(3.1*f,l,5.2),walls[1]);
-  quad(surface.plaster,p(.9*f,7.76,3.9),p(.9*f,8.4,3.9),p(3.1*f,8.4,5.2),p(3.1*f,7.76,5.2),walls[6])
+  for(const l of [7.76,8.4])quad(surface.concrete,p(.9*f,l,3.9),p(.9*f,l,5.2),p(3.1*f,l,5.2),p(3.1*f,l,5.2),walls[1]);
+  quad(surface.concrete,p(.9*f,7.76,3.9),p(.9*f,8.4,3.9),p(3.1*f,8.4,5.2),p(3.1*f,7.76,5.2),walls[6])
  }
 }
 // The rock beside a portal's headwall, from its end down to the land. ahead: 1 at
@@ -240,10 +240,10 @@ function pillar(s,d,ways){
 function flank(s,d,ahead,col){
  const rows=[[-3,()=>-30],[-1.4,y=>y],[13,y=>y-6]].map(([n,high])=>[17.6,15.8,11.5,7.5,1].map((y,i)=>
   at(s+.6+ahead*(n-1.3*(i&1)),d*(26+7*i+out(s,d)),high(y))));
- const was=indoor;indoor=0;
+ const was=indoor,made=colorsAt(s).land.drawn?surface.ledge:surface.rock;indoor=0;
  for(let r=0;r<2;r++)for(let i=0;i<4;i++){
   const p=rows[r],q=rows[r+1];
-  for(const f of (i+r)&1?[[p[i],p[i+1],q[i]],[p[i+1],q[i+1],q[i]]]:[[p[i],p[i+1],q[i+1]],[p[i],q[i+1],q[i]]])quad(surface.rock,...f,f[2],col)
+  for(const f of (i+r)&1?[[p[i],p[i+1],q[i]],[p[i+1],q[i+1],q[i]]]:[[p[i],p[i+1],q[i+1]],[p[i],q[i+1],q[i]]])quad(made,...f,f[2],col)
  }
  indoor=was
 }
@@ -294,7 +294,7 @@ else{
   const l=d*3.1*lane,r=d*3.1*spread(s+3);
   stripe(s,s+3,l,l+d*.105,.014,line[2],r,r+d*.105)
  }
- if(o>w||o2>w2)strip(s,e,d*(7+w),d*(7+o),.004,gravel[s/2&1],.02,surface.asphalt,d*(7+w2),d*(7+o2));
+ if(o>w||o2>w2)strip(s,e,d*(7+w),d*(7+o),.004,gravel[s/2&1],.02,surface.gravel,d*(7+w2),d*(7+o2));
  // Flush painted apex blocks follow the bank. Leave the outside of the
  // bend to the direction boards, and never paint across a fork or a crossing.
  const curve=turn(s+1)*d;
@@ -302,7 +302,7 @@ else{
   const inner=6.49+.46*clamp((curve-.075)*7);
   stripe(s,e,d*(6.45+w),d*(inner+w),.016,s&4?line[1]:bend[2],d*(6.45+w2),d*(inner+w2))
  }
- if(!fork?.gap(s)){edge(d,7,7.15,0,verge[0],.23);edge(d,7.15,9.5,.23,verge[1])}
+ if(!fork?.gap(s)){edge(d,7,7.15,0,verge[0],.23,surface.concrete);edge(d,7.15,9.5,.23,verge[1],.23,town(s)?surface.concrete:snowy(s)?surface.snow:surface.gravel)}
 }
 if(fork?.gap(s)){fork.site(s,d);continue}
 if(t){
@@ -334,17 +334,18 @@ if(t){
 (fork?.beside||world.side)(s,d);
 const guard=!onZebra&&world.rail(s,d);
 if(guard==='wall'){
- // A low stone wall with a lighter coping, and every other stone darker.
- edge(d,7.22,7.22,.1,wall[s/2&1],.78,surface.rock);edge(d,7.16,7.66,.78,wall[2],.78);edge(d,7.16,7.16,.7,wall[2],.78);edge(d,7.6,7.6,-.4,wall[1],.78)
+ // A low wall of stone with a lighter coping.
+ edge(d,7.22,7.22,.1,wall[0],.78,surface.ashlar);edge(d,7.16,7.66,.78,wall[2],.78);edge(d,7.16,7.16,.7,wall[2],.78);edge(d,7.6,7.6,-.4,wall[1],.78)
 }else if(guard){
- for(const y of [.53,.95]){
-  edge(d,7.28,7.28,y,rail[0],y+.18);
-  edge(d,7.17,7.35,y+.18,rail[1])
- }
- if(s%4===0){box(s,d*(7.37+o),.67,.2,1.34,.2,rail[2]);box(s,d*(7.23+o),1.14,.16,.13,.22,rail[3],lit)}
+ // Two triangles for 2 m of steel; every other plate laps over the last, bolted at a post.
+ const c=new T.Color(rail[0]),l=d*(7.27+o),l2=d*(7.27+o2),was=indoor;if(s%4===0)indoor=.004;
+ for(const [n,m,y] of [[s,l,.48],[s,l,.94],[e,l2,.94]])emit(surface.beam,at(n,m,y),c);
+ for(const [n,m,y] of [[e,l2,.94],[e,l2,.48],[s,l,.48]])emit(surface.beamEnd,at(n,m,y),c);
+ indoor=was;
+ if(s%4===0){box(s,d*(7.4+o),.5,.1,1.02,.17,rail[2],surface.steel);if(s%8===0)box(s,d*(7.36+o),1.05,.09,.1,.05,rail[3],lit)}
 }
 if(clear&&s%32===0&&world.lamp(s,d)){
- box(s,d*(7.45+o),3.9,.13,7.8,.13,lamp[0]);
+ shape(pole,s,d*(7.45+o),3.9,.1,7.8,.1,lamp[0]);
  span(s,d*(6.58+o),7.78,1.9,.12,.12,lamp[1]);
  span(s,d*(5.81+o),7.68,.7,.14,.53,lamp[2],lit);
  flare(group,at(s,d*(5.81+o),7.52),5.5,lamp[3],.9)
@@ -376,7 +377,7 @@ if(t!==tunnel(s-1)){
  // Where the tunnel opens to a view, the wall ends just past the road.
  const ice=snowy(s),open=view||openSide(s-1),rock=world.flanks,far=d=>(d===open?11:rock?28:32)+out(s,d);
  // No sky between the wall of the open side and the headwall.
- if(open){const p=(l,y)=>at(s,open*(l+out(s,open)),y);quad(surface.plaster,p(7.7,0),p(8.1,0),p(8.1,6.7),p(7.7,6.7),portal[1])}
+ if(open){const p=(l,y)=>at(s,open*(l+out(s,open)),y);quad(surface.concrete,p(7.7,0),p(8.1,0),p(8.1,6.7),p(7.7,6.7),portal[1])}
  if(rock)for(const d of [-1,1])if(d!==open)flank(s,d,t?1:-1,ice?0xcdc6e2:portal[0]);
  box(s+.6,(far(1)-far(-1))/2,12.4,far(1)+far(-1),11.8,2.4,ice?0x544c70:portal[0]);
  for(const d of [-1,1])box(s+.6,(far(d)/2+4+out(s,d)/2)*d,rock?-12:-4.5,far(d)-out(s,d)-8,rock?37:22,2.4,ice?0x5f577e:portal[1]);

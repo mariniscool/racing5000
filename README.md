@@ -2,7 +2,7 @@
 
 Race five cars on three routes in your browser. Drift through bends to earn nitro.
 
-![Six places on Sunset Pass and Sunrise Pass](sora.jpg)
+![Six places on Sunset Pass, Sunrise Pass and Tokyo Midnight](sora.jpg)
 
 Download Sora.html and open it: that one file is the whole game, and it works offline. Or open index.html from this folder. You need a keyboard and a browser with WebGL 2, such as Chrome, Edge or Firefox on a computer.
 
@@ -66,6 +66,11 @@ drive.js calculates the driving behavior. world-sunset.js, world-sunrise.js and 
 
 The flag, the police lights, the piston and the nitro bottle in the menus were made with ForgeGUI (forgegui.com). The other pictures in art.js are drawn for this game.
 
+The people, the stone kings, the camels, the bones and the rocks in the sea are sculpted by tools/sculpt.py, and the clouds and mountains on the horizon are made by tools/backdrop.py. Rock, bark, ground, sand, snow, wood, plaster, brick, stone and concrete come from photographs. `python3 tools/surfaces.py <folder>` turns them into surfaces.js. All are CC0:
+
+- Poly Haven (polyhaven.com): beige_wall_001, rock_05, forrest_ground_01, forrest_ground_03, brown_planks_04, sand_01, bark_brown_02, mossy_rock, sandstone_cracks, brick_4, stone_brick_wall_001, aerial_grass_rock, concrete_floor_worn_001 and grass_path_3.
+- ambientCG (ambientcg.com): PaintedPlaster017, Snow003 and Concrete034.
+
 ## Sounds
 
 The cars, the tyres, the boost, the weather and what you hear beside the road are real recordings; every car plays the engine at its own pitch and colour. `python3 tools/sounds.py <folder>` cuts, loops and levels them into sounds.js.
@@ -97,7 +102,7 @@ The cars, the tyres, the boost, the weather and what you hear beside the road ar
 
 ## The three roads
 
-Sunset Pass (8.8 km) follows the bay into Harbor City and under its ferris wheel, crosses Star Bridge past a waterfall, runs down the cliffs into Light City at night and climbs Snow Peak to the observatory at the finish.
+Sunset Pass (8.8 km) follows the bay into Harbor City and under its ferris wheel, crosses Star Bridge past a waterfall, runs down the cliffs toward the sun setting beside Light City, passes through that city by night and climbs Snow Peak to the observatory at the finish.
 
 Sunrise Pass (9.0 km) starts between the giant trees and red gates of Mist Valley, runs through Red Canyon with its stone kings, a city carved in the rock and a sandstorm, follows the Azure Coast into Azure City by night and ends at the lighthouse on Sunrise Cape as the sun comes up.
 
