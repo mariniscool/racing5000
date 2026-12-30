@@ -189,7 +189,7 @@ function diner(p){
  // The sign: a mast, a star and an arrow of bulbs.
  p.box(-12,5,-.6,.5,10,.5,red);p.box(-12,9.2,-.6,.3,4.6,3.4,0x3a2430);for(const s of [-1,1]){for(let i=0;i<10;i++){const a=PI/2+i*PI/5,b=a+PI/5,f=(t,r)=>[-12+s*.2,9.4+r*sin(t),-.6+r*cos(t)];p.face([-12+s*.34,9.4,-.6],f(a,i%2?.7:1.7),f(b,i%2?1.7:.7),f(b,i%2?1.7:.7),0xffd060,lit)}}for(let i=0;i<9;i++)p.put('bud',-12,12.4-.16*i*i*.4,-.6+i*.42,.16,.16,.16,0xffe6a0,lit);
  for(const x of [-9.6,9.6])azure.parasol(azure.pen(p.m.clone().multiply(new T.Matrix4().makeTranslation(x,.05,8.4))),0,true);
- for(let i=0;i<7;i++)azure.person(azure.pen(p.m.clone().multiply(new T.Matrix4().makeRotationY(6*dice(i,3)).setPosition(-7+15*dice(i,1),.05,-.9+1.3*dice(i,2)))),i+4)
+ for(let i=0;i<7;i++)azure.passer(azure.pen(p.m.clone().multiply(new T.Matrix4().makeRotationY(6*dice(i,3)).setPosition(-7+15*dice(i,1),.05,-.9+1.3*dice(i,2)))),i+4)
 }
 // A red barn with a silo and hay in front, its front toward -z.
 function barn(p){

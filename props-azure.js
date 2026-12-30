@@ -362,10 +362,12 @@ function column(p,rings,cols,n=4,made=surface.plain){
 // Someone taking a walk to -z, k tells who (sculptures.js). The legs stay left and right of the middle
 // and below .9 m: walkers() in world-tokyo.js swings them.
 const skins=[0xf0c8a4,0xc98e64,0x8a5a3c],hairs=[0x3a2a20,0x8a5a30,0x20202a,0xd8b070];
-function person(p,k,who){
+function person(p,k,who,fine=''){
  const top=pick([0xe4dccc,0x2f7fa8,0xd8604a,0xe0a840,0x3f7f62,0x5e4a80,0x2c3648,0x9a4450],k,1);
- p.sculpt(who||pick(['man','coat','hoodie','dress','suit','man','coat'],k,5),[pick(skins,k),pick(hairs,k,3),top,pick([0x34506e,0xb8a684,0xe4dccc,0x33383f],k,2),pick([0x2a2630,0xe4dccc,0x6a4430],k,9),pick([0xe8705a,0x2a3a5c,0x3f8f6a,0xe8b04a,0x7a4a30],k,10)])
+ p.sculpt((who||pick(['man','coat','hoodie','dress','suit','man','coat'],k,5))+fine,[pick(skins,k),pick(hairs,k,3),top,pick([0x34506e,0xb8a684,0xe4dccc,0x33383f],k,2),pick([0x2a2630,0xe4dccc,0x6a4430],k,9),pick([0xe8705a,0x2a3a5c,0x3f8f6a,0xe8b04a,0x7a4a30],k,10)])
 }
+// The same for one in a crowd, with half the triangles.
+const passer=(p,k,who)=>person(p,k,who,2);
 // Bulbs and pennants on a line between two lamps, w metres apart and y up.
 function garland(p,w,y){
  const n=14,line=i=>{const t=i/n*2-1;return [t*w/2,y-1.1*(1-t*t)]};
@@ -671,5 +673,5 @@ function plant(make,places,{k=0,key,code,detail,small=detail,reach=0,tree,tints}
   o.castShadow=m!==lit&&!code;if(small)o.layers.set(SMALL);o.userData={detail,grown:max(...places.map(p=>p.getMaxScaleOnAxis()))};o.computeBoundingSphere();o.boundingSphere.radius+=reach;group.add(o)
  }
 }
-return {dice,pick,pen,sculpture,stand,grown,oblong,oval,rounded,palace,deco,flats,tower,sail,casino,fountain,villa,palm,yacht,sloop,parasol,tub,cypress,bench,column,person,garland,fireworks,cottage,pot,trimming,church,mill,sails,skiff,pine,drape,lemon,clipper,rock,arches,lighthouse,lampAt,beams,fort,balloon,fires,flags,pennants,wheel,wheelLegs,wheelSize,plant,cast}
+return {dice,pick,pen,sculpture,stand,grown,oblong,oval,rounded,palace,deco,flats,tower,sail,casino,fountain,villa,palm,yacht,sloop,parasol,tub,cypress,bench,column,person,passer,garland,fireworks,cottage,pot,trimming,church,mill,sails,skiff,pine,drape,lemon,clipper,rock,arches,lighthouse,lampAt,beams,fort,balloon,fires,flags,pennants,wheel,wheelLegs,wheelSize,plant,cast}
 })();

@@ -417,7 +417,7 @@ function vault(p,k,w=26){
 }
 // Someone under an umbrella; some umbrellas have a lit rim.
 function rainy(p,k){
- azure.person(p,k,'coat');const c=pick([0xff5a8a,0x46c8e8,0xf4f0ff,0xffc24a,0x8a6ae8],k,8),n=8,r=.95;p.put('stem',-.2,1.6,-.22,.025,1.3,.025,0xd8d8e8);
+ azure.passer(p,k,'coat');const c=pick([0xff5a8a,0x46c8e8,0xf4f0ff,0xffc24a,0x8a6ae8],k,8),n=8,r=.95;p.put('stem',-.2,1.6,-.22,.025,1.3,.025,0xd8d8e8);
  for(let i=0;i<n;i++){const [a,b]=[i,i+1].map(j=>j*2*PI/n),f=(t,q,y)=>[.12+q*cos(t),y,-.1+q*sin(t)];p.face(f(a,r,2.12),f(b,r,2.12),f(b,.5,2.4),f(a,.5,2.4),c);wild.tri(p,f(a,.5,2.4),f(b,.5,2.4),[.12,2.5,-.1],c,surface.plain);if(k%3===0)p.face(f(a,r,2.06),f(b,r,2.06),f(b,r,2.13),f(a,r,2.13),0xe8fbff,lit)}
 }
 // A cherry tree in bloom in a ring of stone, with small lights in its crown: a crooked trunk that

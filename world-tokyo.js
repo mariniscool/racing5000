@@ -447,7 +447,7 @@ function shoppers(){
  walkers(people)
 }
 function walkers(people){
- people.forEach((list,k)=>plant(k<5?azure.person:metro.rainy,list,{k,key:'commuters',small:true,reach:1,code:`
+ people.forEach((list,k)=>plant(k<5?azure.passer:metro.rainy,list,{k,key:'commuters',small:true,reach:1,code:`
   float pace=t*5.+float(gl_InstanceID);
   transformed.y+=.045*abs(sin(pace));
   float leg=1.-smoothstep(.0,.9,position.y),arm=smoothstep(.17,.21,abs(position.x))*(1.-smoothstep(.8,1.4,position.y))*step(.7,position.y);

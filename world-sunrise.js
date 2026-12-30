@@ -253,7 +253,7 @@ const cityStreet=()=>{
  // The pavement, wider than side() draws it in the colour of the city.
  for(let s=2004;s<2352;s+=4)for(const d of [-1,1]){const l=9.6+out(s,d),r=9.6+out(s+4,d),p=(s,l,h=.12)=>at(s,d*l,groundAt(s,d*l)+h);for(const [u,v] of [[0,4],[4,8.4],[8.4,12.6]])quad(surface.plaster,p(s,l+u),p(s,l+v),p(s+4,r+v),p(s+4,r+u),(s/4+u)%2?0xd8a878:0xc89464)}
  for(let s=2012,k=0;s<2340;s+=13,k++)for(const d of [-1,1])if(dice(k,d+2)<.62){const e=s+3*dice(k,d),l=d*(13.4+out(s,d));ruins.stall(pen(stand(e,l,groundAt(e,l)+.12)),2*k+d+1)}
- for(let s=2008,k=0;s<2346;s+=3.4,k++){const l=(k%2?1:-1)*(11.4+6*dice(k,2)**2);if(dice(k,1)<.7)azure.person(pen(stand(s,l,groundAt(s,l)+.12,6*dice(k,3))),k)}
+ for(let s=2008,k=0;s<2346;s+=3.4,k++){const l=(k%2?1:-1)*(11.4+6*dice(k,2)**2);if(dice(k,1)<.7)azure.passer(pen(stand(s,l,groundAt(s,l)+.12,6*dice(k,3))),k)}
  fires([2022,2064,2112,2160,2206,2252,2300,2344].flatMap(s=>[[s,-11.2],[s,11.2]]));
 };
 // The oasis: palms and tents round a pool, with a fall from the rock.
@@ -264,7 +264,7 @@ function oasis(){
  palms.forEach((list,k)=>plant(azure.palm,list,{k,tree:true}));green.forEach((list,k)=>plant(mist.fern,list,{k,detail:true}));plant(mist.fern,reeds,{k:2});
  tents.forEach(([s,l,k])=>ruins.tent(pen(stand(s,l,groundAt(s,l),.3*sin(k*2),1.25)),k));
  [[2430,15.5,1.2,0],[2434,18.5,.8,1],[2462,16,2.4,0],[2500,17,-1,0],[2504,21,.4,1],[2380,-16,2,0]].forEach(([s,l,y,k])=>ruins.camel(pen(stand(s,l,groundAt(s,l),y,1.25)),k));
- for(let k=0;k<12;k++)azure.person(pen(stand(2380+13*k,(k%4?1:-1)*(14+3*dice(k,1)),groundAt(2380+13*k,(k%4?1:-1)*15),6*dice(k,2))),k+60);
+ for(let k=0;k<12;k++)azure.passer(pen(stand(2380+13*k,(k%4?1:-1)*(14+3*dice(k,1)),groundAt(2380+13*k,(k%4?1:-1)*15),6*dice(k,2))),k+60);
  const lilies=[];for(let k=0;k<60;k++){const s=2410+110*dice(k,3),l=-(24+60*dice(k,4));if(landAt(s,l)<-8.6)lilies.push(stand(s,l,-7.95-centers[floor(s)].y,6*dice(k,5),1+dice(k,6)))}plant(mist.lily,lilies,{k:1,detail:true});
  fires([[2372,12.5],[2372,-12.5],[2440,13],[2520,13],[2520,-13]])
 }
@@ -275,7 +275,7 @@ function cliffHouses(){
  const {pen,stand}=azure;
  for(const [s,l,k] of [[2634,-21,1],[2640,21,2],[2664,-22,3],[2672,22,4],[2698,-24,5],[2708,24,6],[2734,-29,8],[2744,30,9]])ruins.pueblo(pen(stand(s,l,groundAt(s,l),.12*sin(k*3))),k);
  for(const [s,l,k] of [[2612,15,1],[2650,-15.5,2],[2688,15.5,5],[2726,-17,7]])ruins.stall(pen(stand(s,l,groundAt(s,l))),k);
- for(let k=0;k<16;k++){const s=2608+9*k,l=(k%2?1:-1)*(13.5+4*dice(k,5));azure.person(pen(stand(s,l,groundAt(s,l),6*dice(k,6))),k+90)}
+ for(let k=0;k<16;k++){const s=2608+9*k,l=(k%2?1:-1)*(13.5+4*dice(k,5));azure.passer(pen(stand(s,l,groundAt(s,l),6*dice(k,6))),k+90)}
  fires([[2618,-13],[2654,13],[2694,-13],[2730,13]])
 }
 // What the sand buried: pillars and obelisks along the road, a temple of steps, and
@@ -637,7 +637,7 @@ function cape(){
  azure.flags([-1,1].flatMap(d=>Array.from({length:17},(_,k)=>stand(8868+12*k,d*(9+out(8868+12*k,d)),0,PI/2))));
  for(const d of [-1,1]){
   // On the bank, which slopes from the edge of the road (see side()).
-  for(let s=8952,k=0;s<9012;s+=1.6,k++)if(dice(k,d+3)<.75){const edge=9.5+out(s,d),u=.4+1.8*dice(k,d+5);azure.person(pen(stand(s,d*(edge+u),mix(.23,groundAt(s,d*(edge+2.625)),u/2.625),.6*dice(k,d+7)-.3)),3*k+d)}
+  for(let s=8952,k=0;s<9012;s+=1.6,k++)if(dice(k,d+3)<.75){const edge=9.5+out(s,d),u=.4+1.8*dice(k,d+5);azure.passer(pen(stand(s,d*(edge+u),mix(.23,groundAt(s,d*(edge+2.625)),u/2.625),.6*dice(k,d+7)-.3)),3*k+d)}
  }
 }
 // A formation crosses the last headland, climbing away as the driver rounds

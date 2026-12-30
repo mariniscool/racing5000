@@ -121,7 +121,7 @@ function funfair(){
  metro.dropTower(pen(at(-40,12)));plant(metro.dropRing,[at(-40,12)],{key:'drop',code:metro.dropCode,reach:46});
  plant(metro.carousel,[at(-16,12)],{key:'carousel',code:'transformed.xz=rot(.35*t)*transformed.xz;'});
  for(let i=0;i<7;i++)metro.booth(pen(at(-4+7.4*i,5,0,dice(i,2)*.2-.1)),i);
- for(let i=0;i<40;i++)azure.person(pen(at(-50+100*dice(i,1),1+8*dice(i,2),0,6*dice(i,3))),i);
+ for(let i=0;i<40;i++)azure.passer(pen(at(-50+100*dice(i,1),1+8*dice(i,2),0,6*dice(i,3))),i);
  for(let x=-52;x<54;x+=13)metro.bulbs(p,[x,6,1.4],[x+13,6,1.4],1.1,[0xffdf9c,0xff8a6a,0x7fe8ff],.9),p.put('stem',x,3,1.4,.09,6,.09,metro.iron)
 }
 function bigWheel(){const f=azure.stand(wheel,0,0,-PI/2);metro.wheelLegs(azure.pen(f),-9);azure.plant(metro.wheel,[f.clone().multiply(new T.Matrix4().setPosition(0,metro.wheelHub,0))],{key:'wheel',code:'transformed.xy=rot(.07*t)*transformed.xy;'})}
@@ -608,7 +608,7 @@ function startLine(){
  for(let s=8;s<52;s+=4){box(s+2,13.6,.05,8.2,.3,4.05,0xa87c54,surface.wood);box(s+2,17.5,1.2,.14,.14,4,0xe8d8c0);box(s,17.5,.7,.16,1.1,.16,0xe8d8c0);if(s%8===0)box(s,16.6,-5,.5,10,.5,0x6a4c38,surface.wood)}
  for(const s of [8,52])box(s,13.8,1.2,7.4,.14,.14,0xe8d8c0);
  [[16,0],[42,1]].forEach(([s,k])=>wild.camper(pen(stand(s,14.6,.2,PI/2+.15*k)),k));
- for(let i=0;i<34;i++){const right=i%3>0,s=right?10+40*dice(i,1):4+66*dice(i,1),l=right?10.2+2.2*dice(i,2):-(10.2+1.3*dice(i,2));azure.person(pen(stand(s,l,right?.2:bank(s,-1,-l),.8*dice(i,3)-.4)),i)}
+ for(let i=0;i<34;i++){const right=i%3>0,s=right?10+40*dice(i,1):4+66*dice(i,1),l=right?10.2+2.2*dice(i,2):-(10.2+1.3*dice(i,2));azure.passer(pen(stand(s,l,right?.2:bank(s,-1,-l),.8*dice(i,3)-.4)),i)}
  azure.flags([-1,1].flatMap(d=>[2,14,26,38,50,62,74].map(s=>stand(s,d*9.1,.1,PI/2))))
 }
 // The meadows before Light City: flowers in rows, a mill, a farm and boats that come home.
@@ -690,13 +690,13 @@ function village(){
  [7744,7765,7787,7809,7874,7895,7917].forEach((s,i)=>{const l=-(17+5*dice(i,3)+out(s,-1));summit.chalet(pen(stand(s,l,max(.2,hill(s,l)-1.2),.12-.24*dice(i,4))),i+1,-9)});
  [[7756,-52],[7800,-58],[7890,-50],[7930,-56]].forEach(([s,l],i)=>summit.chalet(pen(stand(s,l,hill(s,l)-.8,.3-.6*dice(i,8))),i+2,-9));summit.chapel(pen(stand(7826,-64,hill(7826,-64)+1,.35,1.3)));
  for(let s=7732,k=0;s<7934;s+=11,k++)for(const d of [-1,1])if(abs(s-summit.lift)>9&&!(d>0&&onRight(s)))trees[k%2].push(stand(s,d*(12+out(s,d)),.1,k,.55+.15*dice(k,d)));
- for(let i=0;i<46;i++){const s=7730+206*dice(i,1),d=dice(i,2)<.65?-1:1,m=pen(stand(s,d*(10.4+out(s,d)+1.4*dice(i,3)),.2,1.6*dice(i,4)-.8));i%4===1?summit.snowman(m,i):i%4===2?summit.skier(m,i):azure.person(m,i)}
+ for(let i=0;i<46;i++){const s=7730+206*dice(i,1),d=dice(i,2)<.65?-1:1,m=pen(stand(s,d*(10.4+out(s,d)+1.4*dice(i,3)),.2,1.6*dice(i,4)-.8));i%4===1?summit.snowman(m,i):i%4===2?summit.skier(m,i):azure.passer(m,i)}
  for(const [s,d] of [[7754,-1],[7776,-1],[7798,-1],[7884,-1],[7906,-1]])metro.stall(pen(stand(s,d*(11.4+out(s,d)),.2)),s);
  // The finish: trees with lights, bowls of fire, flags and everyone who came to see it.
  const poles=[];for(const d of [-1,1]){
   for(let s=8700,k=0;s<8864;s+=18,k++)trees[k%2].push(stand(s,d*(15.5+out(s,d)),snowAt(s,d*15.5)-.2,k,.85));
   for(let s=8703;s<8850;s+=18)if(abs(s-total)>8)poles.push(stand(s,d*(9.6+out(s,d)),.1,PI/2));
-  for(let s=8716,k=0;s<8838;s+=1.25,k++)if(abs(s-total)>5&&dice(k,d+3)<.8){const u=.7+2.6*dice(k,d+5);(k%6?azure.person:summit.skier)(pen(stand(s,d*(9.5+out(s,d)+u),.2,.6*dice(k,d+7)-.3)),3*k+d)}
+  for(let s=8716,k=0;s<8838;s+=1.25,k++)if(abs(s-total)>5&&dice(k,d+3)<.8){const u=.7+2.6*dice(k,d+5);(k%6?azure.passer:summit.skier)(pen(stand(s,d*(9.5+out(s,d)+u),.2,.6*dice(k,d+7)-.3)),3*k+d)}
  }
  azure.flags(poles);trees.forEach((list,k)=>plant(summit.feast,list,{k,tree:true}));
  const fires=[];for(let s=8698;s<8860;s+=18)for(const d of [-1,1])if(abs(s-total)>8)fires.push(stand(s,d*(10+out(s,d)),.2));for(const s of [7740,7820,7930])fires.push(stand(s,-10-out(s,-1),.2));
