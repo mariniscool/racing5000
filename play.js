@@ -1,5 +1,5 @@
 'use strict';
-let mode='ready',run=createDrive(model.id,wallet.parts(model.id)),keys={},held={},last=0,muted=false,music=false;
+let mode='ready',run=createDrive(model.id,wallet.parts(model.id)),keys={},held={},last=0,muted=false,music=true;
 let crashing=false,crashReason='',accumulator=0;
 let outro=0,finishSpeed=0;
 function pressed(k){return !!keys[k]}
@@ -29,7 +29,7 @@ function celebrate(record){
  burst(true);
  if(!audio||muted)return;
  ambience.cheer(record);
- (record?[60,64,67,72,79]:[60,64,67]).forEach((key,i)=>note(key,.42,.065,audio.currentTime+i*.095,finishBus))
+ if(!record||!jukebox.sting('win'))(record?[60,64,67,72,79]:[60,64,67]).forEach((key,i)=>note(key,.42,.065,audio.currentTime+i*.095,finishBus))
 }
 function change(m){
  const finishing=m==='finish'&&mode!=='finish',ended=finishing&&contest().level?contest().finish():null;
@@ -81,7 +81,7 @@ function payout(){
 function reset(){
  secrets.reset();crashFX.stop();crashing=false;nitroPull=0;traffic.reset(practiceStart);resetSparks();run=createDrive(model.id,wallet.parts(model.id));run.s=practiceStart;soraBoard.reset();bestLine.reset();race.restart();chase.restart();driftRun.restart();purse.start(!practice&&!world.hidden,!driftRun.level);
  gear=shiftEnd=kick=0;headroom=retryDelay=0;graphics.restore();
- accumulator=beat=nextBeat=0;outro=finishSpeed=0;clearInput();
+ accumulator=0;outro=finishSpeed=0;clearInput();
  landedAt=-9;ambience.reset();
 
  clearTyres();Object.assign(pose,stance());
@@ -95,15 +95,15 @@ function toggle(){
  else{change('drive');last=performance.now();if(!muted)sound()}
 }
 function clearInput(){keys={}}
-// A recorded engine, wind, tyre wash and an optional original ambient loop.
+// A recorded engine, wind and tyre wash; the music is in jukebox.js.
 let filter,timbre,finishBus,gear=0,shiftEnd=0,layers=[],busEngine,busLoop;
-let audio,engine,hiss,wind,musicGain,echo,nextBeat=0,beat=0;
+let audio,engine,hiss,wind,echo;
 function sound(){
  if(!window.AudioContext)return;
  if(!audio){
   const a=audio=new AudioContext();
   const gain=()=>{let g=a.createGain();g.gain.value=0;g.connect(a.destination);return g};
-  engine=gain();hiss=gain();musicGain=gain();finishBus=gain();
+  engine=gain();hiss=gain();finishBus=gain();
   // The engine is recorded: loops of a real straight six held at known rpm, which
   // volume() cross-fades and re-pitches to the car's rpm. A low-pass filter
   // closes when the throttle lifts.
@@ -146,33 +146,6 @@ function enginePitch(speed){
  const tops=[14,24,35,46,57,97],gear=tops.findIndex((v,i)=>speed<v||i===5);
  return {gear,rpm:900+6100*speed/tops[gear]}
 }
-function score(){
- const a=audio;
- if(!music||muted||mode!=='drive')return;
- if(nextBeat<a.currentTime)nextBeat=a.currentTime+.04;
- // Related progressions, one per sector, and alternating lead phrases.
- const sections=[
-  [[50,57,61,64],[45,52,59,61],[47,54,57,62],[43,50,54,59]],
-  [[43,50,59,62],[45,52,61,64],[42,49,57,61],[47,54,62,66]],
-  [[47,54,57,62],[43,50,54,59],[50,57,64,66],[45,52,59,64]],
-  [[43,50,59,62],[50,57,61,66],[45,52,59,61],[50,57,62,66]],
-  [[40,47,55,59],[45,52,57,61],[38,45,54,57],[43,50,57,62]]
- ];
- const districtIndex=max(0,sectorStarts.filter(start=>run.s>=start).length-1);
- const chords=sections[districtIndex%sections.length];
- const patterns=[[2,-1,-1,1,-1,3,-1,2],[1,-1,2,-1,3,-1,0,-1],
-   [3,-1,-1,2,-1,-1,1,-1],[0,-1,2,3,-1,1,-1,-1]];
- while(nextBeat<a.currentTime+.19){
-  const t=nextBeat,step=beat%8,bar=floor(beat/8),chord=chords[bar%4];
-  const playNote=(key,length,amp)=>note(key,length,amp,t,musicGain);
-  if(step===0){chord.forEach(k=>playNote(k,4,.038));playNote(chord[0]-12,3,.06)}
-  const lead=patterns[(bar+floor(bar/4)+districtIndex)%4][step];
-  if(lead>=0)playNote(chord[lead]+12,1.45+.12*lead,.024);
-  if(districtIndex%2&&step===4)playNote(chord[1]-12,1.2,.038);
-  beat++;nextBeat+=.39
- }
-}
-
 function volume(){
  if(!audio)return;
  const t=audio.currentTime,active=mode==='drive'&&!muted,d=run;
@@ -199,8 +172,7 @@ function volume(){
  hiss.gain.setTargetAtTime(active?nitroPull*.084+d.speed*.00073+.055*rushing(d)+abs(d.slip)*.1+d.impact*.14:0,t,.09);
  race.sound(t,active);chase.sound(t,active);passBy(d,active);
  echo.gain.setTargetAtTime(active&&tunnel(d.s)?.38*gloom(d.s):0,t,.14);
- ambience.frame(d,t);
- musicGain.gain.setTargetAtTime(active&&music?1:0,t,.12);score()
+ ambience.frame(d,t);jukebox.frame(t)
 }
 
 // How much sea the road runs along, none in tunnels without a view of it.

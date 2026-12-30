@@ -15,15 +15,15 @@ const gameloopSteady=(from,count,ms)=>Array.from({length:count},(_,i)=>from+(i+1
 // A minimal stand-in for the Web Audio graph that records oscillators, and counts the
 // recordings that start (`played`).
 function gameloopFakeAudio(fn){
- const saved=[audio,muted],tones=Object.assign([],{played:0}),param=()=>({value:0,setValueAtTime(v){this.value=v},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){},setTargetAtTime(v){this.target=v}});
+ const saved=[audio,muted,music],tones=Object.assign([],{played:0}),param=()=>({value:0,setValueAtTime(v){this.value=v},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){},setTargetAtTime(v){this.target=v}});
  audio={currentTime:0,
   createOscillator:()=>{const o={type:'sine',frequency:param(),connect:x=>x,start(){},stop(){}};tones.push(o);return o},
   createGain:()=>({gain:param(),connect:x=>x}),
   createBiquadFilter:()=>({frequency:param(),Q:param(),connect:x=>x}),
   createBufferSource:()=>({playbackRate:param(),connect:x=>x,start(){tones.played++},stop(){}}),
   createStereoPanner:()=>({pan:param(),connect:x=>x})};
- muted=false;
- try{fn()}finally{[audio,muted]=saved}
+ muted=music=false;
+ try{fn()}finally{[audio,muted,music]=saved}
  return tones;
 }
 

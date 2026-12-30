@@ -35,7 +35,7 @@ const rivals=(()=>{
  // slide: how long they hold a drift (s). close: how near they pass (1: with care).
  // faults: what they do wrong. dark: they drive without lamps.
  const duels={
-  milo:{level:1,car:'hatch',cruise:61.2,wait:6,grit:.07,drift:.45,from:.24,fault:.2,faults:['late','wide','early'],pads:1,jumps:1,line:.6,sway:1.5,home:1,late:.35,share:.6},
+  milo:{level:1,car:'hatch',cruise:60.9,wait:6,grit:.1,drift:.45,from:.24,fault:.2,faults:['late','wide','early'],pads:1,jumps:1,line:.6,sway:1.5,home:1,late:.35,share:.6},
   dash:{level:2,car:'coupe',cruise:66,wait:3,grit:.05,drift:.5,from:.3,fault:.12,faults:['late','wide'],pads:.9,jumps:.8,line:.95,sway:.5,home:-1,late:0,share:.7,close:.25},
   vega:{level:2,car:'cabrio',cruise:65,wait:3,grit:.05,drift:1,from:.12,fault:.1,faults:['late'],pads:.6,jumps:.6,line:.8,sway:0,home:3,late:.2,share:.7,slide:2.6},
   noor:{level:2,car:'rally',cruise:66.5,wait:3,grit:.04,drift:.6,from:.32,fault:0,pads:.6,jumps:1,line:1,sway:0,home:-1.6,late:.1,share:.75,dark:true},
@@ -118,7 +118,7 @@ const rivals=(()=>{
  function drive(r,dt,cars,ahead){
   const d=r.d,s=d.s,v=d.speed;
   // In a duel they dig deep when the player gets away.
-  const k0=1+(r.own&&ahead!==null?level.grit*clamp((ahead-s)/200):0);if(r.own)for(const n of ['top','pull'])d.tune[n]=r.own[n]*k0;
+  const k0=1+(r.own&&ahead!==null?level.grit*clamp((ahead-s-40)/160):0);if(r.own)for(const n of ['top','pull'])d.tune[n]=r.own[n]*k0;
   const {top}=d.tune,road=roadAt(s),k=turn(s),over=s>=total;
   const i=bends.findIndex(([from,len])=>s>=from-20&&s<from+len),plan=r.bends[i],from=i<0?0:(s-bends[i][0])/bends[i][1];
   r.fault=plan&&!over?plan.fault:'';

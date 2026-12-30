@@ -105,7 +105,7 @@ const scenes=(()=>{
   $('sceneName').textContent=p?.name||'';$('sceneText').textContent=text;
   $('sceneLive').textContent=(p?.name?p.name+': ':'')+(text||(thing==='piece'?chapter.piece:thing==='note'?story.note.join(' '):''));
   typed=p&&text&&!reduceMotion?0:1;reveal();
-  if(thing==='piece'&&was[4]!=='piece')jukebox.sting()
+  if(thing==='piece'&&was[4]!=='piece')jukebox.sting('piece')
  }
  // The words run in from the left as they are spoken.
  function reveal(){const t=$('sceneText'),all=t.textContent,k=Math.round(typed*all.length);if(typed>=1)t.replaceChildren(all);else{const rest=document.createElement('span');rest.textContent=all.slice(k);rest.className='unsaid';t.replaceChildren(all.slice(0,k),rest)}}
@@ -120,7 +120,7 @@ const scenes=(()=>{
  function wake(){if(!due&&lines){due=true;requestAnimationFrame(frame)}}
  function frame(now){
   due=false;if(!lines)return;
-  advance(min(.05,max(0,(now-last)/1000)));last=now;window.draw();wake()
+  advance(min(.05,max(0,(now-last)/1000)));last=now;window.draw();if(inside)volume();wake()
  }
  function advance(dt){
   clockNow+=dt;if(inside)opening.tick(dt);if(arm)moveArm(dt);
@@ -219,5 +219,5 @@ const scenes=(()=>{
   const swish=()=>hush(700,2600,1.3,.22);
   return {enter,leave(){made.root.removeFromParent();showroom.borrow(false)},shot:shotTo,tick,draw}
  })();
- return {play,hand,phone,views,next,skip:finish,advance,aim,draw:()=>opening.draw(),get on(){return !!lines&&!inside},get indoors(){return !!lines&&inside},get playing(){return !!lines},get clock(){return clockNow},get line(){return lines?.[at]}}
+ return {play,hand,phone,views,things:Object.keys(things),next,skip:finish,advance,aim,draw:()=>opening.draw(),get on(){return !!lines&&!inside},get indoors(){return !!lines&&inside},get playing(){return !!lines},get clock(){return clockNow},get line(){return lines?.[at]}}
 })();

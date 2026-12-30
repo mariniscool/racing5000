@@ -44,7 +44,7 @@ const race=(()=>{
  function started(dt){
   if(!wait)return true;
   const n=Math.ceil(wait/COUNTDOWN*3-1e-9);
-  if(n<lamp){lamp=n;beep(67,.2)}
+  if(n<lamp){if(lamp===9)jukebox.cue();lamp=n;beep(67,.2)}
   wait=max(0,wait-dt);if(wait<1e-9){wait=0;beep(79,.6)}
   return false
  }

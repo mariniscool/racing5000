@@ -144,7 +144,7 @@ const career=(()=>{
    $('careerGo').textContent=next.id==='wake'?'OPEN THE GARAGE　❯❯':'GO　❯❯';$('careerGo').onclick=()=>begin(next)
   }
   document.body.dataset.career='';if(!panel.open)panel.showModal();(next?$('careerGo'):$('careerClose')).focus();
-  if(fresh)jukebox.sting()
+  if(fresh)jukebox.sting('piece')
  }
  function shut(){delete document.body.dataset.career;if(panel.open)panel.close()}
  panel.addEventListener('close',()=>{if(document.body.dataset.career===undefined)return;shut();

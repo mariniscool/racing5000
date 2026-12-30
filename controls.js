@@ -83,10 +83,12 @@
   $('music').setAttribute('aria-pressed',String(music));
   $('soundSetting').setAttribute('aria-pressed',String(!muted));
   $('musicSetting').setAttribute('aria-pressed',String(music));
-  try{localStorage.setItem('sora-sound',JSON.stringify({muted,music}))}catch{}
+  try{localStorage.setItem('sora-sound',JSON.stringify({muted,music,tunes:true}))}catch{}
  }
  try{const saved=JSON.parse(localStorage.getItem('sora-sound'));
-  if(saved){muted=saved.muted===true;music=saved.music===true}
+  // Before there were tunes the game stored that the music was off without being asked: only what is
+  // stored since then counts.
+  if(saved){muted=saved.muted===true;music=!saved.tunes||saved.music===true}
  }catch{}
  showSound();
  $('mute').onclick=()=>{
@@ -101,6 +103,8 @@
  };
  $('soundSetting').onclick=()=>$('mute').click();
  $('musicSetting').onclick=()=>$('music').click();
+ // A page may sound from the first time it is touched.
+ for(const e of ['pointerdown','keydown'])window.addEventListener(e,()=>{if(!muted){sound();volume()}},{once:true});
  // Clicking a HUD icon with the mouse should not steal the next drift input.
  for(const b of document.querySelectorAll('nav button')){
   b.addEventListener('click',e=>{if(e.detail!==0)b.blur()})
@@ -135,7 +139,7 @@
  function suspend(){held={};clearInput();pause();ambience.away=true}
  window.addEventListener('blur',suspend);window.addEventListener('focus',()=>{ambience.away=false});
  // Retry a failed write on the next visit to this tab, or before it leaves.
- function savePending(){wallet.retry();cups.retry();secrets.log.retry();driftRun.retry()}
+ function savePending(){wallet.retry();cups.retry();secrets.log.retry();driftRun.retry();story.retry()}
  window.addEventListener('pagehide',savePending);
- document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();savePending()});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();volume();savePending()});
 })();
