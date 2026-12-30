@@ -1,11 +1,12 @@
 """Makes backdrop.js, the clouds and mountains of sky.js: python3 tools/backdrop.py [clouds|peaks]
 
-Needs numpy, scipy, numba and Pillow with WebP, and three minutes; with a word behind it only
-that part is made again. Nothing here is a photo. The clouds are heaps of vapour that light
+Needs numpy, scipy, numba and Pillow with WebP, and three minutes; with a word behind it (or
+`crags`) only that part is made again. Nothing here is a photo. The clouds are heaps of vapour that light
 really travels through, seen from the road all round; the mountains are land that rivers have
 cut into. Each picture is grey, four bands on top of each other:
   day, dusk  light from the sun (its root), light from the sky, how much it covers, thin ice clouds
   peaks      slope to the right and toward you, how light the ground is, how much it covers
+  crags      a piece of mountainside that repeats: slope east and south, how open it is, where water runs
 What it covers fades with the distance, so the sky itself is the haze in front of it."""
 import io,re,sys
 from base64 import b64encode
@@ -155,17 +156,53 @@ def rivers(h,order,cell,k,m,steep):
     n=h.shape[0];flat=h.ravel();to=np.arange(n*n);far=np.ones(n*n);area=np.ones(n*n)
     for q in range(n*n):
         j=q//n;i=q%n;best=0.
-        if i==0 or j==0 or i==n-1 or j==n-1:continue
-        for p,l in((q-1,1.),(q+1,1.),(q-n,1.),(q+n,1.),(q-n-1,1.4142),(q-n+1,1.4142),(q+n-1,1.4142),(q+n+1,1.4142)):
-            s=(flat[q]-flat[p])/l
+        for c in range(9):
+            a=c%3-1;b=c//3-1
+            if a==0 and b==0:continue
+            p=((j+b)%n)*n+(i+a)%n;l=1.4142 if a!=0 and b!=0 else 1.;s=(flat[q]-flat[p])/l
             if s>best:best=s;to[q]=p;far[q]=l
     for z in range(n*n-1,-1,-1):
         q=order[z]
         if to[q]!=q:area[to[q]]+=area[q]
     for z in range(n*n):
         q=order[z];r=to[q]
-        if r==q:flat[q]+=.002;continue
+        if r==q:flat[q]+=cell*.05;continue
         f=k*(area[q]*cell*cell)**m/(far[q]*cell);flat[q]=min((flat[q]+f*flat[r])/(1.+f),flat[r]+steep*far[q]*cell)
+    return area
+@njit(parallel=True)
+def slide(h,cell,steps,steep):
+    """Loose rock slides down where it is too steep."""
+    n=h.shape[0]
+    for s in range(steps):
+        new=h.copy()
+        for j in prange(n):
+            for i in range(n):
+                m=0.
+                for c in range(9):
+                    a=c%3-1;b=c//3-1
+                    if a==0 and b==0:continue
+                    l=(1.4142 if a!=0 and b!=0 else 1.)*cell*steep;d=h[(j+b)%n,(i+a)%n]-h[j,i]
+                    if d>l:m+=d-l
+                    elif d<-l:m+=d+l
+                new[j,i]+=m*.09
+        h=new
+    return h
+def crags(n=512,size=1.6):
+    """Mountainside for terrain.js, `size` km of it, that repeats: its height round the mean, in
+    256 by 256 bytes of a metre, and as a picture its slopes, how open to the sky each spot is and how
+    much water runs there."""
+    rng=np.random.default_rng(11);h=np.zeros((n,n));y,x=np.mgrid[0:n,0:n]/n;amp=weight=1
+    for o in range(6):
+        c=4<<o;w=rng.random((c,c))*2*np.pi;gx,gy=np.cos(w),np.sin(w);u,v=x*c,y*c;i,j=u.astype(int),v.astype(int);u=u-i;v=v-j;f=u*u*u*(u*(u*6-15)+10);t=v*v*v*(v*(v*6-15)+10)
+        side=lambda a,b:gx[(j+b)%c,(i+a)%c]*(u-a)+gy[(j+b)%c,(i+a)%c]*(v-b);q=(side(0,0)*(1-f)+side(1,0)*f)*(1-t)+(side(0,1)*(1-f)+side(1,1)*f)*t
+        r=np.clip(1-np.abs(q)*1.75,0,1)**2*weight;h+=r*amp;weight=np.clip(r*1.9,0,1);amp*=.5
+    h=(h-h.min())/(h.max()-h.min())*.34+rng.random((n,n))*.002
+    for age in range(7):area=rivers(h,np.argsort(h.ravel(),kind='stable'),size/n,.10,.45,2.2)
+    m=size/n*1000;h=slide(h,size/n,25,1.05)*1000;blur=lambda a,s:gaussian_filter(a,s/m,mode='wrap')
+    e=h-blur(h,95);g=h-blur(h,55);gx=(np.roll(g,-1,1)-np.roll(g,1,1))/(2*m);gy=(np.roll(g,-1,0)-np.roll(g,1,0))/(2*m);l=np.sqrt(1+gx*gx+gy*gy)
+    print('relief',e.min().round(),e.max().round(),e.std().round(1))
+    low=np.clip(np.round(blur(e,7)[::2,::2]+128),0,255).astype(np.uint8);water=np.log(blur(area.reshape(n,n),2)+1);water=(water-water.min())/(water.max()-water.min())
+    return (gx/l*.5*-1+.5,gy/l*.5*-1+.5,np.clip(.5+sum((h-blur(h,s))*k for s,k in((8,.03),(25,.014),(70,.005))),0,1),water),b64encode(low.tobytes()).decode()
 @njit
 def bilinear(h,x,y):
     n=h.shape[0];x=min(n-1.001,max(0.,x));y=min(n-1.001,max(0.,y));i=int(x);j=int(y);u=x-i;v=y-j
@@ -203,4 +240,5 @@ if __name__=='__main__':
     if not only or 'clouds' in only:
         for name in('day','dusk'):made[name]=picture(clouds(name,4096,640),62)
     if not only or 'peaks' in only:made['peaks']=picture(peaks(4096,256),70)
+    if not only or 'crags' in only:bands,made['heights']=crags();made['crags']=picture(bands,72)
     file.write_text("// The clouds and mountains of sky.js, made by tools/backdrop.py. Don't edit by hand.\nconst backdrop={\n"+',\n'.join(f"{k}:'{v}'" for k,v in made.items())+'\n};\n',encoding='utf-8')

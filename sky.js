@@ -47,9 +47,9 @@ const LAMPS=19;
 // The clouds and mountains (tools/backdrop.py), four channels each, and the clouds of the two
 // skies that are being mixed. `ready` once they are unpacked, before anything reflects them.
 const horizon={ready:false,pictures:{},from:{value:V()},to:{value:V()},mix:{value:1}};
-for(const name in backdrop){
+for(const name in backdrop)if(name!=='heights'){
  const image=Object.assign(new Image(),{src:backdrop[name]}),t=new T.DataTexture(new Uint8Array(4),1,1);
- t.wrapS=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;
+ t.wrapS=T.RepeatWrapping;if(name==='crags')t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;
  horizon.pictures[name]={value:t};
  addEventListener('load',()=>{
   const {width:w,height:tall}=image,h=tall/4,c=Object.assign(document.createElement('canvas'),{width:w,height:tall}).getContext('2d',{willReadFrequently:true});c.drawImage(image,0,0);

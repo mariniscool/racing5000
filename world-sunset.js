@@ -783,7 +783,7 @@ function detail(start,{put,light,add}){
 }
 // The shape of the land (terrain.js).
 function land({d,side,z:sz},yr,M,x,z){
- const {smooth,ramp,ridges}=terrain,isle=max(0,ridges(x+5e3,z,1/600)*170-96)*smooth(260,600,d);
+ const {smooth,ramp,ridges}=terrain,isle=max(0,ridges(x+5e3,z,1/600,.57)*170-96)*smooth(260,600,d);
  // A fjord under the bridge: the road leaves its walls as straight as they get.
  const gorge=ramp(sz,bridgeIn+14,bridgeOut-14,22);
  let y;

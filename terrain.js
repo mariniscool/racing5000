@@ -19,11 +19,19 @@ const terrain=(()=>{
   const i=floor(x),j=floor(z),u=x-i,v=z-j,a=u*u*(3-2*u),b=v*v*(3-2*v);
   return mix(mix(hash(i,j),hash(i+1,j),a),mix(hash(i,j+1),hash(i+1,j+1),a),b)
  }
- // Ridged noise, 0..1: sharp crests, finer detail along them.
- function ridges(x,z,f=1/820){
-  let sum=0,amp=1,norm=0,w=1;
-  for(let o=0;o<5;o++){let n=1-abs(2*noise(x*f+o*31.7,z*f-o*17.3)-1);n*=n*w;w=clamp(n*1.7);sum+=n*amp;norm+=amp;amp*=.5;f*=2.03}
-  return sum/norm
+ // A piece of mountainside worn down by water (tools/backdrop.py) that repeats every CRAG
+ // metres: here its height round the mean, and in the shader below its slopes and gullies.
+ const CRAG=1600,worn=Uint8Array.from(atob(backdrop.heights),c=>c.charCodeAt(0));
+ const crag=(x,z)=>{
+  const u=x/CRAG*256,v=z/CRAG*256,i=floor(u),j=floor(v),h=(a,b)=>worn[(j+b&255)*256+(i+a&255)]-128;
+  return mix(mix(h(0,0),h(1,0),u-i),mix(h(0,1),h(1,1),u-i),v-j)
+ };
+ // Ridged noise, 0..1: sharp crests, finer detail along them, and above `foot` spurs and gullies.
+ function ridges(x,z,f=1/820,foot=.3){
+  let sum=0,amp=1,norm=0,w=1,g=f;
+  for(let o=0;o<5;o++){let n=1-abs(2*noise(x*g+o*31.7,z*g-o*17.3)-1);n*=n*w;w=clamp(n*1.7);sum+=n*amp;norm+=amp;amp*=.5;g*=2.03}
+  sum/=norm;
+  return sum+.0015*crag(x,z)*smooth(foot,foot+.25,sum)
  }
  // The route runs steadily toward -z: the road distance at a given z.
  function along(z){
@@ -99,33 +107,34 @@ void finish(vec3 c){
  c=mix(c,airColor(normalize(vec3(ray.x,max(ray.y,.012*far),ray.z))),max(hazeAmount(ray*.75),smoothstep(${RANGE-480}.,${RANGE-60}.,far)));
  gl_FragColor=vec4(c,1.);
 }`;
- const landMat=new T.ShaderMaterial({fog:false,
+ const landMat=new T.ShaderMaterial({fog:false,uniforms:{crags:horizon.pictures.crags},
   vertexShader:`varying vec3 world,ray,lean;
 void main(){vec3 p=position;world=p;lean=normal;${sink}ray=p-cameraPosition;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
   fragmentShader:`${common}
-varying vec3 lean;
+varying vec3 lean;uniform sampler2D crags;
 ${surfCode}
 void main(){
  ${areasAt('world')}
  // r varies from facet to facet but is smooth in the normal, so it stays steady across one.
  vec3 n=normalize(lean);vec2 spot;float far=length(ray),near=1./(1.+.004*far);
- // Gullies and spurs between the points of the land, down to a few metres across.
- vec3 fold1=texture(surfaces,vec3(world.xz/190.,1.)).rgb,fold2=texture(surfaces,vec3(world.zx/61.+.37,1.)).rgb;
- float rugged=smoothstep(.04,.3,1.-n.y);
- n=normalize(n+vec3(fold1.r-.5+.6*(fold2.g-.5),0.,fold1.g-.5+.6*(fold2.r-.5))*mix(.25,1.5,rugged));
- float r=clamp(fold1.b*1.3-.1,0.,1.),steep=1.-n.y;
+ // The spurs and gullies of the land, finer than its points, and smaller ones down to a metre.
+ // spur: 1 on a crest, 0 in a hollow. brook: where water runs down.
+ vec4 wide=texture2D(crags,world.xz/${CRAG}.),fine=texture2D(crags,world.zx/389.+.31);
+ float rugged=smoothstep(.03,.22,1.-n.y),spur=mix(.5,wide.b*.55+fine.b*.45,rugged),brook=max(wide.a,fine.a*.85);
+ n=normalize(n+vec3(wide.r-.5+.8*(fine.g-.5),0.,wide.g-.5+.8*(fine.r-.5))*mix(.15,1.7,rugged));
+ float r=clamp(fine.b*.7+wide.b*.3,0.,1.),steep=1.-n.y;
  // Rock breaks through where it is steep, along its own bumps.
  vec4 stone=surfaceAt(1,world*.55,normalize(lean),spot),turf=surfaceAt(2,world,vec3(0.,1.,0.),spot);
  // Layers follow the hillside across facet edges. Let snow settle in
  // gullies, leaving the steep ledges exposed.
  float fold=texture2D(cloudField,world.xz/460.).r-.5;
- float bed=world.y*.31+fold*6.+1.4*(stone.b-1.);
- float strata=(.14*sin(bed)+.08*sin(bed*2.7))*(1.-smoothstep(.55,2.,fwidth(bed)));
- float h=world.y+22.*(r-.5)+68.*fold+14.*(stone.b-1.),snowy=${snowOn('world')};
+ float bed=(world.y+.16*world.x)*.31+fold*6.+1.4*(stone.b-1.);
+ float strata=(.08*sin(bed)+.05*sin(bed*2.7))*(1.-smoothstep(.55,2.,fwidth(bed)));
+ float h=world.y+68.*fold+14.*(stone.b-1.)-46.*(spur-.5)*rugged,snowy=${snowOn('world')};
  vec3 c=${either('soil')}*mix(1.,turf.b,1./(1.+.01*far))*heath(world.xz,n);vec4 skin=turf;
- float bare=smoothstep(.24,.4,steep+.16*(stone.b-1.)+.25*(fold1.b-.5)),pale=smoothstep(150.,230.,h)*(1.-smoothstep(.55,.75,steep)),
+ float bare=smoothstep(.2,.4,steep+.16*(stone.b-1.)+(.3*(spur-.5)-.12*(brook-.45))*rugged),pale=smoothstep(150.,230.,h)*(1.-smoothstep(.55,.75,steep)),
   white=smoothstep(mix(265.,-6.,snowy),mix(300.,8.,snowy),h)*(1.-smoothstep(.45,.62,steep+.25*(1.-stone.b)));
- vec3 cliff=mix(${either('rock')},${either('peak')},pale)*stone.b*(1.+strata+.46*fold);
+ vec3 cliff=mix(${either('rock')},${either('peak')},pale)*stone.b*(1.+strata+.46*fold)*mix(1.,mix(.6,1.25,spur)*(1.+.25*smoothstep(.5,.8,brook)),rugged);
  c=mix(c,cliff,mix(bare,1.,pale));
  c=mix(c,${either('snow')},white);
  // Wet sand along the water, foam where the waves reach.
