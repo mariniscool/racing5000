@@ -545,13 +545,13 @@ function arches(a,b,foot,col=0xd2ba94){
   const s0=a+i*long,mid=s0+long/2,ring=j=>{const t=PI*j/m;return [mid-r*cos(t),spring+r*sin(t)]};
   for(let j=0;j<m;j++){
    const [s,y]=ring(j),[e,z]=ring(j+1);
-   for(const d of [-1,1]){quad(surface.rock,at(s,d*w(s),y),at(e,d*w(e),z),at(e,d*w(e),top),at(s,d*w(s),top),j%2?col:0xc8ae86);const [u,v]=[1.07,.55];quad(surface.rock,at(s,d*(w(s)+.12),y),at(e,d*(w(e)+.12),z),at(mid+(e-mid)*u,d*(w(e)+.12),z+v*sin(PI*(j+1)/m)),at(mid+(s-mid)*u,d*(w(s)+.12),y+v*sin(PI*j/m)),0xe6d3b0)}
-   quad(surface.rock,at(s,-w(s),y),at(s,w(s),y),at(e,w(e),z),at(e,-w(e),z),0xa88e6a)
+   for(const d of [-1,1]){quad(surface.ashlar,at(s,d*w(s),y),at(e,d*w(e),z),at(e,d*w(e),top),at(s,d*w(s),top),col);const [u,v]=[1.07,.55];quad(surface.ashlar,at(s,d*(w(s)+.12),y),at(e,d*(w(e)+.12),z),at(mid+(e-mid)*u,d*(w(e)+.12),z+v*sin(PI*(j+1)/m)),at(mid+(s-mid)*u,d*(w(s)+.12),y+v*sin(PI*j/m)),0xe6d3b0)}
+   quad(surface.ashlar,at(s,-w(s),y),at(s,w(s),y),at(e,w(e),z),at(e,-w(e),z),0xb8a07c)
   }
   // The piers, wider at the foot.
   for(const [s,k] of i<n-1?[[s0,i]]:[[s0,i],[b,n]]){
    if(!k||k===n)continue;const low=foot(s)-3,h=spring-low;
-   box(s,0,low+h/2,2*w(s),h,3.6,col,surface.rock);box(s,0,spring,2*w(s)+.7,.6,4.2,0xe6d3b0,surface.rock);box(s,0,low+min(6,h*.2),2*w(s)+1.6,min(12,h*.4),5.2,0xc2a880,surface.rock)
+   box(s,0,low+h/2,2*w(s),h,3.6,col,surface.ashlar);box(s,0,spring,2*w(s)+.7,.6,4.2,0xe6d3b0,surface.concrete);box(s,0,low+min(6,h*.2),2*w(s)+1.6,min(12,h*.4),5.2,0xc8b08a,surface.ashlar);if(h>16)box(s,0,low+h*.55,2*w(s)+.6,.5,4.1,0xe6d3b0,surface.concrete)
   }
  }
 }

@@ -120,7 +120,7 @@ function deepest(x,z){
  return low
 }
 // Where the road runs over a cut.
-const bridges=[[160,270],[5720,5862],[6894,6968]],bridge=s=>within(bridges,s);
+const bridges=[[160,270],[4334,4686],[5720,5862],[6894,6968]],bridge=s=>within(bridges,s);
 // The land with its road: y is the road's height, M the ridges of terrain.js.
 function relief({s,z:way,d,side},y,M,x,z){
  let j=across.findIndex(([at])=>at>way);if(j<0)j=across.length-1;if(j<1)j=1;
@@ -168,7 +168,7 @@ function side(s,d){
   quad(steep?surface.rock:made,a[i],a[i+1],b[i+1],b[i],steep?rock:flat)
  }
  // The ends of the banks at a bridge.
- for(const e of [s,s+2])if(bridge(e)!==bridge(e-1)){const q=e===s?a:b;for(let i=0;i<8;i++)quad(surface.rock,q[i],q[i+1],q[i+1].clone().add(V(0,-14,0)),q[i].clone().add(V(0,-14,0)),0xa89a86)}
+ for(const e of [s,s+2])if(bridge(e)!==bridge(e-1)){const q=e===s?a:b;for(let i=0;i<8;i++)quad(surface.rock,q[i],q[i+1],q[i+1].clone().add(V(0,-36,0)),q[i].clone().add(V(0,-36,0)),0xa89a86)}
 }
 
 // Red Canyon: its walls in steps, and what stands loose in it: [s, metres to the
@@ -420,6 +420,7 @@ function lake(){
 const ridge=(a,b)=>()=>{
  const {stand,plant}=azure,flowers=[[],[],[]],pines=[[],[]],stones=[[],[]];
  for(let s=a,k=a*3;s<b;s+=3.4)for(const d of [-1,1]){
+  if(bridge(s)||bridge(s+4)){k+=4;const l=d*(24+60*dice(k,7)),g=groundAt(s,l);if(dice(k,6)<.3&&!farmed(s,d,abs(l)))pines[k%2].push(stand(s,l,g-.6,6*dice(k,8),1.2+.6*dice(k,9)));continue}
   for(let r=0;r<3;r++){k++;const e=s+3*dice(k,1),l=d*(10.6+out(e,d)+(r?5+16*dice(k,2):4*dice(k,2))),g=groundAt(e,l);if(dice(k,3)<.72&&abs(groundAt(e,l+d)-g)<2.2)flowers[floor(3*dice(floor(e/22),d))].push(stand(e,l,g-.05,6*dice(k,4),.9+.5*dice(k,5)))}
   k++;if(dice(k,6)<.42){const e=s,l=d*(17+out(e,d)+70*dice(k,7)),g=groundAt(e,l);if(!farmed(e,d,abs(l))&&(d>0||e<4360||e>4600))pines[k%2].push(stand(e,l,g-.6,6*dice(k,8),1+.6*dice(k,9)))}
  }
@@ -730,7 +731,7 @@ function landmarks(){
  for(const [a,b] of [[1590,1980],[2620,3090],[3090,4030]])red('desert '+a,desert(a,b));red('poles',poles);red('plain',plain);red('railway',()=>railway(3090));
  landmark('ridge',ridge(4290,4600),[3950,4700]);landmark('ridge top',ridge(4600,4890),[3950,5060]);landmark('turbines',turbines,[3950,5060]);landmark('farm',farm,[4100,4860]);
  blue('village',village);blue('harbour',harbour);blue('sea arch',seaRocks);blue('regatta',regatta);blue('ship',()=>azure.clipper(azure.pen(afar(5740,-.93,400,1.35,PI/2+.75))));blue('terraces',terraces);blue('pines',pines);
- for(const [a,b] of bridges.slice(1))blue('arches',()=>azure.arches(a,b,s=>groundAt(s,0)));
+ landmark('ridge viaduct',()=>azure.arches(...bridges[1],s=>groundAt(s,0)),[3950,4960]);for(const [a,b] of bridges.slice(2))blue('arches',()=>azure.arches(a,b,s=>groundAt(s,0)));
  blue('lighthouse',lighthouse);blue('cape',cape);blue('fort',()=>{const p=at(8342,6),y=terrain.ground(p.x,p.z,{}).y-p.y;azure.fort(azure.pen(azure.stand(8322,6,y-3,-PI/2),30))});blue('balloons',balloons);landmark('Flypast',flypast,[8400,1e9]);
  blue('sail',()=>azure.sail(azure.pen(azure.stand(7492,104,.23,.12),50)));blue('great wheel',greatWheel);
  quarters.forEach(([name,a,b])=>blue(name,()=>quarter(a,b)))
@@ -740,8 +741,8 @@ function build(s){
  // Bridges: a deck on arches, or hanging.
  const span=bridges.find(([a,b])=>s>=a&&s<b);
  if(span){
-  const w=9.5+out(s,1);
-  box(s+1,0,-1,2*w,1.5,2.04,0xa89a86);for(const d of [-1,1])strip(s,s+2,d*w,d*w,-1.8,0xb8aa94,.25,surface.rock);
+  const w=s=>9.5+out(s,1),p=(e,d,y)=>at(e,d*w(e),y);
+  quad(surface.concrete,p(s,-1,-1.75),p(s,1,-1.75),p(s+2,1,-1.75),p(s+2,-1,-1.75),0xa89a86);for(const d of [-1,1])strip(s,s+2,d*w(s),d*w(s),-1.8,0xc8b896,.25,surface.ashlar);
  }
  if(tunnel(s))return;
  if(s>=cityFrom&&s<cityTo)boulevard(s);
