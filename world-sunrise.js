@@ -212,7 +212,7 @@ function plain(){
  const {pen,stand,plant}=azure,there=(s,l,turned=0,k=1,sunk=.2)=>stand(s,l,groundAt(s,l)-sunk,turned,k);
  [[3558,21],[3572,-20],[3575,22],[3591,-21],[3594,20.5],[3610,-20],[3616,22],[3631,-22]].forEach(([s,l],i)=>canyon.saloon(pen(there(s,l+Math.sign(l)*out(s,Math.sign(l)),.06*sin(i*2),1,-.3)),i,i%3===0));
  canyon.tank(pen(there(3640,27)));canyon.tank(pen(there(3540,-31,.4,.8)));canyon.headframe(pen(there(3654,-38,.3,1.1)));
- canyon.ribs(pen(stand(3826,0,0,-PI/2)),15.5,17);canyon.skull(pen(there(3812,25,-PI/2+.5,1.25,.6)));
+ canyon.ribs(pen(stand(3826,0,0,-PI/2)),15.5,17);canyon.skull(pen(there(3812,25,-PI/2+.5,1.25,1.7)));
  // Tumbleweeds hop beside the road, along with the wind.
  plant(canyon.tumbleweed,Array.from({length:26},(_,i)=>{const d=i%2?1:-1,s=3310+28*i;return there(s,d*(19+out(s,d)+22*dice(i,1)),0,.8+.5*dice(i,2),-.9)}),{key:'weed',reach:32,
   code:'transformed.xy=rot(-3.*t)*transformed.xy;transformed.y+=.8*abs(sin(t*2.3));transformed.x+=22.*sin(t*.11);'})

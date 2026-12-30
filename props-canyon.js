@@ -180,24 +180,17 @@ function cart(p){
  p.box(0,1.1,0,5,.9,2.2,0x8a6242,surface.wood);for(const x of [-1.7,1.7])for(const z of [-1.3,1.3]){for(let i=0;i<4;i++)p.box(x,.75,z,1.9,.12,.1,0x6a4830,surface.wood,0,0,i*PI/4);p.put('tube',x,.75,z,1,.14,1,0x6a4830,surface.wood,0,PI/2)}
  for(let i=0;i<4;i++)for(let j=0;j<6;j++){const f=(i,j)=>{const a=PI*j/6;return [-2.6+1.3*i,1.5+1.9*sin(a),1.2*cos(a)]};p.face(f(i,j),f(i+1,j),f(i+1,j+1),f(i,j+1),(i+j)%5?0xf0e6d2:0xe2d4ba,surface.plain)}
 }
-// The bones of a giant of old times that the wind laid bare: ribs that bend over the
-// road, w metres to each side and h high. x runs across the road, z along it.
+// The bones of a giant of old times that the wind laid bare (sculptures.js): ribs that bend
+// over the road, w metres to each side and h high, x across the road and z along it.
 const bone=[0xf0e2c4,0xe4d2ae,0xf7ecd4];
 function ribs(p,w,h,n=8,gap=8){
  for(let i=0;i<n;i++)for(const d of [-1,1]){
-  const k=1-.055*abs(i-2.5),m=9,at=j=>{const t=j/m,a=PI*(.47*t)-.1;return [d*w*(.16+.86*cos(a)),h*k*(sin(a)*1.06)-.6,i*gap+3.2*t*t]},r=j=>(1.05-.85*(j/m)**1.5)*(1-.04*i);
   if(i===5&&d<0)continue;                  // one that broke
-  for(let j=0;j<m;j++)for(let q=0;q<4;q++){
-   const c=(j,q)=>{const [x,y,z]=at(j),a=q*PI/2+.785,e=r(j),b=at(j+(j<m?1:0)),o=at(j-(j?1:0)),l=Math.hypot(b[0]-o[0],b[1]-o[1]),nx=(b[1]-o[1])/l,ny=-(b[0]-o[0])/l;return [x+nx*e*cos(a),y+ny*e*cos(a),z+e*.8*sin(a)]};
-   p.face(c(j,q),c(j,q+1),c(j+1,q+1),c(j+1,q),bone[(i+j+q)%3],surface.plaster)
-  }
+  const k=1-.055*abs(i-2.5);azure.pen(p.m.clone().multiply(new T.Matrix4().makeTranslation(0,-.6,i*gap)).scale(new T.Vector3(d*w,h*k,16-.6*i))).sculpt('rib',[bone[(i+(d>0))%3]],surface.carved)
  }
 }
 // Its skull, half in the sand, looking at -z.
-function skull(p){
- const b=surface.plaster;p.put('bud',0,2.6,3,4.4,3.6,4.6,bone[0],b,.3);p.put('bud',0,1.7,-2.6,2.9,2.3,4.8,bone[2],b,.8);p.put('bud',0,.9,-6.2,2.1,1.6,2.4,bone[0],b,.2);
- for(const d of [-1,1]){p.put('ball',d*2.7,3.3,.2,1.15,1.05,1.1,0x3a2a22);p.put('dot',d*.9,2.1,-7.4,.5,.6,.7,0x3a2a22);let a=[d*3.2,4.4,3.4];for(let i=0;i<6;i++){const n=[a[0]+d*(2.1-.35*i),a[1]+.35+.45*i,a[2]-.2-.5*i],w=1.15-.18*i,v=max(.05,w-.18);for(const [q,r] of [[[0,1,0],[0,0,1]],[[0,0,1],[0,-1,0]],[[0,-1,0],[0,0,-1]],[[0,0,-1],[0,1,0]]]){const f=(a,u,w)=>a.map((c,j)=>c+u[j]*w);p.face(f(a,q,w),f(a,r,w),f(n,r,v),f(n,q,v),bone[1],b)}a=n}for(let i=0;i<5;i++)p.put('dot',d*(1.6+.14*i),.5,-7+1.5*i,.28,.9,.28,0xfff6e2)}
-}
+const skull=p=>p.sculpt('skull',[bone[0],0x9a7448,0x4a3222],[surface.carved,surface.wood,surface.carved]);
 // A house of the ghost town with a false front, k picks its shape; w wide.
 function saloon(p,k,sign){
  const w=9+3*dice(k,1),h=5+2.6*floor(2*dice(k,2)),d=9,col=[0xa8764a,0x8f6644,0xb98a5c,0x7f7466][k%4],trim=[0x6a4830,0xd8c8a8,0x4f6a66][k%3],wood=surface.wood;

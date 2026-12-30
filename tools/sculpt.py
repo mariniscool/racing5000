@@ -323,12 +323,37 @@ def seaarch():
 def stack():yield 0,weathered(limb((0,-10,0,14),(1,12,0,11.5),(-1,26,0,9.5),(1,34,0,8),(1,39,0,4.5)),11),0
 def skerry():yield 0,weathered(limb((-9,-8,0,10),(-6,1,1,8),(3,4,0,7.5),(10,-2,-2,8),flat=1.2),21,.8),0
 
+# ---- what is left of a giant in the desert, in metres. Parts: 0 bone, 1 horn, 2 the dark of its hollows.
+def worn(f,k,much=1):return f-much*(.16*rough(2.6,k)+.09*rough(1.1,k+1)+.05*rough(.5,k+2))
+def skull():
+    """A bull's, half in the sand."""
+    s=abs(P[0]);side=lambda f:(lambda keep:(P.__setitem__(0,s),f(),P.__setitem__(0,keep))[1])(P[0])
+    bone=blend(ball((0,4.3,3.0),(3.5,2.5,2.9)),limb((0,4.5,1.6,2.35),(0,3.35,-2.6,1.75),(0,2.55,-7.6,1.35),(0,2.3,-9.0,1.2),flat=1),1.5)
+    bone=blend(bone,side(lambda:limb((1.0,6.0,3.8,.95),(2.9,5.75,3.2,1.15))),.9)                                       # the crest between the horns
+    bone=blend(bone,side(lambda:limb((2.2,5.35,.9,.9),(3.15,4.7,-.9,.62),(2.6,3.6,-2.6,.6))),.55)                       # the brow
+    bone=blend(bone,side(lambda:limb((3.35,3.5,2.0,.62),(3.45,2.6,.2,.62),(2.75,2.0,-2.6,.66),(1.75,1.75,-5.4,.6))),.5) # the cheek
+    bone=blend(bone,side(lambda:limb((1.35,1.7,-5.6,.72),(1.3,1.75,-8.4,.78),(.7,1.8,-9.8,.62))),.5)
+    bone=cut(bone,side(lambda:ball((3.05,3.75,-.35),(1.5,1.02,1.18))),.3)                                              # the eyes
+    bone=cut(bone,side(lambda:ball((3.6,3.9,2.7),(1.0,.62,1.0))),.35)
+    bone=cut(bone,side(lambda:ball((.62,3.15,-8.3),(.6,.8,2.1))),.2)                                                   # the nose
+    crack=abs(P[0]+.35*np.sin(P[2]*1.7)+.2*np.sin(P[2]*4.1))-.05;bone=np.maximum(bone,-np.maximum(crack,3.6-P[1]-.05*P[2]))
+    bone=worn(bone,5);yield 0,bone,0
+    for c,r in(((3.05,3.75,-.35),(1.5,1.0,1.16)),((.62,3.15,-8.3),(.62,.84,2.15)),((3.75,3.9,2.7),(.9,.55,.9))):yield 2,np.maximum(bone-.03,side(lambda:ball(c,r))),0
+    for i in range(6):yield 0,side(lambda:block((1.72+.1*np.sin(i*2.1)-.05*abs(i-3),1.05+.12*np.sin(i*3.7),-2.2-.78*i),(.36,.62,.33),.14)),.05
+    ring=.05*np.sin(5.2*np.sqrt((s-2.6)**2+(P[1]-5.6)**2))
+    yield 1,side(lambda:limb((3.1,5.75,3.2,1.05),(4.9,5.6,3.6,1.0),(7.0,5.9,3.4,.85),(8.9,7.2,2.6,.66),(9.9,9.4,1.6,.44),(10.0,11.8,.9,.14)))+ring,.12
+def rib():
+    """One that rises from the ground at x=1 and bends over to x=0; the game makes it larger."""
+    line=[(.16+.86*np.cos(np.pi*.47*t-.1),1.06*np.sin(np.pi*.47*t-.1),.2*t*t,.06*(1-.76*t**1.6)) for t in np.linspace(0,1,14)]
+    yield 0,limb(*line,flat=1.45)-.01*rough(.2,9)-.004*rough(.07,10),0
+
 FIGURES={ # low and high corner, step and how many triangles
  'man':(man,(-.4,0,-.45),(.4,1.8,.35),.0095,430),'coat':(coat,(-.4,0,-.5),(.4,1.8,.35),.0095,430),'hoodie':(hoodie,(-.42,0,-.45),(.42,1.8,.35),.0095,500),
  'dress':(dress,(-.42,0,-.45),(.42,1.8,.35),.0095,500),'suit':(suit,(-.4,0,-.45),(.4,1.8,.35),.0095,480),'fan':(fan,(-.5,0,-.45),(.5,2.3,.35),.0095,420),
  'lady':(lady,(-.32,.34,-.3),(.32,1.86,.32),.0075,2200),'ladyLeg':(lady_leg,(-.1,-.78,-.2),(.1,0,.14),.0055,420),'ladyArm':(lady_arm,(-.1,-.68,-.14),(.1,.09,.12),.006,360),'bag':(bag,(-.09,-.36,-.18),(.09,.03,.18),.006,460),
  'king':(king,(-8,-.2,-7),(8,25.2,7.2),.11,3800),'bust':(bust,(-4,-3.4,-4.4),(4,8.2,4),.075,3600),'hand':(hand,(-2.2,-2.4,-1.9),(2.9,5.6,1.6),.055,900),
  'seaarch':(seaarch,(-72,-13,-28),(72,68,28),.85,3000),'stack':(stack,(-24,-9,-22),(24,50,22),.6,900),'skerry':(skerry,(-26,-7,-22),(27,17,22),.45,520),
+ 'skull':(skull,(-11,.2,-11.2),(11,12.8,6.8),.13,2600),'rib':(rib,(.2,-.2,-.12),(1.2,1.2,.36),.0085,200),
  'camel':(camel,(-1.5,0,-.75),(2.95,3.55,.75),.024,1100),'lying':(lying,(-1.5,0,-.8),(2.95,2.3,.8),.024,900)}
 
 # The same people for a crowd, with fewer triangles.
