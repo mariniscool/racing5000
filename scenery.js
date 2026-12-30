@@ -343,8 +343,8 @@ let lasting,standing=false;
 const landmarks=[];
 // The far version of a landmark is the front of its own list of triangles: whatever
 // is small comes last, in order of size, and stays away while it covers less than a
-// pixel of a 1080p screen (two on LOW and MEDIUM), or even less with luck. So the rest comes
-// bit by bit, unseen. What gives light is always there: however small, it blooms.
+// pixel of a 1080p screen (two on LOW and MEDIUM, but for what stands there many times), or
+// even less with luck. So the rest comes bit by bit, unseen. What gives light is always there: however small, it blooms.
 function sorted(b,m,which=[...Array(b.p.length/9).keys()]){
  const n=which.length,small=[],order=[];
  for(const i of which)(m!==lit&&b.bulk[i]<2.2?small:order).push(i);
@@ -370,7 +370,7 @@ function sift(){
  for(const g of landmarks)for(const o of g.children){
   if(o.userData.detail&&!graphics.level){o.visible=false;continue}
   const {big,small}=o.geometry.userData;if(!small)continue;
-  const {center,radius}=o.isInstancedMesh?o.boundingSphere:o.geometry.boundingSphere,least=[.0025,.0018,.001][graphics.level]*max(0,camera.position.distanceTo(center)-radius)/(o.userData.grown||1);
+  const {center,radius}=o.isInstancedMesh?o.boundingSphere:o.geometry.boundingSphere,least=(o.isInstancedMesh?.001:[.0025,.0018,.001][graphics.level])*max(0,camera.position.distanceTo(center)-radius)/(o.userData.grown||1);
   let a=0,b=small.length;while(a<b){const m=(a+b)>>1;if(small[m]>=least)a=m+1;else b=m}
   o.geometry.setDrawRange(0,3*(big+a));o.visible=big+a>0
  }

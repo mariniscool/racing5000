@@ -146,7 +146,8 @@ const reliefAt=(x,z)=>{
 };
 // The land l metres to the side of the road at s: its height above the sea, and the
 // height at() and stand() need to put something on it, also where the road leans.
-const landAt=(s,l)=>{const p=at(s,l);return reliefAt(p.x,p.z)},groundAt=(s,l)=>landAt(s,l)-at(s,l).y;
+// The height of the land: beside the road as it is, beyond that as terrain.js draws it.
+const landAt=(s,l)=>{const p=at(s,l);return abs(l)>48?terrain.facet(p.x,p.z):reliefAt(p.x,p.z)},groundAt=(s,l)=>landAt(s,l)-at(s,l).y;
 // One side of the land from its edge out, and a skirt below its far end.
 const rows=[];
 function row(s,d){

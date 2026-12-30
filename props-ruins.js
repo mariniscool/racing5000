@@ -9,7 +9,7 @@ const sand=[0xf0c698,0xe4b282,0xf8d8b0,0xd8a070],shade=0xa86848,gold=0xe8b84c,da
 const cloths=[0xc8322c,0x1f8f94,0xe8a02c,0xf2e4c8,0x7a3f8a,0xd8582c];
 // A skin round rings of [y, half width, half depth, x, z], n corners each; folds(j, i)
 // makes corners stand out.
-function loft(p,rings,n,col,made=surface.sandstone,folds=()=>1){
+function loft(p,rings,n,col,made=surface.carved,folds=()=>1){
  const at=(i,j)=>{const [y,w,d,x=0,z=0]=rings[i],a=2*PI*((j%n)+.5)/n,f=folds(j%n,i);return [x+w*f*sin(a),y,z-d*f*cos(a)]};
  for(let i=0;i<rings.length-1;i++)for(let j=0;j<n;j++)p.face(at(i,j),at(i,j+1),at(i+1,j+1),at(i+1,j),typeof col==='function'?col(i,j):col,made)
 }
@@ -18,12 +18,14 @@ const bust=(p,y,c=[sand[1],gold])=>p.sculpt('bust',c,surface.carved,y);
 // A king of stone, some 43 m high with his plinth, who leans on his sword (sculptures.js).
 function king(p,k){
  const c=k%2?sand[1]:sand[0];
- for(const [y,h,w,d] of [[1,14,17,14],[8.4,1.2,18.4,15.4],[9.8,1.8,14.6,12.6]])p.box(0,y,0,w,h,d,sand[3],surface.concrete);
+ for(const [y,h,w,d] of [[1,14,17,14],[8.4,1.2,18.4,15.4],[9.8,1.8,14.6,12.6]])p.box(0,y,0,w,h,d,sand[3],h>9?surface.ashlar:surface.concrete);
+ // Tall panels in relief on the three sides that show, between a foot and a band.
  for(let i=0;i<5;i++)p.box((i-2)*3,3.5,-7.15,1.9,4.6,.5,[shade,sand[1]][i%2],surface.concrete);
+ for(const d of [-1,1]){for(let i=0;i<4;i++)p.box(d*8.6,3.5,(i-1.5)*3.1,.5,4.6,1.9,[shade,sand[1]][i%2],surface.concrete);for(const [y,h] of [[.7,.9],[6.6,.5]])p.box(d*8.7,y,0,.6,h,13.4,sand[1],surface.concrete)}
  p.sculpt('king',[c,gold,0xc8bcb0,[0xb87858,0xc89068][k%2]],[surface.carved,surface.smooth,surface.smooth,surface.carved],10.6);bust(p,35.2,[c,gold])
 }
 // A bowl for a fire on a pillar.
-function brazier(p){p.put('post',0,.4,0,.62,.8,.62,sand[3],surface.sandstone);p.put('post',0,1.8,0,.32,2.4,.32,sand[1],surface.sandstone);p.put('cone',0,3.1,0,1,1.1,1,0x5a3a2a,surface.plain,0,PI);p.put('drum',0,3.6,0,1.02,.16,1.02,gold)}
+function brazier(p){p.put('post',0,.4,0,.62,.8,.62,sand[3],surface.carved);p.put('post',0,1.8,0,.32,2.4,.32,sand[1],surface.carved);p.put('cone',0,3.1,0,1,1.1,1,0x5a3a2a,surface.plain,0,PI);p.put('drum',0,3.6,0,1.02,.16,1.02,gold)}
 // A front carved in the cliff, w wide and h high; tone(y) is the colour of the rock at
 // that height. k picks its kind: 0 a tomb of kings with a round temple on top, 1 a
 // palace with galleries, 2 a front with stairs up to heaven.
@@ -87,8 +89,8 @@ function canopy(p,k,w,y){
 // A bridge for walkers from wall to wall, on an arch.
 function footbridge(p,w,k){
  const n=12,col=sand[k%4],arc=x=>-1.2-7*(abs(x)/w)**2.2;
- for(let i=0;i<n;i++){const a=(i/n*2-1)*w,b=((i+1)/n*2-1)*w;for(const z of [-2.2,2.2])p.face([a,arc(a),z],[b,arc(b),z],[b,.2,z],[a,.2,z],i%2?col:sand[(k+1)%4],surface.sandstone);p.face([a,arc(a),-2.2],[b,arc(b),-2.2],[b,arc(b),2.2],[a,arc(a),2.2],shade,surface.sandstone)}
- p.box(0,.3,0,2*w,.4,5,sand[2],surface.sandstone);for(const z of [-2.2,2.2]){p.box(0,1.5,z,2*w,.25,.5,sand[0],surface.sandstone);for(let x=-w+1;x<w;x+=2)p.box(x,.9,z,.35,1.1,.35,sand[1],surface.sandstone)}
+ for(let i=0;i<n;i++){const a=(i/n*2-1)*w,b=((i+1)/n*2-1)*w;for(const z of [-2.2,2.2])p.face([a,arc(a),z],[b,arc(b),z],[b,.2,z],[a,.2,z],i%2?col:sand[(k+1)%4],surface.ashlar);p.face([a,arc(a),-2.2],[b,arc(b),-2.2],[b,arc(b),2.2],[a,arc(a),2.2],shade,surface.ashlar)}
+ p.box(0,.3,0,2*w,.4,5,sand[2],surface.ashlar);for(const z of [-2.2,2.2]){p.box(0,1.5,z,2*w,.25,.5,sand[0],surface.ashlar);for(let x=-w+1;x<w;x+=2)p.box(x,.9,z,.35,1.1,.35,sand[1],surface.ashlar)}
 }
 // A stall of the market: carpets, jars or fruit under an awning. Its front is at z=0.
 function stall(p,k){
@@ -113,16 +115,16 @@ function tent(p,k){
 // A camel; k=1 lies down.
 const camel=(p,k)=>p.sculpt(k===1?'lying':'camel',[[0xc89a62,0xb88850][k%2],0x7a5836,cloths[k%6],0xe8dcc0,0x201810]);
 // An obelisk with signs that glow, and a pillar that broke.
-function obelisk(p,k){p.box(0,.6,0,4.4,2.4,4.4,sand[3],surface.sandstone);loft(p,[[1.6,2.1,2.1],[17,1.45,1.45],[19.4,.05,.05]],4,(i,j)=>i?gold:sand[(j+k)%2],surface.sandstone);for(let i=0;i<6;i++)p.box(0,3.6+2.1*i,-1.42+.045*i,.9-.3*(i%2),.8+.4*dice(k,i),.12,0xffb860,lit)}
-function pillar(p,k){const h=[13,7,4.5,13][k%4];p.box(0,.2,0,4,1.6,4,sand[3],surface.sandstone);loft(p,[[.9,1.55,1.55],[h,1.35,1.35]],12,(i,j)=>sand[j%2],surface.sandstone);if(h>9){p.put('cone',0,h+.5,0,2.3,2,2.3,sand[0],surface.sandstone,0,PI);p.box(0,h+1.6,0,4.4,.7,4.4,sand[2],surface.sandstone)}else{for(let i=0;i<5;i++)p.put('bud',.9*cos(i*1.3),h,.9*sin(i*1.3),.7,.5+.7*dice(k,i),.7,sand[i%4],surface.sandstone,i);p.put('drum',4.2,.7,1.5,1.35,3.4,1.35,sand[1],surface.sandstone,.6,PI/2)}}
+function obelisk(p,k){p.box(0,.6,0,4.4,2.4,4.4,sand[3],surface.carved);loft(p,[[1.6,2.1,2.1],[17,1.45,1.45],[19.4,.05,.05]],4,(i,j)=>i?gold:sand[(j+k)%2],surface.carved);for(let i=0;i<6;i++)p.box(0,3.6+2.1*i,-1.42+.045*i,.9-.3*(i%2),.8+.4*dice(k,i),.12,0xffb860,lit)}
+function pillar(p,k){const h=[13,7,4.5,13][k%4];p.box(0,.2,0,4,1.6,4,sand[3],surface.carved);loft(p,[[.9,1.55,1.55],[h,1.35,1.35]],12,(i,j)=>sand[j%2],surface.carved);if(h>9){p.put('cone',0,h+.5,0,2.3,2,2.3,sand[0],surface.carved,0,PI);p.box(0,h+1.6,0,4.4,.7,4.4,sand[2],surface.carved)}else{for(let i=0;i<5;i++)p.put('bud',.9*cos(i*1.3),h,.9*sin(i*1.3),.7,.5+.7*dice(k,i),.7,sand[i%4],surface.carved,i);p.put('drum',4.2,.7,1.5,1.35,3.4,1.35,sand[1],surface.carved,.6,PI/2)}}
 // The hand of a fallen king, that reaches out of the sand; some 5 m high.
 const hand=p=>p.sculpt('hand',[sand[0],gold],surface.carved);
 // A temple of steps, some 60 m wide and 44 high, with fire at the corners and a stair
 // up its front.
 function ziggurat(p){
- for(let i=0;i<5;i++){const w=60-10.6*i,h=8,y=i*h;p.box(0,y+h/2-(i?0:3),30,w,h+(i?0:6),w,[sand[1],sand[3]][i%2],surface.sandstone);p.box(0,y+h-.5,30,w+1.2,1,w+1.2,sand[2],surface.sandstone);for(let x=-w/2+2.5;x<w/2;x+=4.4)if(abs(x)>5)p.box(x,y+h*.45,30-w/2-.05,1.7,h*.55,.5,dice(x,i)<.45?0xff9a40:shade,dice(x,i)<.45?lit:surface.sandstone)}
- for(let i=0;i<32;i++)p.box(0,i*1.25+.6,-1.4+i*.83,7.4,1.3,2.2,i%2?sand[0]:sand[2],surface.sandstone);for(const d of [-1,1])for(let i=0;i<8;i++)p.box(d*4.6,i*5+3,-1+i*3.32,1.6,5.4,4.6,sand[3],surface.sandstone);
- p.box(0,45,30,13,10,13,sand[0],surface.sandstone);p.box(0,50.4,30,15,1.2,15,gold,surface.plain);p.box(0,44,23.4,4.4,7.4,.4,0xffb458,lit);for(const d of [-1,1]){p.put('tube',d*4.4,45,22,.9,9.6,.9,sand[2],surface.sandstone)}p.put('cone',0,54,30,6,6.4,6,sand[2],surface.sandstone);p.put('ball',0,58,30,1.5,1.5,1.5,0x46e0d8,lit)
+ for(let i=0;i<5;i++){const w=60-10.6*i,h=8,y=i*h;p.box(0,y+h/2-(i?0:3),30,w,h+(i?0:6),w,[sand[1],sand[3]][i%2],surface.ashlar);p.box(0,y+h-.5,30,w+1.2,1,w+1.2,sand[2],surface.ashlar);for(let x=-w/2+2.5;x<w/2;x+=4.4)if(abs(x)>5)p.box(x,y+h*.45,30-w/2-.05,1.7,h*.55,.5,dice(x,i)<.45?0xff9a40:shade,dice(x,i)<.45?lit:surface.ashlar)}
+ for(let i=0;i<32;i++)p.box(0,i*1.25+.6,-1.4+i*.83,7.4,1.3,2.2,i%2?sand[0]:sand[2],surface.ashlar);for(const d of [-1,1])for(let i=0;i<8;i++)p.box(d*4.6,i*5+3,-1+i*3.32,1.6,5.4,4.6,sand[3],surface.ashlar);
+ p.box(0,45,30,13,10,13,sand[0],surface.ashlar);p.box(0,50.4,30,15,1.2,15,gold,surface.plain);p.box(0,44,23.4,4.4,7.4,.4,0xffb458,lit);for(const d of [-1,1]){p.put('tube',d*4.4,45,22,.9,9.6,.9,sand[2],surface.ashlar)}p.put('cone',0,54,30,6,6.4,6,sand[2],surface.ashlar);p.put('ball',0,58,30,1.5,1.5,1.5,0x46e0d8,lit)
 }
 return {loft,bust,king,brazier,front,pueblo,canopy,footbridge,stall,tent,camel,obelisk,pillar,hand,ziggurat,cloths}
 })();

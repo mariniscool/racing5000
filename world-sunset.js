@@ -575,8 +575,8 @@ const woods=(a,b)=>()=>{
   if(valley)for(let r=0;r<2;r++){k++;const l=20+22*dice(k,2),p=at(s,l),y=terrain.ground(p.x,p.z,probe).y-p.y;if(p.y+y>-7)put('spruce',k,s+2*dice(k,1),1,l,y-1,min(1.1,(-y-1)/12),needles(k))}
   // Further up the mountain, or in the meadows.
   for(let r=0;r<(meadow?1:3);r++){
-   k++;const l=meadow?24+70*dice(k,2):50+75*dice(k,2),e=s+4*dice(k,1),p=at(e,-l);if(dice(k,3)>(meadow?.3:.6)||!roadClear(p,e,meadow?20:44))continue;
-   const y=(meadow&&l<43?bank(e,-1,l)+p.y:terrain.ground(p.x,p.z,probe).y)-p.y-(meadow?.4:1.6);
+   k++;const l=meadow?24+70*dice(k,2):50+75*dice(k,2),e=s+4*dice(k,1),p=at(e,-l-out(e,-1));if(dice(k,3)>(meadow?.3:.6)||!roadClear(p,e,meadow?20:44))continue;
+   const y=(meadow&&l<43?bank(e,-1,l)+p.y:terrain.facet(p.x,p.z))-p.y-(meadow?.4:.8);
    if(dice(k,4)<(valley?.65:.25))put('spruce',k,e,-1,l,y,1+.5*dice(k,7),needles(k));else put(meadow?'maple':'crown',k,e,-1,l,y,1+.6*dice(k,7),leaves(k))
   }
  }
@@ -658,7 +658,7 @@ function hillside(s,d){
 }
 // What grows and lies on the slopes of Snow Peak from a to b.
 const taiga=(a,b)=>()=>{
- const {dice,stand}=azure,lists={spruce:[[],[]],white:[[],[]],far:[[]],wood:[[]],rock:[[]],bank:[[]],shrub:[[]]},probe={};
+ const {dice,stand}=azure,lists={spruce:[[],[]],white:[[],[]],far:[[]],wood:[[]],rock:[[]],bank:[[]],shrub:[[]]};
  const put=(name,k,s,l,y,size,tint=0xffffff)=>{const all=lists[name];all[k%all.length].push([stand(s,l,y,6*dice(k,91),size),tint,s])};
  for(let s=a+2,k=a*7;s<b;s+=5)for(const d of [-1,1]){
   const edge=9.5+out(s,d);
@@ -666,7 +666,7 @@ const taiga=(a,b)=>()=>{
    k++;const e=min(b-1,s+5*dice(k,1)),l=d*[17+4*dice(k,2),24+6*dice(k,2),34+8*dice(k,2),48+16*dice(k,2),70+22*dice(k,2),98+30*dice(k,2)][r];
    if(dice(k,3)>(s>8300?.28:.42)||onPiste(e,l)||d<0&&(nearObservatory(e)||inVillage(e)&&r<3||e>8430&&r<3)||nearArch(e)&&r<2)continue;
    const p=at(e,l);if(!roadClear(p,e,r<3?15:18))continue;
-   const y=r<3?snowAt(e,l):terrain.ground(p.x,p.z,probe).y-p.y;let size=(.7+.6*dice(k,7))*(r<3?1:1.25);
+   const y=r<3?snowAt(e,l):terrain.facet(p.x,p.z)-p.y;let size=(.7+.6*dice(k,7))*(r<3?1:1.25);
    // Below the road only tops that leave the view free.
    if(y<-1.5&&r<4){if(y+11*size>3)size=(3-y)/11;if(size<.45)continue}
    put(r>2?snowy(e)?'far':'wood':snowy(e)?'white':'spruce',k,e,l,y-.5,size,[0xffffff,0xe8f0ff,0xdce6f4][k%3])
@@ -685,7 +685,7 @@ const taiga=(a,b)=>()=>{
 // chapel on the hill; and the arch of ice above it.
 const inVillage=s=>s>7728&&s<7934,archAt=8336,nearArch=s=>abs(s-archAt)<20,onPiste=(s,l)=>l<-40&&s>7575&&s<7705;
 function village(){
- const {pen,stand,plant,dice}=azure,trees=[[],[]],hill=(s,l)=>{const p=at(s,l);return abs(l)<43?snowAt(s,l):terrain.ground(p.x,p.z,{}).y-p.y};
+ const {pen,stand,plant,dice}=azure,trees=[[],[]],hill=(s,l)=>{const p=at(s,l);return abs(l)<43?snowAt(s,l):terrain.facet(p.x,p.z)-p.y};
  for(const [s,k] of summit.lodges)summit.chalet(pen(stand(s,13.2+out(s,1),.1)),k,-34);
  [7744,7765,7787,7809,7874,7895,7917].forEach((s,i)=>{const l=-(17+5*dice(i,3)+out(s,-1));summit.chalet(pen(stand(s,l,max(.2,hill(s,l)-1.2),.12-.24*dice(i,4))),i+1,-9)});
  [[7756,-52],[7800,-58],[7890,-50],[7930,-56]].forEach(([s,l],i)=>summit.chalet(pen(stand(s,l,hill(s,l)-.8,.3-.6*dice(i,8))),i+2,-9));summit.chapel(pen(stand(7826,-64,hill(7826,-64)+1,.35,1.3)));

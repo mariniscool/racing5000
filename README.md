@@ -66,6 +66,11 @@ drive.js calculates the driving behavior. world-sunset.js, world-sunrise.js and 
 
 The flag, the police lights, the piston and the nitro bottle in the menus were made with ForgeGUI (forgegui.com). The other pictures in art.js are drawn for this game.
 
+The people, the stone kings, the camels, the bones and the rocks in the sea are sculpted by tools/sculpt.py, and the clouds and mountains on the horizon are made by tools/backdrop.py. Rock, bark, ground, sand, snow, wood, plaster, brick, stone and concrete come from photographs. `python3 tools/surfaces.py <folder>` turns them into surfaces.js. All are CC0:
+
+- Poly Haven (polyhaven.com): beige_wall_001, rock_05, forrest_ground_01, forrest_ground_03, brown_planks_04, sand_01, bark_brown_02, mossy_rock, sandstone_cracks, brick_4, stone_brick_wall_001, aerial_grass_rock, concrete_floor_worn_001 and grass_path_3.
+- ambientCG (ambientcg.com): PaintedPlaster017, Snow003 and Concrete034.
+
 ## Sounds
 
 The cars, the tyres, the boost, the weather and what you hear beside the road are real recordings; every car plays the engine at its own pitch and colour. `python3 tools/sounds.py <folder>` cuts, loops and levels them into sounds.js.
