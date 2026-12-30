@@ -1479,10 +1479,11 @@ function column(p,rings,cols,n=4,made=surface.plain){
  }
  bulk=1/0
 }
-// Someone taking a walk to -z, k tells who (sculptures.js). The legs stay left and right of the middle
+// Someone taking a walk to -z, k tells who (sculptures.js); nobody where the career wants the road empty. The legs stay left and right of the middle
 // and below .9 m: walkers() in world-tokyo.js swings them.
 const skins=[0xf0c8a4,0xc98e64,0x8a5a3c],hairs=[0x3a2a20,0x8a5a30,0x20202a,0xd8b070];
 function person(p,k,who,fine=''){
+ if(world.episode?.empty)return;
  const top=pick([0xe4dccc,0x2f7fa8,0xd8604a,0xe0a840,0x3f7f62,0x5e4a80,0x2c3648,0x9a4450],k,1);
  p.sculpt((who||pick(['man','coat','hoodie','dress','suit','man','coat'],k,5))+fine,[pick(skins,k),pick(hairs,k,3),top,pick([0x34506e,0xb8a684,0xe4dccc,0x33383f],k,2),pick([0x2a2630,0xe4dccc,0x6a4430],k,9),pick([0xe8705a,0x2a3a5c,0x3f8f6a,0xe8b04a,0x7a4a30],k,10)])
 }
@@ -1499,6 +1500,7 @@ function garland(p,w,y){
 // Fireworks over the middle of the frame m: they only show after dark. Each of the
 // bursts climbs, opens and falls with the ride's clock.
 function fireworks(m,phase=0){
+ if(world.episode?.empty)return;
  const bursts=12,sparks=190,at=[],seed=[];
  for(let i=0;i<bursts;i++)for(let j=0;j<sparks;j++){
   const h=2*(j+.5)/sparks-1,a=j*2.39996,r=sqrt(1-h*h);at.push(r*cos(a),h,r*sin(a));seed.push(i,dice(j,i))
@@ -4920,7 +4922,7 @@ function landmarks(){
  landmark('ridge',ridge(4290,4600),[3950,4700]);landmark('ridge top',ridge(4600,4890),[3950,5060]);landmark('turbines',turbines,[3950,5060]);landmark('farm',farm,[4100,4860]);
  blue('village',village);blue('harbour',harbour);blue('sea arch',seaRocks);blue('regatta',regatta);blue('ship',()=>azure.clipper(azure.pen(afar(5740,-.93,400,1.35,PI/2+.75))));blue('terraces',terraces);blue('pines',pines);
  landmark('ridge viaduct',()=>azure.arches(...bridges[1],s=>groundAt(s,0)),[3950,4960]);for(const [a,b] of bridges.slice(2))blue('arches',()=>azure.arches(a,b,s=>groundAt(s,0)));
- blue('lighthouse',lighthouse);blue('cape',cape);blue('fort',()=>{const p=at(8342,6),y=terrain.ground(p.x,p.z,{}).y-p.y;azure.fort(azure.pen(azure.stand(8322,6,y-3,-PI/2),30))});blue('balloons',balloons);landmark('Flypast',flypast,[8400,1e9]);
+ blue('lighthouse',lighthouse);blue('cape',cape);blue('fort',()=>{const p=at(8342,6),y=terrain.ground(p.x,p.z,{}).y-p.y;azure.fort(azure.pen(azure.stand(8322,6,y-3,-PI/2),30))});blue('balloons',balloons);if(!world.episode?.empty)landmark('Flypast',flypast,[8400,1e9]);
  blue('sail',()=>azure.sail(azure.pen(azure.stand(7492,104,.23,.12),50)));blue('great wheel',greatWheel);
  quarters.forEach(([name,a,b])=>blue(name,()=>quarter(a,b)))
 }
@@ -6294,13 +6296,15 @@ const cups=(()=>{
 //  find, found      the secret place it asks for, and what is said there
 //  mirrored         the road turned over, as in the cups
 //  car              the only car that will do, where the story asks for it
+//  crowd, empty     people with their phones up along the drift zones, or nobody at all
 //  pays             once, on top of what the ride itself pays (money.js)
-//  before, after    scenes: a list of [who, gesture, words, shot, thing]. who is null for
+//  before, after    scenes: a list of [who, gesture, words, shot, thing, 'siren']. who is null for
 //                   what nobody says, `you` for the hands of the player. A gesture is one of
 //                   hands.js; `hail` and `sink` are the arm behind the car, `call` and `message`
 //                   the phone. A shot (scenes.js) stays until the next one. thing: what the hand
 //                   holds (`things` in scenes.js), or the picture of a message. A line of
-//                   nobody without words goes on by itself: somebody comes driving
+//                   nobody without words goes on by itself: somebody comes driving. With
+//                   'siren' the light of police behind the car falls on it
 //  radio            what is said on the way: [share of the road, words, words when the
 //                   player doesn't lead, who when it isn't the one of the chapter]
 //  lost             what is said at the start of the next try, such lines in turn
@@ -6370,8 +6374,8 @@ const story=(()=>{
    {id:'sirens',kind:'chase',road:'tokyo',look:'firstlight',level:1,heat:1,pays:5000,title:'FOLLOW THE SIRENS',about:'Shake off the police all the way through Tokyo',
     before:[
      ['dash','call','So you\'re the one who woke up Yuna\'s car. Who are you?','high'],
-     ['dash','call','Never mind. The police would like to know that too.','car'],
-     ['dash','call','House rule: nobody brakes. See you at the other end.','meet']],
+     ['dash','call','Never mind. The police would like to know that too.','car',null,'siren'],
+     ['dash','call','House rule: nobody brakes. See you at the other end.','meet',null,'siren']],
     after:[
      [null,'','','arrive'],
      ['dash','hail','There you are! Did they follow you? No? Shame.','behind'],
@@ -6398,7 +6402,7 @@ const story=(()=>{
     before:[
      ['dash','call','They\'ve parked in front of my house. All of them. Rude.','high'],
      ['dash','call','Go and make some noise for me? Use your nitro. They hate nitro.','car'],
-     ['dash','call','Two of them off the road will do. I\'m not greedy.','meet']],
+     ['dash','call','Two of them off the road will do. I\'m not greedy.','meet',null,'siren']],
     after:[
      ['dash','hail','I live right there! I heard ALL of it from my kitchen!','behind'],
      ['dash','salute','That\'s what I did for her that night. Be loud, and go the wrong way.','both'],
@@ -6420,10 +6424,10 @@ const story=(()=>{
     lost:[['dash','thumb','You braked. I saw it. It\'s fine. Again?']],
     radio:[[.02,'No brakes!','No brakes!'],[.2,'Oh, you\'re one of THOSE.','That light was green. Greenish.'],[.42,'I can\'t see a thing. It\'s great.','Can you see anything? Me neither.'],[.62,'Okay. NOW I\'m enjoying this.','Careful, this is where I usually crash.'],[.84,'Leave me some road!','Hear that? No sirens. Weird.']]}]},
   {id:'vega',title:'NOBODY WATCHING',car:'ROADSTER',piece:'IT OPENS',steps:[
-   {id:'eyes',kind:'drift',road:'sunrise',goal:1,pays:6000,title:'ALL EYES',about:'Drift your way to BRONZE on Sunrise Pass',
+   {id:'eyes',kind:'drift',road:'sunrise',goal:1,crowd:true,pays:6000,title:'ALL EYES',about:'Drift your way to BRONZE on Sunrise Pass',
     before:[
      [null,'','','arrive'],
-     ['vega','hail','So YOU\'RE the one with Yuna\'s car! Darling! Show me!','window'],
+     ['vega','hail','So YOU\'RE the one with Yuna\'s car! Darling! Show me!','screen'],
      ['vega','peace','Two thousand phones on this road today. If nobody sees it, it never happened.','both'],
      ['vega','up','Slide. Everywhere. Make them gasp.','both']],
     after:[
@@ -6431,7 +6435,7 @@ const story=(()=>{
      ['vega','ring','Tomorrow, Tokyo. A bigger crowd. Wear something shiny.','them']],
     lost:[['vega','open','Polite applause. The worst kind. Again!']],
     radio:[[.02,'And… lights!'],[.32,'Wider! They came to SEE it!'],[.62,'That one\'s going on a poster.'],[.88,'Big finish, darling. BIG.']]},
-   {id:'house',kind:'drift',road:'tokyo',goal:2,pays:7000,title:'FULL HOUSE',about:'Drift your way to SILVER in Tokyo',
+   {id:'house',kind:'drift',road:'tokyo',goal:2,crowd:true,pays:7000,title:'FULL HOUSE',about:'Drift your way to SILVER in Tokyo',
     before:[
      ['vega','peace','Sold out. And I don\'t even sell tickets.','both'],
      ['milo','call','She\'s doing the voice! She only does the voice when she\'s nervous!','both'],
@@ -6455,9 +6459,9 @@ const story=(()=>{
      ['vega','up','Tonight, Sunrise Pass. No crowd, no phones. I want to know something.','both']],
     lost:[['vega','open','Lovely picture. You\'re not in it. Again?']],
     radio:[[.02,'Smile, everybody!'],[.4,'You look good out there.','I can\'t see you from up here!'],[.8,'Fine. You can stand in the middle.','They\'re setting up the camera!']]},
-   {id:'vega',kind:'duel',road:'sunrise',look:'evening',heat:1,pays:12000,title:'NO PHONES',about:'Beat VEGA over Sunrise Pass, into the night',
+   {id:'vega',kind:'duel',road:'sunrise',look:'evening',empty:true,heat:1,pays:12000,title:'NO PHONES',about:'Beat VEGA over Sunrise Pass, into the night',
     before:[
-     ['vega','hail','Listen! …Nothing. Not one person!','window'],
+     ['vega','hail','Listen! …Nothing. Not one person!','screen'],
      ['vega','peace','If I win, nobody will ever know. Horrible. Shall we?','both']],
     after:[
      ['vega','calm','That was the best run of my life. And nobody saw it.','them'],
@@ -6519,7 +6523,7 @@ const story=(()=>{
     before:[
      ['riko','call','No.','grid'],
      ['milo','call','He hung up! I didn\'t even SAY anything yet!','car'],
-     ['riko','call','They followed you here. Lose them. Then maybe.','meet']],
+     ['riko','call','They followed you here. Lose them. Then maybe.','meet',null,'siren']],
     after:[
      ['riko','stop','That\'s close enough.','far'],
      ['riko','open','You got her car running again. You looked after it.','his'],
@@ -6585,8 +6589,10 @@ const story=(()=>{
  // The world of the step in ?career=<id>, if the player has come that far.
  function pick(query){
   const step=find(query.get('career'));if(!step||query.get('practice')||!open(step))return null;
-  const {about,...look}=cups.looks[step.road][step.look]||{};
-  return {...worlds[step.road],...look,mirrored:!!step.mirrored,episode:step}
+  const {about,...look}=cups.looks[step.road][step.look]||{},road=worlds[step.road];
+  // At VEGA's shows there are people all along the road (crowd in drift.js), at her duel nobody.
+  const sounds=step.empty?road.sounds.filter(o=>!['crowd','fireworks'].includes(o.play)):step.crowd?[...road.sounds,{play:'crowd',from:-60,to:1e5,level:.4}]:road.sounds;
+  return {...road,...look,sounds,mirrored:!!step.mirrored,episode:step}
  }
  return {people,note,chapters,steps,find,done,next,open,pick,win:id=>mark('done',id),see:id=>mark('seen',id),seen:id=>read().seen.includes(id),
   retry(){if(memory)write(read())},get saved(){return !memory}}
@@ -10660,7 +10666,7 @@ const ambience=(()=>{
  // Thunder rolls in later and duller the further away it struck.
  function thunder(far){once(clap,{level:2.7-far/800,rate:.8+.3*Math.random(),wait:min(2.4,(far-300)/340),low:4200-2.4*far,side:.8*Math.random()-.4})}
  // The crowd at the finish, where the world has one.
- function cheer(won){if(calls.length+steady.length)once(shout,{level:won?1.7:1.1,rate:.97+.06*Math.random()})}
+ function cheer(won,level=won?1.7:1.1){if(calls.length+steady.length)once(shout,{level,rate:.97+.06*Math.random()})}
  // Metal: a whole crash on the bus of crash.js (false while there is no recording), or the
  // short scrape of a rail or another car, from its side.
  function smash(bus){
@@ -13438,7 +13444,7 @@ const driftRun=(()=>{
    if(e.type==='bend'||e.type==='zone'){
     // A step up the scale for every step of the multiplier.
     chime([[62,64,66,69,71,74,76,78,81,83][e.times-1],...e.type==='zone'?[86]:[]],.07,.3,.05);
-    if(e.type==='zone')tell('ZONE +'+points(e.points),1,'#ffffff');
+    if(e.type==='zone'){tell('ZONE +'+points(e.points),1,'#ffffff');if(world.episode?.crowd)ambience.cheer(false,.8)}
     if(e.times>1&&!reduceMotion)$('chainTimes').animate([{scale:1.6},{scale:1}],{duration:220,easing:'ease-out'})
    }
    if(e.type==='exit')tell(e.grade+' +'+points(e.points),1,e.grade==='PERFECT'?'#ffd36e':'#85ffe4');
@@ -13544,6 +13550,28 @@ const driftRun=(()=>{
    }`}));
   mesh.frustumCulled=false;mesh.renderOrder=1;return mesh
  }
+ // Whom VEGA's shows draw (story.js): along every zone, at the start and at the finish people stand behind
+ // both rails with a phone up. The screens glow, the closer you are the higher they jump, and all over
+ // the place somebody takes a picture.
+ function crowd(){
+  const {dice,stand,passer,plant}=azure,screens=[0xd4ecff,0xffe3f2,0xe2ffe9,0xfff1d0],blink='fract(sin(dot(vec2(float(gl_InstanceID),floor(clock*6.)),vec2(12.99,78.23)))*4375.5)';
+  const fan=(p,k)=>{passer(p,k,'fan');p.box(-.34,2,-.05,.13,.24,.03,screens[k%4],lit)};
+  const star=p=>{for(const size of [[.8,.06,.06],[.06,.95,.06],[.06,.06,.8]])p.put('dot',0,0,0,...size,0xffffff,lit)};
+  // Not close to the cars that stand at the start in a scene.
+  for(const [from,to] of [[-44,-22],[34,70],...judge.zones.map(z=>[z.from-10,z.to+10]),[total-70,total+10]])landmark('Crowd '+from,()=>{
+   const people=[[],[],[],[]],phones=[];
+   for(const d of [-1,1])for(let s=from,k=floor(s)+d;s<to;s+=graphics.level>1?1:1.5,k++){
+    const n=min(to,s+.7*dice(k,1));if(tunnel(n)||forkAt(n,d)||dice(k,2)<.16)continue;
+    const l=d*(8.72+.62*dice(k,3)+out(n,d)),turned=.7*dice(k,4)-.35,size=.88+.2*dice(k,5);
+    people[floor(4*dice(k,6))].push(stand(n,l,.23,turned,size));if(k%2)phones.push(stand(n,l,.23+2.02*size,turned,size))
+   }
+   people.forEach((list,k)=>plant(fan,list,{k:k+4+4*floor(from/60),key:'crowd',small:true,reach:1,code:`
+    float n=float(gl_InstanceID),close=1.-smoothstep(25.,110.,distance(cameraPosition.xz,instanceMatrix[3].xz)),hop=max(0.,sin(clock*8.+n*2.4))*step(.45,fract(n*.618));
+    transformed.y+=(.05+.24*close)*hop*hop;transformed.x+=.05*position.y*sin(clock*2.6+n);`}));
+   if(!reduceMotion)plant(star,phones,{key:'flash',small:true,reach:1,code:`float f=${blink};transformed*=step(.94,f)*(1.3-fract(clock*6.));`})
+  },[from-430,to+30])
+ }
+ if(world.episode?.crowd){const own=world.landmarks;world.landmarks=()=>{own();crowd()}}
  function light(z){
   const a=mesh.geometry.attributes.state;a.array.fill(z.done?2:min(1,z.got/z.need),z.at,z.at+z.count);
   a.addUpdateRange(z.at,z.count);a.needsUpdate=true
@@ -13763,7 +13791,7 @@ const career=(()=>{
  function begin(s){
   if(!story.saved){show();$('careerHint').textContent=nowhere;return}
   const url='?career='+s.id;
-  if(world.id!==s.road||s.look||s.mirrored||world.round||world.episode||practice||world.mirrored||routeParams.has('light')){api.go(url);return}
+  if(world.id!==s.road||s.look||s.mirrored||s.crowd||world.round||world.episode||practice||world.mirrored||routeParams.has('light')){api.go(url);return}
   step=world.episode=s;result=null;tries=0;try{history.replaceState(null,'',url)}catch{}
   if(s.car&&model.id!==s.car){model=garage.find(c=>c.id===s.car);for(const refit of refits)refit()}
   shut();set();reset();change('ready');window.draw();intro()
@@ -13804,7 +13832,7 @@ const career=(()=>{
   const s=step,go=()=>{const next=story.next();if(result.first&&next&&s.kind!=='duel')begin(next);else show(s.kind==='duel'&&result.first?s.chapter:null)};
   if(!s.after){go();return}
   // Both cars stand still behind the line.
-  race.choose(0);chase.choose(0);driftRun.choose(0);reset();Object.assign(run,{s:total+world.stage,offset:-2.4,follow:-2.4});outro=1;
+  race.choose(0);chase.choose(0);driftRun.choose(0);reset();const offset=world.mirrored?2.4:-2.4;Object.assign(run,{s:total+world.stage,offset,follow:offset});outro=1;
   scenes.play(s.after,{who:there(s.after),from:s.chapter},go)
  }
 
@@ -15689,8 +15717,10 @@ const scenes=(()=>{
   both:[[11,3.4,1.1],[0,.9,.8],40,[-.2,0,.02]],
   them:[[8.2,6.6,.8],[0,2.1,.85],37,[-.1,-.1,.02]],
   meet:[[-10,1.5,1.5],[0,3.6,1],42,[.3,0,-.03]],
-  behind:[[4.1,1.2,1.4],[-1.5,-.45,1.63],15.5,[-.05,-.03,.008],[-1.5,-.82,1.57,-PI/2-1,.1]],
-  window:[[5,-3.2,1.1],[.7,-.65,1.17],24,[-.06,0,.005],[.12,-.9,.99,PI/2-.75,.5]],
+  behind:[[4.1,1.2,1.3],[-1.5,-.45,1.53],15.5,[-.05,-.03,.008],[-1.5,-.82,1.47,-PI/2-1,.1]],
+  window:[[5,-3.2,1.1],[.7,-.65,1.17],24,[-.06,0,.005],[0,0,0,PI/2-.75,.5]],
+  // Over the windscreen of an open car, which hides who sits there.
+  screen:[[5.8,-1.1,.96],[-.2,-.45,1.16],21,[-.06,0,.004],[-.25,-.42,1.02,PI/2-.8,.12]],
   // Somebody comes driving; the grid from its first car on; the road ahead from above.
   arrive:[[13.5,.4,.62],[-7,2.9,.95],38,[-.12,.03,.01]],
   line:[[33,2.6,1.05],[17,2,.75],40,[-.5,-.12,.03]],
@@ -15767,7 +15797,7 @@ const scenes=(()=>{
  function drawArm(){
   const place=views[shot]?.[4],d=other();arm.visible=!!(d&&place?.length);if(!arm.visible)return;
   const [on,side,high,turned,lean]=place,{up,glad}=arm.userData,swing=reduceMotion?0:glad*sin(clockNow*13)*.34+(1-glad)*sin(clockNow*1.7)*.04;
-  arm.position.copy(at_(d.s+on,d.offset+side,high+rise-.75*(1-up)));arm.rotation.set(lean<0?-.12:0,turned-heading(d.s),swing+lean)
+  arm.position.copy(at_(d.s+on,d.offset+side,high+(shot==='behind'?rise:0)-.75*(1-up)));arm.rotation.set(lean<0?-.12:0,turned-heading(d.s),swing+lean)
  }
 
  // ---- Someone's car beside the player's, for a scene after a ride without it. How each of them comes: for t from 0
@@ -15783,7 +15813,7 @@ const scenes=(()=>{
  // so for the shot of all `six`. comes: whether the first is seen to arrive. far: they stand across the road, turned round.
  function visit(list,comes,far){
   guests=list.map(([who,on,right,wait])=>({who,wait,far,from:wait>=0?1e9:comes&&!reduceMotion?0:-1e9,on:far?26:on,color:story.people[who].color,pose:stance(),
-   d:Object.assign(createDrive(rivals.duels[who].car),{offset:run.offset+(far?3.6:right)})}));
+   d:Object.assign(createDrive(rivals.duels[who].car),{offset:run.offset+side_*(far?3.6:right)})}));
   cars=fleet(guests.map(g=>g.d.car),()=>guests);scene.add(cars.root);cars.reset();clearTyres();come(0);graphics.compile(cars.root)
  }
  function come(dt){
@@ -15797,8 +15827,9 @@ const scenes=(()=>{
   }
   cars.tick(dt,run.time+clockNow+2.19*outro)
  }
- // The highest point of a car.
- const crown=id=>{const {position:p}=carShape(rivalCar[id].body).attributes;let y=0;for(let i=0;i<p.count;i++)y=max(y,p.getY(i));return y};
+ // How high the roof of a car is, beside its aerial, and where an elbow leans out of its window.
+ const crown=id=>{const {position:p}=carShape(rivalCar[id].body).attributes;let y=0;for(let i=0;i<p.count;i++)if(abs(p.getX(i))>.3)y=max(y,p.getY(i));return y};
+ const elbows={hatch:[-.1,-.7,.94],coupe:[-.25,-.7,.8],rally:[-.1,-.68,1],hyper:[-.1,-.56,.86]};
  // Where the others stop, for the last picture of the five chapters.
  const rest=[['milo',-5.4,2.3,.2],['dash',-6.6,6.9,1],['vega',-13,4.6,1.7],['noor',-7.6,-1.9,2.9]];
  // Plays a scene and calls done. who: whose car stands there too; from: the chapter it is in.
@@ -15807,9 +15838,10 @@ const scenes=(()=>{
   lines=list;at=-1;then=done;shot='';clockNow=0;inside=indoors;chapter=from;last=performance.now();
   const shows=name=>list.some(l=>l[3]===name);
   if(inside)opening.enter();else if(who)visit([[who,2.5,5],...shows('six')?rest:[]],shows('arrive'),shows('far'));
-  if(!inside&&chapter&&(shows('behind')||shows('window')))reach(chapter.id);
-  // The arm comes over the roof, however high that is.
-  rise=arm?crown(rivals.duels[chapter.id].car)-crown('hatch'):0;
+  if(!inside&&chapter&&['behind','window','screen'].some(shows))reach(chapter.id);
+  // The arm comes over the roof or out of the window, wherever that is.
+  const car=arm&&rivals.duels[chapter.id].car;rise=arm?crown(car)-crown('hatch'):0;
+  views.window[4].splice(0,3,...elbows[car]||[0,0,0]);
   document.body.dataset.scene='';panel.classList.toggle('still',reduceMotion);
   if(!panel.open)panel.showModal();panel.focus();
   next();wake()
@@ -15819,7 +15851,7 @@ const scenes=(()=>{
   // First the whole line, then the next one.
   if(at>=0&&typed<1){typed=1;reveal();return}
   if(++at>=lines.length){finish();return}
-  const [who,gesture,text,to,thing]=lines[at],p=story.people[who],was=lines[at-1]||[],calls=gesture==='call'||gesture==='message',sent=gesture==='message'?pictureOf(thing):'';
+  const [who,gesture,text,to,thing,more]=lines[at],p=story.people[who],was=lines[at-1]||[],calls=gesture==='call'||gesture==='message',sent=gesture==='message'?pictureOf(thing):'';
   if(to&&to!==shot){shot=to;since=clockNow;if(inside)opening.shot(to)}
   panel.className=(p?'talk':'tell')+(text?'':' mute')+(thing&&!calls?' holds':'')+(reduceMotion?' still':'');
   if(p)panel.style.setProperty('--who',hue(p.color));
@@ -15832,7 +15864,16 @@ const scenes=(()=>{
   $('sceneName').textContent=p?.name||'';$('sceneText').textContent=text;
   $('sceneLive').textContent=(p?.name?p.name+': ':'')+(text||(thing==='piece'?chapter.piece:thing==='note'?story.note.join(' '):''));
   typed=p&&text&&!reduceMotion?0:1;reveal();
-  if(thing==='piece'&&was[4]!=='piece')jukebox.sting('piece')
+  if(thing==='piece'&&was[4]!=='piece')jukebox.sting('piece');
+  if(more==='siren'&&was[5]!==more)wail()
+ }
+ // A siren a few streets away, that comes and goes.
+ function wail(){
+  if(!audio||muted)return;
+  const t=audio.currentTime,o=audio.createOscillator(),far=audio.createBiquadFilter(),gain=audio.createGain();
+  o.type='sawtooth';far.type='lowpass';far.frequency.value=950;gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(.022,t+1.6);gain.gain.linearRampToValueAtTime(0,t+7);
+  o.frequency.setValueAtTime(560,t);for(let i=1;i<9;i++)o.frequency.linearRampToValueAtTime(i%2?1080:560,t+.9*i);
+  o.connect(far).connect(gain).connect(fxBus);o.start(t);o.stop(t+7.1)
  }
  // The words run in from the left as they are spoken.
  function reveal(){const t=$('sceneText'),all=t.textContent,k=Math.round(typed*all.length);if(typed>=1)t.replaceChildren(all);else{const rest=document.createElement('span');rest.textContent=all.slice(k);rest.className='unsaid';t.replaceChildren(all.slice(0,k),rest)}}
@@ -15863,15 +15904,17 @@ const scenes=(()=>{
  // The eye of a scene outside, instead of the one behind the car.
  function aim(s){
   const [eye,look,fov,glide,place]=views[shot]||views.grid,t=reduceMotion?0:min(14,clockNow-since),from=place&&other(),o=from?from.offset:run.offset,[key,rim]=lamps;
-  // The way it faces, and how much higher or lower that car is.
-  const way=from&&guests?.[0].far?-1:1,up=shot==='behind'?rise:0,spot=([on,side,high],k=0)=>at_(s+way*(on+glide[0]*k),o+way*(side+glide[1]*k),high+up+glide[2]*k);
+  // The way it faces, its right side, which is left in a mirrored world, and how much higher or lower that car is.
+  const way=from&&guests?.[0].far?-1:1,right=way*side_,up=shot==='behind'?rise:0,spot=([on,side,high],k=0)=>at_(s+way*(on+glide[0]*k),o+right*(side+glide[1]*k),high+up+glide[2]*k);
   if(from)s=from.s;
-  key.p.copy(at_(s+way*eye[0]*.8,o+way*eye[1]-1.6,2.8));key.power=2.5+5.5*night.value;
-  rim.p.copy(at_(run.s-4.6,run.offset+6.4,3));rim.power=11*night.value;if(chapter)Object.assign(rim,new T.Color(story.people[chapter.id].color));
+  key.p.copy(at_(s+way*eye[0]*.8,o+right*eye[1]-1.6*side_,2.8));key.power=2.5+5.5*night.value;
+  rim.p.copy(at_(run.s-4.6,run.offset+6.4*side_,3));rim.power=11*night.value;if(chapter)Object.assign(rim,new T.Color(story.people[chapter.id].color));
+  // Police that isn't in the picture yet: red and blue by turns from behind, slowly.
+  if(lines?.[at]?.[5]==='siren'&&!reduceMotion){const beat=sin(clockNow*4.2);rim.p.copy(at_(run.s-9,run.offset+4*Math.sign(beat),1.7));rim.power=26*abs(beat);Object.assign(rim,beat>0?{r:1,g:.03,b:.06}:{r:.05,g:.16,b:1})}
   if(cars)cars.draw();if(arm)drawArm();
   camera.position.copy(spot(eye,t));camera.lookAt(spot(look));camera.fov=fov*(camera.aspect<1.5?1.12:1)
  }
- const at_=(s,l,h)=>window.at(s,l,h);
+ const at_=(s,l,h)=>window.at(s,l,h),side_=world.mirrored?-1:1;
  panel.oncancel=e=>{e.preventDefault();finish()};
  panel.addEventListener('click',e=>{sound();if(e.target.closest('#sceneSkip'))finish();else next()});
  panel.addEventListener('keydown',e=>{if(e.repeat||['Tab','Escape'].includes(e.key)||e.target.id==='sceneSkip'&&['Enter',' '].includes(e.key))return;if(e.key==='m'||e.key==='M'){$('mute').click();return}e.preventDefault();sound();next()});

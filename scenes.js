@@ -17,8 +17,10 @@ const scenes=(()=>{
   both:[[11,3.4,1.1],[0,.9,.8],40,[-.2,0,.02]],
   them:[[8.2,6.6,.8],[0,2.1,.85],37,[-.1,-.1,.02]],
   meet:[[-10,1.5,1.5],[0,3.6,1],42,[.3,0,-.03]],
-  behind:[[4.1,1.2,1.4],[-1.5,-.45,1.63],15.5,[-.05,-.03,.008],[-1.5,-.82,1.57,-PI/2-1,.1]],
-  window:[[5,-3.2,1.1],[.7,-.65,1.17],24,[-.06,0,.005],[.12,-.9,.99,PI/2-.75,.5]],
+  behind:[[4.1,1.2,1.3],[-1.5,-.45,1.53],15.5,[-.05,-.03,.008],[-1.5,-.82,1.47,-PI/2-1,.1]],
+  window:[[5,-3.2,1.1],[.7,-.65,1.17],24,[-.06,0,.005],[0,0,0,PI/2-.75,.5]],
+  // Over the windscreen of an open car, which hides who sits there.
+  screen:[[5.8,-1.1,.96],[-.2,-.45,1.16],21,[-.06,0,.004],[-.25,-.42,1.02,PI/2-.8,.12]],
   // Somebody comes driving; the grid from its first car on; the road ahead from above.
   arrive:[[13.5,.4,.62],[-7,2.9,.95],38,[-.12,.03,.01]],
   line:[[33,2.6,1.05],[17,2,.75],40,[-.5,-.12,.03]],
@@ -95,7 +97,7 @@ const scenes=(()=>{
  function drawArm(){
   const place=views[shot]?.[4],d=other();arm.visible=!!(d&&place?.length);if(!arm.visible)return;
   const [on,side,high,turned,lean]=place,{up,glad}=arm.userData,swing=reduceMotion?0:glad*sin(clockNow*13)*.34+(1-glad)*sin(clockNow*1.7)*.04;
-  arm.position.copy(at_(d.s+on,d.offset+side,high+rise-.75*(1-up)));arm.rotation.set(lean<0?-.12:0,turned-heading(d.s),swing+lean)
+  arm.position.copy(at_(d.s+on,d.offset+side,high+(shot==='behind'?rise:0)-.75*(1-up)));arm.rotation.set(lean<0?-.12:0,turned-heading(d.s),swing+lean)
  }
 
  // ---- Someone's car beside the player's, for a scene after a ride without it. How each of them comes: for t from 0
@@ -111,7 +113,7 @@ const scenes=(()=>{
  // so for the shot of all `six`. comes: whether the first is seen to arrive. far: they stand across the road, turned round.
  function visit(list,comes,far){
   guests=list.map(([who,on,right,wait])=>({who,wait,far,from:wait>=0?1e9:comes&&!reduceMotion?0:-1e9,on:far?26:on,color:story.people[who].color,pose:stance(),
-   d:Object.assign(createDrive(rivals.duels[who].car),{offset:run.offset+(far?3.6:right)})}));
+   d:Object.assign(createDrive(rivals.duels[who].car),{offset:run.offset+side_*(far?3.6:right)})}));
   cars=fleet(guests.map(g=>g.d.car),()=>guests);scene.add(cars.root);cars.reset();clearTyres();come(0);graphics.compile(cars.root)
  }
  function come(dt){
@@ -125,8 +127,9 @@ const scenes=(()=>{
   }
   cars.tick(dt,run.time+clockNow+2.19*outro)
  }
- // The highest point of a car.
- const crown=id=>{const {position:p}=carShape(rivalCar[id].body).attributes;let y=0;for(let i=0;i<p.count;i++)y=max(y,p.getY(i));return y};
+ // How high the roof of a car is, beside its aerial, and where an elbow leans out of its window.
+ const crown=id=>{const {position:p}=carShape(rivalCar[id].body).attributes;let y=0;for(let i=0;i<p.count;i++)if(abs(p.getX(i))>.3)y=max(y,p.getY(i));return y};
+ const elbows={hatch:[-.1,-.7,.94],coupe:[-.25,-.7,.8],rally:[-.1,-.68,1],hyper:[-.1,-.56,.86]};
  // Where the others stop, for the last picture of the five chapters.
  const rest=[['milo',-5.4,2.3,.2],['dash',-6.6,6.9,1],['vega',-13,4.6,1.7],['noor',-7.6,-1.9,2.9]];
  // Plays a scene and calls done. who: whose car stands there too; from: the chapter it is in.
@@ -135,9 +138,10 @@ const scenes=(()=>{
   lines=list;at=-1;then=done;shot='';clockNow=0;inside=indoors;chapter=from;last=performance.now();
   const shows=name=>list.some(l=>l[3]===name);
   if(inside)opening.enter();else if(who)visit([[who,2.5,5],...shows('six')?rest:[]],shows('arrive'),shows('far'));
-  if(!inside&&chapter&&(shows('behind')||shows('window')))reach(chapter.id);
-  // The arm comes over the roof, however high that is.
-  rise=arm?crown(rivals.duels[chapter.id].car)-crown('hatch'):0;
+  if(!inside&&chapter&&['behind','window','screen'].some(shows))reach(chapter.id);
+  // The arm comes over the roof or out of the window, wherever that is.
+  const car=arm&&rivals.duels[chapter.id].car;rise=arm?crown(car)-crown('hatch'):0;
+  views.window[4].splice(0,3,...elbows[car]||[0,0,0]);
   document.body.dataset.scene='';panel.classList.toggle('still',reduceMotion);
   if(!panel.open)panel.showModal();panel.focus();
   next();wake()
@@ -147,7 +151,7 @@ const scenes=(()=>{
   // First the whole line, then the next one.
   if(at>=0&&typed<1){typed=1;reveal();return}
   if(++at>=lines.length){finish();return}
-  const [who,gesture,text,to,thing]=lines[at],p=story.people[who],was=lines[at-1]||[],calls=gesture==='call'||gesture==='message',sent=gesture==='message'?pictureOf(thing):'';
+  const [who,gesture,text,to,thing,more]=lines[at],p=story.people[who],was=lines[at-1]||[],calls=gesture==='call'||gesture==='message',sent=gesture==='message'?pictureOf(thing):'';
   if(to&&to!==shot){shot=to;since=clockNow;if(inside)opening.shot(to)}
   panel.className=(p?'talk':'tell')+(text?'':' mute')+(thing&&!calls?' holds':'')+(reduceMotion?' still':'');
   if(p)panel.style.setProperty('--who',hue(p.color));
@@ -160,7 +164,16 @@ const scenes=(()=>{
   $('sceneName').textContent=p?.name||'';$('sceneText').textContent=text;
   $('sceneLive').textContent=(p?.name?p.name+': ':'')+(text||(thing==='piece'?chapter.piece:thing==='note'?story.note.join(' '):''));
   typed=p&&text&&!reduceMotion?0:1;reveal();
-  if(thing==='piece'&&was[4]!=='piece')jukebox.sting('piece')
+  if(thing==='piece'&&was[4]!=='piece')jukebox.sting('piece');
+  if(more==='siren'&&was[5]!==more)wail()
+ }
+ // A siren a few streets away, that comes and goes.
+ function wail(){
+  if(!audio||muted)return;
+  const t=audio.currentTime,o=audio.createOscillator(),far=audio.createBiquadFilter(),gain=audio.createGain();
+  o.type='sawtooth';far.type='lowpass';far.frequency.value=950;gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(.022,t+1.6);gain.gain.linearRampToValueAtTime(0,t+7);
+  o.frequency.setValueAtTime(560,t);for(let i=1;i<9;i++)o.frequency.linearRampToValueAtTime(i%2?1080:560,t+.9*i);
+  o.connect(far).connect(gain).connect(fxBus);o.start(t);o.stop(t+7.1)
  }
  // The words run in from the left as they are spoken.
  function reveal(){const t=$('sceneText'),all=t.textContent,k=Math.round(typed*all.length);if(typed>=1)t.replaceChildren(all);else{const rest=document.createElement('span');rest.textContent=all.slice(k);rest.className='unsaid';t.replaceChildren(all.slice(0,k),rest)}}
@@ -191,15 +204,17 @@ const scenes=(()=>{
  // The eye of a scene outside, instead of the one behind the car.
  function aim(s){
   const [eye,look,fov,glide,place]=views[shot]||views.grid,t=reduceMotion?0:min(14,clockNow-since),from=place&&other(),o=from?from.offset:run.offset,[key,rim]=lamps;
-  // The way it faces, and how much higher or lower that car is.
-  const way=from&&guests?.[0].far?-1:1,up=shot==='behind'?rise:0,spot=([on,side,high],k=0)=>at_(s+way*(on+glide[0]*k),o+way*(side+glide[1]*k),high+up+glide[2]*k);
+  // The way it faces, its right side, which is left in a mirrored world, and how much higher or lower that car is.
+  const way=from&&guests?.[0].far?-1:1,right=way*side_,up=shot==='behind'?rise:0,spot=([on,side,high],k=0)=>at_(s+way*(on+glide[0]*k),o+right*(side+glide[1]*k),high+up+glide[2]*k);
   if(from)s=from.s;
-  key.p.copy(at_(s+way*eye[0]*.8,o+way*eye[1]-1.6,2.8));key.power=2.5+5.5*night.value;
-  rim.p.copy(at_(run.s-4.6,run.offset+6.4,3));rim.power=11*night.value;if(chapter)Object.assign(rim,new T.Color(story.people[chapter.id].color));
+  key.p.copy(at_(s+way*eye[0]*.8,o+right*eye[1]-1.6*side_,2.8));key.power=2.5+5.5*night.value;
+  rim.p.copy(at_(run.s-4.6,run.offset+6.4*side_,3));rim.power=11*night.value;if(chapter)Object.assign(rim,new T.Color(story.people[chapter.id].color));
+  // Police that isn't in the picture yet: red and blue by turns from behind, slowly.
+  if(lines?.[at]?.[5]==='siren'&&!reduceMotion){const beat=sin(clockNow*4.2);rim.p.copy(at_(run.s-9,run.offset+4*Math.sign(beat),1.7));rim.power=26*abs(beat);Object.assign(rim,beat>0?{r:1,g:.03,b:.06}:{r:.05,g:.16,b:1})}
   if(cars)cars.draw();if(arm)drawArm();
   camera.position.copy(spot(eye,t));camera.lookAt(spot(look));camera.fov=fov*(camera.aspect<1.5?1.12:1)
  }
- const at_=(s,l,h)=>window.at(s,l,h);
+ const at_=(s,l,h)=>window.at(s,l,h),side_=world.mirrored?-1:1;
  panel.oncancel=e=>{e.preventDefault();finish()};
  panel.addEventListener('click',e=>{sound();if(e.target.closest('#sceneSkip'))finish();else next()});
  panel.addEventListener('keydown',e=>{if(e.repeat||['Tab','Escape'].includes(e.key)||e.target.id==='sceneSkip'&&['Enter',' '].includes(e.key))return;if(e.key==='m'||e.key==='M'){$('mute').click();return}e.preventDefault();sound();next()});

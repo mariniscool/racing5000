@@ -104,6 +104,8 @@ soraTest('career step: told, driven and won with what everybody starts with',({c
  const listen=list=>{for(const [who,gesture,text] of list){
   check(scenes.playing&&$('sceneText').textContent===text&&$('sceneName').textContent===(story.people[who]?.name||''),'said '+$('sceneText').textContent+' instead of '+text);
   check(!who||['hail','sink'].includes(gesture)||$('sceneFace').querySelector('svg path'),'no hand with '+text);
+  // Somebody comes driving: that goes on by itself.
+  if(!who&&!text){scenes.advance(1);check(scenes.playing,'nobody comes');scenes.advance(9);continue}
   told.push(text);scenes.advance(9);scenes.next()}};
  try{
   graphics.choose(1);
@@ -113,6 +115,10 @@ soraTest('career step: told, driven and won with what everybody starts with',({c
   check(!scenes.playing&&mode==='ready'&&car.parent===scene&&story.seen(s.id)&&$('notice').textContent.includes(s.title),'the scene does not end');
   // The same ride at every try.
   const same=()=>JSON.stringify([race.level?rivals.field.map(r=>[r.name,r.d.s,r.bends]):0,world.id,contest().level]);const first=same();reset();change('ready');check(same()===first,'another try is another ride');
+  // Who has a car of their own in the story comes in it, and drives like the rest.
+  if(s.kind==='race'){const own=rivals.field.map(r=>r.car||model.id);check(own.some(id=>id!==model.id)&&rivals.field.every(r=>r.d.car===model.id)&&scene.children.some(o=>o.isGroup&&o.children.length===new Set(own).size&&o.children.every(g=>g.isGroup)),'everybody drives '+own)}
+  check(!s.crowd||landmarks.filter(g=>g.name.startsWith('Crowd')).length===judge.zones.length+3,'nobody came to watch');
+  check(!s.empty||!azure.cast(azure.passer).length&&!world.sounds.some(o=>o.play==='crowd'),'somebody is watching');
   if(s.kind==='duel'){
    check(rivals.field.length===1&&rivals.field[0].name===story.people[s.chapter.id].name&&rivals.field[0].d.car===rivals.duels[s.chapter.id].car,'who is this');
    // Who loses has lost nothing, and can go again at once.
@@ -134,4 +140,18 @@ soraTest('career step: told, driven and won with what everybody starts with',({c
   // Again, for the fun of it: it pays as any ride does, and the story stays where it is.
   if($('career').open)$('careerClose').click()
  }finally{career.go=go;graphics.choose(was)}
+});
+// The people along the road and the cars of the story come on top of what a world shows.
+soraTest('career step: the road stays within what MEDIUM can draw',({check})=>{
+ const s=world.episode;if(!s||!s.crowd&&s.kind!=='race')return;
+ const was=graphics.chosen,most=[0,0];
+ try{
+  graphics.choose(1);reset();change('ready');toggle();for(let i=0;i<300;i++)step(.01);
+  for(let at=20;at<total;at+=220){
+   run.s=at;if(s.kind==='race')rivals.field.forEach((r,i)=>Object.assign(r.d,{s:at+8+i*14,offset:i%2?3:-3,y:0,air:false}));
+   draw();renderer.info.autoReset=false;renderer.info.reset();draw();const {calls,triangles}=renderer.info.render;renderer.info.autoReset=true;
+   most[0]=max(most[0],calls);most[1]=max(most[1],triangles);check(calls<=350&&triangles<=800000,s.id+' at '+at+': '+calls+' calls, '+triangles+' triangles')
+  }
+  console.log('SORA_COST',s.id,most.join(' '))
+ }finally{renderer.info.autoReset=true;graphics.choose(was);reset();change('ready')}
 });

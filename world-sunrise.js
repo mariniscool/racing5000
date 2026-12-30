@@ -743,7 +743,7 @@ function landmarks(){
  landmark('ridge',ridge(4290,4600),[3950,4700]);landmark('ridge top',ridge(4600,4890),[3950,5060]);landmark('turbines',turbines,[3950,5060]);landmark('farm',farm,[4100,4860]);
  blue('village',village);blue('harbour',harbour);blue('sea arch',seaRocks);blue('regatta',regatta);blue('ship',()=>azure.clipper(azure.pen(afar(5740,-.93,400,1.35,PI/2+.75))));blue('terraces',terraces);blue('pines',pines);
  landmark('ridge viaduct',()=>azure.arches(...bridges[1],s=>groundAt(s,0)),[3950,4960]);for(const [a,b] of bridges.slice(2))blue('arches',()=>azure.arches(a,b,s=>groundAt(s,0)));
- blue('lighthouse',lighthouse);blue('cape',cape);blue('fort',()=>{const p=at(8342,6),y=terrain.ground(p.x,p.z,{}).y-p.y;azure.fort(azure.pen(azure.stand(8322,6,y-3,-PI/2),30))});blue('balloons',balloons);landmark('Flypast',flypast,[8400,1e9]);
+ blue('lighthouse',lighthouse);blue('cape',cape);blue('fort',()=>{const p=at(8342,6),y=terrain.ground(p.x,p.z,{}).y-p.y;azure.fort(azure.pen(azure.stand(8322,6,y-3,-PI/2),30))});blue('balloons',balloons);if(!world.episode?.empty)landmark('Flypast',flypast,[8400,1e9]);
  blue('sail',()=>azure.sail(azure.pen(azure.stand(7492,104,.23,.12),50)));blue('great wheel',greatWheel);
  quarters.forEach(([name,a,b])=>blue(name,()=>quarter(a,b)))
 }

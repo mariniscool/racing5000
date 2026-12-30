@@ -370,10 +370,11 @@ function column(p,rings,cols,n=4,made=surface.plain){
  }
  bulk=1/0
 }
-// Someone taking a walk to -z, k tells who (sculptures.js). The legs stay left and right of the middle
+// Someone taking a walk to -z, k tells who (sculptures.js); nobody where the career wants the road empty. The legs stay left and right of the middle
 // and below .9 m: walkers() in world-tokyo.js swings them.
 const skins=[0xf0c8a4,0xc98e64,0x8a5a3c],hairs=[0x3a2a20,0x8a5a30,0x20202a,0xd8b070];
 function person(p,k,who,fine=''){
+ if(world.episode?.empty)return;
  const top=pick([0xe4dccc,0x2f7fa8,0xd8604a,0xe0a840,0x3f7f62,0x5e4a80,0x2c3648,0x9a4450],k,1);
  p.sculpt((who||pick(['man','coat','hoodie','dress','suit','man','coat'],k,5))+fine,[pick(skins,k),pick(hairs,k,3),top,pick([0x34506e,0xb8a684,0xe4dccc,0x33383f],k,2),pick([0x2a2630,0xe4dccc,0x6a4430],k,9),pick([0xe8705a,0x2a3a5c,0x3f8f6a,0xe8b04a,0x7a4a30],k,10)])
 }
@@ -390,6 +391,7 @@ function garland(p,w,y){
 // Fireworks over the middle of the frame m: they only show after dark. Each of the
 // bursts climbs, opens and falls with the ride's clock.
 function fireworks(m,phase=0){
+ if(world.episode?.empty)return;
  const bursts=12,sparks=190,at=[],seed=[];
  for(let i=0;i<bursts;i++)for(let j=0;j<sparks;j++){
   const h=2*(j+.5)/sparks-1,a=j*2.39996,r=sqrt(1-h*h);at.push(r*cos(a),h,r*sin(a));seed.push(i,dice(j,i))

@@ -138,7 +138,7 @@ const driftRun=(()=>{
    if(e.type==='bend'||e.type==='zone'){
     // A step up the scale for every step of the multiplier.
     chime([[62,64,66,69,71,74,76,78,81,83][e.times-1],...e.type==='zone'?[86]:[]],.07,.3,.05);
-    if(e.type==='zone')tell('ZONE +'+points(e.points),1,'#ffffff');
+    if(e.type==='zone'){tell('ZONE +'+points(e.points),1,'#ffffff');if(world.episode?.crowd)ambience.cheer(false,.8)}
     if(e.times>1&&!reduceMotion)$('chainTimes').animate([{scale:1.6},{scale:1}],{duration:220,easing:'ease-out'})
    }
    if(e.type==='exit')tell(e.grade+' +'+points(e.points),1,e.grade==='PERFECT'?'#ffd36e':'#85ffe4');
@@ -244,6 +244,28 @@ const driftRun=(()=>{
    }`}));
   mesh.frustumCulled=false;mesh.renderOrder=1;return mesh
  }
+ // Whom VEGA's shows draw (story.js): along every zone, at the start and at the finish people stand behind
+ // both rails with a phone up. The screens glow, the closer you are the higher they jump, and all over
+ // the place somebody takes a picture.
+ function crowd(){
+  const {dice,stand,passer,plant}=azure,screens=[0xd4ecff,0xffe3f2,0xe2ffe9,0xfff1d0],blink='fract(sin(dot(vec2(float(gl_InstanceID),floor(clock*6.)),vec2(12.99,78.23)))*4375.5)';
+  const fan=(p,k)=>{passer(p,k,'fan');p.box(-.34,2,-.05,.13,.24,.03,screens[k%4],lit)};
+  const star=p=>{for(const size of [[.8,.06,.06],[.06,.95,.06],[.06,.06,.8]])p.put('dot',0,0,0,...size,0xffffff,lit)};
+  // Not close to the cars that stand at the start in a scene.
+  for(const [from,to] of [[-44,-22],[34,70],...judge.zones.map(z=>[z.from-10,z.to+10]),[total-70,total+10]])landmark('Crowd '+from,()=>{
+   const people=[[],[],[],[]],phones=[];
+   for(const d of [-1,1])for(let s=from,k=floor(s)+d;s<to;s+=graphics.level>1?1:1.5,k++){
+    const n=min(to,s+.7*dice(k,1));if(tunnel(n)||forkAt(n,d)||dice(k,2)<.16)continue;
+    const l=d*(8.72+.62*dice(k,3)+out(n,d)),turned=.7*dice(k,4)-.35,size=.88+.2*dice(k,5);
+    people[floor(4*dice(k,6))].push(stand(n,l,.23,turned,size));if(k%2)phones.push(stand(n,l,.23+2.02*size,turned,size))
+   }
+   people.forEach((list,k)=>plant(fan,list,{k:k+4+4*floor(from/60),key:'crowd',small:true,reach:1,code:`
+    float n=float(gl_InstanceID),close=1.-smoothstep(25.,110.,distance(cameraPosition.xz,instanceMatrix[3].xz)),hop=max(0.,sin(clock*8.+n*2.4))*step(.45,fract(n*.618));
+    transformed.y+=(.05+.24*close)*hop*hop;transformed.x+=.05*position.y*sin(clock*2.6+n);`}));
+   if(!reduceMotion)plant(star,phones,{key:'flash',small:true,reach:1,code:`float f=${blink};transformed*=step(.94,f)*(1.3-fract(clock*6.));`})
+  },[from-430,to+30])
+ }
+ if(world.episode?.crowd){const own=world.landmarks;world.landmarks=()=>{own();crowd()}}
  function light(z){
   const a=mesh.geometry.attributes.state;a.array.fill(z.done?2:min(1,z.got/z.need),z.at,z.at+z.count);
   a.addUpdateRange(z.at,z.count);a.needsUpdate=true

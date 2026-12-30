@@ -84,7 +84,7 @@ const ambience=(()=>{
  // Thunder rolls in later and duller the further away it struck.
  function thunder(far){once(clap,{level:2.7-far/800,rate:.8+.3*Math.random(),wait:min(2.4,(far-300)/340),low:4200-2.4*far,side:.8*Math.random()-.4})}
  // The crowd at the finish, where the world has one.
- function cheer(won){if(calls.length+steady.length)once(shout,{level:won?1.7:1.1,rate:.97+.06*Math.random()})}
+ function cheer(won,level=won?1.7:1.1){if(calls.length+steady.length)once(shout,{level,rate:.97+.06*Math.random()})}
  // Metal: a whole crash on the bus of crash.js (false while there is no recording), or the
  // short scrape of a rail or another car, from its side.
  function smash(bus){

@@ -16,13 +16,15 @@
 //  find, found      the secret place it asks for, and what is said there
 //  mirrored         the road turned over, as in the cups
 //  car              the only car that will do, where the story asks for it
+//  crowd, empty     people with their phones up along the drift zones, or nobody at all
 //  pays             once, on top of what the ride itself pays (money.js)
-//  before, after    scenes: a list of [who, gesture, words, shot, thing]. who is null for
+//  before, after    scenes: a list of [who, gesture, words, shot, thing, 'siren']. who is null for
 //                   what nobody says, `you` for the hands of the player. A gesture is one of
 //                   hands.js; `hail` and `sink` are the arm behind the car, `call` and `message`
 //                   the phone. A shot (scenes.js) stays until the next one. thing: what the hand
 //                   holds (`things` in scenes.js), or the picture of a message. A line of
-//                   nobody without words goes on by itself: somebody comes driving
+//                   nobody without words goes on by itself: somebody comes driving. With
+//                   'siren' the light of police behind the car falls on it
 //  radio            what is said on the way: [share of the road, words, words when the
 //                   player doesn't lead, who when it isn't the one of the chapter]
 //  lost             what is said at the start of the next try, such lines in turn
@@ -92,8 +94,8 @@ const story=(()=>{
    {id:'sirens',kind:'chase',road:'tokyo',look:'firstlight',level:1,heat:1,pays:5000,title:'FOLLOW THE SIRENS',about:'Shake off the police all the way through Tokyo',
     before:[
      ['dash','call','So you\'re the one who woke up Yuna\'s car. Who are you?','high'],
-     ['dash','call','Never mind. The police would like to know that too.','car'],
-     ['dash','call','House rule: nobody brakes. See you at the other end.','meet']],
+     ['dash','call','Never mind. The police would like to know that too.','car',null,'siren'],
+     ['dash','call','House rule: nobody brakes. See you at the other end.','meet',null,'siren']],
     after:[
      [null,'','','arrive'],
      ['dash','hail','There you are! Did they follow you? No? Shame.','behind'],
@@ -120,7 +122,7 @@ const story=(()=>{
     before:[
      ['dash','call','They\'ve parked in front of my house. All of them. Rude.','high'],
      ['dash','call','Go and make some noise for me? Use your nitro. They hate nitro.','car'],
-     ['dash','call','Two of them off the road will do. I\'m not greedy.','meet']],
+     ['dash','call','Two of them off the road will do. I\'m not greedy.','meet',null,'siren']],
     after:[
      ['dash','hail','I live right there! I heard ALL of it from my kitchen!','behind'],
      ['dash','salute','That\'s what I did for her that night. Be loud, and go the wrong way.','both'],
@@ -142,10 +144,10 @@ const story=(()=>{
     lost:[['dash','thumb','You braked. I saw it. It\'s fine. Again?']],
     radio:[[.02,'No brakes!','No brakes!'],[.2,'Oh, you\'re one of THOSE.','That light was green. Greenish.'],[.42,'I can\'t see a thing. It\'s great.','Can you see anything? Me neither.'],[.62,'Okay. NOW I\'m enjoying this.','Careful, this is where I usually crash.'],[.84,'Leave me some road!','Hear that? No sirens. Weird.']]}]},
   {id:'vega',title:'NOBODY WATCHING',car:'ROADSTER',piece:'IT OPENS',steps:[
-   {id:'eyes',kind:'drift',road:'sunrise',goal:1,pays:6000,title:'ALL EYES',about:'Drift your way to BRONZE on Sunrise Pass',
+   {id:'eyes',kind:'drift',road:'sunrise',goal:1,crowd:true,pays:6000,title:'ALL EYES',about:'Drift your way to BRONZE on Sunrise Pass',
     before:[
      [null,'','','arrive'],
-     ['vega','hail','So YOU\'RE the one with Yuna\'s car! Darling! Show me!','window'],
+     ['vega','hail','So YOU\'RE the one with Yuna\'s car! Darling! Show me!','screen'],
      ['vega','peace','Two thousand phones on this road today. If nobody sees it, it never happened.','both'],
      ['vega','up','Slide. Everywhere. Make them gasp.','both']],
     after:[
@@ -153,7 +155,7 @@ const story=(()=>{
      ['vega','ring','Tomorrow, Tokyo. A bigger crowd. Wear something shiny.','them']],
     lost:[['vega','open','Polite applause. The worst kind. Again!']],
     radio:[[.02,'And… lights!'],[.32,'Wider! They came to SEE it!'],[.62,'That one\'s going on a poster.'],[.88,'Big finish, darling. BIG.']]},
-   {id:'house',kind:'drift',road:'tokyo',goal:2,pays:7000,title:'FULL HOUSE',about:'Drift your way to SILVER in Tokyo',
+   {id:'house',kind:'drift',road:'tokyo',goal:2,crowd:true,pays:7000,title:'FULL HOUSE',about:'Drift your way to SILVER in Tokyo',
     before:[
      ['vega','peace','Sold out. And I don\'t even sell tickets.','both'],
      ['milo','call','She\'s doing the voice! She only does the voice when she\'s nervous!','both'],
@@ -177,9 +179,9 @@ const story=(()=>{
      ['vega','up','Tonight, Sunrise Pass. No crowd, no phones. I want to know something.','both']],
     lost:[['vega','open','Lovely picture. You\'re not in it. Again?']],
     radio:[[.02,'Smile, everybody!'],[.4,'You look good out there.','I can\'t see you from up here!'],[.8,'Fine. You can stand in the middle.','They\'re setting up the camera!']]},
-   {id:'vega',kind:'duel',road:'sunrise',look:'evening',heat:1,pays:12000,title:'NO PHONES',about:'Beat VEGA over Sunrise Pass, into the night',
+   {id:'vega',kind:'duel',road:'sunrise',look:'evening',empty:true,heat:1,pays:12000,title:'NO PHONES',about:'Beat VEGA over Sunrise Pass, into the night',
     before:[
-     ['vega','hail','Listen! …Nothing. Not one person!','window'],
+     ['vega','hail','Listen! …Nothing. Not one person!','screen'],
      ['vega','peace','If I win, nobody will ever know. Horrible. Shall we?','both']],
     after:[
      ['vega','calm','That was the best run of my life. And nobody saw it.','them'],
@@ -241,7 +243,7 @@ const story=(()=>{
     before:[
      ['riko','call','No.','grid'],
      ['milo','call','He hung up! I didn\'t even SAY anything yet!','car'],
-     ['riko','call','They followed you here. Lose them. Then maybe.','meet']],
+     ['riko','call','They followed you here. Lose them. Then maybe.','meet',null,'siren']],
     after:[
      ['riko','stop','That\'s close enough.','far'],
      ['riko','open','You got her car running again. You looked after it.','his'],
@@ -307,8 +309,10 @@ const story=(()=>{
  // The world of the step in ?career=<id>, if the player has come that far.
  function pick(query){
   const step=find(query.get('career'));if(!step||query.get('practice')||!open(step))return null;
-  const {about,...look}=cups.looks[step.road][step.look]||{};
-  return {...worlds[step.road],...look,mirrored:!!step.mirrored,episode:step}
+  const {about,...look}=cups.looks[step.road][step.look]||{},road=worlds[step.road];
+  // At VEGA's shows there are people all along the road (crowd in drift.js), at her duel nobody.
+  const sounds=step.empty?road.sounds.filter(o=>!['crowd','fireworks'].includes(o.play)):step.crowd?[...road.sounds,{play:'crowd',from:-60,to:1e5,level:.4}]:road.sounds;
+  return {...road,...look,sounds,mirrored:!!step.mirrored,episode:step}
  }
  return {people,note,chapters,steps,find,done,next,open,pick,win:id=>mark('done',id),see:id=>mark('seen',id),seen:id=>read().seen.includes(id),
   retry(){if(memory)write(read())},get saved(){return !memory}}

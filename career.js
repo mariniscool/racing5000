@@ -41,7 +41,7 @@ const career=(()=>{
  function begin(s){
   if(!story.saved){show();$('careerHint').textContent=nowhere;return}
   const url='?career='+s.id;
-  if(world.id!==s.road||s.look||s.mirrored||world.round||world.episode||practice||world.mirrored||routeParams.has('light')){api.go(url);return}
+  if(world.id!==s.road||s.look||s.mirrored||s.crowd||world.round||world.episode||practice||world.mirrored||routeParams.has('light')){api.go(url);return}
   step=world.episode=s;result=null;tries=0;try{history.replaceState(null,'',url)}catch{}
   if(s.car&&model.id!==s.car){model=garage.find(c=>c.id===s.car);for(const refit of refits)refit()}
   shut();set();reset();change('ready');window.draw();intro()
@@ -82,7 +82,7 @@ const career=(()=>{
   const s=step,go=()=>{const next=story.next();if(result.first&&next&&s.kind!=='duel')begin(next);else show(s.kind==='duel'&&result.first?s.chapter:null)};
   if(!s.after){go();return}
   // Both cars stand still behind the line.
-  race.choose(0);chase.choose(0);driftRun.choose(0);reset();Object.assign(run,{s:total+world.stage,offset:-2.4,follow:-2.4});outro=1;
+  race.choose(0);chase.choose(0);driftRun.choose(0);reset();const offset=world.mirrored?2.4:-2.4;Object.assign(run,{s:total+world.stage,offset,follow:offset});outro=1;
   scenes.play(s.after,{who:there(s.after),from:s.chapter},go)
  }
 
