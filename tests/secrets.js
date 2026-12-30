@@ -82,6 +82,11 @@ soraTest('a secret place stays within 350 draw calls and 800,000 triangles on ME
   }
  }finally{take(null);graphics.choose(was);reset()}
 });
+soraTest('the sky over a side road meets that of the route at both its ends, clouds and all',({check})=>{
+ const seen=(p,s)=>along(p,()=>{setSky(s,0);const {from,to,mix}=horizon;return [...Object.values(skyNow),from.value,to.value,[mix.value]].flatMap(v=>[...v])});
+ for(const p of openRoad)for(const s of [p.from,p.to]){const a=seen(null,s),b=seen(p,s);check(a.length>60&&a.every((x,i)=>abs(x-b[i])<1e-4),p.id+' has another sky at '+s)}
+ setSky(run.s)
+});
 soraTest('a secret pays once, all of a road win a paint, and broken storage loses nothing',({check})=>{
  if(!openRoad.length)return;
  keepStorage(['sora-secrets','sora-garage'],()=>{

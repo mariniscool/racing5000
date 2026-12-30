@@ -205,7 +205,9 @@ function mixSky(a,b,t,inside=0){
  toward(mix(p.way[0],q.way[0],x),mix(p.way[1],q.way[1],x),air.sunWay.value);
  air.sunTint.value.fromArray(p.tint).lerp(nextTint.fromArray(q.tint),x).multiplyScalar(power);
  toward(skyNow.sunAt[0],skyNow.sunAt[1],air.airSun.value);
- horizon.from.value.fromArray(p.bank);horizon.to.value.fromArray(q.bank);horizon.mix.value=p.bank.every((x,i)=>x===q.bank[i])?1:t;
+ // The clouds of both. A sky that was itself a mix (`snap` in secrets.js) shows both of its own.
+ const [from,to,share]=t>=1&&q.banks||t<=0&&p.banks||[p.bank,q.bank,t];
+ horizon.from.value.fromArray(from);horizon.to.value.fromArray(to);horizon.mix.value=from.every((x,i)=>x===to[i])?1:share;
  night.value=skyNow.dark[2];aurora.value=skyNow.aurora[0];
  air.airState.value.x=inside;air.airState.value.z=skyTime.value;
  sun.position.copy(air.sunWay.value).multiplyScalar(10);sun.color.setRGB(...air.sunTint.value);
