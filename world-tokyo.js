@@ -114,10 +114,10 @@ function shop(s,d,setback){
  const col=palette[k%6],w=15.8,wall=[0x34304f,0x434274,0x534062,0x283653][floor(4*dice(k,2))];
  const base=oblong(-w/2,0,w/2,15),kind=k%5;
  const cut=kind===2||kind===4?h-7:h;
- glass(p,base,-4,cut,k,base,true);p.lid(base,cut,ink);
+ glass(p,base,-4,cut,k);p.lid(base,cut,ink);
  if(cut<h){
   const upper=oblong(-5,3,7,14);
-  glass(p,upper,cut,h,k+1,upper,true);p.lid(upper,h,wall);
+  glass(p,upper,cut,h,k+1);p.lid(upper,h,wall);
   p.ledge(base,cut,.46,.32,wall);
   for(const x of [-6,-2,2,6])p.put('bud',x,cut+.8,1,.95,1.1,.94,0x447551,surface.tuft)
  }else if(kind===3){
@@ -127,7 +127,7 @@ function shop(s,d,setback){
  p.box(0,2.3,-.08,w,5,.3,ink);
  for(let j=0;j<2;j++){
   const x=j*7.8-3.9;
-  metro.picture(p,metro.front(6+floor(6*dice(k,6+j))),x-3.6,x+3.6,.18,3.55,-.25);
+  metro.shopWindow(p,6+floor(6*dice(k,6+j)),x-3.6,x+3.6,.18,3.55,-.25);
   p.box(x,3.75,-.78,7.65,.31,1.63,ink);p.box(x,3.6,-1.59,7.55,.09,.08,j?col:ice,lit);
   p.box(x+3.65,1.9,-.35,.17,3.6,.2,0xa88fa3)
  }
@@ -170,7 +170,7 @@ function teaHouse(s,d){
  }
  p.box(0,h,-1.9,16.3,.28,.32,ink);p.box(0,h-.19,-1.87,16.2,.06,.12,gold,lit);
  for(const y of [1.65,4.95]){
-  if(shopfront&&y<2){metro.picture(p,metro.front(1),-7.5,7.5,.15,3.2,-.08);continue}
+  if(shopfront&&y<2){for(const d of [-1,1])metro.shopWindow(p,d<0?1:2,3.75*d-3.7,3.75*d+3.7,.15,3.2,-.08,0x3a2018);continue}
   // Paper screens: some rooms are bright, some nearly dark.
   for(let j=0;j<5;j++){
    const lamp=[1,.72,.9,.2,1.08][floor(5*dice(k*3+j,y))],c=new T.Color(y<2?[0xff9853,0xffbd7e,0xe55d41][k%3]:k%4?0xffcf88:0x9d694d).multiply(new T.Color().setRGB(lamp,lamp**1.5,lamp**2)),x=3.02*(j-2);
@@ -799,50 +799,18 @@ function waterfront(){
   block(o,k,w,b,h,row>=2)
  }
 }
-// One sheet for the whole skyline. Floors, suites and individual windows
-// switch off at different scales. Mipmaps keep distant windows from sparkling.
-let windows,shopGlass;
-function offices(c){
- for(let i=0;i<8;i++){
-  const glass=['#131d31','#1c2537','#0e1930','#111832'][i%4];
-  const lamp=['#ffd598','#c5f8ff','#ffb76a','#dae4ff','#fff1ce','#89dded','#ffddaa','#fffaff'][i];
-  // Small punched openings, vertical fins, sliding doors, full-height glass,
-  // strips of light, a steel grid, pairs of windows and broad loft panes.
-  const [w,h]=[[4,4],[3,10],[6,7],[7,9],[8,3],[7,7],[5,6],[7,6]][i];
-  c.fillStyle=glass;c.fillRect(i*128,0,128,1024);
-  for(let y=0;y<102;y++){
-   const k=i*103+y,on=dice(k,90);
-   for(let x=0;x<16;x++){
-    const suite=dice(k,floor(x/4)),r=dice(k,30+x);
-    const litUp=on>.84||suite>.77&&on>.28||r>.89;
-    c.fillStyle=litUp?(r>.95?'#ffeed1':lamp):'#46658b';
-    c.globalAlpha=litUp?.35+.65*dice(k,55+x):.06+.35*r;
-    const left=i*128+x*8,top=y*10;
-    c.fillRect(left+(i===6?x%2?0:3:floor((8-w)/2)),top+floor((10-h)/2),w,h);
-    if(i===2||i===7){c.fillStyle='#182339';c.fillRect(left+4,top,1,10)}
-    if(i===5||i===4){c.fillStyle='#6b8190';c.globalAlpha=.55;c.fillRect(left,top,8,1)}
-    if(i===1||i===6){c.fillStyle='#748db0';c.globalAlpha=.42;c.fillRect(i*128+x*8,y*10,1,10)}
-   }
-   c.globalAlpha=1
-  }
- }
-}
 // Wrap each floor stack between two outlines. A narrow top tapers the
-// tower, a turn between levels twists it. The shop version fades with its tile.
-function glass(p,line,lo,hi,k,cap=line,street=false){
- if(!windows){
-  const map=texture(1024,1024,offices);
-  windows=signMaterial(map,1.85);windows.defines={LASTING:1};
-  shopGlass=signMaterial(map,1.55,true)
- }
- const style=k%8,unit=[2.5,1.6,4.4,2.4,3.8,2,2.9,5][style];
+// tower, a turn between levels twists it. Small punched openings, vertical fins, sliding
+// doors, full-height glass, strips of light, a steel grid, pairs of windows and broad
+// loft panes (FRONTS in materials.js).
+const stone=[0x59647c,0x7f7a78,0x444c66,0x8c8a98,0x3b4762,0x6c6068,0xa09a94,0x525e70];
+function glass(p,line,lo,hi,k,cap=line){
+ const style=k%8,unit=[2.5,1.6,4.4,2.4,3.8,2,2.9,5][style],floors=max(1,Math.round((hi-lo)/(style===1?6.6:3.7))),col=glazed(style+1,stone[floor(8*dice(k,31))]);
  for(let i=0;i<line.length;i++){
-  const n=(i+1)%line.length,[x,z]=line[i],[X,Z]=line[n],a=128*style+2;
-  const w=min(124,8*max(1,Math.round(Math.hypot(X-x,Z-z)/unit))),h=min(1000,10*max(1,Math.round((hi-lo)/(style===1?6.6:3.7))));
-  const y=8+floor((1000-h)*dice(k,i)),colour=new T.Color(i%2?0xa4b9d1:0xffffff);
+  const n=(i+1)%line.length,[x,z]=line[i],[X,Z]=line[n],from=30*floor(24*dice(k,i)),wide=max(1,Math.round(Math.hypot(X-x,Z-z)/unit));
   for(const j of [0,1,2,2,3,0]){
    const end=j===1||j===2,top=j>=2,[u,v]=(top?cap:line)[end?n:i];
-   emit(street?shopGlass:windows,p.q(u,top?hi:lo,v),colour,(a+(end?w:0))/1024,(y+(top?h:0))/1024)
+   emit(facade,p.q(u,top?hi:lo,v),col,2.6*(from+(end?wide:0)),top?3.8*floors:0)
   }
  }
 }

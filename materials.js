@@ -298,53 +298,152 @@ ${section?'vec3 airRay0=(vec4(vAir,0.)*viewMatrix).xyz;'+dissolve:''}
 diffuseColor.rgb*=mix(.8,${power.toFixed(2)},airDark.z);`)};
  m.customProgramCacheKey=()=>'sign'+power+section;return m
 }
-// Fronts of tall buildings in one draw: uv is metres along the wall and up it,
-// colour the wall. Windows reflect the sky by day and light up at night. A
-// negative uv.x marks a light in its own colour, below -2.5 a red one that
-// flashes with the clock. They show from afar, like a landmark.
-const facade=new T.ShaderMaterial({vertexColors:true,side:T.DoubleSide,fog:false,
+// Fronts of buildings in one draw: uv is metres along the wall and up it, a window to every
+// 2.6 by 3.8 of them with a room behind it, and colour the wall. glazed(k, colour) builds it
+// another way: 1 to 8 of FRONTS, or from 10 on a shop of props-city.js, whose uv counts 8 along
+// its window and 4 up it. Windows reflect the sky by day and light up at night. A negative uv.x
+// marks a light in its own colour, below -2.5 a red one that flashes with the clock. They show
+// from afar, like a landmark.
+const glazed=(k,col)=>{const c=new T.Color(col);c.r+=2*k;return c};
+// The opening in its cell, then bars up and across it, how deep the glass lies and how many windows a room has.
+const FRONTS=[
+ [.14,.22,.86,.84,1,1,.24,1],  // openings in a wall
+ [.17,.24,.83,.8,1,0,.34,1],   // small ones
+ [.12,0,.88,1,0,1,.5,2],       // between tall fins
+ [.05,.03,.95,.76,1,0,.5,1],   // sliding doors
+ [.012,.2,.988,.99,0,0,.07,2], // all glass, with a dark band at every floor
+ [0,.3,1,.82,1,0,.16,3],       // ribbons
+ [.04,.06,.96,.94,1,2,.3,2],   // a steel grid
+ [.08,.2,.92,.84,2,0,.24,2],   // pairs
+ [.04,.1,.96,.92,3,3,.2,1]];   // lofts
+const facade=new T.ShaderMaterial({vertexColors:true,side:T.DoubleSide,fog:false,uniforms:{goods:{value:null}},
  vertexShader:`varying vec3 tint,ray;varying vec2 face;
 void main(){vec4 p=modelMatrix*vec4(position,1.);
  tint=color;face=uv;ray=p.xyz-cameraPosition;gl_Position=projectionMatrix*viewMatrix*p;}`,
  fragmentShader:`#define LASTING
 #include <air>
 #include <surface>
-varying vec3 tint,ray;varying vec2 face;
+varying vec3 tint,ray;varying vec2 face;uniform sampler2D goods;
+const vec4 OPEN[9]=vec4[9](${FRONTS.map(f=>`vec4(${f.slice(0,4).map(x=>x.toFixed(3))})`)}),MADE[9]=vec4[9](${FRONTS.map(f=>`vec4(${f.slice(4).map(x=>x.toFixed(3))})`)});
 float hash(vec2 p){return fract(sin(dot(p,vec2(23.53,54.38)))*43758.54);}
 // How much of a pixel, w cells wide at p, lies between a and b of its cells: counted
 // exactly, so the edges of far windows don't crawl.
 vec2 filled(vec2 p,vec2 a,vec2 b){return floor(p)*(b-a)+clamp(fract(p)-a,vec2(0.),b-a);}
 vec2 between(vec2 p,vec2 w,vec2 a,vec2 b){return (filled(p+.5*w,a,b)-filled(p-.5*w,a,b))/w;}
+// Bars t metres thick on the edges and between n panes of an opening that is so many metres wide.
+float bars(float x,float n,float wide,float t,float px){float d=abs(fract(x*n+.5)-.5)/n*wide;return (1.-smoothstep(t-.5*px,t+.5*px,d))*min(1.,2.*t/px);}
+// Somebody 1.7 m tall who stands at 0.
+float person(vec2 q,float px){
+ q.x=abs(q.x);float d=min(length((q-vec2(0.,1.57))*vec2(1.25,1.))-.125,max(q.x-mix(.15,.23,smoothstep(.75,1.35,q.y)),abs(q.y-1.09)-.34));
+ return 1.-smoothstep(-.5*px,.5*px,min(d,max(abs(q.x-.085)-.075,q.y-.8)));
+}
+// Where a look from a spot on the front of a room ends: xyz the place, w how far.
+vec4 reach(vec2 at,vec3 way,vec3 size,out vec3 to){to=(step(0.,way)*size-vec3(at,0.))/way;float t=min(to.x,min(to.y,to.z));return vec4(vec3(at,0.)+way*t,t);}
+// Rooms get darker toward their corners.
+float nook(vec3 p,vec3 size,vec3 to,float t){vec3 e=vec3(min(p.xy,size.xy-p.xy),size.z-p.z)+step(abs(to-t),vec3(1e-5));e=min(vec3(1.),.4+1.3*e);return e.x*e.y*e.z;}
+// An office or a home: k tells them apart, by its lamp and by the daylight from the window.
+vec3 room(vec2 at,vec3 way,vec3 size,vec3 lamp,vec3 day,vec2 k,float px){
+ vec3 to;vec4 p=reach(at,way,size,to);float a=hash(k+1.3),b=hash(k+3.7),office=step(.5,a);
+ vec3 l=p.xyz-size*vec3(.5,.96,.45),c=mix(vec3(.5,.42,.33),vec3(.3,.38,.44),step(.6,b)),own=vec3(0.);float shine=.16+2.1/(1.+.9*dot(l,l));
+ if(p.w==to.y){
+  if(way.y>0.){c=vec3(.55);own=lamp*4.*mix(smoothstep(.2,.16,length(p.xz-size.xz*vec2(.5,.45))),step(abs(fract(p.z/1.7)-.5),.05)*step(abs(p.x/size.x-.5),.36),office);}
+  else c*=.35;
+ }else{
+  // Files and books, or a picture.
+  vec2 on=vec2(p.w==to.z?p.x:p.z,p.y),g=on/vec2(.17,.42);
+  if(office>.5){if(b<.65&&on.y<2.1)c=mix(vec3(.1),mix(vec3(.55,.5,.42),vec3(.2,.3,.42),hash(floor(g)+k)),step(.12,fract(g.y))*step(fract(g.y),.5+.45*hash(floor(g)-k)));}
+  else{vec2 f=abs(on-vec2(size.x*(.3+.4*b),1.7))-vec2(.5,.34);c=mix(c,mix(vec3(.75,.5,.3),vec3(.2,.4,.5),hash(k+9.))*(.6+.6*hash(floor(on*5.))),step(max(f.x,f.y),0.));}
+ }
+ c*=(lamp*shine+day*exp(-.8*p.z))*nook(p.xyz,size,to,p.w);c+=own;
+ // Desks with screens, a sofa under a lamp, and who is at home.
+ float z=1.2+1.5*b,s=z/way.z;
+ if(s<p.w){
+  vec2 q=at+way.xy*s;vec3 e=lamp*.9+day*exp(-.8*z);
+  if(office>.5){vec2 m=vec2((fract(q.x/1.45)-.5)*1.45,q.y-1.);if(q.y<.75)c=vec3(.13,.12,.12)*e*(q.y>.7?2.5:1.);if(abs(m.x)<.29&&abs(m.y)<.18)c=mix(vec3(.02),vec3(.35,.6,.9)*(.4+hash(floor(q*vec2(9.,14.)))),step(.35,hash(vec2(floor(q.x/1.45),k.x)))*step(.05,lamp.r));}
+  else{vec2 f=abs(q-vec2(size.x*b,.4))-vec2(.95,.4);if(max(f.x,f.y)<0.)c=mix(vec3(.3,.13,.1),vec3(.12,.2,.24),a*2.)*e;f=q-vec2(size.x*b+1.25,1.5);if(abs(f.x)<.015&&f.y<0.)c=vec3(.02);if(abs(f.x)<.19-.25*f.y&&abs(f.y)<.15)c=lamp*2.2+.2*e;}
+  c=mix(c,mix(vec3(.05,.05,.07),vec3(.3,.2,.16),hash(k+5.))*e*(.7+.5*step(1.44,q.y)),person(q-vec2(size.x*fract(b*7.),0.),px)*step(.45,fract(a*9.)));
+ }
+ return c;
+}
+// A shop: its goods along the walls, lamps in the ceiling, tiles that shine and who is inside.
+vec3 stock(float i,vec2 q,float blur){return textureLod(goods,vec2((mod(i,4.)+clamp(q.x,.004,.996))/4.,1.-(floor(i/4.)+1.-clamp(q.y,.004,.996))/6.),blur).rgb;}
+vec3 shop(vec2 at,vec3 way,vec2 front,float i,float k,float px){
+ vec3 size=vec3(front,4.6),to;vec4 p=reach(at,way,size,to);float blur=max(0.,log2(px*90.)),t=p.w;
+ vec3 air=stock(i,vec2(.5),7.),c;
+ if(t==to.z)c=stock(i,p.xy/front,blur);
+ else if(t==to.x)c=stock(i,vec2(p.z/front.x+.37,p.y/front.y),blur)*.75;
+ else if(way.y>0.){vec2 g=(fract(p.xz/vec2(1.5,1.5))-.5)*1.5;c=.45*air+vec3(1.6,1.45,1.2)*(1.-smoothstep(.13,.13+px,length(g)));}
+ else{
+  float s=(size.z-p.z)/way.z;vec2 tile=floor(p.xz/.6);
+  c=air*(.32+.1*mod(tile.x+tile.y,2.))+.4*stock(i,vec2(p.x+way.x*s,-way.y*s)/front,blur+2.5);
+ }
+ c*=nook(p.xyz,size,to,t);
+ for(int j=3;j>0;j--){
+  float r=hash(vec2(k,float(j))),z=.7+1.15*float(j)-.5*r,s=z/way.z;if(s>t||r<.22)continue;
+  vec2 q=at+way.xy*s-vec2(size.x*fract(r*13.7+.02*sin(airState.z*.7+r*40.)),0.);
+  vec3 wear=mix(vec3(.07,.07,.1),mix(vec3(.4,.12,.1),vec3(.1,.24,.38),fract(r*31.)),step(.5,fract(r*17.)));
+  c=mix(c,(q.y>1.44?vec3(.3,.19,.14):q.y>.8?wear:wear*.4)*(.35+air)*(q.y>1.6?.35:1.),person(q,px));
+ }
+ return c;
+}
 void main(){
  // Whatever looks at its neighbours comes before the branch: lights and windows
  // meet inside one wall.
- vec3 c,n=flatNormal(ray),v=normalize(ray);float dusk=airDark.z;vec2 spot;
+ vec3 c,n=flatNormal(ray),v=normalize(ray);float dusk=airDark.z,kind=floor(tint.r*.5+.001);vec2 spot;vec3 paint=tint-vec3(2.*kind,0.,0.);
+ // The wall's own directions along and up it, in its units a metre, and the look into it.
+ vec3 dx=dFdx(ray),dy=dFdy(ray),a=cross(dy,n),b=cross(n,dx);vec2 ux=dFdx(face),uy=dFdy(face);float area=dot(dx,a);area=abs(area)<1e-12?1e-12:area;
+ vec3 along=(a*ux.x+b*uy.x)/area,up=(a*ux.y+b*uy.y)/area;vec2 metres=1./max(vec2(length(along),length(up)),1e-5),fine=(abs(ux)+abs(uy))*metres;
+ vec3 way=vec3(dot(v,along)*metres.x,dot(v,up)*metres.y,max(-dot(v,n),.03));way.xy+=1e-5;
  // Window cells 2.6 m wide, 3.8 m a floor; past a pixel they blend to their average.
- vec2 cell=face/vec2(2.6,3.8),w=max(fwidth(cell),1e-4),part=between(cell,w,vec2(.14,.22),vec2(.86,.84));vec4 skin=surfaceAt(19,ray+cameraPosition,n,spot);
+ int k=int(min(kind,8.));vec4 open=OPEN[k],made=MADE[k],skin=surfaceAt(19,ray+cameraPosition,n,spot);
+ vec2 cell=face/vec2(2.6,3.8),w=max((abs(ux)+abs(uy))/vec2(2.6,3.8),1e-4),part=between(cell,w,open.xy,open.zw);
  if(face.x<0.)c=tint*mix(.8,3.,dusk)*(face.x<-2.5?smoothstep(.15,.83,cos(airState.z*3.77+tint.g*64.)):1.);
- else{
-  float aa=clamp(1.5-2.5*max(w.x,w.y),0.,1.),r=hash(floor(cell)+floor(tint.rb*900.));
-  float roof=step(.7,abs(n.y)),pane=part.x*part.y*(1.-roof),on=mix(.1+.5*dusk,smoothstep(.86-.5*dusk,.94-.5*dusk,r),aa);
-  vec3 wall=tint*skin.b*lightOn(ray,bumped(n,skin,aa))*1.7;
+ else if(kind>9.){
+  vec2 size=vec2(8.,4.)*metres,at=vec2(fract(face.x/8.)*8.,face.y)*metres,q=at+way.xy*.14/way.z;float px=max(fine.x,fine.y);
+  c=shop(clamp(q,vec2(.01),size-.01),way,size,kind-10.,floor(face.x/8.),px)*mix(.55,1.35,dusk);
+  vec3 d=reflect(v,n);c+=airColor(vec3(d.x,abs(d.y),d.z))*(.05+.95*pow(1.-min(way.z,1.),5.));
+  // The frame: a foot, posts, a bar over the doors, and what of it stands out toward you.
+  float n1=max(1.,floor(size.x/1.7+.5)),bar=max(bars(q.x/size.x,n1,size.x,.035,px),max(bars(q.y/size.y-.74,1.,size.y,.03,px),1.-smoothstep(.26,.26+px,q.y)));
+  bar=max(bar,step(q.x,0.)+step(size.x,q.x)+step(size.y,q.y));
+  c=mix(c,paint*(lightOn(ray,n)+.15*dusk),min(bar,1.));
+ }else{
+  float big=max(w.x,w.y),aa=clamp(1.5-2.5*big,0.,1.),near=1.-smoothstep(.035,.12,big),id=hash(floor(paint.rb*900.)),r=hash(floor(cell)+floor(paint.rb*900.));
+  // Lights go on and off by room, by suite and by floor.
+  vec2 suite=vec2(floor(cell.x/made.w),floor(cell.y))+id*90.;float s=hash(suite),luck=.24*hash(suite.yy)+.46*s+.3*r,lot=mix(.72,.59,dusk);
+  float roof=step(.7,abs(n.y)),pane=part.x*part.y*(1.-roof),on=mix(.1+.2*dusk,smoothstep(lot-.02,lot+.02,luck),aa);
+  vec3 wall=paint*skin.b*(lightOn(ray,bumped(n,skin,aa))*1.7+dusk*airLow*.8*exp(-max(face.y,0.)*.07));
   // Glass: each pane hangs a hair out of true, so the reflection breaks up.
-  vec3 bent=normalize(n+aa*.015*vec3(r-.5,hash(floor(cell)+7.)-.5,.5-r)),d=reflect(v,bent);float fresnel=.12+.88*pow(1.-min(abs(dot(v,n)),1.),4.);
-  vec3 glass=tint*.05+airColor(vec3(d.x,abs(d.y),d.z))*fresnel+sunTint*sunShade(ray,n)*pow(max(dot(d,sunWay),0.),60.)*1.4;
-  // Recessed frames, a centre mullion and partly lowered shades. Integrate
-  // the bars across a pixel and fade small details before the windows shrink.
-  float detail=1.-smoothstep(.045,.18,max(w.x,w.y));
-  vec2 bars=between(cell,w,vec2(.48,.69),vec2(.52,.72));
-  float top=.84-.4*fract(r*19.),blind=smoothstep(.54,.83,r)*smoothstep(top-w.y,top+w.y,fract(cell.y));
-  glass+=on*(1.-.68*detail*blind)*mix(vec3(1.,.58,.3),vec3(.45,.75,1.),step(.72,fract(r*13.)))*(.25+1.5*dusk)*(.6+.4*fract(r*37.));
-  vec2 inset=between(cell,w,vec2(.17,.24),vec2(.83,.8));
-  glass=mix(glass,wall*.34,.86*detail*max(max(bars.x,bars.y),1.-inset.x*inset.y));
-  c=mix(wall,glass,pane);
+  vec3 bent=normalize(n+aa*.015*vec3(r-.5,hash(floor(cell)+7.)-.5,.5-r)),d=reflect(v,bent);float fresnel=.1+.9*pow(1.-min(way.z,1.),4.);
+  vec3 sky=airColor(vec3(d.x,abs(d.y),d.z));
+  // In a town other houses stand in it.
+  if(kind>0.){float turn=atan(d.x,d.z)*7.,high=.06+.3*hash(vec2(floor(turn),3.))+.12*hash(vec2(floor(turn*2.7),5.));
+   sky=mix(sky,mix(airLow*.16,vec3(.9,.7,.45),dusk*.5*step(.72,hash(floor(vec2(turn*11.,d.y*70.))))*aa),1.-smoothstep(high-.01,high+.01,d.y));}
+  vec3 lamp=(fract(s*13.)>.74?vec3(.45,.75,1.):fract(s*13.)>.4?vec3(1.,.76,.5):vec3(1.,.58,.3))*(.25+1.7*dusk)*(.3+pow(fract(s*37.),2.)),shine=sky*fresnel+sunTint*sunShade(ray,n)*pow(max(dot(d,sunWay),0.),60.)*1.4;
+  vec3 pit=paint*.05+on*lamp*.8;
+  if(near>0.&&pane>0.){
+   vec2 size=vec2(2.6,3.8)*metres,lo=open.xy*size,hi=open.zw*size,q=fract(cell)*size+way.xy*made.z/way.z,over=max(lo-q,q-hi);float px=max(fine.x,fine.y);
+   if(open.x<=0.)over.x=-1.;if(open.y<=0.)over.y=-1.;
+   vec2 u=clamp((q-lo)/(hi-lo),0.,1.);vec3 day=skyLight*(1.-dusk)*.16;
+   vec3 in1=room(vec2(mod(floor(cell.x),made.w)*size.x+clamp(q.x,.01,size.x-.01),clamp(q.y,.01,size.y*.95)),way,vec3(made.w*size.x,size.y*.96,4.4),lamp*on,day,suite,px);
+   // Curtains at the sides of some and blinds in others, with the lamp behind them.
+   float drawn=.5*fract(r*7.),veil=step(.45,fract(r*23.))*max(1.-smoothstep(drawn-.01,drawn+.01,min(u.x,1.-u.x)),0.),slat=step(.72,fract(r*19.))*step(1.-.7*fract(r*41.),u.y);
+   in1=mix(in1,(lamp*on*.42+day)*(.75+.25*sin(u.x*70.)),veil*(1.-slat));in1=mix(in1,(lamp*on*.36+day)*mix(1.,.62+.38*step(.35,fract(q.y*14.)),1.-smoothstep(.015,.05,px)),slat);
+   vec3 frame=mix(paint*.5,vec3(.05,.055,.07),step(.5,kind))*(lightOn(ray,n)*1.5+dusk*airLow*.2);
+   in1=mix(in1+shine,frame,max(bars(u.x,made.x+1.,(hi-lo).x,.032,px),bars(u.y,made.y+1.,(hi-lo).y,.032,px)));
+   // The sides of the opening: dark under its lintel, light on the sill.
+   if(max(over.x,over.y)>0.)in1=wall*(over.x>over.y?.55:way.y>0.?.32:.85);
+   pit=mix(pit+shine,in1,near);
+  }else pit+=shine;
+  // A dark band covers the floors of an all-glass front.
+  if(kind==4.)wall=mix(wall,paint*.08+shine*.8,1.-roof);
+  c=mix(wall,pit,pane);
  }
  gl_FragColor=vec4(haze(c,ray),1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }`});
 // The same for what stands in a section and dissolves with it.
-const streetFront=facade.clone();streetFront.fragmentShader=facade.fragmentShader.replace('void main(){',`void main(){\nvec3 airRay0=ray;${dissolve}`);
+const streetFront=facade.clone();streetFront.uniforms=facade.uniforms;streetFront.fragmentShader=facade.fragmentShader.replace('void main(){',`void main(){\nvec3 airRay0=ray;${dissolve}`);
 // GLSL: 1 along the given stretches of road, or as much as their third number says, fading over their ends.
 const stretches=(list,fade=22)=>list.map(([a,b,much=1,rise])=>(much===1?'':much.toFixed(2)+'*')+`(smoothstep(${(rise?a:a-fade).toFixed(1)},${(a+(rise||fade)).toFixed(1)},along)-smoothstep(${(b-fade).toFixed(1)},${(b+fade).toFixed(1)},along))`).join('+')||'0.';
 // The road. uv is in metres over 14: across from the left kerb of a 14 m road,

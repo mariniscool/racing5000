@@ -191,14 +191,14 @@ const observatory=s=>summit.observatory(azure.pen(azure.stand(s,-72,29,0,1.3)));
 // `sides` has [side, metres from the road to the first tower, how much deeper the
 // city is, and to where along the road].
 function skyline(from,to,sides){
- const pos=[],col=[],uv=[],towers=[],tint=new T.Color();
+ const glass=[0x2b2350,0x1e2b46,0x3b2548,0x23324c,0x4a3a5c],pos=[],col=[],uv=[],towers=[],tint=new T.Color();
  detailSeed=from*7919>>>0;
  // A box of half sizes hw, hd from y0 to y1 at (x,z), turned by a; u runs round
  // it in metres, or both are minus `kind` for a light (`facade`).
  function block(x,z,a,hw,hd,y0,y1,color,kind=0){
   const c=[[-hw,-hd],[hw,-hd],[hw,hd],[-hw,hd]].map(([u,v])=>V(x+u*cos(a)-v*sin(a),0,z+u*sin(a)+v*cos(a)));
   const put=(p,y,u)=>{pos.push(p.x,y,p.z);col.push(tint.r,tint.g,tint.b);uv.push(kind?-kind:u,kind?-kind:y)};
-  let u=floor(dr()*20)*2.6;tint.set(color);
+  let u=floor(dr()*20)*2.6;tint.copy(glazed(kind?0:4-glass.indexOf(color)%3,color));
   for(let j=0;j<4;j++){
    const A=c[j],B=c[(j+1)%4],len=A.distanceTo(B);
    for(const [p,y,k] of [[A,y0,0],[B,y1,1],[B,y0,1],[B,y1,1],[A,y0,0],[A,y1,0]])put(p,y,u+k*len);
@@ -206,7 +206,7 @@ function skyline(from,to,sides){
   }
   for(const j of [0,2,1,0,3,2])put(c[j],y1,0)
  }
- const glass=[0x2b2350,0x1e2b46,0x3b2548,0x23324c,0x4a3a5c],crown=from<finalCity?[0xffb36b,0x84fbe7]:[0x47d5fd,0xfe4379,0xa58bff];
+ const crown=from<finalCity?[0xffb36b,0x84fbe7]:[0x47d5fd,0xfe4379,0xa58bff];
  for(let s=from;s<to;s+=5+dr()*8)for(const [d,near,spread,lo=from,hi=to] of sides){
   if(s<lo||s>hi||d>0&&s<lo+80)continue;
   const w=13+dr()*16,dd=w*(.7+.6*dr()),r=Math.hypot(w,dd)/2,p=at(s,d*(near+r+dr()**1.6*spread));

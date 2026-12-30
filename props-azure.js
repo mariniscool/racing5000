@@ -172,9 +172,9 @@ function flats(p,{w=31.2,d=14,floors=5,col=0xf0b48c,shut=0x3f8f8a,roof=0xc8693f,
 // and a crown of light.
 function tower(p,{w=24,d=20,h=70,col=0xb9d3dc,round=false,glow=0xffd9a0}){
  const n=Math.round((h-6)/3.8),H=6+3.8*n,line=round?oval(0,d/2,w/2,d/2,18):rounded(-w/2,0,w/2,d,4,2);
- p.walls(line,-6,6,0xd9d2c4,5.2,6);p.walls(line,6,H,col);
+ p.walls(line,-6,6,0xd9d2c4,5.2,6);p.walls(line,6,H,glazed(4,col));
  for(let i=0;i<=n;i++)p.ledge(line,6+3.8*i-.2,.42,i%6?.7:1.5,white);
- const top=grown(line,-2.4);p.lid(grown(line,.6),H+.2,0xcfd3d4);p.walls(top,H,H+5,col);p.ledge(top,H+5,.5,.9,white);p.lid(top,H+5.4,0xcfd3d4);p.ledge(top,H+4.5,.3,.2,glow,lit);
+ const top=grown(line,-2.4);p.lid(grown(line,.6),H+.2,0xcfd3d4);p.walls(top,H,H+5,glazed(4,col));p.ledge(top,H+5,.5,.9,white);p.lid(top,H+5.4,0xcfd3d4);p.ledge(top,H+4.5,.3,.2,glow,lit);
  p.put('post',0,H+10,d/2,.18,10,.18,white)
 }
 // The sail: the tallest hotel, seen from the whole coast. Its sides curve to a
@@ -186,7 +186,7 @@ function sail(p,w=54,d=26,h=132){
   const a=at(i),b=at(i+1);let run=0;
   for(let k=0;k<15;k++){
    // Between two floors the front leans in: windows keep their places.
-   const c=new T.Color(0x9cc4d8),u=[run,run+w/13/2.6].map(x=>(x+3)*2.6),g=[[a[k],y(i),u[0],3.8*i],[a[k+1],y(i),u[1],3.8*i],[b[k+1],y(i+1),u[1],3.8*i+3.8],[b[k],y(i+1),u[0],3.8*i+3.8]];
+   const c=glazed(4,0x9cc4d8),u=[run,run+w/13/2.6].map(x=>(x+3)*2.6),g=[[a[k],y(i),u[0],3.8*i],[a[k+1],y(i),u[1],3.8*i],[b[k+1],y(i+1),u[1],3.8*i+3.8],[b[k],y(i+1),u[0],3.8*i+3.8]];
    for(const j of [0,1,2,2,3,0]){const [[x,z],h,s,t]=g[j];emit(facade,p.q(x,h,z),c,s,t)}
    run+=w/13/2.6
   }
