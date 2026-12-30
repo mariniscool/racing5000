@@ -420,12 +420,20 @@ function rainy(p,k){
  azure.person(p,k,'coat');const c=pick([0xff5a8a,0x46c8e8,0xf4f0ff,0xffc24a,0x8a6ae8],k,8),n=8,r=.95;p.put('stem',-.2,1.6,-.22,.025,1.3,.025,0xd8d8e8);
  for(let i=0;i<n;i++){const [a,b]=[i,i+1].map(j=>j*2*PI/n),f=(t,q,y)=>[.12+q*cos(t),y,-.1+q*sin(t)];p.face(f(a,r,2.12),f(b,r,2.12),f(b,.5,2.4),f(a,.5,2.4),c);wild.tri(p,f(a,.5,2.4),f(b,.5,2.4),[.12,2.5,-.1],c,surface.plain);if(k%3===0)p.face(f(a,r,2.06),f(b,r,2.06),f(b,r,2.13),f(a,r,2.13),0xe8fbff,lit)}
 }
-// A cherry tree in bloom, lit from below, in a planter with a rim of light.
+// A cherry tree in bloom in a ring of stone, with small lights in its crown: a crooked trunk that
+// parts low down, long boughs and flat clouds of blossom that hang at their ends.
 function blossom(p,k){
- p.put('post',0,.3,0,1.15,.7,1.15,0x3a3058);p.put('tube',0,.62,0,1.2,.1,1.2,k%2?0x46e0ff:0xff6ab0,lit);
- wild.limb(p,[[0,.4,0,.2],[.1,2,.1,.15],[-.2,3.4,0,.1]],0x3a2838,5);for(let i=0;i<4;i++){const a=i*1.57+k;wild.limb(p,[[0,1.9,0,.1],[1.3*cos(a),3.5,1.3*sin(a),.05]],0x3a2838,4)}
- for(let i=0;i<8;i++){const a=i*2.4+k,o=i<6?1.35:.4;wild.lump(p,o*cos(a),i<6?3.6+.5*dice(k,i):4.7,o*sin(a),1.15,.85,k*3+i,[0xffb0d8,0xff94c8,0xffd0e8][i%3],surface.petals,.34,1.15,0)}
- for(let i=0;i<14;i++){const a=i*2.4,t=(i+.5)/14;p.put('dot',2.2*cos(a)*sin(PI*(.3+.6*t)),3+2.4*t,2.2*sin(a)*sin(PI*(.3+.6*t)),.09,.09,.09,0xffe6f4,lit)}
+ const bark=0x4a3634,pinks=[0xffc4dc,0xffb0cf,0xffd9e8,0xf79cc2],lean=.5*(dice(k,1)-.5),fork=[lean,1.75,.4*(dice(k,2)-.5)],{limb,lump}=wild;
+ p.put('drum',0,.3,0,1.2,.62,1.2,0x8f8a92,surface.ashlar);p.put('tube',0,.5,0,1.23,.07,1.23,k%2?0x8fe8ff:0xffb2d0,lit);p.put('drum',0,.6,0,1.06,.1,1.06,0x5c4a3c,surface.litter);
+ limb(p,[[0,.3,0,.34],[-lean*.6,1.05,0,.23],[...fork,.21]],bark,7);
+ for(let i=0;i<5;i++){
+  const a=i*1.2566+k+.4*dice(k,i+3),r=1.75+.5*dice(k,i+9),y=3.25+.75*dice(k,i+15),c=cos(a),z=sin(a),x=fork[0]+r*c,w=.95+.3*dice(k,i+21);
+  limb(p,[[...fork,.15],[fork[0]+.8*c,2.65,fork[2]+.8*z,.11],[x*.9,y-.1,r*z*.9,.06]],bark,5);limb(p,[[fork[0]+.8*c,2.65,fork[2]+.8*z,.08],[1.05*cos(a+.7),4.1,1.05*sin(a+.7),.04]],bark,4);
+  lump(p,x,y,fork[2]+r*z,w*1.15,w*.56,k*3+i,pinks[(i+k)%4],surface.petals,.3,w*1.15,0);lump(p,x+.75*c,y-.55,fork[2]+(r+.75)*z,w*.62,w*.44,k*3+i+20,pinks[(i+k+2)%4],surface.petals,.3,w*.62,0);
+  lump(p,1.15*cos(a+.7),4.45+.35*dice(k,i+27),1.15*sin(a+.7),w,w*.52,k*3+i+40,pinks[(i+k+1)%4],surface.petals,.3,w,0)
+ }
+ lump(p,lean,5.05,0,1.15,.58,k*3+60,pinks[(k+2)%4],surface.petals,.3,1.15,0);
+ for(let i=0;i<22;i++){const a=i*2.4+k,t=(i+.5)/22,r=2.7*sqrt(1-t*t*.75);p.put('dot',r*cos(a),2.9+2.3*t,r*sin(a),.045,.045,.045,0xffe2b8,lit)}
 }
 // A row of machines that sell drinks.
 function machines(p,k){for(let i=0;i<3;i++){const x=(i-1)*1.15,c=[0xff4f70,0x46b8e8,0xf4f0ff][(i+k)%3];p.box(x,1,.4,1.05,2,.8,c);p.box(x-.1,1.3,-.02,.75,1.05,.06,[0xbff4ff,0xffe8c0][(i+k)%2],lit);for(let j=0;j<9;j++)p.box(x-.36+.26*(j%3),1+.34*floor(j/3),-.07,.12,.22,.06,pick([0xff5a4a,0x3a9ae8,0x5ac070,0xffc040],k+i,j));p.box(x,.35,-.02,.7,.22,.06,0x1c1630)}}

@@ -154,15 +154,22 @@ def sprays(kind):
                         for q in(-1,1):leaf(*pts[j],b+q*rnd(.55,1.15),size*rnd(.75,1.15),wide*rnd(.85,1.2),light*rnd(.8,1.22)*(.82+.24*j/n),lobes)
                     leaf(x,y,b+rnd(-.3,.3),size*1.05,wide,light*1.15,lobes)
         elif kind=='sprig':
+            # Bunches of small flowers along twigs, air and dark wood between them.
+            def flower(x,y,s,light):
+                turn=rnd(0,6);flat=rnd(.6,1);lean=rnd(0,3.14);tx,ty=rnd(-.4,.4),rnd(-.2,.5);hue=(rnd(.96,1.06),rnd(.92,1.05),rnd(.96,1.06))
+                for j in range(5):
+                    b=turn+j*1.2566;px,py=np.cos(b),np.sin(b)*flat;cx,cy=px*np.cos(lean)-py*np.sin(lean),px*np.sin(lean)+py*np.cos(lean);ox,oy=-cy,cx
+                    put('polygon',[(x+s*(cx*u*1.05+ox*v*.52),y+s*(cy*u*1.05+oy*v*.52)) for u,v in((.1,0),(.42,-.72),(.78,-.95),(1,-.5),(.93,0),(1,.5),(.78,.95),(.42,.72))],light*(.92+.12*(j%2)),tx+cx*.4,ty+cy*.4,hue)
+                put('ellipse',[(x-s*.24,y+s*.24),(x+s*.24,y-s*.24)],light*.5,tx,ty,(1.35,.62,.7))
             for deep in range(3):
-                for i in range(7):
-                    a=i*.9+deep*.4+rnd(-.2,.2);r=rnd(.7,.9);line((0,0),(r*np.cos(a),r*np.sin(a)),.012,.24,hue=(1,.85,.8))
-                for i in range([80,74,62][deep]):
-                    a=rnd(0,6.283);r=.88*np.sqrt(rnd());r*=1-.14*(np.sin(a*5+1)*.5+.5);x,y=r*np.cos(a),r*np.sin(a);s=rnd(.075,.112);turn=rnd(0,6);flat=rnd(.6,1);lean=rnd(0,3.14);light=[.42,.64,.86][deep]*rnd(.86,1.1);tx,ty=rnd(-.4,.4),rnd(-.2,.5);hue=(rnd(.96,1.06),rnd(.92,1.05),rnd(.96,1.06))
-                    for j in range(5):
-                        b=turn+j*1.2566;px,py=np.cos(b),np.sin(b)*flat;cx,cy=px*np.cos(lean)-py*np.sin(lean),px*np.sin(lean)+py*np.cos(lean);ox,oy=-cy,cx
-                        put('polygon',[(x+s*(cx*u*1.05+ox*v*.52),y+s*(cy*u*1.05+oy*v*.52)) for u,v in((.1,0),(.42,-.72),(.78,-.95),(1,-.5),(.93,0),(1,.5),(.78,.95),(.42,.72))],light*(.92+.12*(j%2)),tx+cx*.4,ty+cy*.4,hue)
-                    put('ellipse',[(x-s*.2,y+s*.2),(x+s*.2,y-s*.2)],light*.62,tx,ty,(1.25,.7,.75))
+                for i in range(9):
+                    a=i*2*np.pi/9+deep*.23+rnd(-.2,.2);reach=rnd(.62,.9);bend=rnd(-.7,.7);n=int(reach/.105);x=y=0;light=[.36,.58,.84][deep];pts=[(0,0)]
+                    for j in range(1,n+1):
+                        b=a+bend*j/n;x+=np.cos(b)*reach/n;y+=np.sin(b)*reach/n;pts.append((x,y))
+                    for j in range(n):line(pts[j],pts[j+1],.016*(1.25-.8*j/n),.16,hue=(1.05,.85,.8))
+                    for x,y in pts[1:]:
+                        if rnd()<.12:continue
+                        for j in range(int(rnd(5,9))):u=rnd(0,6.283);o=rnd(.01,.095);flower(x+o*np.cos(u),y+o*np.sin(u),rnd(.038,.056),light*rnd(.8,1.14)*(1+.12*np.sin(u)))
         elif k in(0,3):
             # A bough that tapers to its tip, twigs lined with needles.
             def needles(a,b,light,n,l,spread=.75):

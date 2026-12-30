@@ -23,7 +23,7 @@ const pink=0xff337e,ice=0x44efff,gold=0xffae44,red=0xff4326,violet=0x9762ff,ink=
 const overRiver=s=>s>=5240&&s<6720;
 const spectrum=[ice,ice,violet,violet,pink,pink,gold,gold,pink,violet,ice];
 const neon=(s,d)=>overRiver(s)||high(s)&&s%128||forkAt(s,d)||abs(s-crossing)<=squareHalf+4||s>=end-500?null:
- [s>=7974&&s<=8154?spectrum[Math.round((s-7974)/18)]:old(s)?(d<0?red:gold):high(s)?(d<0?ice:violet):sin(s*.13+d)>0?pink:ice,d*(8.1+out(s,d)),4];
+ [s>=7974&&s<=8154?spectrum[Math.round((s-7974)/18)]:old(s)?(d<0?0xff8f52:gold):high(s)?(d<0?ice:violet):sin(s*.13+d)>0?pink:ice,d*(8.1+out(s,d)),4];
 const night={...skies.night,stars:.16,sky:[0x694376,0x17284e,0x050c21,0x101324],peaks:[-1,0,0,0],haze:[.002,260],
  ambient:[0xbba6ff,0x694878,.84],moon:[.22,.25,1.3],stripes:[0xff668a,0xffac60,ice]};
 const blue={...night,sky:[0x326480,0x062941,0x020d20,0x111737],ambient:[0x9abaff,0x435497,.94],haze:[.00145,300],clouds:[0x617ee1,0x1b2451,.26]};
@@ -41,7 +41,7 @@ addWorld('tokyo',{name:'Tokyo Midnight',label:'Tokyo',length:end,bends,sectors,h
  light:[[0,0,night],[1460,500,ruby],[2900,780,blue],[4690,800,twilight],[6300,900,{...night,stars:0,moon:[-.34,.28,.18],clouds:[0x715288,0x151739,.82]}]],
  colors:{road:0x85829b,line:[0xffb954,0xf5ebff,0xdedff5],sea:[0x080f34,0x163376],
   rail:[0x8c9cb8,0xaabdd7,0x5c6884,ice],lamp:[0x282447,0x4a4662,0xfff0cc,0xff9f7e],bend:[0x110e31,0xffc552,0xff682a]},
- areas:[[1490,480,{road:0x9f7476,line:[0xffbf54,0xffe6c6,0xffc7ba],bend:[0x441225,0xffda73,red],lamp:[0x371824,0x643a32,0xffd173,0xff592c]}],[3030,510,{road:0x6577a3,bend:[ink,ice,violet],lamp:[0x24294b,0x515e7b,0xffdea6,0xff9638]}],[5040,470,{road:0x5b7494,line:[0xffce76,0xb7f8ff,0xdedff5],bend:[ink,ice,0x468fff]}],
+ areas:[[1490,480,{road:0x8d828c,line:[0xffbf54,0xffe6c6,0xffc7ba],bend:[0x441225,0xffda73,red],lamp:[0x371824,0x643a32,0xffd9a0,0xffa463]}],[3030,510,{road:0x6577a3,bend:[ink,ice,violet],lamp:[0x24294b,0x515e7b,0xffdea6,0xff9638]}],[5040,470,{road:0x5b7494,line:[0xffce76,0xb7f8ff,0xdedff5],bend:[ink,ice,0x468fff]}],
   [6820,600,{road:0x826b95,bend:[ink,0xffdc5e,pink]}]],
  sounds:[{play:'city',from:0,to:3480,level:.58},{play:'crowd',at:[crossing,12],reach:235,level:.58},
   {play:'crowd',from:1870,to:3100,level:.44},{play:'city',from:3450,to:5400,level:.29},
@@ -162,12 +162,19 @@ function lantern(p,x,y,z,r,c){
 // Wooden town houses, wall to wall: k picks what a house sells, its walls and its roof. Its front is
 // at z=0, w wide: a shop, a tea room or a lattice under a small roof, and rooms behind paper above.
 const timber=[0x5a3422,0x6e2f20,0x3a2a2a,0x7a4a2c],walls=[0xe6d6b8,0xd0a468,0xf0e8da,0x3c4a72,0xb8523a],cloth=[0xa02835,0x1f5a68,0x352857,0xc8862c],tiles=[0x4a5068,0x3a3c50,0x5a5260];
+// A lamp of paper in a wooden frame, on a post at the kerb.
+function andon(p){
+ p.box(0,.3,0,.62,.6,.62,0x8a8690,surface.ashlar);p.box(0,1.9,0,.17,3.4,.17,0x3a2620,surface.wood);p.box(0,3.62,0,.78,.1,.78,0x3a2620,surface.wood);p.box(0,4.12,0,.56,.9,.56,0xffd9a4,lit);
+ for(const x of [-1,1])for(const z of [-1,1]){p.box(x*.31,4.12,z*.31,.07,1,.07,0x3a2620,surface.wood)}for(const x of [-1,1]){p.box(x*.3,4.12,0,.03,.03,.62,0x3a2620);p.box(0,4.12,x*.3,.62,.03,.03,0x3a2620);p.box(x*.3,4.12,0,.03,.9,.03,0x3a2620);p.box(0,4.12,x*.3,.03,.9,.03,0x3a2620)}
+ p.slope(oblong(-.6,-.6,.6,.6),4.66,oblong(-.06,-.06,.06,.06),5.06,0x4a5068);p.box(0,4.63,0,.98,.07,.98,0x3a2620,surface.wood)
+}
 function townHouse(p,k,w){
  const {pick}=azure,wood=pick(timber,k),wall=pick(walls,k,1),tile=pick(tiles,k,2),kind=floor(3*dice(k,3)),up=2.7+.5*floor(2*dice(k,4)),base=3.15,eave=base+.75+up,deep=11,e=w/2,W=surface.wood,{slab,glass}=azure.trimming(p,w,deep),lamp=[0xffb45c,0xffc87c,0xff9a48][floor(3*dice(k,5))];
  // The body, its posts and beams.
  p.box(0,eave/2-1,deep/2+.12,w,eave+2,deep,wall,surface.plaster);
  for(const x of [-e+.11,e-.11])p.box(x,eave/2,-.02,.22,eave,.3,wood,W);
  for(const y of [base,eave-.14])p.box(0,y,-.03,w,.26,.34,wood,W);
+ for(const x of [-e,e]){for(const z of [2.4,5.4,8.4,deep])p.box(x,eave/2,z,.1,eave,.24,wood,W);for(const y of [base,eave-.1])p.box(x,y,deep/2,.1,.26,deep,wood,W)}
  // Below: 0 a shop, 1 a tea room behind paper, 2 a lattice with a door beside it.
  if(kind===0){metro.shopWindow(p,1+k%2,-e+.24,e-.24,.12,2.72,-.04,0x3a2018);p.box(0,.02,-.12,w-.4,.24,.4,0x8a8690,surface.ashlar)}
  else if(kind===1){glass(0,-e+.24,e-.24,.45,base-.13,glazed(26,lamp),k,.04);p.box(0,.38,-.55,w-.3,.14,1.1,wood,W);p.box(0,.18,-.2,w-.5,.3,.3,0x2a2026);for(const x of [-e*.55,e*.55]){p.box(x,.32,-1.7,1.5,.09,.5,0xb8262a,surface.smooth);for(const o of [-.6,.6])p.box(x+o,.14,-1.7,.08,.28,.4,wood,W)}}
@@ -205,28 +212,28 @@ function teaHouse(s,d){
 // Deep eaves, a ridge with turned-up ends, vermilion pillars and a stair
 // between two banks of lanterns. The halls face the approaching avenue.
 function shrine(s,d){
- const p=pen(stand(s,rim(s,d,27),.25,-d*.43));
- p.box(0,0,2,34,3,21,0x645565);
- for(let j=0;j<6;j++)p.box(0,.12+j*.24,-12+j*.62,12,.24+j*.24,.68,0x90808a);
- p.box(0,5,3,24,7,12,0x933421,surface.wood);
+ const p=pen(stand(s,rim(s,d,27),.25,-d*.43)),lac=0xc0301a,W=surface.wood,stone=surface.ashlar,glow=0x8a3412;
+ p.box(0,0,2,34,3,21,0x8f8a94,stone);for(let j=0;j<6;j++)p.box(0,.12+j*.24,-12+j*.62,12,.24+j*.24,.68,0xa59fa8,stone);
+ p.box(0,5,3,24,7,12,0x5a1c14,W);p.box(0,1.66,-4.6,25,.18,3.4,0x6a3a24,W);
  for(let j=-4;j<=4;j++){
-  const x=j*3.1;
-  p.box(x,5,-3.18,2.7,4.7,.24,0xffac59,lit);
-  for(let i=-2;i<=2;i++)p.box(x+i*.53,5,-3.37,.12,5,.16,ink);
-  p.put('post',x,5,-6,.43,7.6,.43,0xc52717);
-  p.put('post',x,2,-6,.6,1,.6,ink);
-  lantern(p,x,7,-7,abs(j)===0?1.15:.62,red)
+  const x=j*3.1;p.opening(glazed(26,0xffb45c),j+20,[x-1.36,-3.08],[x+1.36,-3.08],1.8,7.1);p.box(x+1.55,4.6,-3.12,.26,5.7,.26,lac);
+  p.put('tube',x,5,-6,.4,7.6,.4,lac,surface.smooth);p.put('tube',x,1.9,-6,.56,.8,.56,0x3a3436,surface.smooth);p.box(x,8.2,-6,1.5,.34,.9,0xd9a24a);
+  if(abs(j)>1&&j<4||j===-4)for(const y of [2.35,2.8])p.box(x+(j<0?1.55:1.55),y,-6,3.1,.12,.14,lac);
+  lantern(p,x,6.9,-7,abs(j)===0?1.15:.62,red)
  }
+ // A rope of straw with paper streamers over the steps, a bell and a box for coins.
+ for(let i=-6;i<6;i++){const f=i=>[i*.62,7.75-.55*(1-(i/6)**2),-6.5];metro.rod(p,f(i),f(i+1),.3-.018*abs(i),0xd8bd84,W);if(i%3===0)p.box(i*.62,6.7,-6.5,.3,.9,.04,0xfff8ec)}
+ p.box(0,2.15,-7.2,2.6,.9,1,0x6a3a24,W);p.box(0,2.62,-7.2,2.7,.08,1.1,0xd9a24a);
  for(let j=0;j<2;j++){
-  const y=8+j*4,w=18-j*4,z=-9+j*2;
-  p.box(0,y+.5,1,1.52*w,2,13,0xc92d21,surface.wood);
-  p.slope(oblong(-w,z,w,12),y,oblong(-w+4,0,w-4,2),y+5,0x28213c);
+  const y=8+j*4,w=18-j*4,z=-9+j*2,low=oblong(-w,z,w,12),mid=oblong(-w+1.7,z+2.4,w-1.7,10.4),top=oblong(-w+4,0,w-4,2),tile=0x3c4058;
+  p.box(0,y+.5,1,1.52*w,2,13,0x8c2618,W);p.slope(low,y,mid,y+1.3,tile);p.slope(mid,y+1.3,top,y+5,tile);p.ledge(low,y-.22,.24,.02,0x2a2c40);
+  p.face([-w,y-.1,z],[w,y-.1,z],[w-3,y+.35,-5.4+j],[-w+3,y+.35,-5.4+j],glow,lit);
+  bulk=.6;for(let x=-w+.8;x<w;x+=1.15)p.box(x,y-.2,z+1.3,.2,.2,2.6,0x5a1c14,W);bulk=1/0;
   for(const d of [-1,1]){
-   metro.rod(p,[0,y,z],[d*(w-3),y,z],.41,ink);
-   metro.rod(p,[d*(w-3),y,z],[d*w,y+1,z],.42,gold,lit);
-   p.box(d*(w-3)/2,y-.18,z-.24,w-3,.12,.13,0xff962f,lit)
+   metro.rod(p,[d*(w-3),y+.12,z],[d*(w+.2),y+1,z-.1],.36,0x2a2c40);p.put('bud',d*(w+.2),y+1.1,z-.1,.26,.3,.26,gold);
+   p.box(d*(w-3)/2,y-.26,z+.05,w-3,.07,.09,0xffc070,lit)
   }
-  p.box(0,y+5,1,2*w-6,.64,2,ink)
+  p.box(0,y+5.05,1,2*w-6,.7,1.3,0x2a2c40,surface.roof);for(const d of [-1,1])p.box(d*(w-3),y+5.5,1,.5,1.3,1.5,0x2a2c40)
  }
  for(const x of [-10,10])for(let i=-2;i<=2;i++)for(let j=0;j<3;j++)lantern(p,x+i*1.14,2+j*1.45,-10,.6,red)
 }
@@ -465,7 +472,7 @@ function side(s,d){
   }
  }
  if(c&&!nearZebra(s)&&s%32===0){
-  box(s,x,4,.13,6.65,.15,c,lit);
+  if(old(s))andon(pen(stand(s,x,.2)));else box(s,x,4,.13,6.65,.15,c,lit);
   if(!high(s))flare(group,at(s,x,4),5,c,.55)
  }
 }
@@ -686,24 +693,27 @@ function tower(){
  for(let i=0;i<8;i++)p.put('post',0,147+5*i,0,2.3-.24*i,5.1,2.3-.24*i,i%2?red:0xfff0de,lit)
 }
 function pagoda(){
- const p=pen(stand(2090,-29,-1.1,0,1.3)),trim=0xff762e;
- p.box(0,-4,0,25,11,25,0x575063);
+ const p=pen(stand(2090,-29,-1.1,0,1.3)),W=surface.wood,lac=0xc0301a,dark=0x4a1712,tile=0x3c4058,stone=surface.ashlar;
+ p.box(0,-4,0,26,11,26,0x8a8690,stone);p.box(0,1.42,0,27,.3,27,0xaaa4ac,stone);
  for(let i=0;i<5;i++){
-  const w=12-i*1.22,y=i*7.5+1;
-  p.box(0,y+3,0,w*1.22,6,w*1.22,0x93231c,surface.wood);
-  p.box(0,y+3,0,w*1.24,2.2,w*1.24,0xffaf55,lit);
+  const w=12-i*1.22,h=w*.6,y=i*7.5+1.5,bay=h*.64;p.box(0,y+3.6,0,2*h-.3,7.2,2*h-.3,dark,W);
   for(let j=0;j<4;j++){
    const q=pen(p.m.clone().multiply(new T.Matrix4().makeRotationY(j*PI/2)));
-   for(let n=-3;n<=3;n++)q.box(n*w*.2,y+2.9,-w*.63,.33,5,.36,0xc33618);
+   for(let n=-1;n<=1;n++)q.opening(glazed(26,0xffb45c),i*12+j*3+n+1,[(n-.5)*bay+.2,-h+.05],[(n+.5)*bay-.2,-h+.05],y+(i?.9:.35),y+4);
+   for(const x of [-1.5,-.5,.5,1.5])q.box(x*bay,y+2.6,-h-.04,.44,5.2,.46,lac);
+   for(const u of [i?.6:.15,4.25])q.box(0,y+u,-h,2*h,.48,.42,lac);
+   for(let n=-4;n<=4;n++){q.box(n*h*.235,y+4.72,-h-.5,.36,.32,1.2,0xd9a24a);q.box(n*h*.235,y+5.02,-h-1,.95,.22,.5,0x9c2a1a)}
+   if(i){q.box(0,y+.12,-h-.85,2*h+3.4,.24,1.8,dark,W);for(const u of [.68,1.2])q.box(0,y+u,-h-1.6,2*h+3.4,.1,.12,lac);for(let n=-6;n<=6;n++)q.box(n*(h+1.6)/6,y+.7,-h-1.6,.1,1.1,.1,lac)}
+   // A roof that hangs in a curve and turns up at its corners; its underside catches the light.
+   const at=(n,k)=>{const t=n/6,r=[1,.85,.69,.5][k]*w;return [r*t,y+5.2+[0,.8,1.95,3.9][k]+[1.6,.75,.2,0][k]*abs(t)**3,-r]},under=n=>{const [x,u,z]=at(n,0);return [x,u-.28,z]},wall=n=>[h*n/6,y+5.1,-h];
    for(let n=-6;n<6;n++){
-    const edge=t=>[w*t/6,y+5+.038*t*t,-w],cap=t=>[.5*w*t/6,y+8.8,-w*.5];
-    q.face(edge(n),edge(n+1),cap(n+1),cap(n),0x383459,surface.roof);
-    metro.rod(q,edge(n),edge(n+1),.23,trim,lit)
+    for(let k=0;k<3;k++)q.face(at(n,k),at(n+1,k),at(n+1,k+1),at(n,k+1),tile,surface.roof);
+    q.face(under(n),under(n+1),at(n+1,0),at(n,0),0x2a2c40);q.face(under(n),under(n+1),wall(n+1),wall(n),0x8a3412,lit);metro.rod(q,under(n),under(n+1),.1,0xffc070,lit)
    }
+   for(let k=0;k<3;k++)metro.rod(q,at(6,k),at(6,k+1),.42,0x2a2c40);const [x,u,z]=at(6,0);q.put('bud',x,u+.25,z,.3,.42,.3,gold);lantern(q,x*.97,u-1.05,z*.97,.42,red)
   }
  }
- p.put('post',0,44,0,.23,13,.23,gold,lit);
- for(let j=0;j<7;j++)p.put('drum',0,41+j,0,1.6-j*.17,.25,1.6-j*.17,gold,lit)
+ p.put('post',0,45,0,.2,13,.2,0xd9a24a,lit);for(let j=0;j<9;j++)p.put('drum',0,41.5+j*.85,0,1.5-j*.12,.22,1.5-j*.12,0xd9a24a,lit);p.put('ball',0,51.8,0,.5,.8,.5,0xffd98a,lit)
 }
 // The express catches up, runs level for two bends and climbs into the
 // overhead station. Distance keeps the pass in view even after a restart.
