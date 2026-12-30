@@ -881,10 +881,11 @@ addWorld('sunset',{
  slope:snowAt,
  setup,landmarks,build,side,detail,land,forest,
  // A sunset over the bay, night in Harbor City and a bright day at the end of the
- // tunnel behind it. Along the cliffs the sun sinks again, through a golden afternoon
- // into the haze over Light City. There it is night, with the aurora over Snow Peak.
+ // tunnel behind it. From Star Bridge on the sun sinks again, through a golden afternoon,
+ // and stands low beside Light City for as long as you drive toward it. There it is night,
+ // with the aurora over Snow Peak.
  light:[[0,0,sunset],[960,540,night],[cityOut+20,120,{...skies.noon,haze:[.0008,220]}],
-  [bridgeIn+20,400,{...skies.afternoon,haze:[.0009,160]}],[4180,400,golden],[4980,420,night],[cityEnd,1750,{...night,aurora:1}]],
+  [bridgeIn+20,400,{...skies.afternoon,haze:[.0009,160],lamps:0}],[4180,400,golden],[4980,420,night],[cityEnd,1750,{...night,aurora:1}]],
  colors:{
   road:0x9d929c,line:[0xffb860,0xfff0dc,0xe0cfc4],zebra:0xffefda,verge:[0x8a7c80,0x665a62,0x9a8c90],
   rail:[0xaaa2a8,0xd8c0b8,0x5c5660,0xffbd66],lamp:[0x34303c,0x302c38,0xfff0c4,0xff975e],bend:[0x381c38,0xffbd5a,0xff5d19],

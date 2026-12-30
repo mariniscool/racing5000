@@ -253,7 +253,7 @@ function worldDetail(lv){
   else if(!list)addDetail(part,lv);
   else for(const o of list){o.count=o.userData.counts[lv];o.visible=o.count>0}
  }
- for(const o of [leaves,turf]){o.count=o.userData.counts[lv];if(!lv)scene.remove(o);else if(!o.parent)scene.add(o)}
+ for(const o of [leaves,turf,sweep.mesh])if(o){o.count=o.userData.counts[lv];if(!lv)scene.remove(o);else if(!o.parent)scene.add(o)}
 }
 // A leaf or a petal, folded along its rib and curled toward the tip, with a stem.
 {
@@ -286,14 +286,14 @@ const sweep=(()=>{
  const most=90,g=detailGeo.leaf.clone(),took=new T.InstancedBufferAttribute(new Float32Array(most*4).fill(-1e3),4),m=moving(detailMat,'swept',`float age=clock-took.x,life=1.3+fract(took.w*7.3),still=(1.-exp(-1.5*age))/1.5;
  transformed.xy=rot(age*8.+took.w*5.)*transformed.xy;transformed.yz=rot(age*6.+took.y)*transformed.yz;
  vec3 way=vec3(took.y*still,took.w*age*exp(-1.3*age)+.12*sin(age*9.+took.w),took.z*still);
- transformed=transformed*.75*smoothstep(0.,.07,age)*(1.-smoothstep(.7,1.,age/life))*smoothstep(1.,3.,distance(instanceMatrix[3].xyz+way,cameraPosition))+way;`),build=m.onBeforeCompile;
+ transformed=transformed*(.36+.24*fract(took.w*3.1))*smoothstep(0.,.07,age)*(1.-smoothstep(.7,1.,age/life))*smoothstep(1.,3.,distance(instanceMatrix[3].xyz+way,cameraPosition))+way;`),build=m.onBeforeCompile;
  m.onBeforeCompile=shader=>{build(shader);shader.vertexShader='attribute vec4 took;\n'+shader.vertexShader};
  g.setAttribute('took',took.setUsage(T.DynamicDrawUsage));
- const o=new T.InstancedMesh(g,m,most),{dice}=azure;let last=0,k=0;
+ const o=new T.InstancedMesh(detailGeo.swept=g,detailMats.swept=m,most),{dice}=azure;let last=0,k=0;
  for(let i=0;i<most;i++)o.setColorAt(i,detailTint.leaf[floor(dice(i,3)*detailTint.leaf.length)]);
- o.frustumCulled=false;o.layers.set(SMALL);scene.add(o);
- return ()=>{
-  const {s,speed,offset,y}=run,n=[0,45,most][graphics.level],a=heading(s);o.count=n;o.visible=n>0;
+ o.frustumCulled=false;o.layers.set(SMALL);o.userData.counts=[0,45,most];scene.add(o);
+ return Object.assign(()=>{
+  const {s,speed,offset,y}=run,n=o.count,a=heading(s);
   if(s<last||s>last+30){if(s<last)took.array.fill(-1e3);last=s}
   for(;last+.5<s;last+=.5){
    if(!n||y>.3||speed<14||dice(++k,1)>showerFX.amid(world.litter,last))continue;
@@ -301,7 +301,7 @@ const sweep=(()=>{
    o.setMatrixAt(i,detailM.makeTranslation(p.x,p.y,p.z));o.instanceMatrix.needsUpdate=true;
    took.setXYZW(i,skyTime.value,sin(a)*along+cos(a)*aside,-cos(a)*along+sin(a)*aside,2.5+5*dice(k,6));took.needsUpdate=true
   }
- }
+ },{mesh:o})
 })();
 // Grass, ferns and wild flowers on whatever grass lies within 34 m of the middle of the road
 // and 130 m of the car: three cards that cross, each with one of the four pictures of
