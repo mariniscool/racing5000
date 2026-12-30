@@ -76,18 +76,19 @@ function batchLights(section,material=lamps){
  section.add(new T.Mesh(g,material))
 }
 // The normal of round ground: at every corner the mean of the faces that meet there, unless
-// they meet at a sharp edge. Only for stone, grass, snow and sand; all else is flat.
-const round=new Set(['rock','moss','sandstone','grass','litter','heath','snow','sand'].map(k=>surface[k].kind));
+// they meet at a sharp edge. Only for stone, grass, snow and sand, and for what is `fine`,
+// whose faces all know their outside; all else is flat.
+const round=new Set(['rock','moss','sandstone','grass','litter','heath','snow','sand','smooth','carved'].map(k=>surface[k].kind)),fine=new Set([surface.smooth.kind,surface.carved.kind]);
 function soften(b){
- const {p,uv}=b,n=p.length/9,soft=new Float32Array(p.length),sum=new Map(),face=[],key=i=>Math.round(p[i]*20)*73856093^Math.round(p[i+1]*20)*19349663^Math.round(p[i+2]*20)*83492791;
+ const {p,uv}=b,n=p.length/9,soft=new Float32Array(p.length),sum=new Map(),face=[],key=(i,k)=>Math.round(p[i]*k)*73856093^Math.round(p[i+1]*k)*19349663^Math.round(p[i+2]*k)*83492791;
  for(let t=0;t<n;t++){
-  if(!round.has(uv[t*6]))continue;const i=t*9,ux=p[i+3]-p[i],uy=p[i+4]-p[i+1],uz=p[i+5]-p[i+2],vx=p[i+6]-p[i],vy=p[i+7]-p[i+1],vz=p[i+8]-p[i+2];
-  let x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx;if(y<0){x=-x;y=-y;z=-z}
-  face.push(t,x,y,z);for(const k of [i,i+3,i+6]){const id=key(k),s=sum.get(id);if(s){s[0]+=x;s[1]+=y;s[2]+=z}else sum.set(id,[x,y,z])}
+  if(!round.has(uv[t*6]))continue;const i=t*9,exact=fine.has(uv[t*6]),ux=p[i+3]-p[i],uy=p[i+4]-p[i+1],uz=p[i+5]-p[i+2],vx=p[i+6]-p[i],vy=p[i+7]-p[i+1],vz=p[i+8]-p[i+2];
+  let x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx;if(y<0&&!exact){x=-x;y=-y;z=-z}
+  face.push(t,x,y,z);for(const k of [i,i+3,i+6]){const id=key(k,exact?800:20),s=sum.get(id);if(s){s[0]+=x;s[1]+=y;s[2]+=z}else sum.set(id,[x,y,z])}
  }
  for(let f=0;f<face.length;f+=4){
-  const [t,x,y,z]=[face[f],face[f+1],face[f+2],face[f+3]],l=Math.hypot(x,y,z)||1;
-  for(let c=0;c<3;c++){const i=t*9+c*3,[a,b,d]=sum.get(key(i)),m=Math.hypot(a,b,d)||1,near=(a*x+b*y+d*z)/(l*m)>.55;soft[i]=near?a/m:x/l;soft[i+1]=near?b/m:y/l;soft[i+2]=near?d/m:z/l}
+  const [t,x,y,z]=[face[f],face[f+1],face[f+2],face[f+3]],l=Math.hypot(x,y,z)||1,exact=fine.has(uv[t*6]);
+  for(let c=0;c<3;c++){const i=t*9+c*3,[a,b,d]=sum.get(key(i,exact?800:20)),m=Math.hypot(a,b,d)||1,near=(a*x+b*y+d*z)/(l*m)>(exact?.68:.55);soft[i]=near?a/m:x/l;soft[i+1]=near?b/m:y/l;soft[i+2]=near?d/m:z/l}
  }
  b.soft=soft;return b
 }

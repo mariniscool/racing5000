@@ -47,6 +47,8 @@ const surface={};
 // ones, blossom and small round leaves, then spruce, pine, cypress and spruce under snow. Every
 // triangle of such a surface becomes one (fuller()), and foliage() makes whole crowns of them.
 [['tuft','sprig'],['maple','sprig'],['petals','sprig'],['aspen','sprig'],['spruce','bough'],['pine','bough'],['cypress','bough'],['frost','bough']].forEach(([name,of],i)=>surface[name]={kind:surface[of].kind,cell:i%4});
+// Paint and carved stone on shapes that are round (soften() in scenery.js).
+surface.smooth={kind:surface.plain.kind+.05};surface.carved={kind:surface.plaster.kind+.05};
 // Steam and spray: ragged at the edges, but no leaves.
 surface.puff={kind:surface.snow.kind+.28};
 // Half a palm frond: `rib` for the triangle along its rib and `edge` for the one along its
@@ -300,8 +302,8 @@ diffuseColor.rgb*=mix(.8,${power.toFixed(2)},airDark.z);`)};
 }
 // Fronts of buildings in one draw: uv is metres along the wall and up it, a window to every
 // 2.6 by 3.8 of them with a room behind it, and colour the wall. glazed(k, colour) builds it
-// another way: 1 to 8 of FRONTS, or from 10 on a shop of props-city.js, whose uv counts 8 along
-// its window and 4 up it. Windows reflect the sky by day and light up at night. A negative uv.x
+// another way: 1 to 8 of FRONTS, or from 10 on what `opening` of the pen draws: one of the 12 shops
+// of props-city.js, or 22, a hall in the rock. Its uv counts 8 along the opening and 4 up it. Windows reflect the sky by day and light up at night. A negative uv.x
 // marks a light in its own colour, below -2.5 a red one that flashes with the clock. They show
 // from afar, like a landmark.
 const glazed=(k,col)=>{const c=new T.Color(col);c.r+=2*k;return c};
@@ -386,6 +388,14 @@ vec3 shop(vec2 at,vec3 way,vec2 front,float i,float k,float px){
  }
  return c;
 }
+// A hall hewn from the rock, with a fire toward its far end.
+vec3 hall(vec2 at,vec3 way,vec2 front,vec3 stone,float k){
+ vec3 size=vec3(front,max(front.x,2.)*2.2),to;vec4 p=reach(at,way,size,to);float far=size.z*.7,s=far/way.z,flick=.86+.1*sin(airState.z*9.+k*7.)+.06*sin(airState.z*23.+k);
+ vec3 f=p.xyz-vec3(size.x*.5,.6,far),warm=vec3(1.,.44,.14)*flick,c=stone*(p.w==to.x?mix(.35,1.,smoothstep(.16,.24,abs(fract(p.z/1.6)-.5))):.8);
+ c*=nook(p.xyz,size,to,p.w)*(warm*(.25+7./(1.+dot(f,f)))+skyLight*.13*exp(-p.z*.8));
+ if(s<p.w){vec2 q=(at+way.xy*s-vec2(size.x*.5,.55))/vec2(.3,.75);q.x+=.35*q.y*sin(airState.z*7.+q.y*3.+k);c+=warm*5.*smoothstep(1.,.25,length(vec2(q.x*(1.+.6*q.y),q.y)));}
+ return c;
+}
 void main(){
  // Whatever looks at its neighbours comes before the branch: lights and windows
  // meet inside one wall.
@@ -400,12 +410,15 @@ void main(){
  if(face.x<0.)c=tint*mix(.8,3.,dusk)*(face.x<-2.5?smoothstep(.15,.83,cos(airState.z*3.77+tint.g*64.)):1.);
  else if(kind>9.){
   vec2 size=vec2(8.,4.)*metres,at=vec2(fract(face.x/8.)*8.,face.y)*metres,q=at+way.xy*.14/way.z;float px=max(fine.x,fine.y);
+  if(kind>21.)c=hall(at,way,size,paint,floor(face.x/8.));
+  else{
   c=shop(clamp(q,vec2(.01),size-.01),way,size,kind-10.,floor(face.x/8.),px)*mix(.55,1.35,dusk);
   vec3 d=reflect(v,n);c+=airColor(vec3(d.x,abs(d.y),d.z))*(.05+.95*pow(1.-min(way.z,1.),5.));
   // The frame: a foot, posts, a bar over the doors, and what of it stands out toward you.
   float n1=max(1.,floor(size.x/1.7+.5)),bar=max(bars(q.x/size.x,n1,size.x,.035,px),max(bars(q.y/size.y-.74,1.,size.y,.03,px),1.-smoothstep(.26,.26+px,q.y)));
   bar=max(bar,step(q.x,0.)+step(size.x,q.x)+step(size.y,q.y));
   c=mix(c,paint*(lightOn(ray,n)+.15*dusk),min(bar,1.));
+  }
  }else{
   float big=max(w.x,w.y),aa=clamp(1.5-2.5*big,0.,1.),near=1.-smoothstep(.035,.12,big),id=hash(floor(paint.rb*900.)),r=hash(floor(cell)+floor(paint.rb*900.));
   // Lights go on and off by room, by suite and by floor.

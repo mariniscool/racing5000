@@ -429,7 +429,8 @@ function walkers(people){
  people.forEach((list,k)=>plant(k<5?azure.person:metro.rainy,list,{k,key:'commuters',small:true,reach:1,code:`
   float pace=t*5.+float(gl_InstanceID);
   transformed.y+=.045*abs(sin(pace));
-  transformed.z+=.6*sin(.21*pace)+.22*sign(position.x)*sin(pace)*(1.-smoothstep(.0,.9,position.y));`}))
+  float leg=1.-smoothstep(.0,.9,position.y),arm=smoothstep(.17,.21,abs(position.x))*(1.-smoothstep(.8,1.4,position.y))*step(.7,position.y);
+  transformed.z+=.6*sin(.21*pace)+clamp(position.x*14.,-1.,1.)*sin(pace)*(.24*leg-.15*arm);`}))
 }
 function side(s,d){
  const e=s+2,edge=(u,n)=>rim(u,d,n),band=(l,r,y,h,col,m)=>strip(s,e,edge(s,l),edge(s,r),y,col,h,m,edge(e,l),edge(e,r));
@@ -483,15 +484,7 @@ function marquee(s){
 // Grandstands face the road. A wave of raised light sticks travels along
 // each side of the final straight.
 function supporters(p,k){
- const c=palette[k],skin=0xf5c299;
- for(const d of [-1,1]){
-  azure.column(p,[[.1*d,.9,0,.1,.12],[.12*d,.45,-.03,.07,.08],[.12*d,0,0,.055,.07]],ink,3);
-  azure.column(p,[[.2*d,1.4,0,.066,.07],[.42*d,1.58,-.05,.052,.055],[.56*d,1.86,-.03,.036,.04]],[c,skin],3)
- }
- azure.column(p,[[0,.84,0,.18,.13],[0,1.08,0,.155,.11],[0,1.32,0,.215,.135],[0,1.45,0,.165,.09],[0,1.57,0,.055,.055]],[c,c,c,skin],5);
- p.put('bud',0,1.67,-.012,.115,.15,.13,skin);
- p.put('bud',0,1.72,.03,.135,.13,.135,ink);
- p.box(.65,2.1,0,.11,.73,.11,c,lit,0,0,-.4)
+ const c=palette[k];p.sculpt('fan',[0xf5c299,[ink,0x5a3a24,0x2a2028][k%3],c,[0x34405a,0x3a3040,0x2c3648][k%3],0xe4dccc,c]);p.box(-.37,2.24,-.06,.07,.66,.07,c,lit,0,0,.14)
 }
 function festival(){
  const seats=[[],[],[]];

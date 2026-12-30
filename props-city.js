@@ -59,9 +59,7 @@ function picture(p,[u,v,w,h],x0,x1,y0,y1,z,tone=0xffffff){
 // The window of one of the twelve shops of that sheet, with the shop behind it (`facade`).
 let shops=0;
 function shopWindow(p,i,x0,x1,y0,y1,z,frame=0x2a2028){
- facade.uniforms.goods.value??=prints().map;
- const c=glazed(10+i,frame),u=8*(shops++%99+1),q=[[x0,y0,u+7.99,0],[x1,y0,u+.01,0],[x1,y1,u+.01,4],[x0,y1,u+7.99,4]];
- for(const k of [0,1,2,2,3,0]){const [x,y,s,t]=q[k];emit(facade,p.q(x,y,z),c,s,t)}
+ facade.uniforms.goods.value??=prints().map;p.opening(glazed(10+i,frame),shops++,x0,x1,y0,y1,z)
 }
 const nameAt=i=>[(i%4)/4,.5+floor(i/4)/16,.25,1/16],uprightAt=i=>[i/16,.75,1/16,.25];
 // A sign on its board, w wide, and an upright one that sticks out over the pavement:
@@ -419,7 +417,7 @@ function vault(p,k,w=26){
 }
 // Someone under an umbrella; some umbrellas have a lit rim.
 function rainy(p,k){
- azure.person(p,k);const c=pick([0xff5a8a,0x46c8e8,0xf4f0ff,0xffc24a,0x8a6ae8],k,8),n=8,r=.95;p.put('stem',.12,1.65,-.1,.025,1.3,.025,0xd8d8e8);
+ azure.person(p,k,'coat');const c=pick([0xff5a8a,0x46c8e8,0xf4f0ff,0xffc24a,0x8a6ae8],k,8),n=8,r=.95;p.put('stem',-.2,1.6,-.22,.025,1.3,.025,0xd8d8e8);
  for(let i=0;i<n;i++){const [a,b]=[i,i+1].map(j=>j*2*PI/n),f=(t,q,y)=>[.12+q*cos(t),y,-.1+q*sin(t)];p.face(f(a,r,2.12),f(b,r,2.12),f(b,.5,2.4),f(a,.5,2.4),c);wild.tri(p,f(a,.5,2.4),f(b,.5,2.4),[.12,2.5,-.1],c,surface.plain);if(k%3===0)p.face(f(a,r,2.06),f(b,r,2.06),f(b,r,2.13),f(a,r,2.13),0xe8fbff,lit)}
 }
 // A cherry tree in bloom, lit from below, in a planter with a rim of light.

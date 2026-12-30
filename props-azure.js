@@ -26,6 +26,12 @@ function grown(line,g){
  const n=line.length,way=i=>{const [a,b]=[line[(i+n)%n],line[(i+1)%n]],w=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return [(b[1]-a[1])/w,(a[0]-b[0])/w]};
  return line.map(([x,z],i)=>{const [a,b]=[way(i-1),way(i)],k=g/(1+a[0]*b[0]+a[1]*b[1]);return [x+k*(a[0]+b[0]),z+k*(a[1]+b[1])]})
 }
+// The points, faces and parts of a sculpture, unpacked when first asked for.
+const unpacked={};
+const sculpture=name=>{
+ if(!unpacked[name]){const [size,...packed]=sculptures[name],[points,faces,parts]=packed.map(s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)));unpacked[name]={size,points:Float32Array.from(new Uint16Array(points.buffer),q=>(q/32767.5-1)*size),faces:new Uint16Array(faces.buffer),parts}}
+ return unpacked[name]
+};
 // Draws in the frame m, into the buffers of scenery.js. `cell` shifts the
 // windows, so no two fronts light up alike.
 function pen(m,cell=0){
@@ -38,11 +44,21 @@ function pen(m,cell=0){
   bulk=bulkOf(name==='box'?cube:form(name),w,h,d);for(let i=0;i<p.count;i++)emit(made,v.fromBufferAttribute(p,i).applyMatrix4(place),c);bulk=1/0
  }
  const box=(...a)=>put('box',...a);
+ // A figure of sculptures.js, its feet h up: a colour for each of its parts, and what they are made of.
+ function sculpt(name,cols,made=surface.smooth,h=0){
+  const {size,points,faces,parts}=sculpture(name),tints=cols.map(c=>new T.Color(c)),flip=m.determinant()<0;bulk=size*m.getMaxScaleOnAxis();
+  for(let i=0;i<faces.length;i++){const k=parts[floor(i/3)],j=3*faces[flip&&i%3?i%3===1?i+1:i-1:i];emit(made[k]??made,v.set(points[j],points[j+1]+h,points[j+2]).applyMatrix4(m),tints[k])}
+  bulk=1/0
+ }
  const face=(a,b,c,d,col,made=surface.plaster)=>quad(made,q(...a),q(...b),q(...c),q(...d),col);
  // A wall with windows, w by h metres each with the wall round it.
  function wall([x0,z0],[x1,z1],y0,y1,col,w=2.6,h=3.8,from=0,to){
   const c=new T.Color(col),u=(cell+from)*2.6,u1=u+(to??Math.hypot(x1-x0,z1-z0))*2.6/w,t=(y1-y0)*3.8/h,p=[[x0,y0,z0,u,0],[x1,y0,z1,u1,0],[x1,y1,z1,u1,t],[x0,y1,z0,u,t]];
   for(const i of [0,1,2,2,3,0])emit(facade,q(...p[i].slice(0,3)),c,p[i][3],p[i][4])
+ }
+ // An opening with what is behind it, seen with depth: col is glazed(k, colour), id tells two alike apart.
+ function opening(col,id,x0,x1,y0,y1,z){
+  const u=8*(id%99+1),c=[[x0,y0,u+7.99,0],[x1,y0,u+.01,0],[x1,y1,u+.01,4],[x0,y1,u+7.99,4]];for(const k of [0,1,2,2,3,0]){const [x,y,s,t]=c[k];emit(facade,q(x,y,z),col,s,t)}
  }
  // Walls round an outline; on a curve the windows run on.
  function walls(line,y0,y1,col,w,h){
@@ -75,7 +91,7 @@ function pen(m,cell=0){
    face([a,y,z],[b,y,z],[b,y-.95,z-out],[a,y-.95,z-out],c,surface.plain);face([a,y-.95,z-out],[b,y-.95,z-out],[b,y-1.3,z-out],[a,y-1.3,z-out],c,surface.plain)
   }
  }
- return {m,q,put,box,face,wall,walls,lid,ledge,slope,balcony,awning}
+ return {m,q,put,box,sculpt,face,wall,walls,opening,lid,ledge,slope,balcony,awning}
 }
 // The names of the hotels in lit letters: one picture for all of them.
 const names=['HOTEL AZUR','MIRAMAR','GRAND HOTEL','RIVIERA','SPLENDIDE','BELLE VUE','CASINO','LE PALAIS'];
@@ -314,20 +330,12 @@ function column(p,rings,cols,n=4,made=surface.plain){
  }
  bulk=1/0
 }
-// Someone taking a walk to -z, k tells who. The legs stay left and right of the middle
+// Someone taking a walk to -z, k tells who (sculptures.js). The legs stay left and right of the middle
 // and below .9 m: walkers() in world-tokyo.js swings them.
-function person(p,k){
- const skin=pick([0xf0c8a4,0xc98e64,0x8a5a3c],k),top=pick([0xf4f0e6,0x2f8fc0,0xe8705a,0xf2b84c,0x3f8f6a,0x6a4f8a],k,1),low=pick([0x34506e,0xd8c4a0,0xf4f0e6,0x3a3f48],k,2),hair=pick([0x3a2a20,0x8a5a30,0x20202a,0xd8b070],k,3),shoe=pick([0x2a2630,0xf4f0e6,0x6a4430],k,9),bare=dice(k,4)<.5,skirt=dice(k,5)<.35,long=skirt||dice(k,7)<.25;
- for(const s of [-1,1]){
-  const z=s*.15;
-  column(p,[[s*.085,.9,0,.095,.11],[s*.095,.5,z*.35-.04,.066,.072],[s*.095,.08,z,.044,.05]],skirt?skin:low,3);p.put('dot',s*.095,.055,z-.055,.062,.06,.15,shoe);
-  column(p,[[s*.215,1.4,0,.062,.066],[s*.262,1.12,-z*.35+.03,.047,.05],[s*.25,.84,-z-.05,.034,.038]],[top,bare?skin:top],3)
- }
- column(p,[[0,.84,0,.175,.125],[0,1.08,0,.145,.1],[0,1.32,-.01,.205,.13],[0,1.44,0,.16,.085],[0,1.56,-.01,.05,.05]],[skirt?top:low,top,top,skin],5);
- if(skirt)column(p,[[0,1.06,0,.15,.105],[0,.56,0,.27,.23]],top,5);
- p.put('bud',0,1.655,-.012,.105,.142,.122,skin);p.put('bud',0,long?1.675:1.705,.03,.125,long?.165:.115,.125,hair);
- if(dice(k,6)<.3){column(p,[[0,1.735,0,.25,.25],[0,1.765,0,.13,.13],[0,1.86,0,.1,.1]],0xf4e4c0,6)}
- else if(dice(k,8)<.3)p.box(0,1.2,.17,.27,.38,.15,pick([0xe8705a,0x2a3a5c,0x3f8f6a],k,10))
+const skins=[0xf0c8a4,0xc98e64,0x8a5a3c],hairs=[0x3a2a20,0x8a5a30,0x20202a,0xd8b070];
+function person(p,k,who){
+ const top=pick([0xe4dccc,0x2f7fa8,0xd8604a,0xe0a840,0x3f7f62,0x5e4a80,0x2c3648,0x9a4450],k,1);
+ p.sculpt(who||pick(['man','coat','hoodie','dress','suit','man','coat'],k,5),[pick(skins,k),pick(hairs,k,3),top,pick([0x34506e,0xb8a684,0xe4dccc,0x33383f],k,2),pick([0x2a2630,0xe4dccc,0x6a4430],k,9),pick([0xe8705a,0x2a3a5c,0x3f8f6a,0xe8b04a,0x7a4a30],k,10)])
 }
 // Bulbs and pennants on a line between two lamps, w metres apart and y up.
 function garland(p,w,y){
