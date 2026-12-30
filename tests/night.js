@@ -50,15 +50,15 @@ soraTest('light comes only from lamps that stand there, and never switches on in
  }finally{graphics.choose(was);reset()}
 });
 
-// Every light from neon() has its tube: a glowing part of the section beside it.
+// Every light from neon() stands in the middle of what glows: a tube, or a lantern in old Tokyo.
 soraTest('neon light comes from a tube',({check})=>{
  const all=[];
  for(let s=Math.ceil(practiceStart/32)*32;s<practiceEnd;s+=32)for(const d of [-1,1])if(world.neon(s,d)&&!nearZebra(s))all.push([s,d]);
  for(let i=0;i<all.length;i+=Math.ceil(all.length/8)){
   const [s,d]=all[i],p=at(s,...world.neon(s,d).slice(1)),v=V();stream(s);
   const tubes=parts.find(o=>s>=o.userData.s&&s<o.userData.s+64).children.find(o=>o.material===lit)?.geometry.attributes.position;
-  let near=false;for(let j=0;tubes&&j<tubes.count&&!near;j++){v.fromBufferAttribute(tubes,j);near=Math.hypot(v.x-p.x,v.z-p.z)<.2&&abs(v.y-p.y)<4}
-  check(near,'no tube at '+s+'/'+d)
+  const round=new T.Box3();for(let j=0;tubes&&j<tubes.count;j++){v.fromBufferAttribute(tubes,j);if(Math.hypot(v.x-p.x,v.z-p.z)<.5&&abs(v.y-p.y)<4)round.expandByPoint(v)}
+  check(round.containsPoint(p),'no tube at '+s+'/'+d)
  }
 });
 

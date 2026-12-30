@@ -10,7 +10,7 @@ const stones=[0x6a5a88,0x5c5480,0x75608c,0x524a74];
 // [s, l, size, colour, how many] of the clusters that light the cave.
 const spots=Array.from({length:26},(_,i)=>{const d=i%2?1:-1;return [1088+i*9.6,d*(13.5+17*dice(i,3)),6+8*dice(i,5),gems[(i*3+(i>>2))%4],9]});
 const heart=[1172,-20,26,cyan,19];
-const cleft=den.cleft({rock:[0xc98a66,0xb4785c,0xd99c74],floor:[[0xb8a468,0xa8965c],surface.grass],high:15});
+const cleft=den.cleft({rock:[0xc98a66,0xb4785c,0xd99c74],floor:[[0xb8a468,0xa8965c],surface.grass],high:15,made:surface.ledge});
 const crystalLight=(from,to)=>[[heart[0],heart[1]+4,9,cyan,64,2.6],...spots.filter(([s])=>s>from-45&&s<to+45).map(([s,l,z,c])=>[s,l,z*.55-2,c,16+2.6*z,1.5])];
 const crystal={id:'crystal',tokens:['PRISM',0x66eaff,[-1.9,0,2.4]],name:'CRYSTAL CAVE',hint:'Something glitters in the cliffs before the harbour',
  sound:['falls',.35],

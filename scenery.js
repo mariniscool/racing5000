@@ -19,7 +19,7 @@ if(mat.phase!==undefined){u=mat.phase;v=indoor;mat=lit}
 else if(mat.kind!==undefined||mat===solid||mat===lit){u=mat.kind??0;v=mat.way??indoor;if(mat!==lit)mat=solid}
 let b=buffers.get(mat);if(!b){b={p:[],c:[],uv:[],half:[],bulk:[]};buffers.set(mat,b)}
 if(b.p.length%9===0)b.bulk.push(bulk);b.p.push(p.x,p.y,p.z);b.c.push(color.r,color.g,color.b);b.uv.push(u,v);if(mat===pavement)b.half.push(half);
-if(made.cell!==undefined&&b.p.length%9===0)fuller(b.p,b.uv,made)}
+if(b.p.length%9===0)if(made.cell!==undefined)fuller(b.p,b.uv,made);else if(made.full)enlarge(b.p)}
 // One spray at the point p, `wide` metres across, in a crown that faces `way` there.
 const spray=(p,way,wide,color,made)=>{const card={kind:sprayOf(made,wide),way:cardWay(way)};bulk=wide;for(let j=0;j<3;j++)emit(card,p,color);bulk=1/0};
 // A clump of leaves or needles: sprays all over a ball of rx by ry by rz in the frame m, darker
@@ -304,16 +304,16 @@ const TURF=7000,turf=(()=>{
 // as good as random: any first part of the list is spread out evenly. Any wide strip is grass
 // unless its builder says otherwise, so no blue or grey one counts, nor one over the road.
 function turfOf(s,b){
- const list=[],{dice}=azure,road=[];for(let i=-4;i<=68;i+=4){const q=min(max(0,s+i),centers.length-1);road.push([centers[q],half(q)+1])}if(!b)return list;
+ const list=[],{dice}=azure,road=[],{drawn}=colorsAt(s+32).land;for(let i=-4;i<=68;i+=4){const q=min(max(0,s+i),centers.length-1);road.push([centers[q],half(q)+1])}if(!b)return list;
  for(let i=0,k=0;i<b.p.length;i+=9)if(b.uv[i/9*6]===surface.grass.kind&&!b.uv[i/9*6+1]&&b.c[i+2]<b.c[i+1]){
   const [ax,ay,az,bx,by,bz,cx,cy,cz]=b.p.slice(i,i+9),ux=bx-ax,uy=by-ay,uz=bz-az,vx=cx-ax,vy=cy-ay,vz=cz-az,up=abs(uz*vx-ux*vz)/2;
   // As many as the triangle is wide, seen from above; a steep one has none.
   const slope=Math.hypot(uy*vz-uz*vy,ux*vy-uy*vx)/2;if(slope>1.3*up)continue;
   for(let n=up*.9+dice(i,s);n>=1;n--){
    let q=dice(++k,s),r=dice(k,s+.5);if(q+r>1){q=1-q;r=1-r}
-   const x=ax+q*ux+r*vx,z=az+q*uz+r*vz;let far=1e9,on=false;for(const [o,w] of road){const d=(o.x-x)**2+(o.z-z)**2;far=min(far,d);on||=d<w*w+4}
-   // Thick along the road, thinner toward the edge.
-   if(on||far>34**2||dice(k,s+.3)>1.35-sqrt(far)/34)continue;
+   const x=ax+q*ux+r*vx,z=az+q*uz+r*vz;let far=1e9,on=false,low=0;for(const [o,w] of road){const d=(o.x-x)**2+(o.z-z)**2;if(d<far){far=d;low=o.y}on||=d<w*w+4}
+   // Thick along the road, thinner toward the edge, and on the ledges of a drawn cliff hardly any.
+   if(on||far>34**2||dice(k,s+.3)>1.35-sqrt(far)/34-(drawn&&ay-low>1.6?.75:0))continue;
    list.push([dice(k,s+.7),x,ay+q*uy+r*vy-.03,z,...b.c.slice(i,i+3)])
   }
  }

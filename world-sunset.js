@@ -326,7 +326,7 @@ function landmarks(){
  landmark('Star Bridge',()=>{cables();for(const s of pylons)metro.pylon(azure.pen(azure.stand(s,0,0,-PI/2)),-34-at(s).y)},[2900,1e9]);landmark('Fjord',fjord,[2900,5600]);landmark('Meadows',meadows,[4060,5500]);
  landmark('Fjord wall',gorge,[2900,4060]);landmark('Waterfall',()=>pour([0]),[2900,4060]);
  landmark('Lighthouse',()=>lighthouse(lighthouseAt));
- for(const [a,b,from] of [[5418,5710,4030],[5710,6010,4030],[6010,6310,4030],[6310,6620,finalCity],[6620,6944,finalCity]])landmark('Neon '+a,neonCity(a,b),[from,b+60]);
+ for(const [a,b,from] of [[5418,5710,4030],[5710,6010,4030],[6010,6310,4030],[6310,6620,finalCity],[6620,6944,finalCity]])landmark('Neon '+a,neonCity(a,b),[from,b+130]);
  landmark('Light City',lightCity);landmark('Skytrain',skytrain,[3980,cityEnd+700]);landmark('Promenade',lightBay,[finalCity,cityEnd+900]);
  landmark('Observatory',()=>observatory(observatoryAt));
  for(const [a,b,from] of [[cityEnd+14,7400,6310],[7400,7850,6250],[7850,8300,6310],[8300,8900,6250]])landmark('Taiga '+a,taiga(a,b),[from,1e9]);landmark('Village',village,[6250,1e9]);landmark('Ski slope',skiSlope,[6700,1e9]);
@@ -526,7 +526,7 @@ function slopes(s,d){
  for(let i=0;i<9;i++){
   const [p,q,r,t]=[at(s,d*(a[i][0]+o),a[i][1]),at(s,d*(a[i+1][0]+o),a[i+1][1]),at(e,d*(b[i+1][0]+o2),b[i+1][1]),at(e,d*(b[i][0]+o2),b[i][1])];
   const steep=abs(a[i+1][1]-a[i][1])>.8*(a[i+1][0]-a[i][0]);
-  quad(steep?surface.rock:surface.grass,p,q,r,t,new T.Color(steep?rock[(i+(dice(s,i)<.3))%2]:soil[(i>4)*1]).multiplyScalar(.9+.2*dice(s,i+20)))
+  quad(steep?surface.ledge:surface.grass,p,q,r,t,new T.Color(steep?rock[(i+(dice(s,i)<.3))%2]:soil[(i>4)*1]).multiplyScalar(.9+.2*dice(s,i+20)))
  }
 }
 // Trees and stones as [matrix, colour, how far along the road], drawn once for all.
@@ -580,7 +580,7 @@ const woods=(a,b)=>()=>{
    if(dice(k,4)<(valley?.65:.25))put('spruce',k,e,-1,l,y,1+.5*dice(k,7),needles(k));else put(meadow?'maple':'crown',k,e,-1,l,y,1+.6*dice(k,7),leaves(k))
   }
  }
- for(const name in lists)lists[name].forEach((list,k)=>grove(wild[name],k+1,list,['tuft','shrub','boulder'].includes(name)?{detail:true}:{tree:true}))
+ for(const name in lists)lists[name].forEach((list,k)=>grove(wild[name==='spruce'?'fir':name],k+1,list,['tuft','shrub','boulder'].includes(name)?{detail:true}:{tree:true}))
 };
 // What floats moves with the swell.
 const bob='transformed.xy=rot(.05*sin(t*1.1))*transformed.xy;transformed.y+=.14*sin(t*.8);';
@@ -874,7 +874,7 @@ addWorld('sunset',{
   tunnel:[0xc8a898,0xa88878,0x5e4850,0xc8987c,0x4a3a42,0x6a5658,0x8a7068,0x40343c],
   tunnelLight:[0xffe6ac,0xff8a43,0xffaa62,0xfb975a,0xffd791],
   portal:[0x7a5a4c,0x846454,0xb09a92,0xa08c86,0xffc28a],
-  land:{soil:[0x57502f,0x6a5c36],rock:[0x7a5a4c,0x967060],peak:[0x86707a,0x9c8690],snow:[0xe8e2ea,0xf8f0f0],shore:0xc09a78},
+  land:{soil:[0x57502f,0x6a5c36],rock:[0x7a5a4c,0x967060],peak:[0x86707a,0x9c8690],snow:[0xe8e2ea,0xf8f0f0],shore:0xc09a78,drawn:1},
   trees:[0x2a3f30,0x36503a,0x5a4a2c,0x7a5230,0x24382e]
  },
  // Pine Valley in the daylight: granite and fresh green.
@@ -883,7 +883,7 @@ addWorld('sunset',{
   land:{soil:[0x466430,0x64803e],rock:[0x74716c,0x96928a],peak:[0x8c8a90,0xa6a4a8],snow:[0xeef2f8,0xfafcff],shore:0xb8ac94},trees:[0x2a4c36,0x2f5433,0x24442e,0x3d6338]}],
   [bridgeOut,600,{}],
   [5000,480,{road:0x786987,line:[0xffb354,0xe7fbff,0xdedaff],bend:[0x231332,0x74f4ff,0xff4481],lamp:[0x201c38,0x353056,0xe2f3ff,0x84baff]}],
-  [6830,480,{road:0x8992aa,verge:[0xb6c4df,0xe1e9fa,0xbcc4dd],rail:[0xa8b4d0,0xdee6ff,0x5f6a88,0x81efff],bend:[0x1e2350,0xffcf65,0xee6434]}]],
+  [6830,480,{land:{drawn:0},road:0x8992aa,verge:[0xb6c4df,0xe1e9fa,0xbcc4dd],rail:[0xa8b4d0,0xdee6ff,0x5f6a88,0x81efff],bend:[0x1e2350,0xffcf65,0xee6434]}]],
  tints:{round:[0xb8463c,0xdc8a48,0x9c3a48,0x7a7a3c,0xd0604e],pine:[0x385840,0x2a4434,0x4d6e4a],cypress:[0x3c5a3e,0x2e4a38,0x5e6a34],rock:[0x8d6a58,0x7a5a4c,0x9a7a66,0x6e5648]}
 });
 })();

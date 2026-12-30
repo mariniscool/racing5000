@@ -35,19 +35,19 @@ function maple(p,k){
  for(let i=0;i<n;i++){
   // A ring of clumps low down, a narrower one above it and a top.
   const low=i<5,a=i*(low?1.257:2.1)+k,o=low?2.2+.5*dice(k,i+10):i<8?1.2:0,y=low?4.5+.9*dice(k,i+20):i<8?6.4+.7*dice(k,i+20):8,r=(low?1.75:1.6)*(.85+.35*dice(k,i+30));
-  lump(p,lean*.7+o*cos(a),y,o*sin(a),r,r*.78,k*11+i,new T.Color(pale[i%4]).multiplyScalar(low?.82:1.05).getHex(),surface.maple,.34,r,low&&i%2?0:i>6?1:i%2)
+  lump(p,lean*.7+o*cos(a),y,o*sin(a),r,r*.78,k*11+i,new T.Color(pale[i%4]).multiplyScalar(low?.82:1.05).getHex(),surface.crown,.34,r,low&&i%2?0:i>6?1:i%2)
  }
 }
 // The same from afar.
 function crown(p,k){
  limb(p,[[0,-2,0,.42],[0,4,0,.2]],0x5a4030,4);
- for(let i=0;i<6;i++){const a=i*2.1+k,o=i<3?1.9:i<5?1.1:0,r=i<3?2+.4*dice(k,i):1.7;lump(p,o*cos(a),i<3?4.5+.6*dice(k,i+5):i<5?6.2:7.5,o*sin(a),r,r*.82,k*5+i,new T.Color(pale[(i+k)%4]).multiplyScalar(i<3?.85:1.05).getHex(),surface.maple,.3,r,0)}
+ for(let i=0;i<6;i++){const a=i*2.1+k,o=i<3?1.9:i<5?1.1:0,r=i<3?2+.4*dice(k,i):1.7;lump(p,o*cos(a),i<3?4.5+.6*dice(k,i+5):i<5?6.2:7.5,o*sin(a),r,r*.82,k*5+i,new T.Color(pale[(i+k)%4]).multiplyScalar(i<3?.85:1.05).getHex(),surface.crown,.3,r,0)}
 }
 // A slim one with a pale trunk and small leaves.
 function birch(p,k){
  const lean=.9*(dice(k,1)-.5);
  for(let i=0;i<5;i++){const y=i*1.5-.6;limb(p,[[lean*y*.12,y,0,.17-.025*i],[lean*(y+1.5)*.12,y+1.5,0,.145-.025*i]],i%2?0xe8e0d2:0xbcb0a4,5)}
- for(let i=0;i<15;i++){const t=i/14,a=i*2.4+k,y=2.7+5.2*t,o=1.25*sin(PI*min(1,.18+.8*t))*(.75+.4*dice(k,i)),r=.95-.35*t;lump(p,lean*y*.12+o*cos(a),y,o*sin(a),r*1.1,r*.85,k*7+i,pale[(i+k)%4],surface.aspen,.36,r,0)}
+ for(let i=0;i<15;i++){const t=i/14,a=i*2.4+k,y=2.7+5.2*t,o=1.25*sin(PI*min(1,.18+.8*t))*(.75+.4*dice(k,i)),r=.95-.35*t;lump(p,lean*y*.12+o*cos(a),y,o*sin(a),r*1.1,r*.85,k*7+i,pale[(i+k)%4],surface.crown,.36,r,0)}
 }
 // A spruce, 12 m high: whorls of boughs round its trunk, the lowest the longest. `white` has
 // snow on them.
@@ -64,14 +64,24 @@ function spruce(p,k,white){
  }
  bough(0,11.5,.01,99,1.5,greens[1],1.1)
 }
+// A fir as it is drawn on the mountain side: eight tiers of drooping branches.
+function fir(p,k){
+ const greens=[0x2c4a38,0x35583f,0x27422f],n=9;limb(p,[[0,-1.5,0,.42],[0,3,0,.3]],0x4a342a,5);
+ for(let i=0;i<8;i++){
+  const t=i/8,y=1.7+9.1*t,r=2.9*(1-t)**.85+.25,turn=i*.9+k;bulk=r;
+  const rim=j=>{const a=turn+PI*j/n,q=r*(j%2?.6:1)*(.86+.28*dice(k*9+i,j%(2*n)));return [q*cos(a),y-(j%2?.12:.5+.25*dice(k+i,j%(2*n)))*(1-.5*t),q*sin(a)]};
+  for(let j=0;j<2*n;j++)tri(p,rim(j),rim(j+1),[0,y+2.5-1.1*t,0],new T.Color(greens[(i+j)%3]).multiplyScalar(.9+.25*t),surface.crown)
+ }
+ bulk=1/0
+}
 // A low shrub, and a tuft of dry grass.
-function shrub(p,k){for(let i=0;i<6;i++){const a=i*1.3+k,o=i?.85:0,r=.55+.3*dice(k,i);lump(p,o*cos(a),(i?.25:.6)+.2*dice(k,i+3),o*sin(a),r,r*.8,k*5+i,pale[(i+k)%4],surface.aspen,.34,r,0,.05)}}
+function shrub(p,k){for(let i=0;i<6;i++){const a=i*1.3+k,o=i?.85:0,r=.55+.3*dice(k,i);lump(p,o*cos(a),(i?.25:.6)+.2*dice(k,i+3),o*sin(a),r,r*.8,k*5+i,pale[(i+k)%4],surface.crown,.34,r,0,.05)}}
 function tuft(p,k){
  for(let i=0;i<14;i++){const a=i*2.4+k,h=.3+.3*dice(k,i),o=.3*sqrt(i/3),x=o*cos(a),z=o*sin(a),w=.03,b=.45*h;tri(p,[x-w*sin(a),0,z+w*cos(a)],[x+w*sin(a),0,z-w*cos(a)],[x+b*cos(a),h,z+b*sin(a)],[0xc8a45a,0xdabb70,0xa88a48][i%3],surface.plain)}
 }
 // Loose rock: one large and some small ones round it.
 function boulder(p,k){
- lump(p,0,.35,0,1.5,1.15,k,0xffffff,surface.rock,.42,1.25,1,-.1);lump(p,1.5,.1,.5*dice(k)-.2,.7,.55,k+9,0xeee6da,surface.rock,.45,.7,0);lump(p,-1.2,.1,.7,.55,.45,k+17,0xe6ddd0,surface.rock,.45,.5,0)
+ lump(p,0,.35,0,1.5,1.15,k,0xffffff,surface.ledge,.42,1.25,1,-.1);lump(p,1.5,.1,.5*dice(k)-.2,.7,.55,k+9,0xeee6da,surface.ledge,.45,.7,0);lump(p,-1.2,.1,.7,.55,.45,k+17,0xe6ddd0,surface.ledge,.45,.5,0)
 }
 // An island of rock in the sea with a pine or two that the wind has bent; the
 // waterline is y=0.
@@ -128,7 +138,7 @@ function camper(p,k){
 // goes 5 m into the slope.
 function cabin(p,k,snow){
  const w=6.4,h=7.6,d=9,dark=0x4a3226,roof=pick([0x3e4a50,0x6a3a30,0x4a4038],k);
- p.box(0,-2.6,3,w+1.6,5,d+2.4,0x7c7468,surface.rock);p.box(0,.05,1.6,w+2.4,.3,d+5,0x9a7450,surface.wood);
+ p.box(0,-2.6,3,w+1.6,5,d+2.4,0x7c7468,surface.ledge);p.box(0,.05,1.6,w+2.4,.3,d+5,0x9a7450,surface.wood);
  for(const s of [-1,1]){
   const a=[s*(w/2+.5),.1],b=[0,h+.5];for(const q of [0,.35])p.face([a[0]-s*q,a[1],-1],[a[0]-s*q,a[1],d],[b[0],b[1]-q,d],[b[0],b[1]-q,-1],q?dark:snow?0xf4f7fc:roof,q?surface.wood:snow?surface.snow:surface.roof);
   p.face([a[0],a[1],-1.02],[b[0],b[1],-1.02],[b[0],b[1]-.7,-1.02],[a[0]-s*.5,a[1],-1.02],0xe8d4b0,surface.wood);
@@ -138,15 +148,15 @@ function cabin(p,k,snow){
  for(const z of [0,d-.4]){tri(p,[-w/2,.2,z],[w/2,.2,z],[0,h-.1,z],0x8a6242,surface.wood)}
  // Panes in three rows that narrow with the roof.
  [[.5,2.5,2.3],[2.8,4.6,1.45],[4.9,6.2,.7]].forEach(([y0,y1,x])=>{for(const s of [-1,1]){const e=x*(1-(y1-y0)*.15);p.face([s*.08,y0,-.06],[s*x,y0,-.06],[s*e,y1,-.06],[s*.08,y1,-.06],0xffc67a,lit)}});
- p.box(w*.2,h-.4,d*.6,.9,2.6,.9,0x8a8278,surface.rock);if(snow)p.box(w*.2,h+1,d*.6,1.1,.3,1.1,0xf4f7fc,surface.snow)
+ p.box(w*.2,h-.4,d*.6,.9,2.6,.9,0x8a8278,surface.ledge);if(snow)p.box(w*.2,h+1,d*.6,1.1,.3,1.1,0xf4f7fc,surface.snow)
 }
 // The lighthouse on its rocks, red and white in a spiral, y=0 at the top of the
 // island and its lamp at 46: a gallery, the keeper's red house, steps and a jetty.
 const lampAt=46;
 function lighthouse(p){
  const red=0xc8352f,pale=0xfff0dc,n=16,r=y=>5.6-2.3*(y/41)**.8,m=36;
- for(let k=0;k<15;k++){const a=k*2.4,o=8+2.2*sqrt(k);lump(p,o*cos(a)+4,-2.6-.35*k,o*sin(a),3.4+2.6*dice(k,1),2.6+1.6*dice(k,2),k,[0x7a5f50,0x8c6e5a,0x68524a][k%3],surface.rock,.4)}
- p.put('drum',0,.6,0,7.4,2.6,7.4,0xb8a890,surface.rock);p.put('drum',0,2,0,7.8,.4,7.8,pale,surface.plaster);
+ for(let k=0;k<15;k++){const a=k*2.4,o=8+2.2*sqrt(k);lump(p,o*cos(a)+4,-2.6-.35*k,o*sin(a),3.4+2.6*dice(k,1),2.6+1.6*dice(k,2),k,[0x7a5f50,0x8c6e5a,0x68524a][k%3],surface.ledge,.4)}
+ p.put('drum',0,.6,0,7.4,2.6,7.4,0xb8a890,surface.ledge);p.put('drum',0,2,0,7.8,.4,7.8,pale,surface.plaster);
  for(let i=0;i<m;i++)for(let j=0;j<n;j++){
   const [y0,y1]=[2+i*41/m,2+(i+1)*41/m],f=(j,y,d=0)=>{const a=2*PI*(j+d)/n;return [r(y-2)*cos(a),y,r(y-2)*sin(a)]},q=((j/n*2+i/m*3.5)%1+1)%1;
   p.face(f(j,y0),f(j+1,y0),f(j+1,y1),f(j,y1),q<.5?red:pale,surface.plaster)
@@ -237,7 +247,7 @@ function gorge(p,{x0,x1,top,front,falls}){
     // Rock in soft bands, wet beside the water, with moss that hangs over the rims.
     const corner=(i,q,up)=>{const tone=2.99*flow(i/5,k+60),n=floor(tone);c.set(rock[n]).lerp(next.set(rock[n+1]),tone-n).multiplyScalar(.9+.2*dice(i,j+50));return [c.lerp(wet,.7*damp).lerp(hanging,.85*up*clamp(3*flow(i/3,k+80)-1)).clone(),p.q(i*3+x0,...q)]};
     const low=j%3?.35:0,high=j%3?1:.35,v=[corner(i-1,a0,low),corner(i,b0,low),corner(i,b1,high),corner(i-1,a1,high)];
-    for(const n of [0,1,2,0,2,3])emit(surface.rock,v[n][1],v[n][0])
+    for(const n of [0,1,2,0,2,3])emit(surface.ledge,v[n][1],v[n][0])
    }
   }
   before=now
@@ -269,9 +279,9 @@ function ravine(p,w,bed,land,grass){
  for(let i=1;i<row.length;i++)for(let j=1;j<across.length;j++){
   const [a,b,e,f]=[row[i-1][j-1],row[i-1][j],row[i][j],row[i][j-1]],steep=abs(b[1]-a[1])>1.15*abs(across[j]-across[j-1])||min(abs(across[j]),abs(across[j-1]))<inner+3;
   if(steep)c.set(stones[floor(2.99*dice(i>>1,j))]).multiplyScalar(.75+.25*dice(i,j));else c.set(grass[0]).lerp(shade.set(grass[1]),.25*dice(i,j));
-  p.face(a,b,e,f,c.getHex(),steep?surface.rock:surface.grass)
+  p.face(a,b,e,f,c.getHex(),steep?surface.ledge:surface.grass)
  }
- bed.forEach(([x,z,level,ax,az],i)=>{for(const s of [-1,1])if(dice(i,s+5)<(i<3?1:.5)){const v=s*(inner+.6+1.6*dice(i,s+7)),k=(i?1.3:2.6)+1.5*dice(i,s+9);lump(p,x+ax*v,level+.3*k,z+az*v,k,k*.8,i*3+s,stones[i%3],surface.rock,.3)}})
+ bed.forEach(([x,z,level,ax,az],i)=>{for(const s of [-1,1])if(dice(i,s+5)<(i<3?1:.5)){const v=s*(inner+.6+1.6*dice(i,s+7)),k=(i?1.3:2.6)+1.5*dice(i,s+9);lump(p,x+ax*v,level+.3*k,z+az*v,k,k*.8,i*3+s,stones[i%3],surface.ledge,.3)}})
 }
 // The way of the water from the source to the sea, as [x, y, z, sideways x, sideways z,
 // width, metres fallen since the last edge]: down the brook, over the rim and from ledge
@@ -295,9 +305,9 @@ function descent(f,bed,line){
 // Rocks that stand in the rims: at both ends, and two that part a broad stream.
 function rims(p,way){
  way.forEach(([x,y,z,ax,az,w,h],i)=>{if(h||!((way[i+1]?.[6]||0)>0))return;const drop=way.slice(i+1).findIndex(q=>!q[6]),far=drop<0?9:drop;if(far<3)return;
-  for(const [u,k] of w>11?[[-1.08,2.1],[-.42,1.1],[.34,1.25],[1.08,2.3]]:[[-1.15,1.1],[1.15,1.25]]){const r=k*(.8+.5*dice(i,k*10));lump(p,x+ax*u*w/2,y+.1*r,z+az*u*w/2-.5,r,r*.85,i+k*9,0x6d6a62,surface.rock,.3)}
+  for(const [u,k] of w>11?[[-1.08,2.1],[-.42,1.1],[.34,1.25],[1.08,2.3]]:[[-1.15,1.1],[1.15,1.25]]){const r=k*(.8+.5*dice(i,k*10));lump(p,x+ax*u*w/2,y+.1*r,z+az*u*w/2-.5,r,r*.85,i+k*9,0x6d6a62,surface.ledge,.3)}
   // A long drop breaks on knobs of rock on its way.
-  if(w>11&&far>11)for(const [u,q,r] of [[-1.02,.42,3.3],[.3,.56,3.1],[1.04,.3,3.6]]){const [X,Y,Z,,,W]=way[i+1+floor(q*far)];lump(p,X+u*W/2,Y,Z+(u<1&&u>-1?-.5:.5),r*1.1,r*1.2,i+r*7,0x625f58,surface.rock,.32,r*1.3)}
+  if(w>11&&far>11)for(const [u,q,r] of [[-1.02,.42,3.3],[.3,.56,3.1],[1.04,.3,3.6]]){const [X,Y,Z,,,W]=way[i+1+floor(q*far)];lump(p,X+u*W/2,Y,Z+(u<1&&u>-1?-.5:.5),r*1.1,r*1.2,i+r*7,0x625f58,surface.ledge,.32,r*1.3)}
  })
 }
 // Water in white threads that stretch as they fall. A second, thinner veil hangs before
@@ -361,5 +371,5 @@ void main(){float d=length(at),a=smoothstep(.95,0.,d+.75*(.6*noise(at*2.1+own*40
 }`});
  const o=new T.InstancedMesh(g,drifting,places.length);places.forEach((q,i)=>o.setMatrixAt(i,q));o.computeBoundingSphere();o.boundingSphere.radius+=20;o.renderOrder=2;group.add(o)
 }
-return {axle,snout,mill,sails,lampAt,lighthouse,diner,barn,blooms,cabin,tri,lump,limb,maple,crown,birch,spruce,white:(p,k)=>spruce(p,k,true),shrub,tuft,boulder,islet,dory,racer,stilts,camper,pale,gorge,brook,ravine,descent,rims,falling,vapour}
+return {axle,snout,mill,sails,lampAt,lighthouse,diner,barn,blooms,cabin,tri,lump,limb,maple,crown,birch,fir,spruce,white:(p,k)=>spruce(p,k,true),shrub,tuft,boulder,islet,dory,racer,stilts,camper,pale,gorge,brook,ravine,descent,rims,falling,vapour}
 })();

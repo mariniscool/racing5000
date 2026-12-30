@@ -7,7 +7,7 @@
 // Pass `solid` and the shape picks its own surface (stone is rock, a wide strip
 // is grass ...), or name one: box(s,l,y,w,h,d,colour,surface.wood).
 const surface={};
-['plain','rock','grass','leaf','wood','stain','roof','snow','sand','asphalt','veins','bark','needle','moss','sandstone','brick','ashlar','litter','heath','plaster','steel','sward','concrete','gravel','sprig','bough'].forEach((name,kind)=>surface[name]={kind});
+['plain','rock','grass','leaf','wood','stain','roof','snow','sand','asphalt','veins','bark','needle','moss','sandstone','brick','ashlar','litter','heath','plaster','steel','sward','concrete','gravel','sprig','bough','ledge','clump'].forEach((name,kind)=>surface[name]={kind});
 // The textures of surfaces.js, a layer for each surface; they all repeat seamlessly. `surfaces`
 // holds the slope of the bumps in red and green, light and dark in blue (half is the plain
 // colour) and roughness in alpha, `hues` how the colour differs beside that. The page's
@@ -47,6 +47,8 @@ const surface={};
 // ones, blossom and small round leaves, then spruce, pine, cypress and spruce under snow. Every
 // triangle of such a surface becomes one (fuller()), and foliage() makes whole crowns of them.
 [['tuft','sprig'],['maple','sprig'],['petals','sprig'],['aspen','sprig'],['spruce','bough'],['pine','bough'],['cypress','bough'],['frost','bough']].forEach(([name,of],i)=>surface[name]={kind:surface[of].kind,cell:i%4});
+// Drawn leaves, for trees of a few flat clumps: every triangle is made larger and gets ragged edges.
+surface.crown={kind:surface.clump.kind+.25,full:true};
 // Paint and carved stone on shapes that are round (soften() in scenery.js).
 // Shutters with louvres.
 surface.slats={kind:surface.wood.kind+.05};
@@ -68,6 +70,8 @@ function cardWay({x:a,y:b,z:c}){
  const l=abs(a)+abs(b)+abs(c)||1,flat=(v,o)=>(b<0?(1-abs(o/l))*(v<0?-1:1):v/l)*.5+.5;
  return CARD+Math.round(flat(a,c)*2047)*2048+Math.round(flat(c,a)*2047)
 }
+// The last triangle of p grows by a third.
+function enlarge(p,i=p.length-9){for(let c=0;c<3;c++){const m=(p[i+c]+p[i+3+c]+p[i+6+c])/3;for(const k of [0,3,6])p[i+c+k]=m+1.3*(p[i+c+k]-m)}}
 // The last triangle of p becomes a card.
 function fuller(p,uv,made,i=p.length-9,j=uv.length-6){
  cardA.set(p[i+3]-p[i],p[i+4]-p[i+1],p[i+5]-p[i+2]);cardB.set(p[i+6]-p[i],p[i+7]-p[i+1],p[i+8]-p[i+2]);
@@ -76,7 +80,7 @@ function fuller(p,uv,made,i=p.length-9,j=uv.length-6){
  for(let k=0;k<6;k+=2){uv[j+k]=kind;uv[j+k+1]=way}
 }
 // Metres of one repeat, and how strongly the texture shows in the colour.
-const surfaceSizes=[2.5,4,2.6,2.6,2.2,4.5,3.2,5,3.5,1.5,7,3,2.4,5.5,5,1.6,2.8,2.4,9,4,1.6,1,3.4,2.4,1,1],surfaceTones=surfaceSizes.map((_,k)=>({0:.6,5:.8,7:.8,8:.8,20:.7})[k]??1);
+const surfaceSizes=[2.5,4,2.6,2.6,2.2,4.5,3.2,5,3.5,1.5,7,3,2.4,5.5,5,1.6,2.8,2.4,9,4,1.6,1,3.4,2.4,1,1,9,2.6],surfaceTones=surfaceSizes.map((_,k)=>({0:.6,5:.8,7:.8,8:.8,20:.7})[k]??1);
 // The way cardWay() put in a number, and where a corner of a card stands from its middle at p:
 // it turns to the eye, but each its own way a little. Leaves point anywhere, boughs away from
 // their trunk, a little down, and those of a cypress up.
@@ -188,7 +192,8 @@ vKind=uv;vSoft=soft;vWay=uv.y>4000.?crownWay(uv.y):vec3(0.);int own=gl_VertexID%
 vec3 airRay0=(vec4(-vViewPosition,0.)*viewMatrix).xyz,place=airRay0+cameraPosition,facet=flatNormal(airRay0);
 ${dissolve}
 bool card=vKind.y>4000.;float cover=1.;
-int kind=card?int(vKind.x):int(vKind.x+.5);bool sward=kind==21;vec2 spot;
+int kind=card?int(vKind.x):int(vKind.x+.5);bool sward=kind==21,drawn=kind==26,leafy=kind==3||kind==27;vec2 spot;
+if(drawn&&abs(facet.y)>.8)kind=10; // blocks only show on the sides of stone
 // Stone and ground are round where their faces meet (soften() in scenery.js).
 vec3 flatFacet=facet;if(!sward&&dot(vSoft,vSoft)>1e-4)facet=normalize(vSoft)*sign(dot(vSoft,facet)+1e-6);
 vec4 skin=surfaceAt(kind,place,flatFacet,spot);
@@ -250,19 +255,19 @@ else if(fract(vKind.x)>.1){
  float inner=3.*min(vCorner.x,min(vCorner.y,vCorner.z));
  vec2 a=dFdx(vCorner.xy),b=dFdy(vCorner.xy),c=1./3.-vCorner.xy;float turn=a.x*b.y-a.y*b.x;
  vec3 away=(dFdx(airRay0)*(c.x*b.y-c.y*b.x)+dFdy(airRay0)*(a.x*c.y-a.y*c.x))*-sign(turn);
- float full=kind==3?1.:.4;
- if(inner<.12+1.1*full*(1.-2.*texture(surfaces,vec3(spot*.42+.17,3.)).b))discard;
+ float full=leafy?1.:.4;
+ if(inner<.12+1.1*full*(1.-2.*texture(surfaces,vec3(spot*.42+.17,leafy?float(kind):3.)).b))discard;
  facet=normalize(facet+.75*full*(1.-inner)*away/max(length(away),1e-9));
 }
 if(kind==4&&fract(vKind.x)>.03&&fract(vKind.x)<.1){
  float row=place.y*14.,fine=1.-smoothstep(.3,.9,fwidth(row));skin.b*=mix(.8,.45+.7*smoothstep(0.,.4,fract(row)),fine);facet=normalize(facet+vec3(0.,.7*fine,0.));
 }
 diffuseColor.rgb*=skin.b;
-if(stony){
+if(stony||kind==26){
  // Rain has washed a steep face for ages: long pale and dark runs down it, broken by wide beds.
  float steep=1.-smoothstep(.35,.8,abs(facet.y)),run=texture(surfaces,vec3(spot.x*.7+.13,place.y/90.,5.)).b+texture(surfaces,vec3(spot.x*2.3,place.y/46.,3.)).b*.5,
   band=texture(surfaces,vec3(spot.x*.021,place.y/38.,5.)).b;
- diffuseColor.rgb*=mix(1.,clamp(.62+.44*run,.7,1.25)*(.68+.62*band),steep);
+ diffuseColor.rgb*=mix(1.,drawn?clamp(.45+.62*run,.6,1.35)*(.55+.95*band):clamp(.62+.44*run,.7,1.25)*(.68+.62*band),steep);
 }
 if(kind==2){diffuseColor.rgb*=heath(place.xz,facet);facet=normalize(facet+vec3(0.,.45*sign(facet.y),0.));}openSky=card?1.:1.-.93*vKind.y;
 if(kind==7&&!card&&facet.y>.6&&fract(vKind.x)<.1){
@@ -277,7 +282,7 @@ float soaked=1.-smoothstep(-7.6,-6.6,place.y+.4*skin.b);diffuseColor.rgb*=1.-.5*
  .replace('#include <normal_fragment_maps>','normal=normalize((viewMatrix*vec4(bumped(facet,skin,1./(1.+.012*length(airRay0))),0.)).xyz);')
  .replace('#include <lights_fragment_maps>',`#include <lights_fragment_maps>
 // Leaves let light through: trees glow where they stand before the sun.
-if(card||sward||kind==3)reflectedLight.directDiffuse+=material.diffuseColor*vec3(1.15,1.,.55)*sunTint*openSky*sunShade(airRay,facet)*.31831
+if(card||sward||leafy)reflectedLight.directDiffuse+=material.diffuseColor*vec3(1.15,1.,.55)*sunTint*openSky*sunShade(airRay,facet)*.31831
  *(.35*max(-dot(airNormal,sunWay),0.)+.9*pow(max(dot(normalize(airRay),sunWay),0.),6.));`)
 }
 const solid=surfaceMaterial();

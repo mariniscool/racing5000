@@ -216,7 +216,7 @@ const plainWorld={
   slope:0x4f6a44,                                // the default side()'s slopes
   sea:[0x06364a,0x2fb3ac],                       // deep, and over a shallow bottom
   // The land: pairs that each facet picks a shade between.
-  land:{soil:[0x3e5a3a,0x55704a],rock:[0x6a6660,0x85807a],peak:[0x7e7a78,0x96918e],snow:[0xe8ecf2,0xf8fafc],shore:0xb09a78},
+  land:{soil:[0x3e5a3a,0x55704a],rock:[0x6a6660,0x85807a],peak:[0x7e7a78,0x96918e],snow:[0xe8ecf2,0xf8fafc],shore:0xb09a78,drawn:0},
   trees:[0x2f5433,0x3d6338,0x2a4c36,0x4c6b38,0x33583f]
  },
  // Areas with other colours, like `light`: [from, over how many metres, colours].

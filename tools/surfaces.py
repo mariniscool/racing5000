@@ -243,6 +243,29 @@ def veins():
         cx,cy=(i%5+a)/5,(i//5+b)/5;d.append(np.hypot((px-cx+.5)%1-.5,(py-cy+.5)%1-.5)*5)
     d=np.sort(d,0);crack=np.clip((d[1]-d[0])*9+1.2*n-.35,0,1);bed=np.abs(2*((y*4+warp*2.6)%1)-1)
     return painted((.55*n+.3*bed+.25*d[0])*(.6+.4*crack),(.44+.78*n+.22*bed)*(.69+.31*crack),.78+.2*n,7.5)
+def luck(i,j,k):
+    """The dice of materials.js, for what was drawn there before."""
+    whole=lambda v:np.asarray(v).astype(np.int64).astype(np.uint64);full=np.uint64(0xffffffff)
+    h=whole(i)*np.uint64(374761393)+whole(j)*np.uint64(668265263)+np.uint64(k*69069)&full;h=(h^h>>np.uint64(13))*np.uint64(1274126177)&full
+    return (h^h>>np.uint64(16)).astype(float)/2**32
+def cloud(a,b,k,n=4,x=None,y=None):
+    x,y=X0 if x is None else x,Y0 if y is None else y;total=0;amp=.5
+    for o in range(n):
+        ga,gb=a<<o,b<<o;i,j=np.floor(x*ga),np.floor(y*gb);u,v=x*ga-i,y*gb-j;f,g=u*u*(3-2*u),v*v*(3-2*v);q=k+o
+        total=total+amp*((luck(i,j,q)*(1-f)+luck((i+1)%ga,j,q)*f)*(1-g)+(luck(i,(j+1)%gb,q)*(1-f)+luck((i+1)%ga,(j+1)%gb,q)*f)*g);amp/=2
+    return total/(1-.5**n)
+Y0,X0=np.mgrid[0:N,0:N]/N
+def ledge():
+    """Beds of drawn stone, each broken into blocks that stand out more or less, with the joints
+    between them worn wide here and closed there."""
+    n=cloud(7,7,9,5);v=(y+.2*(cloud(2,3,3)-.5)+.03*(n-.5)+1)%1;edges=np.array([0,.07,.2,.27,.44,.52,.6,.78,.86,1.001]);i=np.searchsorted(edges,v,'right')-1;low,high=edges[i],edges[i+1]
+    many=2+np.floor(3*luck(i,1+0*i,15));u=((x+.22*(cloud(3,4,13)-.5)+.06*(n-.5)+luck(i,2+0*i,15)+1)%1)*many;j=np.floor(u);own=luck(i,j,17)
+    joint=np.minimum(u-j,j+1-u)/many;bed=np.minimum(v-low,high-v);worn=.004+.022*step(.35,.75,cloud(6,6,19,3))
+    gap=np.clip(np.minimum(bed,joint*1.3+.03*(luck(i,j,23)>.55)*step(.45,.6,cloud(5,5,27,2)))/worn,0,1);gap=gap*gap*(3-2*gap);brow=(v-low)/(high-low)
+    return painted((.42*own+.3*n+.2*brow)*(.35+.65*gap),(.5+.3*own+.5*n+.1*brow)*(.5+.5*gap),.78+.2*n,7.5)
+def clump():
+    """Drawn leaves, seen as clumps with the dark between them."""
+    n=cloud(6,6,43);full=step(.3,.75,.6*cloud(44,52,47,1)+.4*cloud(80,72,49,1,Y0,X0));return painted(full*.6+n*.6,.32+.65*full+.69*n,.78+0*n,5.7)
 layers={
  'plain':scan(P/'beige_wall_001_diff_1k.jpg',bump=1.2,contrast=1.6,roughness=.66,colour=.5),
  'rock':have('rock_05',deep=scans/'rock_05_2k_jpg/rock_05_ao_2k.jpg',bump=1.7,contrast=1.15,colour=.7),
@@ -269,7 +292,9 @@ layers={
  'concrete':scan(A/'Concrete034_1K-JPG_Color.jpg',bump=2.2,contrast=1.5,even=.6,roughness=.82,colour=.4),
  'gravel':scan(P/'grass_path_3_diff_1k.jpg',bump=1.5,contrast=1.05,even=.95,roughness=.9,colour=.5),
  'sprig':sprays('sprig'),
- 'bough':sprays('bough')}
+ 'bough':sprays('bough'),
+ 'ledge':ledge(),
+ 'clump':clump()}
 def data(pixels,quality,mode):
     f=io.BytesIO();Image.fromarray((np.clip(pixels,0,1)*255+.5).astype(np.uint8),mode).convert('RGB').save(f,'WEBP',quality=quality,method=6);return 'data:image/webp;base64,'+b64encode(f.getvalue()).decode()
 out=["// The textures of materials.js, made by tools/surfaces.py. Don't edit by hand. Scans by Poly Haven\n// and ambientCG (CC0): a grey picture of four squares (slope, slope, tone, roughness) and one of colour.\nconst surfacePictures={\n"]

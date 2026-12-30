@@ -115,24 +115,26 @@ varying vec3 lean;uniform sampler2D crags;
 ${surfCode}
 void main(){
  ${areasAt('world')}
- // r varies from facet to facet but is smooth in the normal, so it stays steady across one.
- vec3 n=normalize(lean);vec2 spot;float far=length(ray),near=1./(1.+.004*far);
+ // Drawn land has flat facets, meadows and beds of stone; the rest is as rugged as a photograph.
+ float drawn=${ofArea(({land})=>(land.drawn||0).toFixed(1))};
+ vec3 n=normalize(mix(normalize(lean),facet(),drawn)),own=n;vec2 spot;float far=length(ray),near=1./(1.+.004*far);
  // The spurs and gullies of the land, finer than its points, and smaller ones down to a metre.
  // spur: 1 on a crest, 0 in a hollow. brook: where water runs down.
  vec4 wide=texture2D(crags,world.xz/${CRAG}.),fine=texture2D(crags,world.zx/389.+.31);
- float rugged=smoothstep(.03,.22,1.-n.y),spur=mix(.5,wide.b*.55+fine.b*.45,rugged),brook=max(wide.a,fine.a*.85);
- n=normalize(n+vec3(wide.r-.5+.8*(fine.g-.5),0.,wide.g-.5+.8*(fine.r-.5))*mix(.15,1.7,rugged));
- float r=clamp(fine.b*.7+wide.b*.3,0.,1.),steep=1.-n.y;
+ float rugged=smoothstep(.03,.22,1.-n.y)*(1.-drawn),spur=mix(.5,wide.b*.55+fine.b*.45,rugged),brook=max(wide.a,fine.a*.85);
+ n=normalize(n+vec3(wide.r-.5+.8*(fine.g-.5),0.,wide.g-.5+.8*(fine.r-.5))*mix(.15,1.7,rugged)*(1.-drawn));
+ // r varies from facet to facet but is smooth in the normal, so it stays steady across one.
+ float r=mix(clamp(fine.b*.7+wide.b*.3,0.,1.),.5+.5*sin(n.x*29.+n.z*23.),drawn),steep=1.-n.y;
  // Rock breaks through where it is steep, along its own bumps.
- vec4 stone=surfaceAt(1,world*.55,normalize(lean),spot),turf=surfaceAt(2,world,vec3(0.,1.,0.),spot);
+ vec4 stone=surfaceAt(drawn>.5?26:1,world*.55,own,spot),turf=surfaceAt(2,world,vec3(0.,1.,0.),spot);
  // Layers follow the hillside across facet edges. Let snow settle in
  // gullies, leaving the steep ledges exposed.
  float fold=texture2D(cloudField,world.xz/460.).r-.5;
- float bed=(world.y+.16*world.x)*.31+fold*6.+1.4*(stone.b-1.);
- float strata=(.08*sin(bed)+.05*sin(bed*2.7))*(1.-smoothstep(.55,2.,fwidth(bed)));
- float h=world.y+68.*fold+14.*(stone.b-1.)-46.*(spur-.5)*rugged,snowy=${snowOn('world')};
- vec3 c=${either('soil')}*mix(1.,turf.b,1./(1.+.01*far))*heath(world.xz,n);vec4 skin=turf;
- float bare=smoothstep(.2,.4,steep+.16*(stone.b-1.)+(.3*(spur-.5)-.12*(brook-.45))*rugged),pale=smoothstep(150.,230.,h)*(1.-smoothstep(.55,.75,steep)),
+ float bed=(world.y+.16*(1.-drawn)*world.x)*.31+fold*6.+1.4*(stone.b-1.);
+ float strata=(.08*sin(bed)+.05*sin(bed*2.7))*(1.+.7*drawn)*(1.-smoothstep(.55,2.,fwidth(bed)));
+ float h=world.y+22.*(r-.5)*drawn+68.*fold+14.*(stone.b-1.)-46.*(spur-.5)*rugged,snowy=${snowOn('world')};
+ vec3 bent=n,wild=mix(1.,turf.b,1./(1.+.01*far))*heath(world.xz,bent),c=${either('soil')}*mix(wild,turf.b*meadow(world.xz),drawn);vec4 skin=turf;n=normalize(mix(bent,n,drawn));
+ float bare=smoothstep(.2+.06*drawn,.4+.04*drawn,steep+(.16+.06*drawn)*(stone.b-1.)+(.3*(spur-.5)-.12*(brook-.45))*rugged),pale=smoothstep(150.,230.,h)*(1.-smoothstep(.55,.75,steep)),
   white=smoothstep(mix(265.,-6.,snowy),mix(300.,8.,snowy),h)*(1.-smoothstep(.45,.62,steep+.25*(1.-stone.b)));
  vec3 cliff=mix(${either('rock')},${either('peak')},pale)*stone.b*(1.+strata+.46*fold)*mix(1.,mix(.6,1.25,spur)*(1.+.25*smoothstep(.5,.8,brook)),rugged);
  c=mix(c,cliff,mix(bare,1.,pale));
@@ -151,7 +153,7 @@ void main(){
 }`});
  // What grows on the land, as pictures of whole trees (forest.js): spruces, white ones in the
  // snow, and broad trees where a colour of the world is a leaf's rather than a needle's.
- const growth={green:[1,2].map(k=>forest.kind(wild.spruce,k)),white:[forest.kind(wild.white,1)],broad:[1,2].map(k=>forest.kind(wild.crown,k))};
+ const growth={green:[1,2].map(k=>forest.kind(wild.spruce,k)),white:[forest.kind(wild.white,1)],broad:[1,2].map(k=>forest.kind(wild.crown,k)),drawn:[1,2].map(k=>forest.kind(wild.fir,k))};
  // Share of the forest drawn per graphics level (LOW, MEDIUM, HIGH).
  const share=[.35,.7,1];
  let level=typeof graphics==='object'?graphics.level:graphicsLevel;
@@ -210,7 +212,7 @@ void main(){
   }
   seaFloor.needsUpdate=true;
   const index=[],trees=[],y=k=>pos[k*3+1];
-  for(let b=0;b<N;b++)for(let a=0,s=along(pos[3*b*n+2]),white=snowy(floor(s)),tints=colorsAt(s).trees.map(c=>new T.Color(c));a<N;a++){
+  for(let b=0;b<N;b++)for(let a=0,s=along(pos[3*b*n+2]),white=snowy(floor(s)),{land:{drawn},trees:hues}=colorsAt(s),tints=hues.map(c=>new T.Color(c));a<N;a++){
    const k=b*n+a,q=[k,k+1,k+n+1,k+n],flip=hash(i*N+a+999,j*N+b)>.5;
    for(const t of flip?[[0,3,1],[1,3,2]]:[[0,3,2],[0,2,1]]){
     const v=t.map(m=>q[m]),f=v.map(m=>flags[m]);
@@ -218,11 +220,11 @@ void main(){
     if(v.every(m=>y(m)<-9.5))continue;
     index.push(...v)
    }
-   // Up to three trees a cell in the forest patches, on gentle slopes only.
+   // Up to six trees a cell in the forest patches, three on drawn land, on gentle slopes only.
    const patch=noise((i*N+a)/9,(j*N+b)/9),hs=q.map(y),rise=Math.max(...hs)-Math.min(...hs);
    if(rise>STEP*.85||!q.every(m=>open[m]))continue;
-   for(let t=0;t<6;t++){
-    if(hash(i*N+a+t*7919,j*N+b-t*104729)>smooth(.3,.5,patch)*(t<3?.9:.75))continue;
+   for(let t=0;t<(drawn?3:6);t++){
+    if(hash(i*N+a+t*7919,j*N+b-t*104729)>(drawn?smooth(.42,.72,patch)*.9:smooth(.3,.5,patch)*(t<3?.9:.75)))continue;
     const u=hash(i*N+a+t*31,j*N+b+57),w=hash(i*N+a-t*13,j*N+b+91);
     // Use the rendered triangle for all three coordinates. Bilinear
     // interpolation can leave a root suspended over a concave facet.
@@ -231,7 +233,7 @@ void main(){
     const pz=pos[3*k+2]*t0+pos[3*q[1]+2]*t1+pos[3*q[2]+2]*t2+pos[3*q[3]+2]*t3;
     const py=hs[0]*t0+hs[1]*t1+hs[2]*t2+hs[3]*t3-.6;
     // Random order, so a lower level draws an even share of the trees.
-    const tint=tints[floor(hash(i*N+a+t*5,j*N+b*3)*tints.length)],luck=hash(i*N+a+t*11,j*N+b*7),all=growth[white?'white':tint.r>tint.g*.95?'broad':'green'],{row,high,mean}=all[floor(luck*all.length)];
+    const tint=tints[floor(hash(i*N+a+t*5,j*N+b*3)*tints.length)],luck=hash(i*N+a+t*11,j*N+b*7),all=growth[white?'white':drawn?'drawn':tint.r>tint.g*.95?'broad':'green'],{row,high,mean}=all[floor(luck*all.length)];
     trees.push([hash(i*N+a+t,j*N+b+t*3),[px,py,pz,(9+9*hash(i*N+a*3+t,j*N+b*5))*(1-.4*smooth(120,200,py))/high,row,luck*40,white?tint.clone().setScalar(1):new T.Color(tint.r/mean.r,tint.g/mean.g,tint.b/mean.b)]])
    }
   }

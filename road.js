@@ -240,10 +240,10 @@ function pillar(s,d,ways){
 function flank(s,d,ahead,col){
  const rows=[[-3,()=>-30],[-1.4,y=>y],[13,y=>y-6]].map(([n,high])=>[17.6,15.8,11.5,7.5,1].map((y,i)=>
   at(s+.6+ahead*(n-1.3*(i&1)),d*(26+7*i+out(s,d)),high(y))));
- const was=indoor;indoor=0;
+ const was=indoor,made=colorsAt(s).land.drawn?surface.ledge:surface.rock;indoor=0;
  for(let r=0;r<2;r++)for(let i=0;i<4;i++){
   const p=rows[r],q=rows[r+1];
-  for(const f of (i+r)&1?[[p[i],p[i+1],q[i]],[p[i+1],q[i+1],q[i]]]:[[p[i],p[i+1],q[i+1]],[p[i],q[i+1],q[i]]])quad(surface.rock,...f,f[2],col)
+  for(const f of (i+r)&1?[[p[i],p[i+1],q[i]],[p[i+1],q[i+1],q[i]]]:[[p[i],p[i+1],q[i+1]],[p[i],q[i+1],q[i]]])quad(made,...f,f[2],col)
  }
  indoor=was
 }

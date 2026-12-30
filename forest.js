@@ -27,13 +27,14 @@ const forest=(()=>{
     const a=sprays[j]-x,b=sprays[j+1]-y,d=sprays[j+2]-z,l=a*a+b*b+d*d,up=(a*x/out+b*1.3+d*z/out)*.6;
     if(up>0&&l>1e-4)shade+=sprays[j+3]*up/((l+sprays[j+3])*sqrt(l))
    }
-   const light=.3+.9/(1+.24*shade);for(let q=i;q<i+3;q++)c.setXYZ(q,c.getX(q)*light,c.getY(q)*light,c.getZ(q)*light);
-   if(leafy){n++;mean.r+=c.getX(i);mean.g+=c.getY(i);mean.b+=c.getZ(i)}
+   const light=sprays.length?.3+.9/(1+.24*shade):1;for(let q=i;q<i+3;q++)c.setXYZ(q,c.getX(q)*light,c.getY(q)*light,c.getZ(q)*light);
+   if(leafy||uv.getX(i)===surface.crown.kind){n++;mean.r+=c.getX(i);mean.g+=c.getY(i);mean.b+=c.getZ(i)}
   }
   mean.multiplyScalar(1/max(1,n));
   const row=kinds.length,room=.02*(high-low);if(row===MOST)throw Error('forest: too many kinds of trees');
-  // A giant is more than its picture for a smaller part of the way it shows.
-  const near=min(high,16+.22*high);sizes[row].set(wide*1.03,low-room,high+room,near);const own={make,k,g,row,mean,wide,high,near,painted:false};kinds.push(own);return own
+  // A giant is more than its picture for a smaller part of the way it shows, a drawn tree of
+  // a few clumps for longer.
+  const near=min(high,16+.22*high)*(sprays.length?1:2);sizes[row].set(wide*1.03,low-room,high+room,near);const own={make,k,g,row,mean,wide,high,near,painted:false};kinds.push(own);return own
  }
 
  // The pictures: every kind in a row of its own, turned a twelfth further each time.

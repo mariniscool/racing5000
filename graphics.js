@@ -223,8 +223,8 @@ const graphics=(()=>{
    u.mirror.value=null;u.mirrored.value=0;air.shadeInfo.value.x=0;heightPixels.value=256;cube.value=null;
    eyes.position.copy(here);eyes.updateMatrixWorld();placeLights(here);forest.whole(true);
    for(const i of far?turns:[turns[turn=(turn+1)%5]]){centres[i].copy(here);renderer.setRenderTarget(target,i);renderer.render(scene,eyes.children[i])}
-   renderer.setRenderTarget(null);forest.whole(false);placeLights(camera.position);
-   cube.value=target.texture;heightPixels.value=tall;air.shadeInfo.value.x=count;for(const o of hidden)o.visible=true;renderer.setClearColor(clear,alpha);
+   renderer.setRenderTarget(null);forest.whole(false);for(const o of hidden)o.visible=true;placeLights(camera.position);
+   cube.value=target.texture;heightPixels.value=tall;air.shadeInfo.value.x=count;renderer.setClearColor(clear,alpha);
    centres.forEach((p,i)=>since.value[i].copy(here).sub(p));stats.aroundFrames++
   }
   return {draw,release(){target.setSize(1,1);for(const p of centres)p.setScalar(1e6)}}

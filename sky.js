@@ -334,13 +334,14 @@ float web(vec2 q){
 void main(){
  vec3 ray=p-cameraPosition,v=normalize(ray);
  // Each wave is shorter than the last and runs its own way, and the long ones push the short ones
- // toward their crests, which makes them sharp. A wave finer than a pixel is no slope any more
- // but roughness, which spreads the reflection of the sun.
- vec2 at=p.xz,g=vec2(0.),swell=vec2(0.);float k=.14,slope=.125*wind,high=0.,sum=0.,rough=.0009,far=0.;
+ // toward their crests, which makes them sharp. A wave finer than the longest side of a pixel is
+ // no slope any more but roughness, which spreads the reflection of the sun: all ways alike, or
+ // the few that run across the view would stay on as rays from the horizon.
+ vec2 at=p.xz,g=vec2(0.),swell=vec2(0.);float k=.14,slope=.125*wind,high=0.,sum=0.,rough=.0009,far=0.,pixel=max(length(dFdx(p.xz)),length(dFdy(p.xz)));
  for(int i=0;i<12;i++){
   if(i>6&&shadeInfo.x<.5)break;
   float turn=.75+1.25*sin(float(i)*2.4),ph=dot(at,vec2(cos(turn),sin(turn)))*k+airState.z*sqrt(9.8*k)*.86,crest=exp(sin(ph)-1.),step=crest*cos(ph);
-  vec2 way=vec2(cos(turn),sin(turn));float w=fwidth(dot(p.xz,way)*k),seen=1.-smoothstep(.5,1.7,w);
+  vec2 way=vec2(cos(turn),sin(turn));float seen=1.-smoothstep(.5,1.7,pixel*k);
   g+=way*step*slope*seen;at-=way*step*.36/k;rough+=.11*slope*slope*(1.-seen);
   if(i<4){high+=crest;sum+=1.;swell=g;far=max(far,1.-seen);}
   k*=1.42;slope*=.93;
