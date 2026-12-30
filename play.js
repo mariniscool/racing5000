@@ -149,7 +149,7 @@ function enginePitch(speed){
 function volume(){
  if(!audio)return;
  const t=audio.currentTime,active=mode==='drive'&&!muted,d=run;
- fxBus.gain.setTargetAtTime(active?1:0,t,.017);
+ fxBus.gain.setTargetAtTime(active||scenes.on&&!muted?1:0,t,.017);
  tyreSound(d,t);boostSound(d,nitroPull,t);
  // Off the ground the wheels spin free and the engine flares under throttle.
  const pitch=enginePitch(d.speed),gas=pressed('KeyW')||pressed('ArrowUp'),[key,hz,colour]=model.voice,rpm=key*pitch.rpm*(1+nitroPull*.1+(d.air&&gas?.12:0));

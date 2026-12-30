@@ -313,7 +313,7 @@ body:is([data-state=finish],[data-state=crash]) .goal{margin-top:1.6vh;font-size
 #sceneText{font-size:clamp(20px,min(2.35vw,4.9vh),44px);line-height:1.14;text-wrap:pretty;max-width:27em}.unsaid{visibility:hidden}
 #sceneName{position:absolute;left:var(--side);top:0;padding:.32em .7em;background:var(--who);color:var(--ink);transform:translateY(-52%) skewX(-11deg);font:900 clamp(20px,min(2.3vw,4.6vh),42px)/1 Pass}#sceneName:empty{display:none}
 #sceneMore{position:absolute;z-index:2;right:var(--side);bottom:3vh;font-size:clamp(17px,1.7vw,30px);color:var(--stripe0);animation:more .9s ease-in-out infinite alternate}@keyframes more{to{transform:translateX(6px)}}
-#scene.tell #sceneBox{padding-right:12vw;min-height:clamp(84px,17vh,170px)}#scene.tell #sceneText{font-weight:500}
+#scene.calls #sceneFace{height:min(75vh,43vw)}#scene.bare #sceneBox{padding-right:12vw}#scene.tell #sceneBox{padding-right:12vw;min-height:clamp(84px,17vh,170px)}#scene.tell #sceneText{font-weight:500}
 /* With a card in the hand: the hand higher, and the words under it, if there are any. */
 #scene.holds #sceneFace{bottom:11vh;right:-3vw;height:min(80vh,50vw)}#scene.holds #sceneBox{padding-right:12vw;min-height:clamp(84px,17vh,170px)}#scene.mute #sceneFace{bottom:5vh}#scene.mute #sceneBox{background:none}#scene.mute #sceneName{display:none}#sceneFace text{font-family:Pass;font-weight:900;font-style:italic}
 #sceneSkip{position:absolute;right:var(--side);top:4.2vh;padding:.7em 1em;background:#170c26b3;transform:skewX(-11deg);font:900 clamp(13px,1vw,17px)/1 Pass}#sceneSkip:hover{background:var(--cream);color:var(--ink)}

@@ -311,6 +311,10 @@ def mesh(who,gesture,count=1500,step=.17,reach_=27):
     n/=np.linalg.norm(n,axis=1,keepdims=True)+1e-12;_,finger,made=ask(c,*a);parts=dress(hand,finger[None],made[None],c[None],n[None],wear)[0].astype(np.uint8)
     f,parts=thin(v,f.copy(),parts,count,1.5);used,f=np.unique(f,return_inverse=True);return (v[used]-hand.arm*reach_)/100,f.reshape(-1,3),parts
 
+def pierced(hand,thing):
+    """Whether a finger goes through a flat thing instead of round it: a bone of it runs inside, or just under its face."""
+    return any(all(abs((a+(b-a)*t-thing[:3])@thing[3+3*i:6+3*i])<thing[12+i]+.3 for i in range(3)) for chain in hand.joints for a,b in zip(chain,chain[1:]) for t in np.linspace(0,1,25))
+
 SIZE=700                                                            # units of a drawing, square
 PEN=8.4
 def draw(who,gesture,pixels=1000):
@@ -319,7 +323,8 @@ def draw(who,gesture,pixels=1000):
     hand=Hand(p['fingers'],p['thumb'],p.get('arm',(0,-1,0)),p.get('cup',0),wear['glove'])
     R=turn((0,0,1),radians(p['roll']))@turn((1,0,0),radians(p['pitch']))@turn((0,1,0),radians(p['yaw']));k=pixels/SIZE;flip=p.get('flip');l=np.array(p['light'],float)
     if flip:l[0]*=-1
-    kind,thing=p['hold'](hand,R) if p['hold'] else (0,np.zeros(17));worn=np.array([wear['sleeve'],wear.get('from',3.3),wear.get('cuff',0),wear.get('cord',0),wear.get('watch',0)],float);light=R.T@unit(l)
+    kind,thing=p['hold'](hand,R) if p['hold'] else (0,np.zeros(17));assert kind!=1 or not pierced(hand,thing),gesture+': a finger goes through what it holds'
+    worn=np.array([wear['sleeve'],wear.get('from',3.3),wear.get('cuff',0),wear.get('cord',0),wear.get('watch',0)],float);light=R.T@unit(l)
     deep,normal,finger,made,free,at=look(pixels,int(pixels*p['wide']),p['zoom']*k,np.array(p['shift'],float),R,hand.cones,hand.arm,hand.side,hand.up,worn,thing,kind,light)
     parts=dress(hand,finger,made,at,normal,wear);on=finger>=0;flesh=on&((finger!=8)|(kind==2));s=dict(flesh=flesh,dots='grip' in wear,deep=deep,normal=normal,who=finger,made=made,parts=parts,k=k,hand=hand,R=R,at=at,thing=thing,kind=kind,on=on)
     # Light and shade in broad shapes: from normals that are smoothed within each finger.
@@ -379,8 +384,9 @@ POSES={
  'calm':dict(fingers=[[-7,12,14,8],[0,14,16,8],[6,17,18,9],[13,22,18,10]],thumb=[(-.8,.5,-.34),(-.7,.68,-.22),(-.62,.76,-.2)],yaw=38,roll=60,pitch=25,zoom=23,shift=(2.6,-.8)),
  # A card between the thumb and the side of the index, as one hands it over.
  'hold':dict(wide=2,fingers=[[-2,54,62,30],[0,62,66,34],[2,68,70,36],[5,72,72,36]],thumb=(-5.36,9.8,-3.6,-1,.2,.35),yaw=74,roll=87,pitch=0,zoom=31,shift=(14.6,.6),hold=sheet((-4.36,17.6,-1.2),(0,-1,0),(0,0,1),8.6,5.2,.05,.1)),
- # A phone in the player's own hand.
- 'phone':dict(fingers=[[-8,16,82,46],[-2,18,84,46],[4,22,84,44],[12,28,78,44]],thumb=(-7.6,8.8,-4.3,-1,-.3,.4),yaw=180,roll=26,pitch=0,zoom=21,shift=(.4,-7.2),hold=sheet((-1.5,9.2,-2.75),(-.9,-.44,0),(-.44,.9,0),3.9,7.9,.4,.9)),
+ # A phone in the player's own hand: the four fingers go behind it and round its edge, the thumb comes round
+ # the other. Nothing may pass through it, so the angles are a fit against its sides, not a guess.
+ 'phone':dict(fingers=[[3,13,89,68],[-1,30,103,64],[7,40,101,62],[13,45,93,57]],thumb=(-7.17,6.28,-3.69,-.73,-.67,-.39),arm=(.242,-.97,0),yaw=180,roll=50,pitch=0,zoom=24.5,shift=(-1.2,-2.7),hold=sheet((-3.4,7.4,-2.2),(-.53,-.848,0),(-.848,.53,0),3.55,7.19,.4,.9)),
  'salute':dict(fingers=[[-1,4,6,4],[2,3,6,4],[2,76,100,60],[4,78,100,60]],thumb=[(-.82,.5,-.28),(-.72,.68,-.12),(-.6,.8,0)],yaw=28,roll=34,pitch=2,zoom=24,shift=(2.2,-4.6)),
  'watch':dict(wide=1.3,fingers=LOOSE,thumb=[(-.6,.72,-.36),(-.3,.9,-.32),(-.1,.94,-.34)],yaw=12,roll=82,pitch=0,zoom=29,shift=(3.4,.2)),
  'limp':dict(fingers=[[-4,14,20,12],[0,18,22,12],[3,22,24,14],[8,26,26,14]],thumb=[(-.62,.7,-.36),(-.36,.88,-.3),(-.2,.92,-.34)],arm=(0,-.42,-.9),yaw=70,roll=158,pitch=0,zoom=23,shift=(-1.6,4.6)),

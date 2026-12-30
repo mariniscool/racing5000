@@ -90,7 +90,7 @@ const career=(()=>{
  let said=-1,until=0;
  function say(who,words,seconds=3.4){
   $('radioFace').innerHTML=scenes.hand(who,'wheel');$('radioName').textContent=story.people[who].name;$('radioWords').textContent=words;
-  radio.style.setProperty('--who',hue(story.people[who].color));radio.hidden=false;until=run.time+seconds;jukebox.blip()
+  radio.style.setProperty('--who',hue(story.people[who].color));radio.hidden=false;until=run.time+seconds;jukebox.blip();scenes.speak(who,words,'radio',.16)
  }
  function draw(){
   if(!step||mode!=='drive'){if(!radio.hidden&&mode!=='pause')radio.hidden=true;return}
