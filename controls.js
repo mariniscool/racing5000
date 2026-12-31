@@ -1,23 +1,9 @@
 'use strict';
 (()=>{
- const options=$('settings'),sectors=$('practiceMenu'),races=$('raceMenu'),chases=$('chaseMenu'),drifts=$('driftMenu'),hidden=$('secretMenu');
+ const options=$('settings'),sectors=$('practiceMenu'),races=$('raceMenu'),chases=$('chaseMenu'),drifts=$('driftMenu'),hidden=$('secretMenu'),friends=$('friends');
  const modalOpen=()=>!!document.querySelector('dialog[open]');
  const drivingKeys=['ArrowLeft','ArrowRight','ArrowDown','ArrowUp','KeyA','KeyD','KeyS','KeyW','Space'];
  const startButton=$('start'),pauseButton=$('pause');
- const share=$('shareTime');
- share.hidden=practice;
- share.onclick=async()=>{
-  if(practice||mode!=='finish')return;
-  const text='SORA · '+world.label.toUpperCase()+' · '+model.name+(soraBoard.tuned?' TUNED':'')+' · '+clock(run.time);
-  if(navigator.share){
-   try{await navigator.share({text});return}catch(e){if(e.name==='AbortError')return}
-  }
-  try{
-   await navigator.clipboard.writeText(text);
-   share.textContent='COPIED';
-   setTimeout(()=>share.textContent='SHARE TIME',1600)
-  }catch{window.prompt('COPY TIME',text)}
- };
  function pause(){if(mode==='drive')change('pause')}
  function openPanel(dialog){
   pause();dialog.showModal();dialog.scrollTop=0
@@ -28,7 +14,8 @@
  $('chaseBtn').onclick=()=>openPanel(chases);
  $('driftBtn').onclick=()=>{driftRun.open();openPanel(drifts)};
  $('secretBtn').onclick=()=>{secrets.list();openPanel(hidden)};
- for(const dialog of [sectors,races,chases,drifts,hidden,options]){
+ $('friendsBtn').onclick=$('shareTime').onclick=()=>{challenge.show();openPanel(friends)};
+ for(const dialog of [sectors,races,chases,drifts,hidden,friends,options]){
   dialog.querySelector('.close').onclick=()=>dialog.close();
   dialog.addEventListener('click',e=>{
    if(beside(dialog,e))dialog.close()
@@ -50,7 +37,7 @@
  let learned=false;try{learned=!!localStorage.getItem(LESSON)}catch{}
  first.style.setProperty('--photo','url('+driftPicture+')');
  function begin(){
-  if(learned||mode!=='ready'){toggle();return}
+  if(learned||mode!=='ready'||challenge.on&&!challenge.line){toggle();return}
   let left=6;drive.disabled=true;first.showModal();
   (function count(){
    if(left){drive.textContent='WAIT '+left--;setTimeout(count,1000);return}
@@ -103,8 +90,8 @@
  };
  $('soundSetting').onclick=()=>$('mute').click();
  $('musicSetting').onclick=()=>$('music').click();
- // A page may sound from the first time it is touched.
- for(const e of ['pointerdown','keydown'])window.addEventListener(e,()=>{if(!muted){sound();volume()}},{once:true});
+ // A page may sound from the first time it is touched. A finger counts for that only once it lifts.
+ for(const e of ['pointerdown','click','keydown'])window.addEventListener(e,()=>{if(!muted){sound();volume()}},{once:true});
  // Clicking a HUD icon with the mouse should not steal the next drift input.
  for(const b of document.querySelectorAll('nav button')){
   b.addEventListener('click',e=>{if(e.detail!==0)b.blur()})

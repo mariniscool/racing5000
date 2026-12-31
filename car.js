@@ -12,11 +12,11 @@ const garage=[
  {id:'hyper',shape:hyper,name:'HYPERCAR',about:'Fastest of all, runs wide',voice:[1.3,1900,5],medals:[.912,.9]}];
 // The car on the road: the one the link asks for, which is then chosen, or else the
 // last one chosen. It has to be the player's own (money.js), except in practice: that is
-// where any car can be tried.
+// where any car can be tried. The story can ask for one, and a friend lends theirs (challenge.js).
 let model=garage[0];
 {const pick=id=>garage.find(c=>c.id===id&&wallet.owns(id)),asked=pick(routeParams.get('car'));
  try{if(asked)localStorage.setItem('sora-car',asked.id);model=pick(localStorage.getItem('sora-car'))||model}catch{}
- model=!practice&&garage.find(c=>c.id===world.episode?.car)||asked||practice&&garage.find(c=>c.id===routeParams.get('car'))||model}
+ model=!practice&&garage.find(c=>c.id===(world.episode?.car||challenge.ride?.car))||asked||practice&&garage.find(c=>c.id===routeParams.get('car'))||model}
 const car=new T.Group(),body=new T.Group(),wheels=[],tail=[];
 scene.add(car);car.add(body);
 function mesh(geo,mat,parent=body,x=0,y=0,z=0){

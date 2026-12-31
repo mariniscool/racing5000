@@ -89,8 +89,9 @@ const soraBoard=(()=>{
   if(mode==='drive')change('pause');
   route=world.board;seat=model.id;kit=tuned;name.value=player;paint();modal.showModal();modal.scrollTop=0
  }
+ const call=v=>{player=clean(v);write(playerKey,player)};
  function rename(){
-  player=clean(name.value);name.value=player;write(playerKey,player);
+  call(name.value);name.value=player;
   const on=boardOf(route,seat,kit);
   if(mode==='finish'&&lastResult?.route===on){
    const scores=load(on),entry=scores.find(s=>s.id===lastResult.id);
@@ -158,10 +159,11 @@ const soraBoard=(()=>{
   return [valid(ideal)&&'IDEAL RIDE '+clock(ideal.reduce((a,b)=>a+b)),
    daily[1]<Infinity&&'DAILY GOAL S'+(daily[0]%sectors+1)+' '+clock(daily[1])+(daily[2]?' ✓':'')].filter(Boolean).join(' · ')
  }
- // The best time stands over the clock, but for a moment after every sector.
+ // The best time stands over the clock, or the one to beat of a friend (challenge.js), but for a moment
+ // after every sector.
  function bestLabel(){
-  const el=byId('record'),t=best();until=0;
-  el.textContent=t?'Best ride  '+clock(t):'';el.hidden=practice||!t||mode==='finish';
+  const el=byId('record'),rival=mode==='ready'?null:challenge.line,t=rival?rival.time:best();until=0;
+  el.textContent=t?(rival?'Beat':'Best ride')+'  '+clock(t):'';el.hidden=practice||!t||mode==='finish';
   el.className=el.style.color=''
  }
  function reset(){
@@ -169,7 +171,7 @@ const soraBoard=(()=>{
   splitKey=key(mine())+'-sectors';dailyKey=key(mine())+'-daily';
   targets=world.medals?.map((t,i)=>Math.round(t*model.medals[i>>1]));
   nextSector=1;splits=[];lastResult=null;previous=null;reached=false;until=0;
-  reference=load(mine())[0]?.splits;ideal=sectorStarts.map(()=>Infinity);goals();
+  reference=challenge.line?.splits||load(mine())[0]?.splits;ideal=sectorStarts.map(()=>Infinity);goals();
   byId('timer').style.color=''
  }
  function progress(d){
@@ -194,19 +196,22 @@ const soraBoard=(()=>{
  function summary(d){
   if(practice)return 'SECTOR '+(practiceIndex+1)+' COMPLETE<small><b>'+clock(d.time)+'</b>Practice, not ranked</small>';
   const rank=lastResult?load(mine()).findIndex(s=>s.id===lastResult.id)+1:0;
+  // Against a friend all of it compares with that ride.
+  const rival=challenge.line,other=rival||previous;
   let headline='FINISH',progressText='First ride';
-  if(previous){
-   const delta=Math.round(d.time*100)-Math.round(previous.time*100);
-   if(delta<0)headline='NEW RECORD';
-   progressText=delta===0?'Record matched':(Math.abs(delta)/100).toFixed(2)+' s '+(delta<0?'faster':'behind record')
+  if(other){
+   const delta=Math.round(d.time*100)-Math.round(other.time*100),much=(Math.abs(delta)/100).toFixed(2)+' s ';
+   if(rival)headline=delta<0?'YOU WIN':delta?'NOT YET':'DEAD HEAT';
+   else if(delta<0)headline='NEW RECORD';
+   progressText=delta===0?rival?'As fast as '+challenge.name:'Record matched':much+(rival?(delta<0?'faster than ':'behind ')+challenge.name:delta<0?'faster':'behind record')
   }
   const tiles=splits.map((sec,i)=>{
-   const ref=previous?.splits?.[i];
+   const ref=other?.splits?.[i];
    const diff=Number.isFinite(ref)?Math.round(sec*100)-Math.round(ref*100):null;
    const note=diff===null?'':'<em class="'+(diff>0?'lost':'')+'">'+(diff>0?'+':'')+(diff/100).toFixed(2)+' s</em>';
    return '<span><i>S'+(i+1)+'</i>'+clock(sec)+note+'</span>'
   }).join('');
-  return headline+'<small><b>'+clock(d.time)+'</b>'+(rank?'Place '+rank:'Outside top 10')+' · '+d.boosts+' BOOSTS'+(d.perfect?' · '+d.perfect+' PERFECT':'')+(d.longest>1?' · CHAIN ×'+d.longest:'')+'<br>'+progressText+(reached?' · Daily goal ✓':'')+(targets?'<br>'+medal(d.time):'')+'</small><div class="sectors">'+tiles+'</div>'
+  return headline+'<small><b>'+clock(d.time)+'</b>'+(rival?challenge.name+' '+clock(rival.time):rank?'Place '+rank:'Outside top 10')+' · '+d.boosts+' BOOSTS'+(d.perfect?' · '+d.perfect+' PERFECT':'')+(d.longest>1?' · CHAIN ×'+d.longest:'')+'<br>'+progressText+(reached?' · Daily goal ✓':'')+(targets?'<br>'+medal(d.time):'')+'</small><div class="sectors">'+tiles+'</div>'
  }
  function state(m){
   bestLabel();
@@ -226,6 +231,6 @@ const soraBoard=(()=>{
   }
   if(m==='drive')document.activeElement?.blur()
  }
- return {showingSplit:()=>until>0,shownFor:()=>performance.now()-shown,latestId:()=>lastResult?.id,medal,goalText,record,rewards,get tuned(){return tuned},best,reset,progress,summary,state,key,load,board:mine}
+ return {showingSplit:()=>until>0,shownFor:()=>performance.now()-shown,latestId:()=>lastResult?.id,medal,goalText,record,rewards,call,get player(){return player},get tuned(){return tuned},best,reset,progress,summary,state,key,load,board:mine}
 })();
 function saveResult(d){soraBoard.record(d)}

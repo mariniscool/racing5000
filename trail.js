@@ -1,6 +1,6 @@
 'use strict';
-// The best ride, sampled by distance after traffic penalties: the line it drove, and
-// what the ghost needs to drive it again (ghost.js). No physics objects or times from
+// The best ride, or that of a friend (challenge.js), sampled by distance after traffic penalties: the
+// line it drove, and what the ghost needs to drive it again (ghost.js). No physics objects or times from
 // the trace are ever fed back into a ride.
 const bestLine=(()=>{
  const key=()=>soraBoard.key(soraBoard.board())+'-line',option=$('lineSetting'),delta=$('lineDelta');
@@ -21,21 +21,26 @@ const bestLine=(()=>{
  option.onchange=()=>{try{localStorage.setItem('sora-line',option.checked?'1':'0')}catch{}};
  function reset(){
   reference=markers=ride=null;trace=[0,215,0];moves=[0,0];exits=[];ways=[];road.visible=false;delta.hidden=true;
-  if(practice)return;
+  // Who was challenged follows the line of that ride (challenge.js).
+  const data=challenge.line||best();if(!data)return;
+  const own=data.moves;reference=data.samples;
+  ride={samples:reference,time:data.time,moves:Array.isArray(own)&&own.length===2*count&&own.every(v=>Number.isInteger(v)&&abs(v)<=80)?own:null,ways:roads(data.ways)};
+  markers=new Set(Array.isArray(data.exits)?data.exits.filter(i=>Number.isInteger(i)&&i>=0&&i<count):[])
+ }
+ // The best ride on this road in this car as it is kept, or null.
+ function best(){
+  if(practice)return null;
   const score=soraBoard.load(soraBoard.board())[0];
-  if(!score)return;
+  if(!score)return null;
   let data=pending;
-  if(!data||data.id!==score.id)try{data=JSON.parse(localStorage.getItem(key()))}catch{return}
+  if(!data||data.id!==score.id)try{data=JSON.parse(localStorage.getItem(key()))}catch{return null}
   const a=data?.samples;
-  if(data?.id!==score.id||!Array.isArray(a)||a.length!==3*count)return;
+  if(data?.id!==score.id||!Array.isArray(a)||a.length!==3*count)return null;
   for(let i=0;i<a.length;i+=3){
    if(!Number.isFinite(a[i])||a[i]<0||a[i]>Math.round(score.time*100)||i&&a[i]<a[i-3]||
-      !Number.isInteger(a[i+1])||abs(a[i+1])>2000||!Number.isInteger(a[i+2])||abs(a[i+2])>2000)return
+      !Number.isInteger(a[i+1])||abs(a[i+1])>2000||!Number.isInteger(a[i+2])||abs(a[i+2])>2000)return null
   }
-  reference=a;
-  const own=data.moves;
-  ride={samples:a,time:score.time,moves:Array.isArray(own)&&own.length===2*count&&own.every(v=>Number.isInteger(v)&&abs(v)<=80)?own:null,ways:roads(data.ways)};
-  markers=new Set(Array.isArray(data.exits)?data.exits.filter(i=>Number.isInteger(i)&&i>=0&&i<count):[])
+  return {...data,time:score.time}
  }
  // The places of a stored line, as [place, from, to]. One this game doesn't know is left out.
  const roads=list=>(Array.isArray(list)?list:[]).flatMap(w=>{
@@ -60,11 +65,13 @@ const bestLine=(()=>{
    moves.push(Math.round(pose.yaw*100),Math.round(9*clamp(max(d.boost,d.pad)/.35)))
   }
  }
+ // The line of the ride that just ended, as it is kept.
+ const drawn=d=>({time:d.time,samples:trace,moves,exits,ways:ways.filter(w=>w.length>2&&w[2]>w[1])});
  function finish(d){
   if(practice||trace.length!==count*3)return;
   const score=soraBoard.load(soraBoard.board())[0];
   if(!score||score.id!==soraBoard.latestId())return;
-  pending={id:score.id,time:d.time,samples:trace,moves,exits,ways:ways.filter(w=>w.length>2&&w[2]>w[1]),tape:replay.tape};
+  pending={id:score.id,...drawn(d),tape:replay.tape};
   try{localStorage.setItem(key(),JSON.stringify(pending));pending=null}catch{}
  }
  // Build once on first use, then move the draw range. Gold arrowheads
@@ -102,7 +109,7 @@ const bestLine=(()=>{
   const j=min(count-2,floor(d.s/stride)),i=j*3;
   if(!hide){
    const diff=Math.round(d.time*100-mix(a[i],a[i+3],d.s/stride-j));
-   hud('lineDelta','text','PB '+(diff<0?'−':'+')+(abs(diff)/100).toFixed(2)+' S');
+   hud('lineDelta','text',(challenge.line?.name||'PB')+' '+(diff<0?'−':'+')+(abs(diff)/100).toFixed(2)+' S');
    hud('lineDelta','color',diff>0?'#ffb797':'#84ffec')
   }
   if(!road.visible)return;
@@ -113,5 +120,5 @@ const bestLine=(()=>{
  }
  const arrow=[[0,-.58],[.24,0],[.88,0],[0,.58],[.24,0],[.88,0]];
  const corners=[[0,-.13],[0,.13],[.78,.05],[0,-.13],[.78,.05],[.78,-.05]];
- return {reset,sample,finish,frame,road,stride,wayAt,get ride(){return ride}}
+ return {reset,best,sample,drawn,finish,frame,road,stride,wayAt,get ride(){return ride}}
 })();

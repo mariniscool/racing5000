@@ -15,7 +15,7 @@ const roaming=()=>replay.on||photo.on;
 const replay=(()=>{
  const GAS=1,BRAKE=2,LEFT=4,RIGHT=8,DRIFT=16,PAUSED=32,STEP=.01,TENTH=10;
  let tape=null,log=[],n=0,cell=0,spent=0,broke=false,downs=0;
- let on=false,quiet=false,ended=false,still=false,rate=1,tail=0,was='',before=null;
+ let on=false,quiet=false,ended=false,still=false,rate=1,tail=0,was='',before=null,fresh=false;
  // A tape for the ride that begins.
  function load(){log=[];n=downs=0;broke=false;return tape={car:model.id,parts:wallet.parts(model.id),luck:traffic.luck,keys:[],steps:0}}
  // Before every step of a ride: what is pressed goes on the tape, or comes off it.
@@ -53,6 +53,9 @@ const replay=(()=>{
   if(to>tape.steps)while(after(.05));
   quiet=false;muted=loud;before=null;accumulator=0
  }
+ // Drives a ride that wasn't driven here (challenge.js) out of sight, for its line (trail.js) and its log.
+ // False when it doesn't reach the finish. The car stays there: a reset has to follow.
+ function learn(t){tape=t;log=[];downs=0;on=fresh=true;start();skip(Infinity);on=fresh=false;ready(mode);return mode==='finish'}
  // What a ride does at its end, a replay does without the results.
  function change(m){
   if(m==='pause'){hold(true);return}
@@ -212,16 +215,17 @@ const replay=(()=>{
  let want=-1;const seek=to=>{want=clamp(floor(to),0,tape.steps-1)};
  // m: how the ride ended.
  function ready(m){how=m;pace=finishSpeed;begin=log[0]?.s||0}
- function open(){
-  if(on||!tape.steps||!['finish','crash'].includes(mode)||crashing)return;
-  was=mode;on=true;still=false;rate=1;document.body.dataset.state='replay';choose(view);start();bar.open();show();$('replayPlay').focus()
+ // other: a ride that was not driven here, which can be seen before a ride starts.
+ function open(other){
+  if(on||!other&&(!tape.steps||!['finish','crash'].includes(mode)||crashing))return;
+  was=mode;if(other)learn(other);on=true;still=false;rate=1;document.body.dataset.state='replay';choose(view);start();bar.open();show();$('replayPlay').focus()
  }
  function close(){
   if(!on)return;
   if(photo.on)photo.close();
-  skip(Infinity);on=still=false;mode=was;document.body.dataset.state=mode;bar.root.hidden=true;draw();$('start').focus()
+  skip(Infinity);on=still=false;mode=was;document.body.dataset.state=mode;bar.root.hidden=true;if(mode==='ready'){dress();reset()}draw();$('start').focus()
  }
- $('watch').onclick=open;$('replayPlay').onclick=play;$('replayClose').onclick=close;$('replayPhoto').onclick=()=>photo.open();
+ $('watch').onclick=()=>open();$('replayPlay').onclick=play;$('replayClose').onclick=close;$('replayPhoto').onclick=()=>photo.open();
  $('replaySlow').onclick=()=>{rate=rate===1?.5:rate===.5?.25:1;bar.state()};
  $('replayAt').oninput=e=>seek(+e.target.value);
  addEventListener('keydown',e=>{
@@ -239,7 +243,7 @@ const replay=(()=>{
   else return;
   e.preventDefault()
  },true);
- const api={step:feed,load,hit,ear,show,paused(){broke=true},ready,change,frame,aim,open,close,skip,choose,seek,direct,hold,early:0,
-  get on(){return on},get still(){return on&&still},get follows(){return on&&(!shot||!cams[shot.kind]||shot.kind==='tail')},get tape(){return tape},get log(){return log},get shot(){return shot},get shots(){return shots},get view(){return view},get at(){return n},get rate(){return rate},get pace(){return on?tempo():1}};
+ const api={step:feed,load,learn,hit,ear,show,paused(){broke=true},ready,change,frame,aim,open,close,skip,choose,seek,direct,hold,early:0,
+  get on(){return on},get fresh(){return fresh},get still(){return on&&still},get follows(){return on&&(!shot||!cams[shot.kind]||shot.kind==='tail')},get tape(){return tape},get log(){return log},get shot(){return shot},get shots(){return shots},get view(){return view},get at(){return n},get rate(){return rate},get pace(){return on?tempo():1}};
  return api
 })();

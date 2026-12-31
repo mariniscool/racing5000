@@ -107,8 +107,8 @@ const wallet=(()=>{
    const n=level(s,car,part);if(n>2||!shop.parts.some(p=>p.id===part)||!spend(s,shop.levels[n]))return false;
    s.parts[car]={...plain(s.parts[car]),[part]:n+1};s.stock=s.stock.filter(c=>c!==car)
   }),
-  // The parts a car drives with, or null when it has none or they are switched off.
-  parts(car){const s=read();if(s.stock.includes(car))return null;const own=Object.fromEntries(shop.parts.map(p=>[p.id,level(s,car,p.id)]));return Object.values(own).some(Boolean)?own:null},
+  // The parts a car drives with, or null when it has none or they are switched off. A friend lends those of the ride (challenge.js).
+  parts(car){if(challenge.ride?.car===car)return challenge.ride.parts;const s=read();if(s.stock.includes(car))return null;const own=Object.fromEntries(shop.parts.map(p=>[p.id,level(s,car,p.id)]));return Object.values(own).some(Boolean)?own:null},
   tuning:car=>!read().stock.includes(car),
   tune:(car,on)=>change(s=>{s.stock=s.stock.filter(c=>c!==car);if(!on)s.stock.push(car)})
  }
