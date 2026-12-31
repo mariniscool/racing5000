@@ -136,6 +136,7 @@ soraTest('cup and prize-giving: the last round from start to paint',({check,sim}
   check(!cups.on('sora')&&cups.best('sora')===1,'it is kept');
   check(wallet.has('paint','sora')&&wallet.money===money+purse.total&&purse.lines.some(([what,n])=>what==='SORA CUP 1ST'&&n===80000),'the prize: '+JSON.stringify(purse.lines));
   check(!Object.keys(localStorage).some(k=>k.startsWith('sora-ranked-v'+RANKED_VERSION)&&JSON.parse(localStorage[k]).length),'a round was ranked');
+  relived(check,'the round');
   // From here nothing drives this round again.
   window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyR'}));check($('cup').open&&cup.page==='standings'&&mode==='finish'&&document.querySelectorAll('#cup .table li').length===6,'the standings');
   $('cupGo').click();check(podium.open&&cup.page==='podium'&&car.parent!==scene,'the prize-giving');

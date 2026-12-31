@@ -9,7 +9,7 @@ const bestLine=(()=>{
  // `moves`: how far the car stood across the road (1/100 rad) and its nitro (0 to 9). Lines
  // from before the ghost have no moves: it drives those without sliding. `ways` says which
  // samples were in a secret place (secrets.js), and so in the metres of its own road: its id,
- // the first sample there and the first one back.
+ // the first sample there and the first one back. `tape` has the keys of that ride (replay.js).
  let trace=[],moves=[],exits=[],ways=[],reference=null,ride=null,markers=null,pending=null;
  const geo=new T.BufferGeometry();
  let pos,colors;
@@ -64,7 +64,7 @@ const bestLine=(()=>{
   if(practice||trace.length!==count*3)return;
   const score=soraBoard.load(soraBoard.board())[0];
   if(!score||score.id!==soraBoard.latestId())return;
-  pending={id:score.id,time:d.time,samples:trace,moves,exits,ways:ways.filter(w=>w.length>2&&w[2]>w[1])};
+  pending={id:score.id,time:d.time,samples:trace,moves,exits,ways:ways.filter(w=>w.length>2&&w[2]>w[1]),tape:replay.tape};
   try{localStorage.setItem(key(),JSON.stringify(pending));pending=null}catch{}
  }
  // Build once on first use, then move the draw range. Gold arrowheads

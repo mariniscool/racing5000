@@ -95,7 +95,7 @@ const career=(()=>{
   radio.style.setProperty('--who',hue(story.people[who].color));radio.hidden=false;until=run.time+seconds;jukebox.blip();scenes.speak(who,words,'radio',.16)
  }
  function draw(){
-  if(!step||mode!=='drive'){if(!radio.hidden&&mode!=='pause')radio.hidden=true;return}
+  if(!step||mode!=='drive'||replay.on){if(!radio.hidden&&mode!=='pause')radio.hidden=true;return}
   const talk=step.radio||[],n=talk.findLastIndex(([at])=>run.s>=at*total);
   // Another try starts with what they think of the last one.
   if(said<0&&tries&&step.lost&&run.s>=.02*total){said=max(0,n);const [who,,words]=step.lost[(tries-1)%step.lost.length];say(who,words)}

@@ -126,7 +126,7 @@ for test in files:
     area_tests+='<script>\n'+code+'\n</script>\n'
 checks = prelude + area_tests + r"""
 <script>
-function testSession(){
+async function testSession(){
  let count=0;
  function check(ok,label){if(!ok)throw Error(label);count++}
  const sim=duration=>{for(let i=0;i<Math.round(duration*100)&&mode==='drive';i++)step(.01)};
@@ -203,7 +203,7 @@ function testSession(){
   if(!name.startsWith(only))continue;
   if(!soraKept)reset(),change('ready');clearInput();held={};muted=true;
   console.log('SORA_CASE',name);
-  fn({check:(ok,label)=>check(ok,name+': '+label),sim});
+  await fn({check:(ok,label)=>check(ok,name+': '+label),sim});
  }
  check(!renderer.getContext().getError(),'WebGL');
  console.log('SORA_TEST_OK',count,only||world.id,practiceStart,time,soraDetail);

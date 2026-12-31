@@ -118,12 +118,12 @@ const purse=(()=>{
  let open=false,own=true,slid=0,drifts=0,last=0,lines=[];
  const sum=()=>lines.reduce((all,[,n])=>all+n,0);
  return {
-  // paid: whether a drift pays here; in a drift run its points do (drift.js).
+  // paid: whether a drift pays here; in a drift run its points do (drift.js). A replay pays nothing.
   start(on,paid=true){open=on;own=paid;slid=drifts=last=0;lines=[]},
   // After every step: was says whether it drifted before, boosts how many it had and
   // metres how far it came.
   step(d,was,boosts,metres){
-   if(!open||!own)return;
+   if(!open||!own||replay.on)return;
    if(d.drifting){if(!was)slid=0;if(Math.abs(d.slip)>.2)slid+=metres;return}
    if(!was)return;
    const won=d.boosts>boosts,times=Math.min(pay.chain,Math.max(1,d.chain));
@@ -132,7 +132,7 @@ const purse=(()=>{
    slid=0;drifts+=last;wallet.earn(last)
   },
   // Something earned on the way, such as the daily goal: the player's at once too.
-  bonus(what,n){if(!open||!n)return;const line=lines.find(l=>l[0]===what);if(line)line[1]+=n;else lines.push([what,n]);wallet.earn(n)},
+  bonus(what,n){if(!open||!n||replay.on)return;const line=lines.find(l=>l[0]===what);if(line)line[1]+=n;else lines.push([what,n]);wallet.earn(n)},
   // The end of a ride: [what for, how much] for each reward. A drift over the line, d
   // being the car, still counts for its length.
   finish(rewards,d){

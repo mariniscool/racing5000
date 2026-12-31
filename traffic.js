@@ -18,10 +18,12 @@ const traffic=(()=>{
  const marker=new T.Sprite(new T.SpriteMaterial({map:icon,transparent:true,depthWrite:false}));
  walker.add(marker);
  let passes,walks,carAt=null,road=null,side=1,across=0;
+ // Who has gone by leaves the driver's sight, but not that of a replay: they go on there.
+ let by=null,left=null;
  // Lanes are named by their place on a 14 m road: 1.65, 4.7 and the oncoming
  // car's. Everyone drives where that lane runs on the road they are on, and a
  // walker crosses it from kerb to kerb.
- const oncomingX=()=>lane*spread(carAt),kerb=()=>half(road)-7;
+ const oncomingX=(s=carAt)=>lane*spread(s),kerb=(s=road)=>half(s)-7;
  let passed=false;
  // Same-direction traffic: a few cars, vans and trucks in the player's two
  // lanes, slower than the player. Each shows up 320 m ahead on road it never
@@ -92,9 +94,8 @@ const traffic=(()=>{
  function roof(s,o){const c=cars.find(c=>c.bus);return c&&abs(s-c.s)<5.6&&abs(o-c.offset)<1.2?ROOF:0}
  const narrow=[];
  for(let s=0;s<total;s+=2)if(half(s)<5.5){if(narrow.at(-1)?.[1]===s)narrow.at(-1)[1]=s+2;else narrow.push([s,s+2])}
- function lay(random,start,end){
-  let seed=world.traffic.seed;
-  const rand=random?Math.random:()=>(seed=seed*16807%2147483647)/2147483647,order=[0,1,2,3,4,5,6];
+ function lay(rand,start,end){
+  const order=[0,1,2,3,4,5,6];
   for(let i=6;i>0;i--){const j=floor(rand()*(i+1));[order[i],order[j]]=[order[j],order[i]]}
   const busy=[...crossings.map(c=>[c-95,c+60]),[busJump-90,busJump+260],...narrow];
   plan=[];
@@ -179,27 +180,30 @@ const traffic=(()=>{
    m.userData.lights(c.shove>.1,blink&&c.to<c.lane,blink&&c.to>c.lane,night.value);
   }
  }
- function reset(start=0){
+ // luck: what the dice of a practice ride start from, the same for its replay.
+ const dice=seed=>()=>(seed=seed*16807%2147483647)/2147483647;
+ let luck=0;
+ function reset(start=0,same){
   // Ranked events use road positions, never the player's speed. The
   // pedestrian's direction (+1 is to the right) and timing vary by district.
-  const random=typeof practice!=='undefined'&&practice;
-  const choose=(a,b)=>random&&Math.random()<.5?b:a,end=random?practiceEnd:total;
+  const random=typeof practice!=='undefined'&&practice;luck=same||(random?1+floor(Math.random()*2147483645):1);
+  const rand=dice(luck),choose=(a,b)=>random&&rand()<.5?b:a,end=random?practiceEnd:total;
   // Ranked uses the first pass and every crossing. Practice picks at random among the
   // options met before the sector ends (an oncoming car is met within
   // 190 m of its pass), so no warning leads to an event never reached.
   const pick=(options,ok,all=false)=>{
    if(!random)return (all?options:options.slice(0,1)).filter(ok);
-   const c=options.filter(ok);return c.length?[c[floor(Math.random()*c.length)]]:[]
+   const c=options.filter(ok);return c.length?[c[floor(rand()*c.length)]]:[]
   };
   passes=world.traffic.oncoming
-    .flatMap(o=>pick(o.map(n=>n+(random?Math.random()*70-35:0)),n=>n>=start&&n+190<=end));
+    .flatMap(o=>pick(o.map(n=>n+(random?rand()*70-35:0)),n=>n>=start&&n+190<=end));
   walks=world.crossings
     .flatMap(({at,side,lead})=>pick(at,s=>s-start>=145&&s<end,true)
-    .map(s=>({s,side:choose(side,-side),lead:random?200+Math.random()*200:lead})));
-  lay(random,start,end);cars=[];pace=0;contact=null;
+    .map(s=>({s,side:choose(side,-side),lead:random?200+rand()*200:lead})));
+  lay(random?rand:dice(world.traffic.seed),start,end);cars=[];pace=0;contact=null;
   busDue=busJump>=start&&busJump+250<=end;aim=false;
   for(const m of [...fleet.flat(),coach])m.visible=false;
-  carAt=road=null;walker.rotation.set(0,0,0);marker.visible=true;other.visible=walker.visible=false;
+  carAt=road=by=left=null;walker.rotation.set(0,0,0);marker.visible=true;other.visible=walker.visible=false;
  }
  // Project both vehicle footprints on the road and car axes.
  function overlap(d,x,z,w,l){
@@ -230,13 +234,13 @@ const traffic=(()=>{
    const gap=carAt-d.s;
    if(overlap(d,oncomingX()-d.offset,gap,.96,2.1))return 'car';
    if(!passed&&gap<9){passed=true;whoosh();if(abs(oncomingX()-d.offset)<2.9)ambience.honk(oncomingX()<d.offset?-.6:.6)}
-   if(gap< -16)carAt=null;
-  }
+   if(gap< -16){by=carAt;carAt=null}
+  }else if(by!==null)by-=16*dt;
   if(road===null&&walks.length&&walks[0].s-d.s<=walks[0].lead){
    const event=walks.shift();
    road=event.s;side=event.side;across=-7.55-kerb();
   }
-  if(road===null)return;
+  if(road===null){if(left!==null)across=min(across+WALK*dt,7.7+kerb(left));return}
   const gap=road-d.s;
   // The car can drive into them, but they never walk into the car: while it
   // stands or passes right in front of their feet, they wait there. Until they
@@ -244,26 +248,27 @@ const traffic=(()=>{
   if(overlap(d,side*across-d.offset,gap,.29,.29))return 'walker';
   const next=min(across+WALK*dt,7.7+kerb()),room=d.speed<15&&across<side*d.offset?.35:0;
   if(!overlap(d,side*next-d.offset,gap,.29+room,.29))across=next;
-  if(gap< -14)road=null;
+  if(gap< -14){left=road;road=null}
  }
  // Who drives or walks before `from` is out of sight (secrets.js).
  function draw(d,from=-1e9){
   drawFlow(from);
-  other.visible=carAt!==null&&carAt>=from;walker.visible=road!==null&&road>=from;
+  const seen=carAt??(replay.on?by:null),a=seen===null?-99:seen+16*replay.early,b=road??(replay.on?left:null);
+  other.visible=a>=max(from,-40);walker.visible=b!==null&&b>=from;
   if(other.visible){
-   other.position.copy(at(carAt,oncomingX(),.028));
-   other.rotation.set(Math.atan((at(carAt+1,oncomingX()).y-at(carAt-1,oncomingX()).y)/2),-heading(carAt),-lean(carAt),'YXZ');
+   const x=oncomingX(a);other.position.copy(at(a,x,.028));
+   other.rotation.set(Math.atan((at(a+1,x).y-at(a-1,x).y)/2),-heading(a),-lean(a),'YXZ');
   }
   if(walker.visible){
-   walker.position.copy(at(road,side*across,abs(across)>7.13+kerb()?.24:.034));
-   marker.visible=mode!=='crash';
-   walker.rotation.set(0,-heading(road)+(side<0?PI:0),0,'YXZ');
+   const edge=kerb(b);walker.position.copy(at(b,side*across,abs(across)>7.13+edge?.24:.034));
+   marker.visible=mode!=='crash'&&!replay.on&&!photo.on;
+   walker.rotation.set(0,-heading(b)+(side<0?PI:0),0,'YXZ');
    for(const part of walker.children)if(part.isMesh&&part.material.transparent)part.visible=true;
-   walker.userData.walk(across*5.2,across===7.7+kerb());
+   walker.userData.walk(across*5.2,across===7.7+edge);
    // They show up walking: the marker fades in over their first steps and is
    // gone once they are across.
-   const size=clamp((road-d.s)*.033,.68,3.8);
-   marker.material.opacity=clamp(min(across+7.55+kerb(),7.7+kerb()-across)/1.2);
+   const size=clamp((b-d.s)*.033,.68,3.8);
+   marker.material.opacity=clamp(min(across+7.55+edge,7.7+edge-across)/1.2);
    marker.scale.setScalar(size);
    marker.position.y=2.04+size*.5;
   }
@@ -272,7 +277,7 @@ const traffic=(()=>{
  // Is the car in or right beside someone?
  const near=d=>cars.some(c=>{const [L,W]=vehicleSizes[c.mesh.userData.type];return overlap(d,c.offset-d.offset,c.s-d.s,W/2+.5,L/2+1)})||
   carAt!==null&&overlap(d,oncomingX()-d.offset,carAt-d.s,1.5,3)||road!==null&&overlap(d,side*across-d.offset,road-d.s,1,1);
- return {tick,draw,reset,near,flow:()=>cars,plan:()=>plan,bumped:()=>contact,roof,bus:()=>cars.find(c=>c.bus),
+ return {tick,draw,reset,near,get luck(){return luck},flow:()=>cars,plan:()=>plan,bumped:()=>contact,roof,bus:()=>cars.find(c=>c.bus),
   // Aim the bus at a landing on its roof at land (s), time (s) from now, if
   // it can get there; false if not.
   aim(land,time){

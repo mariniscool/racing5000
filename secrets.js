@@ -139,7 +139,7 @@ const secrets=(()=>{
     if(audio&&!muted)note(72+hits*3,.32,.045,audio.currentTime,fxBus)
    }
    if(hits===3){
-    const first=log.add('set-'+p.id),n=first?pay.set:pay.repeat,sweep=++sets===places.length;
+    const first=!replay.on&&log.add('set-'+p.id),n=first?pay.set:pay.repeat,sweep=++sets===places.length;
     purse.bonus('SECRET SET',n);
     if(sweep)purse.bonus('ALL NINE',pay.sweep);
     const [a,b,c]=$('secretNote').children;
@@ -242,7 +242,7 @@ const secrets=(()=>{
   const inner=deep(s),outside=!inner||s>=detour.light;
   for(const p of places){
    const on=detour===p;
-   for(const g of p.groups){const {from,to,entry}=g.userData;g.visible=entry?s>p.gap[0]-330&&s<p.deep+110&&(on||s<p.door+30)&&!(g.userData.fence&&open())&&!(g.userData.plug&&on&&s>p.deep+12):on&&to>s-24&&from<s+330}
+   for(const g of p.groups){const {from,to,entry}=g.userData;g.visible=entry?s>p.gap[0]-330&&s<p.deep+110&&(on||s<p.door+30)&&!(g.userData.fence&&open())&&!(g.userData.plug&&on&&s>p.deep+12):on&&to>s-(roaming()?160:24)&&from<s+330}
    if(p.veil)p.veil.opacity=on?clamp(1-(s-p.deep)/12,0,1):1;
    if(on){
     p.move?.(skyTime.value,s,p);
@@ -254,8 +254,8 @@ const secrets=(()=>{
   }
   if(inner){
    for(const p of parts)p.visible=outside&&p.visible&&p.userData.s>=detour.to-1;
-   for(const g of landmarks)g.visible=outside&&within([g.userData.seen],floor((s+32)/64)*64)&&!stands(detour).has(g)
-  }else if(was)for(const g of landmarks)g.visible=within([g.userData.seen],floor((s+32)/64)*64);
+   for(const g of landmarks)g.visible=outside&&shows(g,floor((s+32)/64)*64)&&!stands(detour).has(g)
+  }else if(was)for(const g of landmarks)g.visible=shows(g,floor((s+32)/64)*64);
   if(inner||was){for(const o of [terrain.root,water,leaves,turf,sweep.mesh])if(o)o.visible=outside;sky.visible=outside||!!detour.roofless}
   was=inner;motes.draw(inner&&!outside?detour.dust:null,s);
   // The name of what was found, for four seconds.
@@ -263,7 +263,7 @@ const secrets=(()=>{
   hud('secretNote','opacity',on?min(1,age/.25,(4.2-age)/.5).toFixed(2):0)
  }
  function found(p){
-  const fresh=!practice&&log.add(p.id),won=fresh?prizes():[];seen=p;seenAt=run.time;
+  const fresh=!practice&&!replay.on&&log.add(p.id),won=fresh?prizes():[];seen=p;seenAt=run.time;
   const [a,b,c]=$('secretNote').children;a.textContent=fresh?'SECRET FOUND':'SECRET PLACE';b.textContent=p.name;c.textContent=fresh?log.found(world.id)+' / '+places.length+' · +'+dollars(pay.secret)+won.map(x=>' · NEW PAINT '+x.name).join(''):'';
   if(fresh)purse.bonus('SECRET PLACE',pay.secret);
   if(audio&&!muted){const t=audio.currentTime;(fresh?[62,69,74,78,81,86]:[69,74]).forEach((key,i)=>note(key,1.5,.05,t+.09*i,fxBus))}

@@ -116,8 +116,8 @@ const driftRun=(()=>{
   document.body.dataset.race=level||chase.level||race.level;
   $('driftTrial').hidden=!level
  }
- function restart(){
-  now=noteTime=noteRank=shown=0;result=null;dye.value.w=0;
+ function restart(again){
+  now=noteTime=noteRank=shown=0;if(!again)result=null;dye.value.w=0;
   if(mesh)mesh.visible=false;
   if(!level)return;
   if(!mesh)scene.add(mesh=paint());
