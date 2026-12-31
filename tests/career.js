@@ -41,16 +41,17 @@ soraTest('career opens on everything the version before had stored',({check})=>{
 soraTest('career: whatever is said can be shown, and every step can be started',({check})=>{
  if(!sunset||practice||world.round||world.episode)return;
  const ids=new Set(),signs=new Set(),words=(s,line)=>s.id+': '+line;
- for(const c of story.chapters){
-  const p=story.people[c.id],rival=rivals.drivers.find(d=>d.id===c.id),last=c.steps.at(-1);
-  check(rivals.duels[c.id]&&rival.name===p.name&&rival.color===p.color&&garage.some(g=>g.id===rivals.duels[c.id].car)&&shop.paint.some(x=>x.id===c.id&&x.rival===c.id)&&c.piece,c.id+' lacks something');
-  check(hands[c.id][p.sign]&&!signs.has(p.sign),c.id+' has no sign of their own');signs.add(p.sign);
+ // The last chapter has no piece of the map: it is where the map leads, against somebody who is in no race.
+ for(const c of [...story.chapters,story.last]){
+  const p=story.people[c.id],rival=rivals.drivers.find(d=>d.id===c.id),last=c.steps.at(-1),end=c===story.last;
+  check(rivals.duels[c.id]&&(end?!rival&&!c.piece:rival.name===p.name&&rival.color===p.color&&c.piece)&&garage.some(g=>g.id===rivals.duels[c.id].car)&&shop.paint.some(x=>x.id===c.id&&x.rival===c.id),c.id+' lacks something');
+  if(!end){check(hands[c.id][p.sign]&&!signs.has(p.sign),c.id+' has no sign of their own');signs.add(p.sign)}
   check(!last||last.kind==='duel'&&c.steps.filter(s=>s.kind==='duel').length===1,c.id+': the chapter does not end in its duel');
   for(const s of c.steps){
-   check(!ids.has(s.id)&&['ride','race','chase','drift','secret','duel'].includes(s.kind)&&!worlds[s.road].hidden&&(!s.look||cups.looks[s.road][s.look])&&cupPictures[s.road+(s.look?'-'+s.look:'')]&&s.pays>0&&s.title&&s.about,s.id+' lacks something');ids.add(s.id);
+   check(!ids.has(s.id)&&['ride','race','chase','drift','secret','duel'].includes(s.kind)&&!worlds[s.road].hidden&&(!s.look||cups.looks[s.road][s.look])&&(cupPictures[s.road+(s.look?'-'+s.look:'')]||!s.look&&mapPictures[s.road])&&s.pays>0&&s.title&&s.about,s.id+' lacks something');ids.add(s.id);
    check(career.asks(s)&&(s.kind!=='race'||s.goal>=1&&s.goal<=3&&s.level)&&(!s.crew||s.crew.length===5&&s.crew.every(id=>story.people[id]))&&(!['race','chase','duel'].includes(s.kind)||s.heat>0),s.id+' asks nothing');
    const said=[...s.before||[],...s.after||[]];let shot='';
-   check(s.before&&s.after&&said.length<30,s.id+' tells nothing');
+   check(s.before&&s.after&&said.length<(end?36:30),s.id+' tells nothing');
    for(const [who,gesture,text,to,thing] of said){
     shot=to||shot;check(text.length<=100&&!/[^\x20-\x7e…—é]/.test(text),words(s,text)+' does not fit');
     check(!who||story.people[who]&&(gesture==='hail'||gesture==='sink'?sculptures['arm'+who[0].toUpperCase()+who.slice(1)]:gesture==='call'||gesture==='message'||hands[who][gesture]),words(s,text)+' has no hand '+who+' '+gesture);
@@ -98,6 +99,18 @@ soraTest('career: its button, the chapters and the way to a step',({check})=>{
   $('careerClose').click();check(!$('career').open&&mode==='ready','closed')
  })}finally{career.go=go}
 });
+soraTest('career: the whole map leads to the last ride, and that opens its road',({check})=>{
+ if(world.round||world.episode||practice)return;
+ const go=career.go,{road,id}=story.last.steps[0],w=worlds[road];let to='';career.go=url=>to=url;
+ try{inStory(put=>{
+  const all=story.steps.map(s=>s.id),opens=()=>asked(w)===w;change('ready');
+  put({done:all.slice(0,3)});career.show();check(!opens()&&!$('careerMap').querySelector('button'),'it is open too early');$('careerClose').click();
+  put({done:all.filter(x=>x!==id)});career.show();const b=$('careerMap').querySelector('button');
+  check(!opens()&&story.next().id===id&&document.querySelectorAll('#careerMap .piece').length===5&&b,'no way to the last ride');b.click();check(to==='?career='+id,'went to '+to);
+  put({done:all});career.show();check(opens()&&!story.next()&&$('careerTitle').textContent==='TEAM SORA','the road stays shut');$('careerGo').click();check(to===w.query,'then went to '+to);
+  $('careerClose').click()
+ })}finally{career.go=go}
+});
 soraTest('career step: told, driven and won with what everybody starts with',({check})=>{
  const s=world.episode;if(!s)return;
  const go=career.go,was=graphics.chosen,told=[];let to='';career.go=url=>to=url;
@@ -135,7 +148,7 @@ soraTest('career step: told, driven and won with what everybody starts with',({c
   check(s.kind==='ride'||s.kind==='secret'||!Object.keys(localStorage).some(k=>k.startsWith('sora-ranked-v'+RANKED_VERSION)&&!k.endsWith('daily')&&JSON.parse(localStorage[k]).length),'a contest was ranked');
   toggle();listen(s.after);const next=story.next();
   check(!scenes.playing&&(s.kind==='duel'?$('career').open:to==='?career='+next.id),'after it comes '+to);
-  if(s.kind==='duel')check(document.querySelectorAll('#careerMap .piece').length===s.chapter.number,'the map has not grown');
+  if(s.kind==='duel')check(document.querySelectorAll('#careerMap .piece').length===min(5,s.chapter.number),'the map has not grown');
   check(new Set(told).size>=told.length-2,'says the same twice');
   // Again, for the fun of it: it pays as any ride does, and the story stays where it is.
   if($('career').open)$('careerClose').click()

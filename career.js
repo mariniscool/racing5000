@@ -41,7 +41,7 @@ const career=(()=>{
  function begin(s){
   if(!story.saved){show();$('careerHint').textContent=nowhere;return}
   const url='?career='+s.id;
-  if(world.id!==s.road||s.look||s.mirrored||s.crowd||world.round||world.episode||practice||world.mirrored||routeParams.has('light')){api.go(url);return}
+  if(world.id!==s.road||s.look||s.mirrored||s.crowd||s.empty||world.round||world.episode||practice||world.mirrored||routeParams.has('light')){api.go(url);return}
   step=world.episode=s;result=null;tries=0;try{history.replaceState(null,'',url)}catch{}
   if(s.car&&model.id!==s.car){model=garage.find(c=>c.id===s.car);for(const refit of refits)refit()}
   shut();set();reset();change('ready');window.draw();intro()

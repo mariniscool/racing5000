@@ -29,7 +29,7 @@ if not browser:
 page=(ROOT/'Sora.html').read_text(encoding='utf-8')
 assert '<script src=' not in page
 # Each query starts with the graphics level an earlier visit saved, or none.
-LEVELS={'?lang':None,'?kort&practice=2':0,'?practice=5':2,'?world=test':2,'?world=roads':1,'?world=sunrise':1,'?world=tokyo':2,'?cup=sora':1,'?career':1}
+LEVELS={'?lang':None,'?kort&practice=2':0,'?practice=5':2,'?world=test':2,'?world=roads':1,'?world=sunrise':1,'?world=tokyo':2,'?world=sky':1,'?cup=sora':1,'?career':1}
 # Every step of the career, with those before it done (tests/career.js). ?career has what a player of
 # the version before it had stored (tests/saved.json).
 STEPS=re.findall(r"\{id:'(\w+)',kind:",(ROOT/'story.js').read_text(encoding='utf-8'))
@@ -38,6 +38,8 @@ SAVED=json.loads((ROOT/'tests'/'saved.json').read_text(encoding='utf-8'))
 def kept(query):
     if query=='?career':
         return SAVED
+    if query=='?world=sky':
+        return {'sora-career':json.dumps({'done':STEPS})}
     step=query.partition('?career=')[2]
     return {'sora-career':json.dumps({'done':STEPS[:STEPS.index(step)]})} if step else {}
 # The last round of a cup that three wins have as good as decided. Only the tests whose
@@ -188,7 +190,7 @@ function testSession(){
   const t=run.time;
   // The bot drives the same ride every time. Another time means the driving
   // changed: see RANKED_VERSION in AGENTS.md.
-  const botTime={sunset:120.37,test:9.08,roads:41.8,sunrise:120.82,tokyo:121.06}[world.id];
+  const botTime={sunset:120.37,test:9.08,roads:41.8,sunrise:120.82,tokyo:121.06,sky:123.28}[world.id];
   check(abs(t-botTime)<.005,'bot time '+t.toFixed(2)+' instead of '+botTime);
   check(soraBoard.best()===Math.round(t*100)/100&&$('notice').querySelectorAll('.sectors span').length===sectorStarts.length,'result and splits');
   toggle();drive();

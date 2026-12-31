@@ -3,7 +3,7 @@
 // traffic is out of the way.
 function secretRide(p,{into=true,nitro=false,reaction=null,each=()=>{}}={}){
  const {tick}=traffic;reset();change('ready');clearInput();toggle();traffic.flow().length=0;traffic.tick=()=>null;
- run.s=p.from-420;run.speed=60;run.time=20;
+ run.s=max(0,p.from-420);run.speed=60;run.time=20;
  const {bumps,wrecks}=run;let steps=0,next=0,since=-1,target=0;
  try{
   while(mode==='drive'&&(detour||run.s<p.to+60)&&steps++<6000){
