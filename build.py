@@ -26,9 +26,9 @@ def embed(match):
 standalone = pattern.sub(embed, page)
 if not scripts or re.search(r'<script\b[^>]*\bsrc\s*=', standalone, re.I):
     raise ValueError('Unresolved script dependencies in offline build')
-files = ['index.html', *scripts, 'THREE-LICENSE.txt', 'README.md', 'sora.jpg', 'build.py',
+files = ['index.html', *scripts, 'THREE-LICENSE.txt', 'README.md', 'sora.jpg', 'share.jpg', 'build.py',
          'drift.test.js', 'integration.test.py', 'layout.test.py', 'tests/README.md', 'tests/saved.json', 'tools/browsers.py', 'tools/shots.py',
-         'tools/map-pictures.py', 'tools/cup-pictures.py', 'tools/secret-pictures.py', 'tools/drift-picture.py', 'tools/surfaces.py', 'tools/backdrop.py', 'tools/sculpt.py', 'tools/hands.py', 'tools/music.py', 'tools/props.blender.py', 'tools/car_kit.py',
+         'tools/map-pictures.py', 'tools/cup-pictures.py', 'tools/secret-pictures.py', 'tools/drift-picture.py', 'tools/share-picture.py', 'tools/surfaces.py', 'tools/backdrop.py', 'tools/sculpt.py', 'tools/hands.py', 'tools/music.py', 'tools/props.blender.py', 'tools/car_kit.py',
          *sorted(p.relative_to(ROOT).as_posix() for d, kind in (('tests', '*.js'), ('tools', 'car-*.py')) for p in (ROOT / d).glob(kind))]
 with ZipFile(ROOT / 'Sora-source.zip', 'w', ZIP_DEFLATED) as archive:
     for name in files:

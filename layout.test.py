@@ -47,11 +47,11 @@ addEventListener('load',()=>{
   add('brand',$('brand'),textRects);add('route',$('route'),textRects);
   for(const b of document.querySelectorAll('nav button'))add('#'+b.id,b);
   add('km',$('km').parentElement,e=>[...textRects($('km')),...textRects($('length'))]);
-  add('track',$('track'));add('switch',$('switch'));add('practiceBtn',$('practiceBtn'));add('trialBtn',$('trialBtn'));add('raceBtn',$('raceBtn'));add('chaseBtn',$('chaseBtn'));add('driftBtn',$('driftBtn'));add('cupBtn',$('cupBtn'));add('secretBtn',$('secretBtn'));add('garageBtn',$('garageBtn'));
+  add('track',$('track'));add('switch',$('switch'));add('practiceBtn',$('practiceBtn'));add('trialBtn',$('trialBtn'));add('raceBtn',$('raceBtn'));add('chaseBtn',$('chaseBtn'));add('driftBtn',$('driftBtn'));add('cupBtn',$('cupBtn'));add('friendsBtn',$('friendsBtn'));add('secretBtn',$('secretBtn'));add('garageBtn',$('garageBtn'));
   add('sectorLabel',$('sectorLabel'),textRects);
   add('clock',$('clock'),textRects);add('count',$('count'),textRects);
   add('dial',$('dial'));
-  add('start',$('start'));add('restart',$('restart'));add('share',$('shareTime'));add('help',$('help'),textRects);
+  add('start',$('start'));add('restart',$('restart'));add('share',$('shareTime'));add('peek',$('peek'));add('help',$('help'),textRects);
   add('fastRetry',$('fastRetry'));add('notice',$('notice'),textRects);
   add('pedalHint',$('pedalHint'),textRects);
   add('drift',$('drift'));add('coach',$('coach'),textRects);
@@ -163,6 +163,11 @@ addEventListener('load',()=>{
  drive();drive();draw();settle();items('finish');
  const finished=mode;
  $('watch').click();reelItems('replay');$('replayClose').click();
+ // Against a friend, with the longest name there is, and a link that doesn't work.
+ const way=[...$('switch').childNodes],dare=challenge.link({tape:replay.tape,time:run.time},'WWWWWWWWWWWWWW'),meet=(link,state)=>{challenge.enter(link);reset();change('ready');draw();settle();items(state)};
+ meet(dare,'challenge');toggle();run.s=300;run.time=12;draw();settle();items('against a friend');
+ run.s=practiceEnd-1;run.speed=50;step(.05);draw();settle();items('challenge finish');
+ meet(dare.slice(0,-9),'broken link');challenge.enter('');$('switch').replaceChildren(...way);
  race.choose(3);reset();change('ready');draw();settle();items('race ready');
  toggle();step(.01);draw();items('race countdown');
  for(let i=0;i<400;i++)step(.01);

@@ -1,7 +1,9 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23231636'/%3E%3Cpath d='M9 49L22 15h9L18 49zm14 0L36 15h9L32 49zm14 0L50 15h9L46 49z' fill='%2384ffe6'/%3E%3C/svg%3E">
-<meta name="description" content="A racing game in your browser: drift over two roads by the sea, race five drivers, outrun the police and build up a garage. Free, and it works offline.">
+<meta name="description" content="A racing game in your browser: drift over four roads, race your friends and outrun the police. Free, and it works offline.">
+<!-- What a chat shows with a link to the game. It wants whole addresses. -->
+<meta property="og:title" content="SORA"><meta property="og:description" content="A racing game in your browser: drift over four roads, race your friends and outrun the police. Free, with nothing to install."><meta property="og:type" content="website"><meta property="og:image" content="https://mariniscool.github.io/racing5000/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <title>Sora — Sunset Pass</title>
 <style>
 /* The page has two edges: the menus come in from the left, the speedometer from the
@@ -22,10 +24,10 @@ small{display:block;font-weight:500;font-size:13px;letter-spacing:.03em}
 h2,h3,p{margin:0}
 kbd{font:900 12px Pass;border:2px solid #fff6e866;border-radius:3px;background:var(--ink);padding:3px 6px;margin-right:3px}
 /* Buttons: the one that goes on wears the sky, the others ink. */
-:is(#start,#garageGo,#cupGo,#careerGo,#driftGo,.cups .go,#driftFirst .go,#careerMap .go){background:var(--stripe0);color:var(--ink);transform:skewX(-11deg);font:900 clamp(17px,1.5vw,25px)/1 Pass;padding:.75em 1.5em;white-space:nowrap;transition:background .15s}
-:is(#start,#garageGo,#cupGo,#careerGo,#driftGo,.cups .go,#driftFirst .go,#careerMap .go):hover{background:var(--cream)}
-:is(#restart,#watch,#shoot,#shareTime,#fastRetry,#garageTry,#garageTuning,#cupGarage,.cups .again,#nameForm button){background:#170c26d9;box-shadow:inset 0 0 0 2px #fff6e84d;color:var(--cream);transform:skewX(-11deg);font:900 clamp(13px,1vw,17px)/1 Pass;padding:.95em 1.2em;white-space:nowrap;text-decoration:none}
-:is(#restart,#watch,#shoot,#shareTime,#fastRetry,#garageTry,#garageTuning,#cupGarage,.cups .again,#nameForm button):hover{background:var(--cream);color:var(--ink)}
+:is(#start,#garageGo,#cupGo,#careerGo,#driftGo,#sendGo,.cups .go,#driftFirst .go,#careerMap .go){background:var(--stripe0);color:var(--ink);transform:skewX(-11deg);font:900 clamp(17px,1.5vw,25px)/1 Pass;padding:.75em 1.5em;white-space:nowrap;transition:background .15s}
+:is(#start,#garageGo,#cupGo,#careerGo,#driftGo,#sendGo,.cups .go,#driftFirst .go,#careerMap .go):hover{background:var(--cream)}
+:is(#restart,#watch,#peek,#shoot,#shareTime,#fastRetry,#garageTry,#garageTuning,#cupGarage,.cups .again,#nameForm button){background:#170c26d9;box-shadow:inset 0 0 0 2px #fff6e84d;color:var(--cream);transform:skewX(-11deg);font:900 clamp(13px,1vw,17px)/1 Pass;padding:.95em 1.2em;white-space:nowrap;text-decoration:none}
+:is(#restart,#watch,#peek,#shoot,#shareTime,#fastRetry,#garageTry,#garageTuning,#cupGarage,.cups .again,#nameForm button):hover{background:var(--cream);color:var(--ink)}
 /* The slab the menus stand on. It draws back to the left when the ride begins. */
 #slab{position:fixed;inset:0 auto 0 0;width:calc(var(--w) + 20vh + 3vw);z-index:-1;pointer-events:none;transition:transform .38s cubic-bezier(.5,0,.2,1),opacity .2s}
 #slab,.window{--d:calc(var(--w)*.982 + 19.1vh);background:linear-gradient(101deg,#170c26eb var(--d),transparent calc(var(--d) + 1px) calc(var(--d) + .22vw),var(--stripe2) calc(var(--d) + .22vw + 1px) calc(var(--d) + .5vw),transparent calc(var(--d) + .5vw + 1px) calc(var(--d) + .66vw),var(--stripe1) calc(var(--d) + .66vw + 1px) calc(var(--d) + 1.15vw),transparent calc(var(--d) + 1.15vw + 1px) calc(var(--d) + 1.3vw),var(--stripe0) calc(var(--d) + 1.3vw + 1px) calc(var(--d) + 2.15vw),transparent calc(var(--d) + 2.15vw + 1px))}
@@ -65,7 +67,7 @@ body[data-state=ready] #switch:hover{background:var(--stripe0)}body[data-state=r
 #help span{white-space:nowrap}body[data-state=drive] #help,body[data-state=finish] #help,body[data-state=crash] #help{display:none}
 #clock{text-shadow:0 2px 6px #190e30aa}
 #timer{font-size:clamp(25px,2.9vw,46px);line-height:1}#clock>small{margin-bottom:3px;font-size:clamp(12px,.95vw,16px)}
-#record{font-size:clamp(13px,1.05vw,18px);margin-bottom:6px}#record.split{font-size:clamp(20px,2.2vw,34px)}#lineDelta{color:var(--good)}
+#record{font-size:clamp(13px,1.05vw,18px);margin-bottom:6px}#record.split{font-size:clamp(20px,2.2vw,34px)}#lineDelta{color:var(--good)}#lineDelta.rival{font-weight:900;font-size:clamp(20px,2.2vw,34px);line-height:1.1}
 #earned{margin-left:.5em;font-weight:900;font-size:1.15em;color:var(--gold)}
 body[data-state=ready] #clock{order:-1}body[data-state=ready] :is(#timer,#clock>small),body[data-state=finish] #clock{display:none}
 body[data-state=ready] #record{margin:0;color:var(--soft)}body[data-state=ready] #clock:has(#record[hidden]){display:none}
@@ -77,7 +79,7 @@ body:is([data-state=replay],[data-state=photo])>:not(canvas,.reel,dialog),[data-
 .reel .row{display:flex;flex-wrap:wrap;align-items:center;gap:1.3vh 14px}.reel .row>b{font:italic 900 clamp(15px,1.3vw,22px)/1 Pass;font-variant-numeric:tabular-nums}#replayEnd{color:var(--soft)}
 .reel button{padding:.72em .95em;background:#fff6e81a;color:var(--cream);transform:skewX(-11deg);font:900 clamp(12px,.95vw,16px)/1 Pass;white-space:nowrap}
 .reel button:hover{background:var(--cream);color:var(--ink)}.reel button[aria-pressed=true],#photoSave{background:var(--stripe0);color:var(--ink)}
-.reel button kbd{margin-right:.6em;padding:2px 5px;font-size:.8em;color:var(--cream)}#replayPlay{min-width:3.4em}#replaySlow{margin-left:auto}#replayCams{display:flex;gap:5px}
+.reel button kbd{margin-right:.6em;padding:2px 5px;font-size:.8em;color:var(--cream)}#replayPlay{min-width:3.4em}#replaySlow{margin-left:auto}#replayCams{display:flex;flex-wrap:wrap;gap:5px}
 #replayAt{flex:1;min-width:0;height:30px;margin:0;appearance:none;cursor:pointer;background:linear-gradient(90deg,var(--stripe0) var(--done),#fff6e82e 0) 0 40%/100% 9px no-repeat,var(--marks) 0 78%/100% 4px no-repeat}
 #replayAt::-webkit-slider-thumb{appearance:none;width:7px;height:23px;margin-top:-4px;background:var(--cream)}#replayAt::-moz-range-thumb{width:7px;height:23px;border:0;border-radius:0;background:var(--cream)}
 #photoHelp{flex:1;display:flex;flex-wrap:wrap;gap:8px 20px;font-weight:500;font-size:clamp(13px,1vw,16px)}#photoHelp span{white-space:nowrap}
@@ -181,7 +183,10 @@ body:not([data-race="0"]) :is(#record,#shareTime){display:none!important}
 #rankRows tr{border-top:2px solid #fff6e81f}#rankRows tr:first-child{color:var(--gold)}#rankRows tr.myLap{background:var(--cream);color:var(--ink)}#rankRows span{display:block;font-size:11px;font-weight:500}
 #boardHint{margin:12px 0 0!important}#boardHint:empty{display:none}
 #nameForm{margin-top:14px}#riderLabel{display:block;margin-bottom:6px}#nameForm .pair{margin:0 6px 0 0}#nameForm .pair button{flex:none;min-width:84px}
-#raceBoard input{user-select:text;min-width:0;flex:1;padding:9px 11px;background:#fff6e81a;border:0;border-bottom:3px solid var(--stripe0);font:400 16px var(--text)}
+:is(#raceBoard,#friends) input{user-select:text;min-width:0;flex:1;padding:9px 11px;background:#fff6e81a;border:0;border-bottom:3px solid var(--stripe0);font:400 16px var(--text)}
+/* A ride for a friend as a link, and a link from one (challenge.js). */
+#friends label{display:block;margin:0 0 6px}#friends input{display:block;flex:none;width:100%}#friends .rangeLabel{align-items:baseline;margin:0 0 14px;font:italic 900 clamp(16px,1.5vw,25px)/1.1 Pass;color:var(--cream)}
+#sendGo{display:inline-block;margin:16px 14px 0 4px}#friends small{font:400 clamp(13px,1vw,16px)/1.4 var(--text);letter-spacing:0}#sendHint{display:inline-block}#send{padding-bottom:22px;margin-bottom:18px;border-bottom:2px solid #fff6e824}#openHint{margin-top:6px;min-height:1.4em}
 /* Before the first ride: why to drift, over a photo of one. */
 #driftFirst{inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;padding:0;border:0;color:var(--cream);background:linear-gradient(90deg,#170c26eb 8%,#170c26a6 36%,transparent 62%),var(--photo) 50% 50%/cover var(--ink);overflow:hidden}
 #driftFirst[open]{display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:2.2vh}#driftFirst>*{margin:0 0 0 var(--side);max-width:min(46vw,760px)}
@@ -353,8 +358,8 @@ body:is([data-state=finish],[data-state=crash]) .goal{margin-top:1.6vh;font-size
 <div id="progress"><b id="km">0.00</b> <span id="length"></span><div id="track"><div id="bar"></div></div><small id="sectorLabel" hidden></small></div>
 <nav><button id="options" aria-label="Settings" title="Settings" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><g fill="none"><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></g></svg></button><button id="podium" aria-label="Leaderboard" aria-haspopup="dialog" title="Leaderboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v1h4v3q0 6-6 7a7 7 0 0 1-4 2v3h5v2H6v-2h5v-3a7 7 0 0 1-4-2Q1 13 1 7V4h4zM5 6H3v1q0 3 2.8 4.4A13 13 0 0 1 5 6zm14 0a13 13 0 0 1-.8 5.4Q21 10 21 7V6z"/></svg></button><button id="music" aria-label="Music on or off" title="Music on/off (N)" aria-pressed="false">♫</button><button id="mute" title="Sound on/off (M)" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M2 9h5l6-5v16l-6-5H2z"/><g stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round"><path id="waves" d="M16 8Q20 12 16 16M19 5Q26 12 19 19"/><path id="cross" d="M16 9l6 6m0-6l-6 6"/></g></svg></button><button id="pause" aria-label="Pause" title="Pause (P)">Ⅱ</button></nav></header>
 <div id="panel"><div id="notice"></div>
-<div id="modes" role="group" aria-label="Ways to play"><a id="switch"></a><button id="careerBtn" aria-haspopup="dialog">Career <span></span></button><button id="trialBtn">Time trial <span></span></button><button id="raceBtn" aria-haspopup="dialog">Race <span></span></button><button id="chaseBtn" aria-haspopup="dialog">Chase <span></span></button><button id="driftBtn" aria-haspopup="dialog">Drift <span></span></button><button id="cupBtn" aria-haspopup="dialog">Cups <span></span></button><button id="practiceBtn" aria-haspopup="dialog">Practice <span></span></button><button id="secretBtn" aria-haspopup="dialog">Secrets <span></span></button><button id="garageBtn" aria-haspopup="dialog">Garage <span></span></button></div>
-<div id="menu"><button id="start">START RIDE　❯❯</button><button id="shareTime">SHARE TIME</button><button id="restart">↻ RESTART</button><button id="watch">▶ REPLAY</button><button id="shoot">PHOTO MODE</button></div>
+<div id="modes" role="group" aria-label="Ways to play"><a id="switch"></a><button id="careerBtn" aria-haspopup="dialog">Career <span></span></button><button id="trialBtn">Time trial <span></span></button><button id="raceBtn" aria-haspopup="dialog">Race <span></span></button><button id="chaseBtn" aria-haspopup="dialog">Chase <span></span></button><button id="driftBtn" aria-haspopup="dialog">Drift <span></span></button><button id="cupBtn" aria-haspopup="dialog">Cups <span></span></button><button id="friendsBtn" aria-haspopup="dialog">Friends <span></span></button><button id="practiceBtn" aria-haspopup="dialog">Practice <span></span></button><button id="secretBtn" aria-haspopup="dialog">Secrets <span></span></button><button id="garageBtn" aria-haspopup="dialog">Garage <span></span></button></div>
+<div id="menu"><button id="start">START RIDE　❯❯</button><button id="shareTime" aria-haspopup="dialog">CHALLENGE</button><button id="restart">↻ RESTART</button><button id="watch">▶ REPLAY</button><button id="peek" hidden>▶ WATCH THE RIDE</button><button id="shoot">PHOTO MODE</button></div>
 <div id="clock"><div id="raceHud" hidden><div id="place"></div><p id="ahead"><i id="aheadHue"></i><span id="aheadName"></span><b id="aheadGap"></b></p><p id="behind"><i id="behindHue"></i><span id="behindName"></span><b id="behindGap"></b></p></div><div id="chaseHud" hidden><div id="heat" role="img" aria-label="Heat"></div><p><span>POLICE</span><b id="copGap"></b></p><p><span>TAKEDOWNS</span><b id="downs"></b></p></div><div id="driftHud" hidden><div id="driftScore">0</div><small id="driftGoal"></small></div><small id="lineDelta" hidden></small><div id="record" hidden></div><small>Ride time <b id="earned"></b></small><div id="timer">00:00.00</div></div></div>
 <div id="help"><span><kbd>W</kbd><kbd>↑</kbd> Gas</span><span><kbd>A</kbd><kbd>D</kbd> Steer</span><span><kbd>Space</kbd> Drift, release on green</span><span><kbd>↓</kbd> Brake</span></div>
 <div id="dial"></div>
@@ -408,6 +413,22 @@ body:is([data-state=finish],[data-state=crash]) .goal{margin-top:1.6vh;font-size
 <div id="driftBest"><small>Your best runs here</small><div id="driftRows"></div></div>
 <button id="driftGo">START A DRIFT RUN</button>
 <button id="driftTrial" hidden>Back to the time trial</button>
+</dialog>
+<dialog id="friends" class="window" aria-labelledby="friendsTitle">
+<button class="close" autofocus>← Back</button>
+<h2 id="friendsTitle"></h2>
+<p>Send a ride as a link. Your friend races its ghost, on the same road in the same car, and can send one back.</p>
+<form id="send">
+<div id="sendRides" class="pair" role="group" aria-label="Ride"></div>
+<p class="rangeLabel"><span id="sendWhat"></span><b id="sendTime"></b></p>
+<label for="sendName">Your name, for your friend to see</label>
+<input id="sendName" maxlength="14" autocomplete="off" spellcheck="false">
+<button id="sendGo"></button><small id="sendHint" role="status"></small>
+</form>
+<p id="sendNone">Finish a time trial on this road first. Then you can send that ride.</p>
+<label for="openLink">Got a link? Paste it here</label>
+<input id="openLink" autocomplete="off" spellcheck="false">
+<small id="openHint" role="status"></small>
 </dialog>
 <dialog id="secretMenu" class="window" aria-labelledby="secretTitle">
 <button class="close" autofocus>← Back</button>
@@ -7226,6 +7247,151 @@ const story=(()=>{
 })();
 
 </script><script>
+'use strict';
+// Race a friend by link. Who finishes a time trial can send that ride: the link holds the car, its
+// parts and every key that was pressed (the tape of replay.js). There is no server: the ride stands
+// after the #, which a browser never sends along, and is kept nowhere else. Who opens the link drives
+// that road in that car, lent for as long as it takes, against the ghost of the ride, and can send one
+// back. All else is the time trial as ever.
+//
+// Before anything shows, the page drives the ride once more, out of sight. That gives the line its ghost
+// follows, and it is the proof: a ride that doesn't end on the time in the link misses a piece, or comes
+// from a game with other roads or other driving.
+//
+// This file loads before the page picks its world and car. What needs the game waits for enter().
+const challenge=(()=>{
+ // Where a link leads that was made in the offline file.
+ const HOME='https://mariniscool.github.io/racing5000/';
+ // Links hold numbers in the first two lists, so what is new goes at the end.
+ const DIGITS='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz',CARS=['coupe','hatch','cabrio','rally','hyper'],PARTS=['engine','nitro','tyres','drift'],LOOKS=['paint','rims','neon'];
+ // The number of a paint, rims or neon, which stays when others join it in the shop.
+ const mark=id=>[...id].reduce((n,c)=>(n*31+c.charCodeAt())%65521,7);
+ // The longest ride that fits, in steps of 0.01 s.
+ const MOST=65536;
+
+ // ---- A ride as text, of letters and digits only: a chat app may cut a link at anything else. All of it
+ // is one large number, which every choice multiplies by how many there were. In a `guess` what was chosen
+ // often takes less, and that halves the link (rANS). Once everything is read exactly 1 is left.
+ function guess(n){
+  const seen=Array(n).fill(1);let all=n;
+  return {
+   get all(){return all},find(r){let v=0;while(r>=seen[v])r-=seen[v++];return v},
+   share(v){const s=[seen.slice(0,v).reduce((a,b)=>a+b,0),seen[v],all];seen[v]+=24;all+=24;return s}
+  }
+ }
+ // What stands in a link, in this order. put(v, n) writes v, one of n numbers, or reads it; pick(v, guess)
+ // does so with one that is guessed. Changing anything here takes another format, the first number.
+ function fields(put,pick,{car,parts,look=[],time,name=[],keys=[]}={}){
+  const format=put(1,8),seat=CARS[put(CARS.indexOf(car),8)],levels=PARTS.map(p=>put(parts?.[p]||0,4)),worn=LOOKS.map((_,i)=>put(look[i],65536)),end=put(time,MOST),
+   letters=Array.from({length:put(name.length,64)},(_,i)=>put(name[i],256)),pressed=[],keyed=guess(64),lasts=guess(16);
+  let was=0,steps=0;
+  for(let i=0,n=2*put(keys.length/2,MOST/4);i<n;i+=2){
+   const now=pick(keys[i]^was,keyed)^was,e=pick(31-Math.clz32(keys[i+1]),lasts),long=(1<<e)+put(keys[i+1]-(1<<e),1<<e);
+   pressed.push(now,long);was=now&31;steps+=long
+  }
+  return {format,car:seat,parts:levels.some(Boolean)?Object.fromEntries(PARTS.map((p,i)=>[p,levels[i]])):null,look:worn,time:end,name:letters,keys:pressed,steps,luck:1}
+ }
+ function write(ride){
+  const list=[];let x=1n,text='';
+  fields((v,n)=>{list.push([v,1,n]);return v},(v,g)=>{list.push(g.share(v));return v},{...ride,name:[...new TextEncoder().encode(ride.name)]});
+  for(const [from,size,all] of list.reverse().map(a=>a.map(BigInt)))x=x/size*all+x%size+from;
+  for(;x;x/=62n)text+=DIGITS[x%62n];
+  return text
+ }
+ // The ride in a text, or null when it isn't whole. Anybody can write a link, so nothing in it is trusted.
+ function read(text){
+  if(!/^[0-9A-Za-z]{9,9000}$/.test(text))return null;
+  let x=0n;for(let i=text.length;i--;)x=x*62n+BigInt(DIGITS.indexOf(text[i]));
+  const left=n=>Number(x%BigInt(n)),take=(v,[from,size,all])=>{x=x/BigInt(all)*BigInt(size)+x%BigInt(all)-BigInt(from);return v};
+  const r=fields((_,n)=>{const v=left(n);return take(v,[v,1,n])},(_,g)=>{const v=g.find(left(g.all));return take(v,g.share(v))});
+  if(x!==1n||r.format!==1||!r.car||r.steps>=MOST)return null;
+  return {...r,name:new TextDecoder().decode(new Uint8Array(r.name)).replace(/\p{C}/gu,'').replace(/\s+/g,' ').trim().match(/^.{0,14}/su)[0]||'Your friend'}
+ }
+ // The road and the ride in a text with a link in it, or null when there is none.
+ function find(text){
+  const road=worlds[/[?&]world=([\w-]+)/.exec(text)?.[1]],code=/#ride=(\w+)/.exec(text)?.[1];
+  return !code||!road||road.hidden?null:{road,ride:read(code),query:'?world='+road.id+'#ride='+code}
+ }
+
+ // ---- The link this page was opened with, on a page of its own: no practice, cup or step of the career.
+ // line: what its ghost follows (trail.js), with name, look and what each sector took. Null when the link
+ // is broken, or its road still closed to this player.
+ let asked=find(location.href),line=null;
+ const on=()=>!!asked&&!practice&&!world.round&&!world.episode,given=()=>on()&&asked.road===world?asked.ride:null;
+ // Another link in the same tab only changes what stands after the #.
+ addEventListener('hashchange',()=>location.reload());
+ function enter(text=location.href){
+  asked=find(text);line=null;const ride=given();
+  if(ride){
+   bestLine.reset();
+   if(replay.learn(ride)&&abs(Math.round(run.time*100)-ride.time)<3){
+    const own=bestLine.drawn(run),{samples:a}=own,{stride}=bestLine,at=s=>{const i=min(floor(s/stride),a.length/3-2);return Math.ceil(mix(a[3*i],a[3*i+3],s/stride-i)-1e-3)/100};
+    line={...own,time:ride.time/100,name:ride.name,look:Object.fromEntries(LOOKS.map((k,i)=>[k,shop[k].find(x=>mark(x.id)===ride.look[i])||shop[k][0]])),splits:sectorStarts.map((s,i)=>at(sectorStarts[i+1]??total)-at(s))}
+   }
+  }
+  // The letters on the sign over the ghost come with the page.
+  document.fonts.ready.then(ghost.meet)
+ }
+ // Where the way on leads from a link that doesn't work.
+ const leave=()=>api.go(asked.ride&&asked.road!==world?'?career':'?world='+world.id);
+ // Names go into the page as text, whatever is in them.
+ const safe=s=>s.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+ // There nobody has the keys to drive with: the ride can only be watched.
+ const handheld=matchMedia('(hover:none) and (pointer:coarse)').matches;
+ function state(m){
+  const open=!practice&&!world.hidden&&!world.round&&!world.episode;
+  $('friendsBtn').hidden=!open||$('switch').hidden;$('shareTime').hidden=!open;$('shareTime').textContent=line?'SEND BACK':'CHALLENGE';
+  $('peek').hidden=!line||m!=='ready';$('start').hidden=$('help').hidden=!!line&&handheld;
+  // The gap to a friend is what a ride against them is about.
+  $('lineDelta').className=line?'rival':'';
+  if(!on())return;
+  for(const id of ['careerBtn','practiceBtn','trialBtn','raceBtn','chaseBtn','driftBtn','cupBtn','garageBtn'])$(id).hidden=true;
+  $('switch').href='?world='+world.id;$('switch').textContent='Leave the challenge ↗';
+  if(m!=='ready')return;
+  const say=(small,large,text)=>{$('notice').innerHTML='<div class="goal"><i>'+small+'</i>'+large+'<small>'+text+'</small></div>'},name=asked.ride&&safe(asked.ride.name);
+  if(line)say(name+' challenges you','BEAT '+clock(line.time),handheld?'You drive this game with a keyboard. Open the link on a computer to race, or watch the ride here.':name+' is the car of light. You both drive the '+model.name+(asked.ride.parts?' with the same parts':'')+'.');
+  else{
+   if(name&&asked.road!==world)say(name+' challenges you',asked.road.name+' IS STILL CLOSED','The career opens that road, and then this link works.');
+   else say('A ride from a friend','THIS LINK IS BROKEN','A piece of it is missing, or it comes from another version of the game. Ask for a new one.');
+   $('start').textContent='GO ON　❯❯'
+  }
+ }
+
+ // ---- The window (index.html): a ride to send, and a link to open.
+ let list=[],chosen=0;
+ // What can be sent: the ride that just ended, and the best one on this road in this car if its keys were kept.
+ function rides(){
+  const own=mode==='finish'&&!contest().level?{name:'THIS RIDE',time:run.time,tape:replay.tape}:null,best=bestLine.best();
+  return [own,best&&!(own&&abs(own.time-best.time)<.005)?{name:'BEST RIDE',time:best.time,tape:best.tape}:null].filter(r=>r?.tape?.steps&&r.tape.steps<MOST&&r.time*100<MOST)
+ }
+ const link=({tape,time},name)=>(/^http/.test(location.protocol)?location.origin+location.pathname:HOME)+'?world='+world.id+'#ride='+
+  write({...tape,name,time:Math.round(time*100),look:LOOKS.map(k=>mark(wallet.look(tape.car)[k].id))});
+ function fill(){
+  const ride=list[chosen];$('send').hidden=!ride;$('sendNone').hidden=!!ride;if(!ride)return;
+  $('sendRides').hidden=list.length<2;$('sendGo').textContent='COPY LINK　❯❯';$('sendHint').textContent='';
+  $('sendRides').replaceChildren(...list.map((r,i)=>{const b=document.createElement('button');b.type='button';b.textContent=r.name;b.setAttribute('aria-pressed',String(i===chosen));b.onclick=()=>{chosen=i;fill()};return b}));
+  $('sendWhat').textContent=world.name+' · '+model.name+(ride.tape.parts?' WITH PARTS':'');$('sendTime').textContent=clock(ride.time)
+ }
+ function show(){
+  list=rides();chosen=0;fill();$('friendsTitle').textContent=line&&mode==='finish'?'Send one back':'Race a friend';
+  $('sendName').value=soraBoard.player==='Player'?'':soraBoard.player;$('openLink').value=$('openHint').textContent=''
+ }
+ async function send(e){
+  e.preventDefault();if($('sendName').value.trim())soraBoard.call($('sendName').value);
+  const url=link(list[chosen],soraBoard.player==='Player'?'':soraBoard.player);
+  try{await navigator.clipboard.writeText(url);$('sendGo').textContent='COPIED ✓';$('sendHint').textContent='Paste it in a chat with your friend.'}catch{window.prompt('COPY LINK',url)}
+ }
+ function paste(){
+  const text=$('openLink').value,found=find(text);
+  $('openHint').textContent=!text.trim()||found?.ride?'':'No whole ride link in there.';if(found?.ride){$('friends').close();api.go(found.query)}
+ }
+ addEventListener('load',()=>{$('send').onsubmit=send;$('openLink').oninput=paste;$('peek').onclick=()=>{dress(line.look);replay.open(asked.ride)}});
+ const api={enter,state,show,write,read,find,link,leave,mark,go:url=>location.assign(url),
+  get on(){return on()},get ride(){return given()},get line(){return line},get name(){return line?safe(line.name):''}};
+ return api
+})();
+
+</script><script>
 const routeParams=new URLSearchParams(location.search);
 const world=pickWorld(routeParams),total=world.length,sectorStarts=world.sectors.map(([start])=>start);
 const practiceIndex=Number(routeParams.get('practice'))-1;
@@ -7293,7 +7459,12 @@ const art={
  drift:'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="339" height="421" viewBox="3 3 339 421"><path fill="%234a1d63" d="M20 330L290 330L318 352L48 352Z"/><path fill="%234a1d63" d="M290 330L312 362L340 384L318 352Z"/><path fill="%234a1d63" d="M312 362L296 400L324 422L340 384Z"/><path fill="%234a1d63" d="M296 400L4 400L32 422L324 422Z"/><path fill="%234a1d63" d="M4 400L20 330L48 352L32 422Z"/><path fill="%234a1d63" d="M48 352L318 352L340 384L324 422L32 422Z"/><path fill="%234a1d63" d="M120 330L196 120L224 142L148 352Z"/><path fill="%234a1d63" d="M196 120L246 138L274 160L224 142Z"/><path fill="%234a1d63" d="M246 138L182 345L210 367L274 160Z"/><path fill="%234a1d63" d="M182 345L120 330L148 352L210 367Z"/><path fill="%234a1d63" d="M148 352L224 142L274 160L210 367Z"/><path fill="%234a1d63" d="M186 132L230 12L258 34L214 154Z"/><path fill="%234a1d63" d="M230 12L262 4L290 26L258 34Z"/><path fill="%234a1d63" d="M262 4L300 18L328 40L290 26Z"/><path fill="%234a1d63" d="M300 18L306 44L334 66L328 40Z"/><path fill="%234a1d63" d="M306 44L262 160L290 182L334 66Z"/><path fill="%234a1d63" d="M262 160L186 132L214 154L290 182Z"/><path fill="%234a1d63" d="M214 154L258 34L290 26L328 40L334 66L290 182Z"/><path fill="%23fff3e2" d="M120 330L196 120L246 138L182 345Z"/><path fill="%23ff4b4f" d="M20 330L290 330L312 362L296 400L4 400Z"/><path fill="%23fff3e2" d="M60 352L104 352L96 378L52 378Z"/><path fill="%23fff3e2" d="M214 352L258 352L250 378L206 378Z"/><path fill="%23ff9f05" d="M186 132L230 12L262 4L300 18L306 44L262 160Z"/><path fill="%234a1d63" d="M205.7 105.6L257.7 132.5L251.7 147.5L199.7 120.6Z"/><path fill="%234a1d63" d="M215.4 79.2L267.4 107L261.4 122L209.4 94.2Z"/><path fill="%234a1d63" d="M225 52.8L277 81.4L271 96.4L219 67.8Z"/></svg>',
  slide:'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="645" height="380" viewBox="29 182 645 380"><path fill="%23ff9f05" d="M30 560L35.7 499.7L58.9 441L98.8 386.8L154 339.3L222.2 300.9L300.6 273.3L385.9 258L474.4 255.8L562.3 266.9L545 305.3L469.2 291.4L390.5 289.2L312.2 298.9L237.8 320.3L170.7 352.6L113.9 394.7L70.3 444.7L41.8 500.6L30 560Z"/><path fill="%23ff4b4f" d="M145 560L147.2 520.4L160 481.5L183.2 444.6L216 411.2L257.6 382.7L306.5 360.3L361 344.8L419.2 337L479 337.4L470.2 377.2L420.9 372.8L370.8 375.3L321.7 384.8L275.5 401.1L233.9 423.7L198.8 451.9L171.5 484.8L153.3 521.3L145 560Z"/><path fill="%234a1d63" d="M608.9 188.8L666.1 250.8L672.1 284.8L614.9 222.8Z"/><path fill="%234a1d63" d="M666.1 250.8L653.5 281.4L659.5 315.4L672.1 284.8Z"/><path fill="%234a1d63" d="M653.5 281.4L585.8 329.8L591.8 363.8L659.5 315.4Z"/><path fill="%234a1d63" d="M585.8 329.8L542.9 352.5L548.9 386.5L591.8 363.8Z"/><path fill="%234a1d63" d="M542.9 352.5L477.3 406L483.3 440L548.9 386.5Z"/><path fill="%234a1d63" d="M477.3 406L437.3 417.9L443.3 451.9L483.3 440Z"/><path fill="%234a1d63" d="M437.3 417.9L367.7 342.5L373.7 376.5L443.3 451.9Z"/><path fill="%234a1d63" d="M367.7 342.5L390.3 311.6L396.3 345.6L373.7 376.5Z"/><path fill="%234a1d63" d="M390.3 311.6L465.8 268.9L471.8 302.9L396.3 345.6Z"/><path fill="%234a1d63" d="M465.8 268.9L501.2 238.2L507.2 272.2L471.8 302.9Z"/><path fill="%234a1d63" d="M501.2 238.2L571.4 192.5L577.4 226.5L507.2 272.2Z"/><path fill="%234a1d63" d="M571.4 192.5L608.9 188.8L614.9 222.8L577.4 226.5Z"/><path fill="%234a1d63" d="M614.9 222.8L672.1 284.8L659.5 315.4L591.8 363.8L548.9 386.5L483.3 440L443.3 451.9L373.7 376.5L396.3 345.6L471.8 302.9L507.2 272.2L577.4 226.5Z"/><path fill="%234a1d63" d="M575.1 196.5L562.7 183L522 210.8L534.4 224.3Z"/><path fill="%234a1d63" d="M431 294.9L418.6 281.4L377.8 309.2L390.3 322.7Z"/><path fill="%234a1d63" d="M649.7 277.3L662.2 290.8L621.4 318.6L609 305.1Z"/><path fill="%234a1d63" d="M505.6 375.7L518 389.2L477.3 417L464.9 403.5Z"/><path fill="%23fff3e2" d="M608.9 188.8L666.1 250.8L653.5 281.4L585.8 329.8L542.9 352.5L477.3 406L437.3 417.9L367.7 342.5L390.3 311.6L465.8 268.9L501.2 238.2L571.4 192.5Z"/><path fill="%234a1d63" d="M523.4 242.8L585.5 310.2L549.2 326.2L497 269.6Z"/><path fill="%234a1d63" d="M443.4 308.3L493.2 362.2L471.5 385.8L411.8 321.1Z"/><path fill="%234a1d63" d="M509.3 241.4L490.5 265.2L438.8 300.5L415 308Z"/><path fill="%234a1d63" d="M583.9 322.2L552.6 332.6L500.9 367.9L487.1 386.1Z"/><path fill="%239a35ff" d="M628.8 210.4L642.5 225.2L561 280.8L547.3 266Z"/><path fill="%239a35ff" d="M512.9 289.5L526.5 304.3L474.8 339.6L461.2 324.8Z"/><path fill="%23ff9f05" d="M598.6 191.5L620.1 200.9L613.2 210.1L588.5 202.7Z"/><path fill="%23ff4b4f" d="M370.2 345.2L388.8 365.4L398.2 359L377.1 336Z"/><path fill="%23ff9f05" d="M660.7 258.8L654.9 238.7L643 242.4L645.7 264.7Z"/><path fill="%23ff4b4f" d="M434.8 415.2L416.2 395L425.6 388.6L446.7 411.5Z"/></svg>'
 };
-for(const [id,name] of [['raceMenu','race'],['chaseMenu','chase'],['driftMenu','slide']]){const box=document.createElement('div'),img=new Image;box.className='art';img.src=art[name];img.alt='';box.append(img);$(id).append(box)}
+// Against a friend (challenge.js): that car once more, and beside it the same one made of light.
+{const car=art.slide.slice(0,-6).split('<path').slice(3).map(p=>'<path'+p),wedge=(x,y,to,colour)=>'<path fill="%23'+colour+'" d="M'+(x-10)+' '+(y-11)+'L'+(x+10)+' '+(y+11)+'L'+to+'Z"/>',
+  light={fff3e2:'73f0d2','4a1d63':'214f63','9a35ff':'d9fff4',ff9f05:'fff',ff4b4f:'fff'};
+ art.friends='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="-54 90 742 390"><g transform="translate(-215 -92)">'+wedge(388,352,'198 515','73f0d2')+wedge(440,402,'250 565','9a35ff')+
+  car.slice(13).join('').replace(/%23(\w+)/g,(_,c)=>'%23'+light[c])+'</g>'+wedge(388,352,'235 484','ff9f05')+wedge(440,404,'334 495','ff4b4f')+car.join('')+'</svg>'}
+for(const [id,name] of [['raceMenu','race'],['chaseMenu','chase'],['driftMenu','slide'],['friends','friends']]){const box=document.createElement('div'),img=new Image;box.className='art';img.src=art[name];img.alt='';box.append(img);$(id).append(box)}
 
 </script><script>
 // A drift through Light City, made by tools/drift-picture.py. Don't edit by hand.
@@ -9766,8 +9937,8 @@ const wallet=(()=>{
    const n=level(s,car,part);if(n>2||!shop.parts.some(p=>p.id===part)||!spend(s,shop.levels[n]))return false;
    s.parts[car]={...plain(s.parts[car]),[part]:n+1};s.stock=s.stock.filter(c=>c!==car)
   }),
-  // The parts a car drives with, or null when it has none or they are switched off.
-  parts(car){const s=read();if(s.stock.includes(car))return null;const own=Object.fromEntries(shop.parts.map(p=>[p.id,level(s,car,p.id)]));return Object.values(own).some(Boolean)?own:null},
+  // The parts a car drives with, or null when it has none or they are switched off. A friend lends those of the ride (challenge.js).
+  parts(car){if(challenge.ride?.car===car)return challenge.ride.parts;const s=read();if(s.stock.includes(car))return null;const own=Object.fromEntries(shop.parts.map(p=>[p.id,level(s,car,p.id)]));return Object.values(own).some(Boolean)?own:null},
   tuning:car=>!read().stock.includes(car),
   tune:(car,on)=>change(s=>{s.stock=s.stock.filter(c=>c!==car);if(!on)s.stock.push(car)})
  }
@@ -9819,11 +9990,11 @@ const garage=[
  {id:'hyper',shape:hyper,name:'HYPERCAR',about:'Fastest of all, runs wide',voice:[1.3,1900,5],medals:[.912,.9]}];
 // The car on the road: the one the link asks for, which is then chosen, or else the
 // last one chosen. It has to be the player's own (money.js), except in practice: that is
-// where any car can be tried.
+// where any car can be tried. The story can ask for one, and a friend lends theirs (challenge.js).
 let model=garage[0];
 {const pick=id=>garage.find(c=>c.id===id&&wallet.owns(id)),asked=pick(routeParams.get('car'));
  try{if(asked)localStorage.setItem('sora-car',asked.id);model=pick(localStorage.getItem('sora-car'))||model}catch{}
- model=!practice&&garage.find(c=>c.id===world.episode?.car)||asked||practice&&garage.find(c=>c.id===routeParams.get('car'))||model}
+ model=!practice&&garage.find(c=>c.id===(world.episode?.car||challenge.ride?.car))||asked||practice&&garage.find(c=>c.id===routeParams.get('car'))||model}
 const car=new T.Group(),body=new T.Group(),wheels=[],tail=[];
 scene.add(car);car.add(body);
 function mesh(geo,mat,parent=body,x=0,y=0,z=0){
@@ -10645,8 +10816,9 @@ const soraBoard=(()=>{
   if(mode==='drive')change('pause');
   route=world.board;seat=model.id;kit=tuned;name.value=player;paint();modal.showModal();modal.scrollTop=0
  }
+ const call=v=>{player=clean(v);write(playerKey,player)};
  function rename(){
-  player=clean(name.value);name.value=player;write(playerKey,player);
+  call(name.value);name.value=player;
   const on=boardOf(route,seat,kit);
   if(mode==='finish'&&lastResult?.route===on){
    const scores=load(on),entry=scores.find(s=>s.id===lastResult.id);
@@ -10714,10 +10886,11 @@ const soraBoard=(()=>{
   return [valid(ideal)&&'IDEAL RIDE '+clock(ideal.reduce((a,b)=>a+b)),
    daily[1]<Infinity&&'DAILY GOAL S'+(daily[0]%sectors+1)+' '+clock(daily[1])+(daily[2]?' ✓':'')].filter(Boolean).join(' · ')
  }
- // The best time stands over the clock, but for a moment after every sector.
+ // The best time stands over the clock, or the one to beat of a friend (challenge.js), but for a moment
+ // after every sector.
  function bestLabel(){
-  const el=byId('record'),t=best();until=0;
-  el.textContent=t?'Best ride  '+clock(t):'';el.hidden=practice||!t||mode==='finish';
+  const el=byId('record'),rival=mode==='ready'?null:challenge.line,t=rival?rival.time:best();until=0;
+  el.textContent=t?(rival?'Beat':'Best ride')+'  '+clock(t):'';el.hidden=practice||!t||mode==='finish';
   el.className=el.style.color=''
  }
  function reset(){
@@ -10725,7 +10898,7 @@ const soraBoard=(()=>{
   splitKey=key(mine())+'-sectors';dailyKey=key(mine())+'-daily';
   targets=world.medals?.map((t,i)=>Math.round(t*model.medals[i>>1]));
   nextSector=1;splits=[];lastResult=null;previous=null;reached=false;until=0;
-  reference=load(mine())[0]?.splits;ideal=sectorStarts.map(()=>Infinity);goals();
+  reference=challenge.line?.splits||load(mine())[0]?.splits;ideal=sectorStarts.map(()=>Infinity);goals();
   byId('timer').style.color=''
  }
  function progress(d){
@@ -10750,19 +10923,22 @@ const soraBoard=(()=>{
  function summary(d){
   if(practice)return 'SECTOR '+(practiceIndex+1)+' COMPLETE<small><b>'+clock(d.time)+'</b>Practice, not ranked</small>';
   const rank=lastResult?load(mine()).findIndex(s=>s.id===lastResult.id)+1:0;
+  // Against a friend all of it compares with that ride.
+  const rival=challenge.line,other=rival||previous;
   let headline='FINISH',progressText='First ride';
-  if(previous){
-   const delta=Math.round(d.time*100)-Math.round(previous.time*100);
-   if(delta<0)headline='NEW RECORD';
-   progressText=delta===0?'Record matched':(Math.abs(delta)/100).toFixed(2)+' s '+(delta<0?'faster':'behind record')
+  if(other){
+   const delta=Math.round(d.time*100)-Math.round(other.time*100),much=(Math.abs(delta)/100).toFixed(2)+' s ';
+   if(rival)headline=delta<0?'YOU WIN':delta?'NOT YET':'DEAD HEAT';
+   else if(delta<0)headline='NEW RECORD';
+   progressText=delta===0?rival?'As fast as '+challenge.name:'Record matched':much+(rival?(delta<0?'faster than ':'behind ')+challenge.name:delta<0?'faster':'behind record')
   }
   const tiles=splits.map((sec,i)=>{
-   const ref=previous?.splits?.[i];
+   const ref=other?.splits?.[i];
    const diff=Number.isFinite(ref)?Math.round(sec*100)-Math.round(ref*100):null;
    const note=diff===null?'':'<em class="'+(diff>0?'lost':'')+'">'+(diff>0?'+':'')+(diff/100).toFixed(2)+' s</em>';
    return '<span><i>S'+(i+1)+'</i>'+clock(sec)+note+'</span>'
   }).join('');
-  return headline+'<small><b>'+clock(d.time)+'</b>'+(rank?'Place '+rank:'Outside top 10')+' · '+d.boosts+' BOOSTS'+(d.perfect?' · '+d.perfect+' PERFECT':'')+(d.longest>1?' · CHAIN ×'+d.longest:'')+'<br>'+progressText+(reached?' · Daily goal ✓':'')+(targets?'<br>'+medal(d.time):'')+'</small><div class="sectors">'+tiles+'</div>'
+  return headline+'<small><b>'+clock(d.time)+'</b>'+(rival?challenge.name+' '+clock(rival.time):rank?'Place '+rank:'Outside top 10')+' · '+d.boosts+' BOOSTS'+(d.perfect?' · '+d.perfect+' PERFECT':'')+(d.longest>1?' · CHAIN ×'+d.longest:'')+'<br>'+progressText+(reached?' · Daily goal ✓':'')+(targets?'<br>'+medal(d.time):'')+'</small><div class="sectors">'+tiles+'</div>'
  }
  function state(m){
   bestLabel();
@@ -10782,14 +10958,14 @@ const soraBoard=(()=>{
   }
   if(m==='drive')document.activeElement?.blur()
  }
- return {showingSplit:()=>until>0,shownFor:()=>performance.now()-shown,latestId:()=>lastResult?.id,medal,goalText,record,rewards,get tuned(){return tuned},best,reset,progress,summary,state,key,load,board:mine}
+ return {showingSplit:()=>until>0,shownFor:()=>performance.now()-shown,latestId:()=>lastResult?.id,medal,goalText,record,rewards,call,get player(){return player},get tuned(){return tuned},best,reset,progress,summary,state,key,load,board:mine}
 })();
 function saveResult(d){soraBoard.record(d)}
 
 </script><script>
 'use strict';
-// The best ride, sampled by distance after traffic penalties: the line it drove, and
-// what the ghost needs to drive it again (ghost.js). No physics objects or times from
+// The best ride, or that of a friend (challenge.js), sampled by distance after traffic penalties: the
+// line it drove, and what the ghost needs to drive it again (ghost.js). No physics objects or times from
 // the trace are ever fed back into a ride.
 const bestLine=(()=>{
  const key=()=>soraBoard.key(soraBoard.board())+'-line',option=$('lineSetting'),delta=$('lineDelta');
@@ -10810,21 +10986,26 @@ const bestLine=(()=>{
  option.onchange=()=>{try{localStorage.setItem('sora-line',option.checked?'1':'0')}catch{}};
  function reset(){
   reference=markers=ride=null;trace=[0,215,0];moves=[0,0];exits=[];ways=[];road.visible=false;delta.hidden=true;
-  if(practice)return;
+  // Who was challenged follows the line of that ride (challenge.js).
+  const data=challenge.line||best();if(!data)return;
+  const own=data.moves;reference=data.samples;
+  ride={samples:reference,time:data.time,moves:Array.isArray(own)&&own.length===2*count&&own.every(v=>Number.isInteger(v)&&abs(v)<=80)?own:null,ways:roads(data.ways)};
+  markers=new Set(Array.isArray(data.exits)?data.exits.filter(i=>Number.isInteger(i)&&i>=0&&i<count):[])
+ }
+ // The best ride on this road in this car as it is kept, or null.
+ function best(){
+  if(practice)return null;
   const score=soraBoard.load(soraBoard.board())[0];
-  if(!score)return;
+  if(!score)return null;
   let data=pending;
-  if(!data||data.id!==score.id)try{data=JSON.parse(localStorage.getItem(key()))}catch{return}
+  if(!data||data.id!==score.id)try{data=JSON.parse(localStorage.getItem(key()))}catch{return null}
   const a=data?.samples;
-  if(data?.id!==score.id||!Array.isArray(a)||a.length!==3*count)return;
+  if(data?.id!==score.id||!Array.isArray(a)||a.length!==3*count)return null;
   for(let i=0;i<a.length;i+=3){
    if(!Number.isFinite(a[i])||a[i]<0||a[i]>Math.round(score.time*100)||i&&a[i]<a[i-3]||
-      !Number.isInteger(a[i+1])||abs(a[i+1])>2000||!Number.isInteger(a[i+2])||abs(a[i+2])>2000)return
+      !Number.isInteger(a[i+1])||abs(a[i+1])>2000||!Number.isInteger(a[i+2])||abs(a[i+2])>2000)return null
   }
-  reference=a;
-  const own=data.moves;
-  ride={samples:a,time:score.time,moves:Array.isArray(own)&&own.length===2*count&&own.every(v=>Number.isInteger(v)&&abs(v)<=80)?own:null,ways:roads(data.ways)};
-  markers=new Set(Array.isArray(data.exits)?data.exits.filter(i=>Number.isInteger(i)&&i>=0&&i<count):[])
+  return {...data,time:score.time}
  }
  // The places of a stored line, as [place, from, to]. One this game doesn't know is left out.
  const roads=list=>(Array.isArray(list)?list:[]).flatMap(w=>{
@@ -10849,11 +11030,13 @@ const bestLine=(()=>{
    moves.push(Math.round(pose.yaw*100),Math.round(9*clamp(max(d.boost,d.pad)/.35)))
   }
  }
+ // The line of the ride that just ended, as it is kept.
+ const drawn=d=>({time:d.time,samples:trace,moves,exits,ways:ways.filter(w=>w.length>2&&w[2]>w[1])});
  function finish(d){
   if(practice||trace.length!==count*3)return;
   const score=soraBoard.load(soraBoard.board())[0];
   if(!score||score.id!==soraBoard.latestId())return;
-  pending={id:score.id,time:d.time,samples:trace,moves,exits,ways:ways.filter(w=>w.length>2&&w[2]>w[1]),tape:replay.tape};
+  pending={id:score.id,...drawn(d),tape:replay.tape};
   try{localStorage.setItem(key(),JSON.stringify(pending));pending=null}catch{}
  }
  // Build once on first use, then move the draw range. Gold arrowheads
@@ -10891,7 +11074,7 @@ const bestLine=(()=>{
   const j=min(count-2,floor(d.s/stride)),i=j*3;
   if(!hide){
    const diff=Math.round(d.time*100-mix(a[i],a[i+3],d.s/stride-j));
-   hud('lineDelta','text','PB '+(diff<0?'−':'+')+(abs(diff)/100).toFixed(2)+' S');
+   hud('lineDelta','text',(challenge.line?.name||'PB')+' '+(diff<0?'−':'+')+(abs(diff)/100).toFixed(2)+' S');
    hud('lineDelta','color',diff>0?'#ffb797':'#84ffec')
   }
   if(!road.visible)return;
@@ -10902,7 +11085,7 @@ const bestLine=(()=>{
  }
  const arrow=[[0,-.58],[.24,0],[.88,0],[0,.58],[.24,0],[.88,0]];
  const corners=[[0,-.13],[0,.13],[.78,.05],[0,-.13],[.78,.05],[.78,-.05]];
- return {reset,sample,finish,frame,road,stride,wayAt,get ride(){return ride}}
+ return {reset,best,sample,drawn,finish,frame,road,stride,wayAt,get ride(){return ride}}
 })();
 
 </script><script>
@@ -13060,7 +13243,8 @@ function fleet(own,crew=()=>rivals.field){
 'use strict';
 // The ghost: the best ride on this road in this car, driving along as a car of light. It
 // only looks at the trace of that ride (trail.js) and the clock, touches nothing and never
-// feeds back into a ride. Not in a race, chase, drift run, cup or practice. In the last ride
+// feeds back into a ride. That of a friend (challenge.js) has the colour of their paint and
+// their name over it. Not in a race, chase, drift run, cup or practice. In the last ride
 // of the story the same car of light is who you race (`light` in rivals.js), and it leaves
 // its line behind on the road.
 const ghost=(()=>{
@@ -13166,12 +13350,29 @@ const ghost=(()=>{
   for(let i=0;i<N;i++){const [s,l,h]=p[min(i,p.length-1)];for(const d of [0,1]){const q=at(s,l+(d-.5)*1.9,h+.06);spots.setXYZ(2*i+d,q.x,q.y,q.z)}}
   spots.needsUpdate=true
  }
+ // A friend's ghost: the light of their paint, strong whatever it is, and their name on a sign that
+ // stays as large to read further off.
+ const sign=new T.Sprite(new T.SpriteMaterial({depthWrite:false,toneMapped:false}));sign.visible=false;sign.renderOrder=5;sign.center.set(.5,0);scene.add(sign);
+ let wide=1;
+ function meet(){
+  const {line}=challenge;tint.set(0x7dffe6);sign.material.map?.dispose();sign.material.map=null;
+  if(line){
+   const c=tint.set(line.look.paint.color??model.shape.fit.paint).getHSL({});tint.setHSL(c.h,c.s<.12?c.s:max(.9,c.s),.55);
+   const font='italic 900 84px Pass,Arial',text=line.name.toUpperCase(),pen=document.createElement('canvas').getContext('2d');pen.font=font;const w=Math.ceil(pen.measureText(text).width)+92;wide=w/150;
+   sign.material.map=turned(texture(w,150,c=>{
+    c.transform(1,0,-.194,1,29,0);c.fillStyle='#170c26';c.fillRect(0,0,w-29,122);c.fillStyle='#'+tint.getHexString();c.fillRect(0,128,w-29,18);
+    c.fillStyle='#fff6e8';c.setTransform(1,0,0,1,0,0);c.font=font;c.fillText(text,46,91)
+   }))
+  }
+  sign.material.needsUpdate=true;pool.material.color.copy(tint)
+ }
  // Who you race, if it is only light, in the words of find().
  const rider={root:new T.Group(),reset(){line.length=0},tick(){},draw(){},sound(){}};
  const raced=()=>{if(!race.level||!rivals.duel?.light)return null;const {d,pose}=rivals.field[0];return {s:d.s,offset:d.offset,y:d.y,yaw:pose.yaw,power:clamp(max(d.boost,d.pad)/.35),from:null,to:null,gone:false,open:world.gate?.open??1}};
  function draw(){
-  ribbon.visible=false;
-  const other=raced(),g=other?other:option.checked&&!practice&&!contest().level&&(mode==='drive'||mode==='pause'||mode==='finish'&&outro<1)&&run.time>0?find(run.time+2.19*outro):null;
+  ribbon.visible=sign.visible=false;
+  // Whoever watches the ride of a friend sees the car itself.
+  const other=raced(),friend=challenge.line,g=other?other:(option.checked||friend)&&!(replay.on&&replay.tape===challenge.ride)&&!practice&&!contest().level&&(mode==='drive'||mode==='pause'||mode==='finish'&&outro<1)&&run.time>0?find(run.time+2.19*outro):null;
   root.visible=!!g;if(!g)return;
   const {s,offset,y,yaw,from,to}=g,far=air.airState.value.y;
   // On another road than the player it is behind rock, but for the mouth of the way in.
@@ -13189,6 +13390,10 @@ const ghost=(()=>{
   root.visible=shown>.01&&s>run.s-(scenes.on||roaming()?99:14);if(!root.visible)return;
   uniforms.shown.value=shown;uniforms.day.value=1-night.value;
   root.position.copy(place);root.rotation.set(tip,-aim,-bank);
+  if(friend&&!other){
+   const far=place.distanceTo(camera.position),h=clamp(.034*far,.3,5);
+   sign.visible=true;sign.position.copy(place).y+=1.55+.012*far;sign.scale.set(h*wide,h,1);sign.material.opacity=smoothstep(.1,.5,shown)
+  }
   frame.rotation.y=-yaw;fire.uniforms.power.value=g.power*shown;for(const o of jets)o.visible=g.power>.05;for(const o of embers)o.material.opacity=.6*shown;
   const lift=max(0,y-floorAt);pool.position.y=.05-lift;pool.material.opacity=.34*shown/(1+.4*lift);
   let i=0;
@@ -13201,7 +13406,7 @@ const ghost=(()=>{
   for(const o of wheels)o.instanceMatrix.needsUpdate=true;
   if(other)leave(g)
  }
- return {draw,find,root,rider,option,get on(){return option.checked&&!practice}}
+ return {draw,find,meet,root,rider,sign,option,get on(){return (option.checked||!!challenge.line)&&!practice}}
 })();
 
 </script><script>
@@ -14755,12 +14960,12 @@ sky:["data:image/webp;base64,UklGRvwIAQBXRUJQVlA4WAoAAAAgAAAAXwQAdQIASUNDUMgBAAA
 'use strict';
 // The choice of a map: every road that is no test, side by side in pictures, with what a
 // player has there. One that the career has yet to open stands among them, locked. The button
-// stands under the name of the map. In practice and in a round of a cup it leads back instead
-// (leaderboard.js, cup.js).
+// stands under the name of the map. In practice, in a round of a cup and against a friend it leads
+// back instead (leaderboard.js, cup.js, challenge.js).
 const maps=(()=>{
  const list=Object.values(worlds).filter(w=>!w.hidden),free=list.filter(w=>!locked(w)),panel=$('maps'),button=$('switch'),here=free.indexOf(world);
  // Asked every time: a step of the career can start on the page as it is.
- const fixed=()=>practice||!!(world.round||world.episode);
+ const fixed=()=>practice||challenge.on||!!(world.round||world.episode);
  const el=(tag,cls,...inside)=>{const e=document.createElement(tag);if(cls)e.className=cls;e.append(...inside);return e};
  // A map opens in the way to play that is on, at its level.
  const link=w=>w.query+(chase.level?'&chase='+chase.level:driftRun.level?'&drift=1':race.level?'&race='+race.level:'');
@@ -17294,7 +17499,7 @@ const roaming=()=>replay.on||photo.on;
 const replay=(()=>{
  const GAS=1,BRAKE=2,LEFT=4,RIGHT=8,DRIFT=16,PAUSED=32,STEP=.01,TENTH=10;
  let tape=null,log=[],n=0,cell=0,spent=0,broke=false,downs=0;
- let on=false,quiet=false,ended=false,still=false,rate=1,tail=0,was='',before=null;
+ let on=false,quiet=false,ended=false,still=false,rate=1,tail=0,was='',before=null,fresh=false;
  // A tape for the ride that begins.
  function load(){log=[];n=downs=0;broke=false;return tape={car:model.id,parts:wallet.parts(model.id),luck:traffic.luck,keys:[],steps:0}}
  // Before every step of a ride: what is pressed goes on the tape, or comes off it.
@@ -17332,6 +17537,9 @@ const replay=(()=>{
   if(to>tape.steps)while(after(.05));
   quiet=false;muted=loud;before=null;accumulator=0
  }
+ // Drives a ride that wasn't driven here (challenge.js) out of sight, for its line (trail.js) and its log.
+ // False when it doesn't reach the finish. The car stays there: a reset has to follow.
+ function learn(t){tape=t;log=[];downs=0;on=fresh=true;start();skip(Infinity);on=fresh=false;ready(mode);return mode==='finish'}
  // What a ride does at its end, a replay does without the results.
  function change(m){
   if(m==='pause'){hold(true);return}
@@ -17491,16 +17699,17 @@ const replay=(()=>{
  let want=-1;const seek=to=>{want=clamp(floor(to),0,tape.steps-1)};
  // m: how the ride ended.
  function ready(m){how=m;pace=finishSpeed;begin=log[0]?.s||0}
- function open(){
-  if(on||!tape.steps||!['finish','crash'].includes(mode)||crashing)return;
-  was=mode;on=true;still=false;rate=1;document.body.dataset.state='replay';choose(view);start();bar.open();show();$('replayPlay').focus()
+ // other: a ride that was not driven here, which can be seen before a ride starts.
+ function open(other){
+  if(on||!other&&(!tape.steps||!['finish','crash'].includes(mode)||crashing))return;
+  was=mode;if(other)learn(other);on=true;still=false;rate=1;document.body.dataset.state='replay';choose(view);start();bar.open();show();$('replayPlay').focus()
  }
  function close(){
   if(!on)return;
   if(photo.on)photo.close();
-  skip(Infinity);on=still=false;mode=was;document.body.dataset.state=mode;bar.root.hidden=true;draw();$('start').focus()
+  skip(Infinity);on=still=false;mode=was;document.body.dataset.state=mode;bar.root.hidden=true;if(mode==='ready'){dress();reset()}draw();$('start').focus()
  }
- $('watch').onclick=open;$('replayPlay').onclick=play;$('replayClose').onclick=close;$('replayPhoto').onclick=()=>photo.open();
+ $('watch').onclick=()=>open();$('replayPlay').onclick=play;$('replayClose').onclick=close;$('replayPhoto').onclick=()=>photo.open();
  $('replaySlow').onclick=()=>{rate=rate===1?.5:rate===.5?.25:1;bar.state()};
  $('replayAt').oninput=e=>seek(+e.target.value);
  addEventListener('keydown',e=>{
@@ -17518,8 +17727,8 @@ const replay=(()=>{
   else return;
   e.preventDefault()
  },true);
- const api={step:feed,load,hit,ear,show,paused(){broke=true},ready,change,frame,aim,open,close,skip,choose,seek,direct,hold,early:0,
-  get on(){return on},get still(){return on&&still},get follows(){return on&&(!shot||!cams[shot.kind]||shot.kind==='tail')},get tape(){return tape},get log(){return log},get shot(){return shot},get shots(){return shots},get view(){return view},get at(){return n},get rate(){return rate},get pace(){return on?tempo():1}};
+ const api={step:feed,load,learn,hit,ear,show,paused(){broke=true},ready,change,frame,aim,open,close,skip,choose,seek,direct,hold,early:0,
+  get on(){return on},get fresh(){return fresh},get still(){return on&&still},get follows(){return on&&(!shot||!cams[shot.kind]||shot.kind==='tail')},get tape(){return tape},get log(){return log},get shot(){return shot},get shots(){return shots},get view(){return view},get at(){return n},get rate(){return rate},get pace(){return on?tempo():1}};
  return api
 })();
 
@@ -17656,8 +17865,10 @@ function change(m){
  // Read now: another tab may have been faster since this page loaded.
  const best=finishing&&!practice&&!ended?soraBoard.best():0;
  const record=ended?ended.won:best>0&&Math.round(run.time*100)<Math.round(best*100);
- if(finishing)celebrate(record);
- $('notice').style.color=record?'#ffda78':'';
+ // Who beats a friend has won, whatever their own record is.
+ const won=finishing&&!ended&&challenge.line?run.time<challenge.line.time-.005:record;
+ if(finishing)celebrate(won);
+ $('notice').style.color=won?'#ffda78':'';
  if(finishing&&!ended){saveResult(run);bestLine.finish(run)}
  if(finishing)purse.finish([...ended?ended.rewards:soraBoard.rewards(run,record),...career.finish()],run);
  if(m==='pause'){ease();replay.paused();accumulator=0}
@@ -17679,9 +17890,9 @@ function change(m){
  $('pause').textContent=m==='drive'?'Ⅱ':'▶';
  $('pause').ariaLabel=m==='drive'?'Pause':'Drive';
  if(m!=='drive'){clearInput();hud('drift','opacity',0)}
- maps.state();soraBoard.state(m);race.state(m);chase.state(m);driftRun.state(m);cup.state(m);career.state(m);volume();
+ maps.state();soraBoard.state(m);race.state(m);chase.state(m);driftRun.state(m);cup.state(m);career.state(m);challenge.state(m);volume();
  // The way to play that is on, and its level.
- const now=practice?'practiceBtn':career.step?'careerBtn':cup.title?'cupBtn':chase.level?'chaseBtn':driftRun.level?'driftBtn':race.level?'raceBtn':'trialBtn';
+ const now=practice?'practiceBtn':challenge.on?'friendsBtn':career.step?'careerBtn':cup.title?'cupBtn':chase.level?'chaseBtn':driftRun.level?'driftBtn':race.level?'raceBtn':'trialBtn';
  for(const b of $('modes').querySelectorAll('button:not(#garageBtn,#secretBtn)')){
   if(b.id===now)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current');
   if(b.id!=='careerBtn')b.lastElementChild.textContent=b.id!==now?'':practice?'Sector '+(practiceIndex+1):cup.title?'Round '+(world.round.index+1):chase.level?police.levels[chase.level].name:race.level?rivals.levels[race.level].name:''
@@ -17713,6 +17924,7 @@ function toggle(){
  // A round of a cup is driven once.
  if(cup.done&&mode!=='drive'&&mode!=='pause'){cup.advance();return}
  if(career.won&&mode!=='drive'&&mode!=='pause'){career.advance();return}
+ if(challenge.on&&!challenge.line){challenge.leave();return}
  if(mode==='finish'||mode==='crash')reset();
  if(mode==='drive')change('pause');
  else{change('drive');last=performance.now();if(!muted)sound()}
@@ -18070,7 +18282,8 @@ function step(dt){
  else if(run.impact===1){burst(false);bonk(.12);ambience.scrape(Math.sign(run.offset))}
  else if(run.feedbackTime>feedback)bonk();
  tyres(dt,run);shower(run,dt);
- if(!rules.level&&!replay.on){soraBoard.progress(run);bestLine.sample(run,s0,o0,y0,dt,boosts)}
+ if(!rules.level&&!replay.on)soraBoard.progress(run);
+ if(!rules.level&&(!replay.on||replay.fresh))bestLine.sample(run,s0,o0,y0,dt,boosts);
  if(run.s>=practiceEnd){finishSpeed=run.speed;change('finish')}
 }
 // A bump into a car: a thump and sparks where the two met, and a jolt.
@@ -18392,7 +18605,7 @@ graphics.onLevel=()=>{
  maxRatio=screenRatio();renderer.setPixelRatio(min(maxRatio,maxRatio*scale))
 };
 for(const [game,key,{levels}] of [[race,'race',rivals],[chase,'chase',police],[driftRun,'drift',driftRun]]){const n=Number(routeParams.get(key));game.choose(levels[n]&&!(world.round||world.episode)?n:0)}
-cup.enter();career.enter();
+cup.enter();career.enter();challenge.enter();
 reset();change('ready');draw();
 // The textures are there now (materials.js).
 addEventListener('load',()=>{draw();$('loader').remove()});
@@ -19059,24 +19272,10 @@ const podium=(()=>{
 </script><script>
 'use strict';
 (()=>{
- const options=$('settings'),sectors=$('practiceMenu'),races=$('raceMenu'),chases=$('chaseMenu'),drifts=$('driftMenu'),hidden=$('secretMenu');
+ const options=$('settings'),sectors=$('practiceMenu'),races=$('raceMenu'),chases=$('chaseMenu'),drifts=$('driftMenu'),hidden=$('secretMenu'),friends=$('friends');
  const modalOpen=()=>!!document.querySelector('dialog[open]');
  const drivingKeys=['ArrowLeft','ArrowRight','ArrowDown','ArrowUp','KeyA','KeyD','KeyS','KeyW','Space'];
  const startButton=$('start'),pauseButton=$('pause');
- const share=$('shareTime');
- share.hidden=practice;
- share.onclick=async()=>{
-  if(practice||mode!=='finish')return;
-  const text='SORA · '+world.label.toUpperCase()+' · '+model.name+(soraBoard.tuned?' TUNED':'')+' · '+clock(run.time);
-  if(navigator.share){
-   try{await navigator.share({text});return}catch(e){if(e.name==='AbortError')return}
-  }
-  try{
-   await navigator.clipboard.writeText(text);
-   share.textContent='COPIED';
-   setTimeout(()=>share.textContent='SHARE TIME',1600)
-  }catch{window.prompt('COPY TIME',text)}
- };
  function pause(){if(mode==='drive')change('pause')}
  function openPanel(dialog){
   pause();dialog.showModal();dialog.scrollTop=0
@@ -19087,7 +19286,8 @@ const podium=(()=>{
  $('chaseBtn').onclick=()=>openPanel(chases);
  $('driftBtn').onclick=()=>{driftRun.open();openPanel(drifts)};
  $('secretBtn').onclick=()=>{secrets.list();openPanel(hidden)};
- for(const dialog of [sectors,races,chases,drifts,hidden,options]){
+ $('friendsBtn').onclick=$('shareTime').onclick=()=>{challenge.show();openPanel(friends)};
+ for(const dialog of [sectors,races,chases,drifts,hidden,friends,options]){
   dialog.querySelector('.close').onclick=()=>dialog.close();
   dialog.addEventListener('click',e=>{
    if(beside(dialog,e))dialog.close()

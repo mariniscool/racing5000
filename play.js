@@ -39,8 +39,10 @@ function change(m){
  // Read now: another tab may have been faster since this page loaded.
  const best=finishing&&!practice&&!ended?soraBoard.best():0;
  const record=ended?ended.won:best>0&&Math.round(run.time*100)<Math.round(best*100);
- if(finishing)celebrate(record);
- $('notice').style.color=record?'#ffda78':'';
+ // Who beats a friend has won, whatever their own record is.
+ const won=finishing&&!ended&&challenge.line?run.time<challenge.line.time-.005:record;
+ if(finishing)celebrate(won);
+ $('notice').style.color=won?'#ffda78':'';
  if(finishing&&!ended){saveResult(run);bestLine.finish(run)}
  if(finishing)purse.finish([...ended?ended.rewards:soraBoard.rewards(run,record),...career.finish()],run);
  if(m==='pause'){ease();replay.paused();accumulator=0}
@@ -62,9 +64,9 @@ function change(m){
  $('pause').textContent=m==='drive'?'Ⅱ':'▶';
  $('pause').ariaLabel=m==='drive'?'Pause':'Drive';
  if(m!=='drive'){clearInput();hud('drift','opacity',0)}
- maps.state();soraBoard.state(m);race.state(m);chase.state(m);driftRun.state(m);cup.state(m);career.state(m);volume();
+ maps.state();soraBoard.state(m);race.state(m);chase.state(m);driftRun.state(m);cup.state(m);career.state(m);challenge.state(m);volume();
  // The way to play that is on, and its level.
- const now=practice?'practiceBtn':career.step?'careerBtn':cup.title?'cupBtn':chase.level?'chaseBtn':driftRun.level?'driftBtn':race.level?'raceBtn':'trialBtn';
+ const now=practice?'practiceBtn':challenge.on?'friendsBtn':career.step?'careerBtn':cup.title?'cupBtn':chase.level?'chaseBtn':driftRun.level?'driftBtn':race.level?'raceBtn':'trialBtn';
  for(const b of $('modes').querySelectorAll('button:not(#garageBtn,#secretBtn)')){
   if(b.id===now)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current');
   if(b.id!=='careerBtn')b.lastElementChild.textContent=b.id!==now?'':practice?'Sector '+(practiceIndex+1):cup.title?'Round '+(world.round.index+1):chase.level?police.levels[chase.level].name:race.level?rivals.levels[race.level].name:''
@@ -96,6 +98,7 @@ function toggle(){
  // A round of a cup is driven once.
  if(cup.done&&mode!=='drive'&&mode!=='pause'){cup.advance();return}
  if(career.won&&mode!=='drive'&&mode!=='pause'){career.advance();return}
+ if(challenge.on&&!challenge.line){challenge.leave();return}
  if(mode==='finish'||mode==='crash')reset();
  if(mode==='drive')change('pause');
  else{change('drive');last=performance.now();if(!muted)sound()}
@@ -453,7 +456,8 @@ function step(dt){
  else if(run.impact===1){burst(false);bonk(.12);ambience.scrape(Math.sign(run.offset))}
  else if(run.feedbackTime>feedback)bonk();
  tyres(dt,run);shower(run,dt);
- if(!rules.level&&!replay.on){soraBoard.progress(run);bestLine.sample(run,s0,o0,y0,dt,boosts)}
+ if(!rules.level&&!replay.on)soraBoard.progress(run);
+ if(!rules.level&&(!replay.on||replay.fresh))bestLine.sample(run,s0,o0,y0,dt,boosts);
  if(run.s>=practiceEnd){finishSpeed=run.speed;change('finish')}
 }
 // A bump into a car: a thump and sparks where the two met, and a jolt.
@@ -775,7 +779,7 @@ graphics.onLevel=()=>{
  maxRatio=screenRatio();renderer.setPixelRatio(min(maxRatio,maxRatio*scale))
 };
 for(const [game,key,{levels}] of [[race,'race',rivals],[chase,'chase',police],[driftRun,'drift',driftRun]]){const n=Number(routeParams.get(key));game.choose(levels[n]&&!(world.round||world.episode)?n:0)}
-cup.enter();career.enter();
+cup.enter();career.enter();challenge.enter();
 reset();change('ready');draw();
 // The textures are there now (materials.js).
 addEventListener('load',()=>{draw();$('loader').remove()});

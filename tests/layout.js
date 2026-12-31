@@ -90,17 +90,10 @@ soraTest('HUD text clears adjacent rows',({check})=>{
  check(coach.right<=dial.left||coach.top>=dial.bottom||coach.bottom<=dial.top,'coach overlaps speed');
 });
 // Its result isn't driven: the board forgets it, so the ride before stays the best.
-soraTest('single key retry and ranked share',({check})=>keepStorage([boardKey(),boardKey()+'-daily',boardKey()+'-sectors'],()=>{
+soraTest('single key retry',({check})=>keepStorage([boardKey(),boardKey()+'-daily',boardKey()+'-sectors'],()=>{
  toggle();run.time=50;change('finish');
  keyDown('KeyW');check(mode==='finish','skipped outro');
- check($('shareTime').checkVisibility()===!practice,'share eligibility');
- if(!practice){
-  let sent;
-  const before=Object.getOwnPropertyDescriptor(navigator,'share');
-  Object.defineProperty(navigator,'share',{configurable:true,value:({text})=>{sent=text}});
-  try{$('shareTime').click();check(sent.includes('00:50.00'),'shared time')}
-  finally{if(before)Object.defineProperty(navigator,'share',before);else delete navigator.share}
- }
+ check($('shareTime').checkVisibility()===(!practice&&!world.hidden),'share eligibility');
  // A last tap on the gas leaves the result alone, also without the roll-out.
  const start=performance.now(),later=ms=>{performance.now=()=>start+ms;keyDown('KeyW');keyUp('KeyW');delete performance.now};
  outro=1;later(2000);check(mode==='finish','a tap on the gas wiped the result');

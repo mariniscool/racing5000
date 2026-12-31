@@ -26,6 +26,14 @@ With all five pieces the gate to Sky Road opens, for one last ride in Yuna's cou
 
 Your progress stays in this browser.
 
+## Race a friend
+
+After a time trial, CHALLENGE turns that ride into a link. Send it to a friend in any chat. Who opens it sees your time and races your ghost: a car of light in the colour of your paint, with your name over it. You both drive the same road in the same car with the same parts, also when your friend doesn't own that car yet. SEND BACK answers with a new ride.
+
+FRIENDS in the menu holds your best ride on this road, and a place to paste a link you got. On a phone the link shows the ride; racing takes a computer with a keyboard.
+
+There is no account and no server. The whole ride is in the link itself, after the #, which a browser never sends to a website.
+
 ## Replays and photos
 
 After every ride, REPLAY shows it again: the very same ride, with cameras along the road and round the car. AUTO cuts between them and shows a long jump, or a police car that goes out, in slow motion. Or choose one with the keys 1 to 8. Space pauses, ← and → go five seconds back or on, S slows it down, and the line below takes you to any moment; its colours show where you slid and had nitro.

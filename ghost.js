@@ -1,7 +1,8 @@
 'use strict';
 // The ghost: the best ride on this road in this car, driving along as a car of light. It
 // only looks at the trace of that ride (trail.js) and the clock, touches nothing and never
-// feeds back into a ride. Not in a race, chase, drift run, cup or practice. In the last ride
+// feeds back into a ride. That of a friend (challenge.js) has the colour of their paint and
+// their name over it. Not in a race, chase, drift run, cup or practice. In the last ride
 // of the story the same car of light is who you race (`light` in rivals.js), and it leaves
 // its line behind on the road.
 const ghost=(()=>{
@@ -107,12 +108,29 @@ const ghost=(()=>{
   for(let i=0;i<N;i++){const [s,l,h]=p[min(i,p.length-1)];for(const d of [0,1]){const q=at(s,l+(d-.5)*1.9,h+.06);spots.setXYZ(2*i+d,q.x,q.y,q.z)}}
   spots.needsUpdate=true
  }
+ // A friend's ghost: the light of their paint, strong whatever it is, and their name on a sign that
+ // stays as large to read further off.
+ const sign=new T.Sprite(new T.SpriteMaterial({depthWrite:false,toneMapped:false}));sign.visible=false;sign.renderOrder=5;sign.center.set(.5,0);scene.add(sign);
+ let wide=1;
+ function meet(){
+  const {line}=challenge;tint.set(0x7dffe6);sign.material.map?.dispose();sign.material.map=null;
+  if(line){
+   const c=tint.set(line.look.paint.color??model.shape.fit.paint).getHSL({});tint.setHSL(c.h,c.s<.12?c.s:max(.9,c.s),.55);
+   const font='italic 900 84px Pass,Arial',text=line.name.toUpperCase(),pen=document.createElement('canvas').getContext('2d');pen.font=font;const w=Math.ceil(pen.measureText(text).width)+92;wide=w/150;
+   sign.material.map=turned(texture(w,150,c=>{
+    c.transform(1,0,-.194,1,29,0);c.fillStyle='#170c26';c.fillRect(0,0,w-29,122);c.fillStyle='#'+tint.getHexString();c.fillRect(0,128,w-29,18);
+    c.fillStyle='#fff6e8';c.setTransform(1,0,0,1,0,0);c.font=font;c.fillText(text,46,91)
+   }))
+  }
+  sign.material.needsUpdate=true;pool.material.color.copy(tint)
+ }
  // Who you race, if it is only light, in the words of find().
  const rider={root:new T.Group(),reset(){line.length=0},tick(){},draw(){},sound(){}};
  const raced=()=>{if(!race.level||!rivals.duel?.light)return null;const {d,pose}=rivals.field[0];return {s:d.s,offset:d.offset,y:d.y,yaw:pose.yaw,power:clamp(max(d.boost,d.pad)/.35),from:null,to:null,gone:false,open:world.gate?.open??1}};
  function draw(){
-  ribbon.visible=false;
-  const other=raced(),g=other?other:option.checked&&!practice&&!contest().level&&(mode==='drive'||mode==='pause'||mode==='finish'&&outro<1)&&run.time>0?find(run.time+2.19*outro):null;
+  ribbon.visible=sign.visible=false;
+  // Whoever watches the ride of a friend sees the car itself.
+  const other=raced(),friend=challenge.line,g=other?other:(option.checked||friend)&&!(replay.on&&replay.tape===challenge.ride)&&!practice&&!contest().level&&(mode==='drive'||mode==='pause'||mode==='finish'&&outro<1)&&run.time>0?find(run.time+2.19*outro):null;
   root.visible=!!g;if(!g)return;
   const {s,offset,y,yaw,from,to}=g,far=air.airState.value.y;
   // On another road than the player it is behind rock, but for the mouth of the way in.
@@ -130,6 +148,10 @@ const ghost=(()=>{
   root.visible=shown>.01&&s>run.s-(scenes.on||roaming()?99:14);if(!root.visible)return;
   uniforms.shown.value=shown;uniforms.day.value=1-night.value;
   root.position.copy(place);root.rotation.set(tip,-aim,-bank);
+  if(friend&&!other){
+   const far=place.distanceTo(camera.position),h=clamp(.034*far,.3,5);
+   sign.visible=true;sign.position.copy(place).y+=1.55+.012*far;sign.scale.set(h*wide,h,1);sign.material.opacity=smoothstep(.1,.5,shown)
+  }
   frame.rotation.y=-yaw;fire.uniforms.power.value=g.power*shown;for(const o of jets)o.visible=g.power>.05;for(const o of embers)o.material.opacity=.6*shown;
   const lift=max(0,y-floorAt);pool.position.y=.05-lift;pool.material.opacity=.34*shown/(1+.4*lift);
   let i=0;
@@ -142,5 +164,5 @@ const ghost=(()=>{
   for(const o of wheels)o.instanceMatrix.needsUpdate=true;
   if(other)leave(g)
  }
- return {draw,find,root,rider,option,get on(){return option.checked&&!practice}}
+ return {draw,find,meet,root,rider,sign,option,get on(){return (option.checked||!!challenge.line)&&!practice}}
 })();

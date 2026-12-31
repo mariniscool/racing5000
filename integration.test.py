@@ -35,6 +35,10 @@ LEVELS={'?lang':None,'?kort&practice=2':0,'?practice=5':2,'?world=test':2,'?worl
 STEPS=re.findall(r"\{id:'(\w+)',kind:",(ROOT/'story.js').read_text(encoding='utf-8'))
 LEVELS.update({'?career='+step:1 for step in STEPS})
 SAVED=json.loads((ROOT/'tests'/'saved.json').read_text(encoding='utf-8'))
+# A ride that somebody sent as a link long ago, in a car and with parts this player never had
+# (tests/challenge.js). When it breaks, every link that was ever sent has: ask the owner first.
+LINK='?world=tokyo#ride=9oLuGN0IMT9rZvTZMgzkxqVeW1Z5Byw3xVCSiiUFjvoMuBDfgp3EBDRJreLPiEudyhiP4waeIpypk43OFmzst8k68N829PKliIf2lOBGGs7YRhcGhUY7DmFHyADy8A7gTO295RAubmbia3rFjufgsvl7cbFoeKa2ldm6jkCLBt4fMslE9ryqb6Mb1C3L3hiuJE5iz9gQ3A0sTOnjwizZBrsj9OtSug70MgzqEXDA18R1EFJ1Ajuf3KlF67zfe8z0pygEKj2j6sjO0BDj9RgeapdWsSp0RB0aRnHT66bc8PnTwOn1YGhTOlNKTF3Df8nDVQuybiog0F02'
+LEVELS['?friend']=1
 def kept(query):
     if query=='?career':
         return SAVED
@@ -134,11 +138,11 @@ async function testSession(){
   for(let i=0;i<26000&&mode==='drive';i++){soraKeys({nitro:true});step(.01)}
  };
  muted=true;
- // The pages of the career run their own tests, as those of a cup.
- const only=world.episode||routeParams.has('career')?'career':world.round?'cup':'';
+ // The pages of the career run their own tests, as those of a cup and the one with a friend's link.
+ const only=world.episode||routeParams.has('career')?'career':world.round?'cup':challenge.on?'friend':'';
  if(scenes.playing)scenes.skip();
  check((world.round||world.episode||run.s===practiceStart)&&mode==='ready','bad initial state');
- if(only!=='career'){
+ if(only!=='career'&&only!=='friend'){
  // The drift lesson comes before the first ride and stays for 6 seconds.
  const lesson=$('driftFirst'),closeLesson=lesson.querySelector('.go'),wait=window.setTimeout,waits=[];
  window.setTimeout=(f,t)=>waits.push([f,t]);
@@ -222,7 +226,7 @@ def session(pool,query):
               '--enable-logging=stderr','--user-data-dir='+work+'/profile',
               '--use-angle=swiftshader','--enable-unsafe-swiftshader',
               '--window-size=760,480','--screenshot='+work+'/check.png',
-              path.as_uri()+query]
+              path.as_uri()+(LINK if query=='?friend' else query)]
         try:
             run=pool.run(args,1800)
         except subprocess.TimeoutExpired as e:
