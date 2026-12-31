@@ -240,7 +240,7 @@ const secrets=(()=>{
   const inner=deep(s),outside=!inner||s>=detour.light;
   for(const p of places){
    const on=detour===p;
-   for(const g of p.groups){const {from,to,entry}=g.userData;g.visible=entry?s>p.gap[0]-330&&s<p.deep+110&&(on||s<p.door+30)&&!(g.userData.fence&&open())&&!(g.userData.plug&&on&&s>p.deep+12):on&&to>s-24&&from<s+330}
+   for(const g of p.groups){const {from,to,entry}=g.userData;g.visible=entry?s>p.gap[0]-330&&s<p.deep+110&&(on||s<p.door+30)&&!(g.userData.fence&&open())&&!(g.userData.plug&&on&&s>p.deep+12):on&&to>s-(roaming()?160:24)&&from<s+330}
    if(p.veil)p.veil.opacity=on?clamp(1-(s-p.deep)/12,0,1):1;
    if(on){
     p.move?.(skyTime.value,s,p);
