@@ -38,6 +38,7 @@ PLACES = {
     '?world=tokyo': [0, 250, 290, 316, 780, 1420, 1920, 2370, 2920, 3320, 3650, 4130, 4720, 5100, 5540, 5848, 6180, 6630, 7100, 7500, 7840, 8230, 8940, 9160],
     '?lang': [0, 420, 900, 1580, 1900, 2560, 3420, 3680, 3860, 4180, 4420, 4800, 5360, 5900, 6500, 7060, 7600, 7820, 8300, 8740],
     '?world=sunrise': [0, 110, 230, 330, 740, 1060, 1300, 1600, 1780, 1900, 2080, 2240, 2420, 2610, 2980, 3290, 3560, 3790, 4300, 4700, 4930, 5040, 5250, 5640, 5880, 6250, 6530, 6900, 7060, 7560, 7900, 8506, 8760, 8960],
+    '?world=sky': [0, 90, 300, 640, 960, 1180, 1520, 1860, 2060, 2330, 2560, 2900, 3190, 3460, 3800, 4090, 4400, 4720, 4900, 5150, 5620, 6060, 6340, 6720, 7080, 7480, 7900, 8180, 8420, 8700, 8950],
 }
 # The car and its effects in action, on this route only.
 MOMENTS = '?lang'
@@ -51,6 +52,7 @@ innerWidth=1280;innerHeight=720;devicePixelRatio=1;
 let seed=1;Math.random=()=>(seed=seed*16807%%2147483647)/2147483647;
 requestAnimationFrame=requestIdleCallback=()=>0;
 localStorage.setItem('sora-quality',%d);localStorage.setItem('sora-motion',1); // a setting of older versions
+localStorage.setItem('sora-career','{"done":["sky"]}'); // every road is open
 }</script>"""
 
 SHOOT = r"""<script>addEventListener('load',()=>{ // when the textures are there

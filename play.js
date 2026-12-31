@@ -156,9 +156,9 @@ function enginePitch(speed){
 }
 function volume(){
  if(!audio)return;
- // A camera of a replay may hear the car from afar.
- const t=audio.currentTime,active=mode==='drive'&&!muted&&!replay.still,d=run,{gain:far,pitch:shift}=replay.on?replay.ear:{gain:1,pitch:1};
- fxBus.gain.setTargetAtTime(active?far:0,t,.017);
+  // A camera of a replay may hear the car from afar.
+  const t=audio.currentTime,active=mode==='drive'&&!muted&&!replay.still,d=run,{gain:far,pitch:shift}=replay.on?replay.ear:{gain:1,pitch:1};
+  fxBus.gain.setTargetAtTime(active?far:scenes.on&&!muted?1:0,t,.017);
  tyreSound(d,t);boostSound(d,nitroPull,t);
  // Off the ground the wheels spin free and the engine flares under throttle.
  const pitch=enginePitch(d.speed),gas=pressed('KeyW')||pressed('ArrowUp'),[key,hz,colour]=model.voice,rpm=key*pitch.rpm*(1+nitroPull*.1+(d.air&&gas?.12:0));
@@ -274,7 +274,7 @@ const plume=new T.Mesh(smoke,new T.ShaderMaterial({transparent:true,depthWrite:f
  uniforms:{seconds:skyTime,puff:{value:puffMap},carAt:{value:V()},dye:driftRun.dye,tone:{value:V()}},
  vertexShader:`#include <air>
  attribute vec4 from,move;attribute vec3 look;uniform float seconds;uniform vec3 carAt;
- varying vec2 uv0,corner,spin,screen,hero;varying vec3 ray,sunView,upView,shine,glow;varying float alpha,front,lift;
+ varying vec2 uv0,corner,spin,screen,hero;varying vec3 ray,sunView,upView,shine,glow;varying float alpha,front,lift,soot;
  void main(){
   float life=1.1+.9*fract(move.w*7.31),t=seconds-from.w,age=t/life;
   if(t<0.||age>=1.){gl_Position=vec4(0.,0.,2.,1.);return;}
@@ -290,7 +290,8 @@ const plume=new T.Mesh(smoke,new T.ShaderMaterial({transparent:true,depthWrite:f
   sunView=(viewMatrix*vec4(sunWay,0.)).xyz;upView=viewMatrix[1].xyz;
   shine=sunTint*sunShade(ray,vec3(0.,1.,0.))*(1.-airState.x);glow=glowLight(ray,vec3(0.,1.,0.));
   // Puffs fade in, thin out as they swell, and never fill the lens.
-  alpha=look.y*smoothstep(0.,.08,age)*pow(1.-age,1.5)*smoothstep(.4,2.6,-v.z);
+  // Less than nothing in look.y is black smoke, from something that burns.
+  soot=step(look.y,-.001);alpha=abs(look.y)*smoothstep(0.,.08,age)*pow(1.-age,1.5)*smoothstep(.4,2.6,-v.z);
   // An invisible puff at the lens would still shade the whole screen.
   if(alpha<.003){gl_Position=vec4(0.,0.,2.,1.);return;}
   // Smoke between the lens and the car thins over the car's place on screen.
@@ -301,7 +302,7 @@ const plume=new T.Mesh(smoke,new T.ShaderMaterial({transparent:true,depthWrite:f
  }`,
  fragmentShader:`#include <air>
  uniform sampler2D puff;uniform vec4 dye;uniform vec3 tone;
- varying vec2 uv0,corner,spin,screen,hero;varying vec3 ray,sunView,upView,shine,glow;varying float alpha,front,lift;
+ varying vec2 uv0,corner,spin,screen,hero;varying vec3 ray,sunView,upView,shine,glow;varying float alpha,front,lift,soot;
  void main(){
   vec4 tex=texture2D(puff,uv0);float a=tex.a*alpha*smoothstep(0.,.45,lift)*mix(1.,.28+.72*smoothstep(.16,.46,distance(screen,hero)),front);
   if(a<.004)discard;
@@ -312,7 +313,7 @@ const plume=new T.Mesh(smoke,new T.ShaderMaterial({transparent:true,depthWrite:f
   c+=shine*(.05+.12*(1.-tex.a))*pow(max(dot(normalize(ray),sunWay),0.),5.);
   // In a drift run the smoke glows in the colour of the multiplier.
   c=mix(c,dye.rgb*(.3+.75*dot(c,vec3(.33))),.85*dye.w);
-  gl_FragColor=vec4(haze(c,ray),a);
+  gl_FragColor=vec4(haze(c*(1.-.86*soot),ray),a);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
  }`}));

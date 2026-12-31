@@ -6,7 +6,7 @@
 // dark and closed at first. Any key or click goes on, Escape skips the whole scene.
 const scenes=(()=>{
  const panel=$('scene'),face=$('sceneFace'),photo=$('scenePhoto'),box=$('sceneBox'),hue=c=>'#'+c.toString(16).padStart(6,'0');
- let lines=null,at=0,then=null,clockNow=0,shot='',since=0,last=0,typed=0,due=false,guests=null,cars=null,inside=false,arm=null,rise=0,chapter=null;
+ let lines=null,at=0,then=null,clockNow=0,shot='',since=0,last=0,typed=0,due=false,guests=null,cars=null,inside=false,arm=null,rise=0,chapter=null,beat=[],spoken=0;
  // Where the camera is, from the player's car: metres on along the road, to the right and
  // up, for the eye and for what it looks at, its angle, and how the eye glides (m/s). With a
  // fifth value all of that is from the car of who speaks, the way it faces; where their arm
@@ -79,12 +79,12 @@ const scenes=(()=>{
   note:()=>paper(CARD,'#fff3d6')+[30,52,74,96].map(y=>`<path d="M8 ${y}H164" stroke="#7fa8c4" stroke-width=".9" opacity=".6"/>`).join('')+story.note.map((t,i)=>words(i<story.note.length-1?13:118,27.5+22*i,12.6,t,'#28345e')).join(''),
   piece:()=>career.piece(chapter)
  };
- // The phone of the player, 78 by 158: who calls, or the picture that somebody sent, which also shows large beside it.
+ // The phone of the player, 71 by 144: who calls, or the picture that somebody sent, which also shows large beside it.
  const phone=(who,picture)=>{
   const {name,color}=story.people[who],c=hue(color);
-  return '<rect class="rim" style="stroke-width:7" x="-1" y="-1" width="80" height="160" rx="11"/><rect x="-1"y="-1" width="80" height="160" rx="11" fill="#170c26"/><svg x="4" y="4" width="70" height="150" viewBox="0 0 70 150"><defs><linearGradient id="call" x2="0" y2="1"><stop stop-color="'+c+'"/><stop offset="1" stop-color="#170c26"/></linearGradient></defs><rect width="70" height="150" rx="7" fill="url(#call)"/>'+
+  return '<g transform="scale(.911)"><rect class="rim" style="stroke-width:7" x="-1" y="-1" width="80" height="160" rx="11"/><rect x="-1"y="-1" width="80" height="160" rx="11" fill="#170c26"/><svg x="4" y="4" width="70" height="150" viewBox="0 0 70 150"><defs><linearGradient id="call" x2="0" y2="1"><stop stop-color="'+c+'"/><stop offset="1" stop-color="#170c26"/></linearGradient></defs><rect width="70" height="150" rx="7" fill="url(#call)"/>'+
    (picture?`<image href="${picture}" x="4" y="74" width="62" height="46" preserveAspectRatio="xMidYMid slice"/>`:`<g transform="translate(20 66) scale(.037)">${hand(who,story.people[who].sign)}</g>`)+
-   words(35,18,14,name,'#170c26','text-anchor="middle"')+(picture?'':'<g class="waves" fill="#fff6e8">'+[8,14,22,12,26,16,24,10,15].map((h,i)=>`<rect x="${12+5.3*i}" y="${134-h/2}" width="2.8" height="${h}"/>`).join('')+'</g>')+'</svg>'
+   words(35,18,14,name,'#170c26','text-anchor="middle"')+(picture?'':'<g class="waves" fill="#fff6e8">'+[8,14,22,12,26,16,24,10,15].map((h,i)=>`<rect x="${12+5.3*i}" y="${134-h/2}" width="2.8" height="${h}"/>`).join('')+'</g>')+'</svg></g>'
  };
  const pictureOf=name=>cupPictures[name]||secretPictures[name]||'';
  // The whole picture of a line: call and message are on the phone of the player.
@@ -126,7 +126,7 @@ const scenes=(()=>{
  // so for the shot of all `six`. comes: whether the first is seen to arrive. far: they stand across the road, turned round.
  function visit(list,comes,far){
   guests=list.map(([who,on,right,wait,turn=0,manner=who])=>({who,wait,far,turn,manner,from:wait>=0?1e9:comes&&!reduceMotion?0:-1e9,on:far?26:on,color:story.people[who].color,pose:stance(),
-   d:Object.assign(createDrive(rivals.duels[who].car),{offset:run.offset+side_*(far?3.6:right)})}));
+   d:Object.assign(createDrive(rivals.duels[who].car),{offset:aside(run.s+on,run.offset+side_*(far?3.6:right))})}));
   cars=fleet(guests.map(g=>g.d.car),()=>guests);scene.add(cars.root);cars.reset();clearTyres();come(0);graphics.compile(cars.root)
  }
  function come(dt){
@@ -145,6 +145,8 @@ const scenes=(()=>{
  const elbows={hatch:[-.1,-.7,.94],coupe:[-.25,-.7,.8],rally:[-.1,-.68,1],hyper:[-.1,-.56,.86]};
  // Where the others stop, for the last picture of the five chapters.
  const rest=[['milo',-5.4,2.3,.2],['dash',-6.6,6.9,1],['vega',-13,4.6,1.7],['noor',-7.6,-1.9,2.9]];
+ // How far to the side a car can stand: there is a rail 7.5 m from the middle, or further where the road is wide.
+ const aside=(s,l)=>clamp(l,-5.7-out(s,-1),5.7+out(s,1));
  // All five at once: on either side of the road before the gate, and coming up to the sun one after the other.
  const teams={gate:[['milo',12,7.9,,-.42],['dash',12,-3.3,,.42],['vega',19,7.9,,-.42],['noor',19,-3.3,,.42],['riko',26,7.9,,-.42]],
   sun:[['milo',-5.4,2.3,.1],['dash',-6.6,6.9,.8],['vega',-13,4.6,1.5],['noor',-9.6,-2.1,2.2,0,'riko'],['riko',2.5,5,2.9]]};
@@ -165,21 +167,25 @@ const scenes=(()=>{
  function next(){
   if(!lines)return;
   // First the whole line, then the next one.
-  if(at>=0&&typed<1){typed=1;reveal();return}
+  if(at>=0&&typed<1){typed=1;hush();reveal();return}
   if(++at>=lines.length){finish();return}
-  const [who,gesture,text,to,thing,more]=lines[at],p=story.people[who],was=lines[at-1]||[],calls=gesture==='call'||gesture==='message',sent=gesture==='message'?pictureOf(thing):'';
+  const phones=['call','message'],[who,gesture,text,to,thing,more]=lines[at],p=story.people[who],was=lines[at-1]||[],calls=phones.includes(gesture),sent=gesture==='message'?pictureOf(thing):'',rings=calls&&!phones.includes(was[1]);
   if(to&&to!==shot){shot=to;since=clockNow;if(inside)opening.shot(to)}
-  panel.className=(p?'talk':'tell')+(text?'':' mute')+(thing&&!calls?' holds':'')+(reduceMotion?' still':'');
+  panel.className=(p?'talk':'tell')+(p&&!gesture?' bare':'')+(calls?' calls':'')+(text?'':' mute')+(thing&&!calls?' holds':'')+(reduceMotion?' still':'');
   if(p)panel.style.setProperty('--who',hue(p.color));
   if(who!==was[0]||gesture!==was[1]||thing!==was[4]){
-   face.innerHTML=p?drawn(who,gesture,thing):'';
-   if(face.firstChild&&!reduceMotion)face.animate([{transform:calls?'translateY(60vh)':'translate(34vw,9vh) rotate(9deg)'},{transform:'none'}],{duration:320,easing:'cubic-bezier(.2,1.25,.4,1)'})
+   const art=p?drawn(who,gesture,thing):'',old=face.firstChild;
+   // A hand that has nothing to say goes down.
+   if(!art&&old&&!reduceMotion)old.animate([{transform:'none'},{transform:'translate(20%,75%) rotate(12deg)'}],{duration:240,easing:'cubic-bezier(.5,0,.9,.4)',fill:'forwards'}).onfinish=()=>{if(face.firstChild===old)face.replaceChildren()};
+   else face.innerHTML=art;
+   if(art&&!reduceMotion)face.animate([{transform:calls?'translateY(60vh)':'translate(34vw,9vh) rotate(9deg)'},{transform:'none'}],{duration:320,easing:'cubic-bezier(.2,1.25,.4,1)'})
   }
   if(sent)photo.src=sent;else photo.removeAttribute('src');
   if(sent&&!reduceMotion)photo.animate([{transform:'translateY(90vh) rotate(8deg)'},{transform:'rotate(-3deg)'}],{duration:420,easing:'cubic-bezier(.2,1.2,.4,1)'});
   $('sceneName').textContent=p?.name||'';$('sceneText').textContent=text;
   $('sceneLive').textContent=(p?.name?p.name+': ':'')+(text||(thing==='piece'?chapter.piece:thing==='note'?story.note.join(' '):''));
-  typed=p&&text&&!reduceMotion?0:1;reveal();
+  beat=p?beats(who,text):[];spoken=rings?-.4:0;typed=beat.length&&!reduceMotion?0:1;reveal();
+  hush();if(rings)buzz();if(gesture!=='message')speak(who,text,calls&&'phone',rings?.4:0);
   if(thing==='piece'&&was[4]!=='piece')jukebox.sting('piece');
   if(more==='siren'&&was[5]!==more)wail();
   if(more>0)world.gate?.cue(more)
@@ -192,11 +198,54 @@ const scenes=(()=>{
   o.frequency.setValueAtTime(560,t);for(let i=1;i<9;i++)o.frequency.linearRampToValueAtTime(i%2?1080:560,t+.9*i);
   o.connect(far).connect(gain).connect(fxBus);o.start(t);o.stop(t+7.1)
  }
+ // ---- How they talk: no words, but a short sound with every other letter, as high as their voice is and
+ // with the mouth they have (`voice` in story.js). Each is made here once: a string of pulses that rings
+ // in three hollows. When a letter comes, in seconds, with a breath after a comma and a full stop:
+ const beats=(who,text)=>{let t=0;const pace=story.people[who].voice?.[3]||32;return [...text].map((c,i)=>{const at=t;t+=1/pace+(text[i+1]===' '&&{',':.09,'.':.22,'!':.18,'?':.24,'…':.3}[c]||0);return at})};
+ const voices={};let line=null;
+ function voice(who){
+  const [hz,long,mouth]=story.people[who].voice,rate=audio.sampleRate,n=Math.ceil(long*rate),b=audio.createBuffer(1,n,rate),d=b.getChannelData(0);
+  const hollows=mouth.map((f,i)=>{const r=Math.exp(-PI*(75+45*i)/rate);return [2*r*cos(2*PI*f/rate),-r*r,[1,.62,.3][i]*(1-r),0,0]});
+  let phase=0,was=0,power=0;
+  for(let i=0;i<n;i++){
+   const x=i/n;phase=(phase+hz*(1.09-.15*x)/rate)%1;
+   const flow=phase<.46?sin(PI*phase/.46)**2:0,push=(flow-was)*rate/hz/6+.12*flow;was=flow;let v=0;
+   for(const q of hollows){const y=q[2]*push+q[0]*q[3]+q[1]*q[4];q[4]=q[3];q[3]=y;v+=y}
+   d[i]=v*min(1,i/rate/.003)*exp(-2.6*x*x)*min(1,(1-x)*6);power+=d[i]**2
+  }
+  // All equally loud.
+  const k=.2/sqrt(power/n);for(let i=0;i<n;i++)d[i]=clamp(d[i]*k,-.95,.95);
+  return b
+ }
+ const hush=()=>{if(!line)return;const t=audio.currentTime;line.out.gain.setTargetAtTime(0,t,.012);for(const n of line.sounds)n.stop(t+.07);line=null};
+ // far: over the 'phone' or the 'radio', after `wait` seconds.
+ function speak(who,text,far='',wait=0){
+  hush();if(!story.people[who]?.voice||!text||!audio||muted)return;
+  const out=audio.createGain(),from=audio.currentTime+.02+wait,sounds=[];out.gain.value=far==='radio'?.6:.37;
+  if(far){const low=audio.createBiquadFilter(),high=audio.createBiquadFilter();low.type='highpass';low.frequency.value=520;high.type='lowpass';high.frequency.value=2900;out.connect(low).connect(high).connect(far==='radio'?fxBus:audio.destination)}
+  else out.connect(audio.destination);
+  voices[who]||=voice(who);let k=0,loud=false;
+  beats(who,text).forEach((t,i)=>{
+   if(!/[\p{L}\d]/u.test(text[i])){k=0;return}
+   // Who shouts a word goes up, and so does the end of a question.
+   if(!k)loud=/^\p{Lu}{2}/u.test(text.slice(i));if(k++%2)return;
+   const n=audio.createBufferSource(),gain=audio.createGain();n.buffer=voices[who];gain.gain.value=loud?1.25:1;
+   n.playbackRate.value=(loud?1.15:1)*(text.endsWith('?')?1+.2*clamp((i-text.length+9)/9):1)*(.97+.06*Math.random());n.connect(gain).connect(out);n.start(from+t);sounds.push(n)
+  });
+  line={out,sounds}
+ }
+ // Their phone hums twice before anybody speaks.
+ function buzz(){
+  if(!audio||muted)return;
+  const t=audio.currentTime,o=audio.createOscillator(),low=audio.createBiquadFilter(),gain=audio.createGain();o.type='square';o.frequency.value=152;low.type='lowpass';low.frequency.value=620;gain.gain.value=0;
+  for(const at of [0,.2]){gain.gain.setTargetAtTime(.075,t+at,.008);gain.gain.setTargetAtTime(0,t+at+.13,.012)}
+  o.connect(low).connect(gain).connect(audio.destination);o.start(t);o.stop(t+.45)
+ }
  // The words run in from the left as they are spoken.
  function reveal(){const t=$('sceneText'),all=t.textContent,k=Math.round(typed*all.length);if(typed>=1)t.replaceChildren(all);else{const rest=document.createElement('span');rest.textContent=all.slice(k);rest.className='unsaid';t.replaceChildren(all.slice(0,k),rest)}}
  function finish(){
   if(!lines)return;
-  lines=null;if(inside)opening.leave();inside=false;
+  lines=null;hush();if(inside)opening.leave();inside=false;
   if(cars){cars.root.removeFromParent();if(audio)cars.sound(audio.currentTime,false);clearTyres()}
   arm?.removeFromParent();guests=cars=arm=null;
   delete document.body.dataset.scene;if(panel.open)panel.close();face.replaceChildren();photo.removeAttribute('src');
@@ -213,7 +262,7 @@ const scenes=(()=>{
   clockNow+=dt;if(inside)opening.tick(dt);if(arm)moveArm(dt);if(guests)come(dt);
   // A line without anybody or a word goes on by itself: a car that comes.
   if(!lines[at][0]&&!lines[at][2]&&clockNow-since>(reduceMotion?0:2.7)){next();return}
-  if(typed<1){typed=min(1,typed+dt*42/max(1,lines[at][2].length));reveal()}
+  if(typed<1){spoken+=dt;const k=beat.findIndex(t=>t>spoken);typed=k<0?1:k/beat.length;reveal()}
  }
  // After dark two lamps light the picture (graphics.js): a warm one beside the camera, and one
  // beyond the cars in the colour of who is there.
@@ -317,5 +366,5 @@ const scenes=(()=>{
   const swish=()=>hush(700,2600,1.3,.22);
   return {enter,leave(){made.root.removeFromParent();showroom.borrow(false)},shot:shotTo,tick,draw}
  })();
- return {play,hand,phone,views,things:Object.keys(things),next,skip:finish,advance,aim,draw:()=>opening.draw(),get on(){return !!lines&&!inside},get indoors(){return !!lines&&inside},get lamps(){return lamps},get playing(){return !!lines},get clock(){return clockNow},get line(){return lines?.[at]}}
+ return {play,hand,phone,speak,views,things:Object.keys(things),next,skip:finish,advance,aim,draw:()=>opening.draw(),get on(){return !!lines&&!inside},get indoors(){return !!lines&&inside},get lamps(){return lamps},get playing(){return !!lines},get clock(){return clockNow},get line(){return lines?.[at]},get guests(){return guests||[]}}
 })();

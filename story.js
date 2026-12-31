@@ -23,7 +23,7 @@
 //  pays             once, on top of what the ride itself pays (money.js)
 //  before, after    scenes: a list of [who, gesture, words, shot, thing, 'siren']. who is null for
 //                   what nobody says, `you` for the hands of the player. A gesture is one of
-//                   hands.js; `hail` and `sink` are the arm behind the car, `call` and `message`
+//                   hands.js, or '' where a hand adds nothing to the words; `hail` and `sink` are the arm behind the car, `call` and `message`
 //                   the phone. A shot (scenes.js) stays until the next one. thing: what the hand
 //                   holds (`things` in scenes.js), or the picture of a message. A line of
 //                   nobody without words goes on by itself: somebody comes driving. With
@@ -35,14 +35,16 @@
 const story=(()=>{
  // Nobody shows their face: `wear` has the colours of what hands.js draws, each lit, in shade
  // and where it shines, and `sign` is the gesture that stands for them. All who were in the
- // team still wear the same cord round their wrist.
+ // team still wear the same cord round their wrist. `voice`: nobody says a word out loud, they make
+ // a short sound with every other letter (scenes.js): how high (Hz), how long (s), where their
+ // mouth rings (Hz), and how many letters a second they talk.
  const cord='54e0d0 2a8f98',people={
-  milo:{name:'MILO',sign:'cross',color:0x2f7df0,wear:{sleeve:'2f7df0 1c4db0 6aa6ff',stripe:'ffa564 c8603c',band:'f0609a a83a78',cuff:'fff6e8 c9b6cc',glove:'ffeed2 d2ab9c fffaf0',pad:'2f7df0 1c4db0 6aa6ff',strap:'2f7df0 1c4db0 6aa6ff',hole:'f0b184 c67a5c',skin:'f0b184 c67a5c',nail:'ffd8bc dd9f82 fff0e4',cord,patch:'ffd9b0 d79a78'}},
-  dash:{name:'DASH',sign:'salute',color:0xf6b21c,wear:{sleeve:'f6b21c c06a1c ffdc6e',cuff:'f7e6cc c49c86',glove:'6b3f34 40222a a4685a',strap:'4a2a2a 2c161e 7a4a44',hole:'c9875e 95553f',skin:'c9875e 95553f',nail:'e8b08c b87858 f8d8c0',cord,watch:'d9dbe8 8f8aa8 ffffff',face:'fff6e8 c9bcd0'}},
-  vega:{name:'VEGA',sign:'peace',color:0x7a4de8,wear:{sleeve:'7a4de8 4a2a9c b394ff',cuff:'f272a8 a83a78',glove:'33284a 1e1630 66568a',strap:'f272a8 a83a78 ffb0d0',hole:'8f5a44 5f3630',skin:'8f5a44 5f3630',nail:'ff7ab8 c04488 ffd0e6',cord,patch:'ffd23f c8902c'}},
-  noor:{name:'NOOR',sign:'up',color:0xf2ede4,wear:{sleeve:'f2ede4 b9a9c4 ffffff',stripe:'e0483c 962840',band:'3a6fd0 24458c',cuff:'f2ede4 b9a9c4',glove:'fffaf2 c3b2ca ffffff',strap:'e0483c 962840 ff8a70',pad:'c9c2d4 9486a6 e8e2f0',cord}},
-  riko:{name:'RIKO',sign:'stop',color:0xe0283c,wear:{sleeve:'e0283c 8e1838 ff6a68',stripe:'fff6e8 c9b6cc',band:'e0283c 8e1838',glove:'3a3148 221a30 6f6288',strap:'221a30 170f22 4c4262',pad:'5a4e70 3a3048 9286aa',skin:'e8b890 b87c64',nail:'f8dcc4 cc9c80 fff0e4',cord}},
-  yuna:{name:'YUNA',sign:'wave',color:0x54e0d0,wear:{sleeve:'fff2dc d0b2b8 ffffff',cuff:'fff2dc d0b2b8',skin:'f3c39a c98a6a',nail:'ffe0c8 dca488 fff4ea',cord}},
+  milo:{name:'MILO',voice:[285,.052,[720,1450,2900],31],sign:'cross',color:0x2f7df0,wear:{sleeve:'2f7df0 1c4db0 6aa6ff',stripe:'ffa564 c8603c',band:'f0609a a83a78',cuff:'fff6e8 c9b6cc',glove:'ffeed2 d2ab9c fffaf0',pad:'2f7df0 1c4db0 6aa6ff',strap:'2f7df0 1c4db0 6aa6ff',hole:'f0b184 c67a5c',skin:'f0b184 c67a5c',nail:'ffd8bc dd9f82 fff0e4',cord,patch:'ffd9b0 d79a78'}},
+  dash:{name:'DASH',voice:[158,.058,[620,1180,2500],28],sign:'salute',color:0xf6b21c,wear:{sleeve:'f6b21c c06a1c ffdc6e',cuff:'f7e6cc c49c86',glove:'6b3f34 40222a a4685a',strap:'4a2a2a 2c161e 7a4a44',hole:'c9875e 95553f',skin:'c9875e 95553f',nail:'e8b08c b87858 f8d8c0',cord,watch:'d9dbe8 8f8aa8 ffffff',face:'fff6e8 c9bcd0'}},
+  vega:{name:'VEGA',voice:[232,.062,[560,1750,2900],26],sign:'peace',color:0x7a4de8,wear:{sleeve:'7a4de8 4a2a9c b394ff',cuff:'f272a8 a83a78',glove:'33284a 1e1630 66568a',strap:'f272a8 a83a78 ffb0d0',hole:'8f5a44 5f3630',skin:'8f5a44 5f3630',nail:'ff7ab8 c04488 ffd0e6',cord,patch:'ffd23f c8902c'}},
+  noor:{name:'NOOR',voice:[196,.07,[420,980,2400],20],sign:'up',color:0xf2ede4,wear:{sleeve:'f2ede4 b9a9c4 ffffff',stripe:'e0483c 962840',band:'3a6fd0 24458c',cuff:'f2ede4 b9a9c4',glove:'fffaf2 c3b2ca ffffff',strap:'e0483c 962840 ff8a70',pad:'c9c2d4 9486a6 e8e2f0',cord}},
+  riko:{name:'RIKO',voice:[92,.078,[480,900,2250],21],sign:'stop',color:0xe0283c,wear:{sleeve:'e0283c 8e1838 ff6a68',stripe:'fff6e8 c9b6cc',band:'e0283c 8e1838',glove:'3a3148 221a30 6f6288',strap:'221a30 170f22 4c4262',pad:'5a4e70 3a3048 9286aa',skin:'e8b890 b87c64',nail:'f8dcc4 cc9c80 fff0e4',cord}},
+  yuna:{name:'YUNA',voice:[262,.078,[520,1250,2700],23],sign:'wave',color:0x54e0d0,wear:{sleeve:'fff2dc d0b2b8 ffffff',cuff:'fff2dc d0b2b8',skin:'f3c39a c98a6a',nail:'ffe0c8 dca488 fff4ea',cord}},
   // The hands of who plays.
   you:{name:'',color:0x2f8088,wear:{sleeve:'3c4470 232848 6a74a8',cuff:'fff2dc d0b2b8',glove:'2f8088 1c4c60 6ec4c4',strap:'ffa564 c8603c',skin:'1e2a48 141c34'}},
   ren:{name:'REN',color:0x1f8f9c},aiko:{name:'AIKO',color:0xf272a8},lou:{name:'LOU',color:0x5fd6ac},kai:{name:'KAI',color:0xf58220},tess:{name:'TESS',color:0xb9c0c8}
@@ -65,7 +67,7 @@ const story=(()=>{
      ['milo','hail','That engine! I heard it all the way from the harbour! YUNA!','behind'],
      ['milo','sink','…Oh. You\'re not Yuna.','behind'],
      ['milo','point','That\'s her car, though. And it STARTED! I knew it would!','both'],
-     ['milo','open','I climb in through the window every month and charge the battery. For two years now.','them'],
+     ['milo','','I climb in through the window every month and charge the battery. For two years now.','them'],
      ['milo','cross','Just in case.','them'],
      ['milo','thumb','I\'m Milo! We race on Sunrise Pass tomorrow. Come! She\'d want to get out.','both']]},
    {id:'party',kind:'race',road:'sunrise',level:1,goal:3,heat:4,crew:['ren','aiko','lou','kai','milo'],pays:5000,title:'THE LOCALS',about:'Finish in the top three on Sunrise Pass',
@@ -76,7 +78,7 @@ const story=(()=>{
     after:[
      ['milo','hail','You drive like you\'re arguing with the road. I love it!','behind'],
      ['milo','up','So. One night she went to find Sky Road. It\'s above the clouds, and it isn\'t on any map.','them'],
-     ['milo','open','In the morning her car was back in the garage. Engine still warm. No Yuna.','both'],
+     ['milo','','In the morning her car was back in the garage. Engine still warm. No Yuna.','both'],
      ['milo','limp','After that the others stopped talking. To me, and to each other.','them'],
      ['milo','fist','Race me! Just us, all the way up Sunset Pass. Win, and I\'ll show you something.','both']],
     lost:[['milo','thumb','They do that to everybody the first time. Again?']],
@@ -104,7 +106,7 @@ const story=(()=>{
      [null,'','','arrive'],
      ['dash','hail','There you are! Did they follow you? No? Shame.','behind'],
      ['dash','salute','I\'m Dash. Sorry about the police. They\'re sort of mine.','both'],
-     ['dash','open','So her car still runs. That\'s Milo\'s work, isn\'t it?','them'],
+     ['dash','','So her car still runs. That\'s Milo\'s work, isn\'t it?','them'],
      ['dash','thumb','Good kid. Bring him along tomorrow. I\'ll bring tyres.','both']],
     lost:[['dash','call','Happens to me every week. Again?']],
     radio:[[.02,'There they are. Wave.'],[.35,'I once lost them by parking.'],[.68,'You\'re good at this. That\'s a bit worrying.'],[.9,'Nearly out. Pity.']]},
@@ -112,15 +114,15 @@ const story=(()=>{
     before:[
      ['milo','wave','DASH! You came! You actually CAME!','line'],
      ['dash','salute','Hey, kid. Two years. You got loud.','grid'],
-     ['dash','calm','House rule. Nobody brakes.','car'],
+     ['dash','','House rule. Nobody brakes.','car'],
      ['milo','point','That\'s not a rule. That\'s just YOU.','grid']],
     after:[
      ['dash','watch','She called me that night. "Give me ten minutes without police."','both'],
-     ['dash','thumb','I gave her forty.','them'],
-     ['dash','calm','She didn\'t say what for. I didn\'t ask. I always ask.','them'],
+     ['dash','','I gave her forty.','them'],
+     ['dash','','She didn\'t say what for. I didn\'t ask. I always ask.','them'],
      ['milo','limp','You could\'ve told me.','both'],
-     ['dash','open','Yeah, kid. I could\'ve.','them']],
-    lost:[['dash','calm','Somebody braked. I\'m not saying who.']],
+     ['dash','','Yeah, kid. I could\'ve.','them']],
+    lost:[['dash','','Somebody braked. I\'m not saying who.']],
     radio:[[.02,'No brakes!'],[.34,'Look at that. Milo, are you seeing this?','You lifted. I heard that.'],[.7,'She\'d have liked you.','Plenty of road left. Use all of it.']]},
    {id:'rude',kind:'chase',road:'sunset',look:'rain',level:1,goal:2,heat:3,pays:7000,title:'RUDE',about:'Push two police cars off the road with your nitro, and get away',
     before:[
@@ -129,7 +131,7 @@ const story=(()=>{
      ['dash','call','Two of them off the road will do. I\'m not greedy.','meet',null,'siren']],
     after:[
      ['dash','hail','I live right there! I heard ALL of it from my kitchen!','behind'],
-     ['dash','salute','That\'s what I did for her that night. Be loud, and go the wrong way.','both'],
+     ['dash','','That\'s what I did for her that night. Be loud, and go the wrong way.','both'],
      ['dash','point','Tokyo. Tonight. You and me. It\'s going to pour. Can\'t wait.','them']],
     lost:[['dash','call','They\'re back. One of them is using my garden hose.'],['dash','call','Still here. They\'ve ordered pizza. To MY house.']],
     radio:[[.02,'Oh, they\'re leaving. After you.'],[.32,'I\'m making tea. Take your time.'],[.64,'Is that you I hear? Lovely.'],[.88,'Kettle\'s on. Come home.']]},
@@ -143,7 +145,7 @@ const story=(()=>{
      ['dash','hold','','both','piece'],
      ['dash','hold','"For the fastest." I thought that was me. I bought a LOT of tyres.','both','piece'],
      ['milo','call','You got one TOO? You never SAID!','them'],
-     ['dash','open','You never asked.','them'],
+     ['dash','','You never asked.','them'],
      ['dash','point','Vega\'s next. She won\'t talk to you. She\'ll perform.','both']],
     lost:[['dash','thumb','You braked. I saw it. It\'s fine. Again?']],
     radio:[[.02,'No brakes!','No brakes!'],[.2,'Oh, you\'re one of THOSE.','That light was green. Greenish.'],[.42,'I can\'t see a thing. It\'s great.','Can you see anything? Me neither.'],[.62,'Okay. NOW I\'m enjoying this.','Careful, this is where I usually crash.'],[.84,'Leave me some road!','Hear that? No sirens. Weird.']]}]},
@@ -153,11 +155,11 @@ const story=(()=>{
      [null,'','','arrive'],
      ['vega','hail','So YOU\'RE the one with Yuna\'s car! Darling! Show me!','screen'],
      ['vega','peace','Two thousand phones on this road today. If nobody sees it, it never happened.','both'],
-     ['vega','up','Slide. Everywhere. Make them gasp.','both']],
+     ['vega','','Slide. Everywhere. Make them gasp.','both']],
     after:[
      ['vega','hail','They LOVED you! Somebody dropped a phone in the sea!','behind'],
      ['vega','ring','Tomorrow, Tokyo. A bigger crowd. Wear something shiny.','them']],
-    lost:[['vega','open','Polite applause. The worst kind. Again!']],
+    lost:[['vega','','Polite applause. The worst kind. Again!']],
     radio:[[.02,'And… lights!'],[.32,'Wider! They came to SEE it!'],[.62,'That one\'s going on a poster.'],[.88,'Big finish, darling. BIG.']]},
    {id:'house',kind:'drift',road:'tokyo',goal:2,crowd:true,pays:7000,title:'FULL HOUSE',about:'Drift your way to SILVER in Tokyo',
     before:[
@@ -166,10 +168,10 @@ const story=(()=>{
      ['vega','up','I can HEAR you, Milo.','them']],
     after:[
      ['vega','open','Now THAT was a show.','both'],
-     ['vega','calm','You know, Yuna told me about that road. Above the clouds. Nobody there.','them'],
-     ['vega','open','I said a road nobody can see is worth nothing.','them'],
-     ['vega','calm','She laughed. The next night she went.','both']],
-    lost:[['vega','open','Half of them went for noodles. Again!']],
+     ['vega','','You know, Yuna told me about that road. Above the clouds. Nobody there.','them'],
+     ['vega','','I said a road nobody can see is worth nothing.','them'],
+     ['vega','','She laughed. The next night she went.','both']],
+    lost:[['vega','','Half of them went for noodles. Again!']],
     radio:[[.02,'Good evening, Tokyo!'],[.32,'Look at all those little screens!'],[.62,'Nobody\'s blinking. Don\'t you blink either.'],[.88,'Leave them wanting more!']]},
    {id:'picture',kind:'race',road:'sunset',look:'day',level:2,goal:3,heat:5,crew:['ren','kai','milo','dash','vega'],pays:8000,title:'FOR THE PICTURE',about:'Finish in the top three on Sunset Pass',
     before:[
@@ -178,18 +180,18 @@ const story=(()=>{
      ['dash','thumb','She\'s here for us.','grid']],
     after:[
      ['vega','hold','There. Four hands. I left some room.','both','four'],
-     ['vega','open','That last stretch, though. It was beautiful. And nobody filmed it. I checked.','them'],
-     ['vega','calm','I can\'t stop thinking about it.','them'],
+     ['vega','','That last stretch, though. It was beautiful. And nobody filmed it. I checked.','them'],
+     ['vega','','I can\'t stop thinking about it.','them'],
      ['vega','up','Tonight, Sunrise Pass. No crowd, no phones. I want to know something.','both']],
-    lost:[['vega','open','Lovely picture. You\'re not in it. Again?']],
+    lost:[['vega','','Lovely picture. You\'re not in it. Again?']],
     radio:[[.02,'Smile, everybody!'],[.4,'You look good out there.','I can\'t see you from up here!'],[.8,'Fine. You can stand in the middle.','They\'re setting up the camera!']]},
    {id:'vega',kind:'duel',road:'sunrise',look:'evening',empty:true,heat:1,pays:12000,title:'NO PHONES',about:'Beat VEGA over Sunrise Pass, into the night',
     before:[
      ['vega','hail','Listen! …Nothing. Not one person!','screen'],
      ['vega','peace','If I win, nobody will ever know. Horrible. Shall we?','both']],
     after:[
-     ['vega','calm','That was the best run of my life. And nobody saw it.','them'],
-     ['vega','open','…Oh. Is that what she meant?','them'],
+     ['vega','','That was the best run of my life. And nobody saw it.','them'],
+     ['vega','','…Oh. Is that what she meant?','them'],
      ['vega','hold','','both','piece'],
      ['vega','hold','"It opens." I always thought it was about a show.','both','piece'],
      ['milo','call','You\'re not doing the voice anymore!','them'],
@@ -204,7 +206,7 @@ const story=(()=>{
     after:[
      [null,'','','arrive'],
      ['noor','up','You looked.','both'],
-     ['noor','calm','Everyone drives past it. Every day.','them'],
+     ['noor','','Everyone drives past it. Every day.','them'],
      ['noor','point','Next.','both']],
     lost:[['noor','message','Look again.']],found:'Yes.'},
    {id:'lower',kind:'secret',road:'tokyo',find:'platform',pays:7000,title:'LOWER.',about:'A green glow beyond the first jump. Drive in, then on to the finish',
@@ -212,35 +214,35 @@ const story=(()=>{
      ['noor','message','Lower.','high','platform'],
      ['dash','call','She once sent me a photo of a door. I\'m still looking for that door.','car']],
     after:[
-     ['noor','open','Yuna sat down there for an hour. Then she asked: is there more?','both'],
-     ['noor','calm','I said no.','them'],
+     ['noor','','Yuna sat down there for an hour. Then she asked: is there more?','both'],
+     ['noor','','I said no.','them'],
      ['noor','up','There was one more.','them']],
     lost:[['noor','message','Lower than that.']],found:'Quiet, isn\'t it.'},
    {id:'storm',kind:'race',road:'sunset',look:'rain',level:2,goal:2,heat:4,crew:['tess','milo','dash','vega','noor'],pays:9000,title:'GOOD EVENING',about:'Finish in the top two on Sunset Pass, in the rain',
     before:[
      ['noor','up','Rain.','line'],
      ['vega','open','She means: good evening everyone, how lovely to see you after two years.','grid'],
-     ['noor','calm','That.','grid']],
+     ['noor','','That.','grid']],
     after:[
-     ['noor','open','That morning there was fresh snow on Snow Peak.','both'],
+     ['noor','','That morning there was fresh snow on Snow Peak.','both'],
      ['noor','hold','','both','tracks'],
      ['noor','hold','Tyre tracks up. Tyre tracks down. And footprints. Only up.','both','tracks'],
      ['milo','limp','You KNEW? Two YEARS, Noor!','both'],
-     ['noor','open','Nobody asked.','them']],
+     ['noor','','Nobody asked.','them']],
     lost:[['noor','up','Again.']],
     radio:[[.3,'Hm.','Late.'],[.7,'Good.','Later.']]},
    {id:'noor',kind:'duel',road:'sunrise',look:'dawn',heat:1,pays:14000,title:'LIGHTS OFF',about:'Beat NOOR over Sunrise Pass, out of the night',
     before:[
      ['noor','hail','I drive with my lights off.','window'],
-     ['noor','calm','I know where the road is.','both']],
+     ['noor','','I know where the road is.','both']],
     after:[
      ['noor','up','You drove well.','both'],
      ['dash','call','THREE words? I\'m framing that!','them'],
      ['noor','hold','','both','piece'],
      ['noor','hold','I told nobody. That was the mistake.','both','piece'],
      ['noor','point','There\'s a gate behind the observatory. Two cars went up that night. One braked.','them'],
-     ['noor','calm','Ask Riko.','both']],
-    lost:[['noor','calm','Again.']],
+     ['noor','','Ask Riko.','both']],
+    lost:[['noor','','Again.']],
     radio:[[.02,'…','…'],[.2,'Hm.','Here.'],[.42,'Good line.','Mind the camel.'],[.62,'You see it now.','You look at the lights. Look at the road.'],[.84,'Go.','Sun\'s up.']]}]},
   {id:'riko',title:'THE SIGN',car:'HYPERCAR',piece:'COME TOGETHER.',steps:[
    {id:'no',kind:'chase',road:'sunset',look:'day',level:2,heat:2,pays:9000,title:'NO.',about:'Shake off the police all the way to Snow Peak',
@@ -250,8 +252,8 @@ const story=(()=>{
      ['riko','call','They followed you here. Lose them. Then maybe.','meet',null,'siren']],
     after:[
      ['riko','stop','That\'s close enough.','far'],
-     ['riko','open','You got her car running again. You looked after it.','his'],
-     ['riko','calm','I put that sheet on her, you know.','over'],
+     ['riko','','You got her car running again. You looked after it.','his'],
+     ['riko','','I put that sheet on her, you know.','over'],
      ['riko','fist','One race. Then you leave me alone.','his']],
     lost:[['riko','call','No.']],
     radio:[[.02,'Oh, I know that one. He never gets tired.','','dash'],[.4,'Shall I call them for you? I\'ve got their number.','','dash'],[.8,'Riko\'s watching. He\'s pretending he isn\'t.','','dash']]},
@@ -263,9 +265,9 @@ const story=(()=>{
      ['riko','stop','One race.','grid'],
      ['dash','salute','He missed us.','grid']],
     after:[
-     ['riko','limp','I was there. I drove up behind her.','them'],
+     ['riko','','I was there. I drove up behind her.','them'],
      ['riko','open','At the gate she opened her window. "Come with me," she said.','them'],
-     ['riko','calm','And I braked.','both'],
+     ['riko','','And I braked.','both'],
      ['riko','fist','I haven\'t braked since.','both'],
      ['riko','point','Snow Peak, tonight. Be there before the sun is.','them']],
     lost:[['riko','stop','Too slow. Come back.']],
@@ -273,13 +275,13 @@ const story=(()=>{
    {id:'riko',kind:'duel',road:'sunset',look:'rain',heat:1,pays:20000,title:'BEFORE THE SUN',about:'Beat RIKO to the top of Snow Peak, before the sun comes up',
     before:[
      ['riko','hail','I won\'t wait for you.','window'],
-     ['riko','fist','She waited for me. A whole minute.','both']],
+     ['riko','','She waited for me. A whole minute.','both']],
     after:[
-     ['riko','calm','I stood at that gate all night. At dawn she drove back down to me.','both'],
+     ['riko','','I stood at that gate all night. At dawn she drove back down to me.','both'],
      ['riko','open','She gave me her key. "For someone who wants to know what\'s up there."','them'],
-     ['riko','limp','And five envelopes. I took them round before anybody was awake.','them'],
+     ['riko','','And five envelopes. I took them round before anybody was awake.','them'],
      ['milo','call','YOU were the MAILMAN?','them'],
-     ['riko','calm','Then she walked back up. I took her car home and put a sign on the door.','them'],
+     ['riko','','Then she walked back up. I took her car home and put a sign on the door.','them'],
      ['riko','point','Everybody asked about the garage. You asked about the car.','both'],
      ['riko','hold','','both','piece'],
      ['riko','hold','"Come together." I couldn\'t show them. I was the one who braked.','both','piece'],
@@ -296,7 +298,7 @@ const story=(()=>{
     before:[
      [null,'','','gate'],
      ['milo','limp','It\'s SHUT? But we brought ALL the pieces!','guard'],
-     ['noor','calm','Read it again.','guard'],
+     ['noor','','Read it again.','guard'],
      ['riko','open','"When all five come together." She never meant the paper.','guard'],
      ['milo','up','So… HERE! Milo! I\'m HERE!','lamps',null,1],
      ['dash','salute','Dash. Present, officer.','lamps',null,2],
@@ -304,26 +306,26 @@ const story=(()=>{
      ['noor','up','Noor.','lamps',null,4],
      ['riko','calm','Riko. I\'m here.','lamps',null,5],
      ['milo','point','There\'s still one lamp out!','lamps'],
-     ['riko','point','That one\'s hers. Start her car.','lamps',null,6],
+     ['riko','','That one\'s hers. Start her car.','lamps',null,6],
      [null,'','','lamps'],
-     ['vega','calm','Is that… her?','light'],
-     ['noor','calm','Her last ride. The road remembers.','light'],
+     ['vega','','Is that… her?','light'],
+     ['noor','','Her last ride. The road remembers.','light'],
      ['riko','open','Go with her. I should have.','both']],
     after:[
      [null,'','','sun'],
      ['yuna','hail','You took your time.','behind'],
-     ['yuna','open','I came up for one sunrise. Then I stayed for the next one.','both'],
+     ['yuna','','I came up for one sunrise. Then I stayed for the next one.','both'],
      [null,'','','six'],
      ['milo','fist','YUNA! Two YEARS! You could\'ve WRITTEN!','six'],
      ['yuna','thumb','I did. Five letters.','both'],
-     ['noor','calm','Short letters.','both'],
+     ['noor','','Short letters.','both'],
      ['yuna','open','If I\'d come down, you\'d all have followed me again. I wanted you to find each other.','both'],
      ['dash','watch','You said TEN MINUTES.','them'],
      ['yuna','ring','I said AT LEAST ten.','them'],
-     ['riko','limp','I braked.','grid'],
+     ['riko','','I braked.','grid'],
      ['yuna','open','I know. And you\'re here.','grid'],
      ['vega','peace','Nobody filmed any of this. Best morning of my life.','them'],
-     ['yuna','thumb','Keep the car. She likes the sunset road.','both'],
+     ['yuna','','Keep the car. She likes the sunset road.','both'],
      ['yuna','hold','','both','cord'],
      ['yuna','hold','And this one\'s yours. Team Sora is seven now.','both','cord'],
      ['yuna','hold','','both','seven'],

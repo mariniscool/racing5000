@@ -40,14 +40,33 @@ const chase=(()=>{
   for(let i=0;i<n;i++){const v=(i%7-3)*2.2+side*4,along=run.speed*(.35+.09*(i%6));spark(at(s,l+(i%5-2)*.4,.5+.1*(i%4)),cos(a)*v+sin(a)*along,2+i%6,sin(a)*v-cos(a)*along)}
   for(const attr of Object.values(particleData))attr.needsUpdate=true
  }
+ // A car that is hit hard: metal, the blow under it, pieces that fly, and both cars rock.
+ function ram(e,d){
+  const near=clamp(1.2-abs(e.s-d.s)/110),hard=near*min(1,.8*e.force);if(!near)return;
+  crunch(.6*hard);ambience.slam(clamp((e.offset-d.offset)/4,-1,1),hard);scraps(e.s,e.offset,20,.6*e.side);cars.shed(e.s,e.offset,9,e.side,d.speed);
+  if(e.u.pose){e.u.pose.rollRate-=2.4*e.side*e.force;e.u.pose.heaveRate+=1.5}
+  if(e.why!=='nitro')return;
+  thump(.95);if(d===run){pose.rollRate-=1.5*e.side*e.force;pose.yawRate-=1.1*e.side*e.force;pose.pitchRate-=.7;pose.heaveRate-=1}
+ }
+ // The siren of a car that is out dies with it.
+ function fade(k,side){
+  if(!audio||muted||k<=.05||mode!=='drive')return;
+  const t=audio.currentTime,o=audio.createOscillator(),low=audio.createBiquadFilter(),gain=audio.createGain(),pan=audio.createStereoPanner();
+  o.type='sawtooth';o.frequency.setValueAtTime(1180,t);o.frequency.exponentialRampToValueAtTime(150,t+1.25);low.type='lowpass';low.frequency.setValueAtTime(2600,t);low.frequency.exponentialRampToValueAtTime(380,t+1.25);
+  gain.gain.setValueAtTime(.075*k,t);gain.gain.setTargetAtTime(0,t+.75,.16);pan.pan.value=clamp(side,-.7,.7);
+  o.connect(low).connect(gain).connect(pan).connect(fxBus);o.start(t);o.stop(t+1.5)
+ }
  // One step of the police, after the player's own from `from`. 'busted' ends the ride.
  function tick(d,dt,from=d.s){
   tapped=police.step(dt,d,from);cars.tick(dt);noteTime=max(0,noteTime-dt);
   for(const e of police.take()){
    if(e.type==='takedown'){
-    crunch(clamp(1.2-abs(e.s-d.s)/120));if(abs(e.s-d.s)<90)scraps(e.s,e.offset,26,e.side);
+    const near=clamp(1.2-abs(e.s-d.s)/120);crunch(near);fade(near,(e.offset-d.offset)/5);if(abs(e.s-d.s)<90){ambience.slam(clamp(e.side,-1,1),near);thump(near);scraps(e.s,e.offset,26,e.side);cars.shed(e.s,e.offset,16,e.side,d.speed)}
     if(e.why!=='crash'&&abs(e.s-d.s)<130){downs++;tell('TAKEDOWN',['TAKEDOWNS',pay.takedown])}
    }
+   if(e.type==='ram')ram(e,d);
+   // Along the rail in a shower of sparks.
+   if((e.type==='scrape'||e.type==='grind')&&abs(e.s-d.s)<90){ambience.scrape(.7*e.side,e.type==='scrape'?1:.55);scraps(e.s,e.offset+.9*e.side,e.type==='scrape'?14:5,-.5*e.side)}
    if(e.type==='block'){passed++;tell('ROADBLOCK',['ROADBLOCKS',pay.roadblock])}
    if(e.type==='jump'){passed++;tell('OVER THE ROADBLOCK',['ROADBLOCKS',pay.jump])}
    if(e.type==='lost')tell('LOST THEM',['LOST THEM',pay.lost],'#94ffe6');
@@ -56,7 +75,7 @@ const chase=(()=>{
    if(e.type==='busted'){noteTime=0;kick=0}
   }
   if(police.flat>0&&floor(now*30)%2)scraps(d.s-1.4,d.offset+(floor(now*60)%2?.75:-.75),2);
-  if(tapped&&d===run)run.bumps++;
+  if(tapped&&d===run){run.bumps++;crunch(min(.45,tapped.hit/18));cars.shed(tapped.s,tapped.offset,min(4,floor(tapped.hit/3)),-tapped.side,d.speed)}
   if(police.held&&mode==='drive'&&(arrest+=dt)>1.9&&(d.speed<1||arrest>6)){over=true;return 'busted'}
   return null
  }

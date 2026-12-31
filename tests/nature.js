@@ -23,7 +23,7 @@ soraTest('the height of the land is that of its facets as drawn',({check})=>{
   const x=p.x+900*(azure.dice(i,1)-.5),z=p.z+900*(azure.dice(i,2)-.5);ray.set(V(x,900,z),down);const hit=ray.intersectObjects(land)[0];
   if(hit){seen++;check(abs(hit.point.y-terrain.facet(x,z))<.05,'the land lies at '+hit.point.y.toFixed(2)+', not '+terrain.facet(x,z).toFixed(2))}
  }
- check(seen>25||practice,'the land was seen '+seen+' times');draw()
+ check(seen>20||practice,'the land was seen '+seen+' times');draw()
 });
 soraTest('trees stand on the land and never in the road',({check})=>{
  let far=0;

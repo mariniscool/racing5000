@@ -41,7 +41,7 @@ const career=(()=>{
  function begin(s){
   if(!story.saved){show();$('careerHint').textContent=nowhere;return}
   const url='?career='+s.id;
-  if(world.id!==s.road||s.look||s.mirrored||s.crowd||world.round||world.episode||practice||world.mirrored||routeParams.has('light')){api.go(url);return}
+  if(world.id!==s.road||s.look||s.mirrored||s.crowd||s.empty||world.round||world.episode||practice||world.mirrored||routeParams.has('light')){api.go(url);return}
   step=world.episode=s;result=null;tries=0;try{history.replaceState(null,'',url)}catch{}
   if(s.car&&model.id!==s.car){model=garage.find(c=>c.id===s.car);for(const refit of refits)refit()}
   shut();set();reset();change('ready');window.draw();intro()
@@ -90,7 +90,7 @@ const career=(()=>{
  let said=-1,until=0;
  function say(who,words,seconds=3.4){
   $('radioFace').innerHTML=scenes.hand(who,'wheel');$('radioName').textContent=story.people[who].name;$('radioWords').textContent=words;
-  radio.style.setProperty('--who',hue(story.people[who].color));radio.hidden=false;until=run.time+seconds;jukebox.blip()
+  radio.style.setProperty('--who',hue(story.people[who].color));radio.hidden=false;until=run.time+seconds;jukebox.blip();scenes.speak(who,words,'radio',.16)
  }
  function draw(){
   if(!step||mode!=='drive'||replay.on){if(!radio.hidden&&mode!=='pause')radio.hidden=true;return}

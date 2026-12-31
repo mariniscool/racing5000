@@ -63,7 +63,7 @@ function telescope(p,k){
 }
 const stars={id:'stars',tokens:['STAR',0xffe08a,[0,2.3,-2.2]],name:'STAR HALL',hint:'An old star glows in the rock behind the observatory',
  sound:['wind',.4],
- from:150,to:800,side:-1,open:true,verge:42,half:6,hall:[215,478],
+ from:110,to:760,side:-1,open:true,verge:42,half:6,hall:[215,478],
  bends:[[0,170,.22],[180,80,-.5],[262,210,.6],[472,90,-.32]],home:[480,640],level:[165,245,470,620,84],
  sky:{...skies.night,exposure:1.12,light:[.4,1.1,0xffe0b0,.35],sky:[0x141a4e,0x10164a,0x080c28,0x10143c],glow:[0x4a3a9a,0,2],ambient:[0x8f9cf4,0x4a3a8a,.95],haze:[.0032,400],stars:0,moon:[-.3,.3,0],lamps:1,saturation:1.1,stripes:[0xffd98a,0x8a7cff,0x54e0d0]},
  dust:[0xffe6b0,.03,.05,1.1],

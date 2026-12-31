@@ -3,7 +3,7 @@
 // traffic is out of the way.
 function secretRide(p,{into=true,nitro=false,reaction=null,each=()=>{}}={}){
  const {tick}=traffic;reset();change('ready');clearInput();toggle();traffic.flow().length=0;traffic.tick=()=>null;
- run.s=p.from-420;run.speed=60;run.time=20;
+ run.s=max(0,p.from-420);run.speed=60;run.time=20;
  const {bumps,wrecks}=run;let steps=0,next=0,since=-1,target=0;
  try{
   while(mode==='drive'&&(detour||run.s<p.to+60)&&steps++<6000){
@@ -76,7 +76,7 @@ soraTest('a secret place stays within 350 draw calls and 800,000 triangles on ME
    for(const [s,on] of [[p.gap[0]-60,0],[p.leave-10,0],[p.deep-2,1],[p.start+4,1],[(p.start+p.end)/2,1],[p.light+6,1],[p.to-20,1]]){
     look(on?p:null,s,on?0:4*p.side);const {calls,triangles}=frameCost();
     check(calls<=350&&triangles<=8e5,p.id+': '+calls+' draw calls and '+triangles+' triangles at '+s);
-    check(!on||terrain.root.visible===(s<p.deep||s>=p.light),p.id+': the hills at '+s)
+    check(!on||terrain.root.visible===(s<p.deep||s>=p.light)&&(terrain.root.visible||!turf.visible),p.id+': the hills or their grass at '+s)
    }
    look(null,p.to+30,1);check(shows()===before,p.id+' leaves something hidden or shown')
   }
