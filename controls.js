@@ -37,7 +37,7 @@
  let learned=false;try{learned=!!localStorage.getItem(LESSON)}catch{}
  first.style.setProperty('--photo','url('+driftPicture+')');
  function begin(){
-  if(learned||mode!=='ready'){toggle();return}
+  if(learned||mode!=='ready'||challenge.on&&!challenge.line){toggle();return}
   let left=6;drive.disabled=true;first.showModal();
   (function count(){
    if(left){drive.textContent='WAIT '+left--;setTimeout(count,1000);return}
