@@ -14608,8 +14608,10 @@ const career=(()=>{
   if(step.car)$('garageBtn').hidden=true;
   $('switch').href=worlds[step.road].query;$('switch').textContent='Leave the career ↗';
   label.hidden=m!=='drive';label.textContent=step.title+' · '+asks(step);
+  // The next try is the same ride.
+  if(m!=='drive'&&m!=='pause')again();
   if(m==='ready'){
-   result=null;again();said=-1;radio.hidden=true;
+   result=null;said=-1;radio.hidden=true;
    $('notice').innerHTML='<div class="goal"><i>'+step.chapter.number+'.'+step.number+'　'+step.title+'</i>'+asks(step)+'<small>'+step.about+'</small></div>';
    $('start').textContent=(tries?'TRY AGAIN':'START')+'　❯❯'
   }
