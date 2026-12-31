@@ -186,7 +186,7 @@ const traffic=(()=>{
  function reset(start=0,same){
   // Ranked events use road positions, never the player's speed. The
   // pedestrian's direction (+1 is to the right) and timing vary by district.
-  const random=typeof practice!=='undefined'&&practice;luck=same||1+floor(Math.random()*2147483645);
+  const random=typeof practice!=='undefined'&&practice;luck=same||(random?1+floor(Math.random()*2147483645):1);
   const rand=dice(luck),choose=(a,b)=>random&&rand()<.5?b:a,end=random?practiceEnd:total;
   // Ranked uses the first pass and every crossing. Practice picks at random among the
   // options met before the sector ends (an oncoming car is met within
