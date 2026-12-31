@@ -1,6 +1,6 @@
 # SORA
 
-Race five cars on three routes in your browser. Drift through bends to earn nitro.
+Race five cars on four roads in your browser. Drift through bends to earn nitro.
 
 ![Six places on Sunset Pass, Sunrise Pass and Tokyo Midnight](sora.jpg)
 

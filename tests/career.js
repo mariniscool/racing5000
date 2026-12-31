@@ -158,7 +158,7 @@ soraTest('career step: told, driven and won with what everybody starts with',({c
    // Who loses has lost nothing, and can go again at once.
    toggle();for(let i=0;i<300;i++)step(.01);const {money}=wallet;Object.assign(rivals.field[0].d,{s:total-1,speed:60});for(let i=0;i<60;i++)step(.01);run.s=total-1;run.speed=40;keys.KeyW=true;for(let i=0;i<20&&mode==='drive';i++)step(.01);
    check(mode==='finish'&&!career.won&&!story.done(s.id)&&wallet.money>=money&&$('start').textContent.includes('AGAIN'),'a duel that is lost: '+mode+' '+$('start').textContent);
-   toggle();check(mode==='drive'&&run.s<1,'again');reset();change('ready')
+   toggle();check(mode==='drive'&&run.s<1&&same()===first,'again it is another ride');reset();change('ready')
   }
   const before=wallet.money;toggle();careerRide(!plainly.includes(s.id));
   // Only the police ever push anybody into a wall.

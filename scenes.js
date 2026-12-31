@@ -32,12 +32,14 @@ const scenes=(()=>{
   // All six before the sun comes up.
   six:[[17,.9,3.3],[-7,.7,.9],43,[.5,0,.16]],
   // The last ride: the gate over all of them, the five on either side of the road, the lamps of the gate,
-  // and two of the same car, one of them of light. At its end the ring with the sun, and all six before it.
+  // and two of the same car, one of them of light. At its end the ring with the sun, who came up for it with
+  // her hand before it, and all six.
   gate:[[-17,5,2.7],[70,-1.6,10.5],46,[.7,0,.04]],
   guard:[[43,2.3,1.5],[8,2.3,1.5],33,[-.4,0,.03]],
   lamps:[[57,2.3,3.2],[104,10.5,10.6],50,[.5,0,.02]],
   light:[[10.4,2.3,1.15],[0,-.2,.72],41,[-.25,0,.01]],
   sun:[[-12.5,3.6,1.9],[60,2.4,8],44,[.5,0,.05]],
+  halo:[[-6.2,.05,1.12],[3,.1,1.58],12,[.05,0,0],[.5,.15,1.27,PI/2-1.3,.05]],
   dawn:[[-33,4.2,4.9],[52,2.2,.4],36,[-.14,0,.07]]
  };
 
@@ -111,7 +113,9 @@ const scenes=(()=>{
  function drawArm(){
   const place=views[shot]?.[4],d=other();arm.visible=!!(d&&place?.length);if(!arm.visible)return;
   const [on,side,high,turned,lean]=place,{up,glad}=arm.userData,swing=reduceMotion?0:glad*sin(clockNow*13)*.34+(1-glad)*sin(clockNow*1.7)*.04;
-  arm.position.copy(at_(d.s+on,d.offset+side,high+(shot==='behind'?rise:0)-.75*(1-up)));arm.rotation.set(lean<0?-.12:0,turned-heading(d.s),swing+lean)
+  arm.position.copy(at_(d.s+on,d.offset+side,high+(shot==='behind'?rise:0)-.75*(1-up)));arm.rotation.set(lean<0?-.12:0,turned-heading(d.s),swing+lean);
+  // Against the sun it is dark.
+  arm.material.color.setScalar(shot==='halo'?.16:1)
  }
 
  // ---- Someone's car beside the player's, for a scene after a ride without it. How each of them comes: for t from 0
@@ -157,7 +161,7 @@ const scenes=(()=>{
   lines=list;at=-1;then=done;shot='';clockNow=0;inside=indoors;chapter=from;last=performance.now();
   const shows=name=>list.some(l=>l[3]===name);
   if(inside)opening.enter();else if(team)visit(teams[team],false,false);else if(who)visit([[who,2.5,5],...shows('six')?rest:[]],shows('arrive'),shows('far'));
-  if(!inside&&chapter&&['behind','window','screen'].some(shows))reach(chapter.id);
+  if(!inside&&chapter&&list.some(l=>views[l[3]]?.[4]?.length))reach(chapter.id);
   // The arm comes over the roof or out of the window, wherever that is.
   const car=arm&&rivals.duels[chapter.id].car;rise=arm?crown(car)-crown('hatch'):0;
   views.window[4].splice(0,3,...elbows[car]||[0,0,0]);
