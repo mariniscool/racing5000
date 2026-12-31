@@ -315,21 +315,24 @@ const garden={id:'garden',tokens:['PINWHEEL',0xff9ad0,[1.8,-1.2,.4]],name:'YUNA\
     }
     // Light falls in.
     for(const [s,l,r,o,q] of [[-44,8,5,16,-10],[-20,-9,6,14,-4],[2,10,7,10,2],[24,-6,5,16,-6],[44,4,5,12,4]])if(here(mid+s))den.beam(at(mid+s,l,40),at(mid+s+o,l+q-6,POND),r*.7,r*1.5,0xffe2a8,.22);
-    // Flowers, ferns, lilies, and fish under them.
-    for(const j of [0,1,2]){
-     const free=q=>q.filter(([s,l])=>l>0||abs(s-mid+2)>10||l>-11).map(([s,l,i])=>stand(s,l,land(s,l)-.05,6*dice(i,j),.8+.6*dice(i,j+68)));
-     plant(aloft.bloom,free(Array.from({length:46},(_,i)=>{const s=a+(b-a)*dice(i,j+k*7),d=dice(i,j+60)<.62?-1:1;return [s,d*(half(s)+1+(d<0?15:3.4)*dice(i,j+64)**1.3),i]})),{k:j,detail:true});
-     plant(mist.fern,free(Array.from({length:12},(_,i)=>{const s=a+(b-a)*dice(i,j+k*5+90);return [s,-(half(s)+9+13*dice(i,j+94)),i]})),{k:j,detail:true});
-     plant(mist.lily,Array.from({length:7},(_,i)=>stand(a+(b-a)*dice(i,j+k*3+30),14+17*dice(i,j+34),POND+.02,6*dice(i,j),1+.7*dice(i,j+38))),{k:j,detail:true});
-     plant(koi,Array.from({length:4},(_,i)=>stand(a+(b-a)*dice(i,j+k*9+40),17+9*dice(i,j+44),POND-.12,6*dice(i,j),1.1)),{k:j,key:'koi',small:true,reach:8,code:'transformed.z+=.16*sin(5.*t-transformed.x*2.4)*(1.-.4*transformed.x);transformed.xz=rot(1.5708)*transformed.xz;transformed=orbit(transformed,4.,.32*t,0.);'})
-    }
-    // Petals lie on the road, most of them along its edges.
-    for(const j of [0,1,2,3])plant(petal,Array.from({length:190},(_,i)=>{const s=a+(b-a)*dice(i,j+k*3+70),l=(i&1?1:-1)*(half(s)+.3)*(1-dice(i,j+74)**2.2);return ahead(s,l,.03+.02*dice(i,j),.8+.7*dice(i,j+78)).multiply(new T.Matrix4().makeRotationY(6*dice(i,j+82)))}),{k:j,key:'lying',small:true});
-    // Pinwheels along the road, and the cloths, all moving in the air that comes through.
-    const row=[];for(let s=start+9;s<end-6;s+=9)for(const d of [-1,1])if(here(s))row.push([s,d*(half(s)+1.5),row.length]);
-    plant(aloft.stick,row.map(([s,l])=>facing(s,l,land(s,l)+.75,.9)),{detail:true});for(const j of [0,1,2,3,4,5])plant(aloft.pinwheel,row.filter(q=>q[2]%6===j).map(([s,l])=>facing(s,l,land(s,l)+1.9,1.15)),{k:j,key:'spin',code:'transformed.xy=rot(2.2*t)*transformed.xy;'});
     if(here(mid+27))for(const j of [0,1,2,3,4,5])plant(aloft.cloth,[ahead(mid+27-5.4+2.1*j,-11,3.6,1.55)],{k:j,key:'cloths',code:'transformed.z+=position.y*(.25+.4*sin(t*3.1+position.y*2.));transformed.x+=position.y*.12*sin(t*2.3);'})
    }]}),
+   // Flowers, ferns, lilies, and fish under them: for the whole garden at once, n in each quarter of it.
+   ['beds',start,end,()=>{
+    const long=(end-start)/4,all=(n,fn)=>[0,1,2,3].flatMap(k=>Array.from({length:n},(_,i)=>fn(i,k,q=>start+long*(k+dice(i,q)))));
+    for(const j of [0,1,2]){
+     const free=q=>q.filter(([s,l])=>l>0||abs(s-mid+2)>10||l>-11).map(([s,l,i])=>stand(s,l,land(s,l)-.05,6*dice(i,j),.8+.6*dice(i,j+68)));
+     plant(aloft.bloom,free(all(46,(i,k,to)=>{const s=to(j+k*7),d=dice(i,j+60)<.62?-1:1;return [s,d*(half(s)+1+(d<0?15:3.4)*dice(i,j+64)**1.3),i]})),{k:j,detail:true});
+     plant(mist.fern,free(all(12,(i,k,to)=>{const s=to(j+k*5+90);return [s,-(half(s)+9+13*dice(i,j+94)),i]})),{k:j,detail:true});
+     plant(mist.lily,all(7,(i,k,to)=>stand(to(j+k*3+30),14+17*dice(i,j+34),POND+.02,6*dice(i,j),1+.7*dice(i,j+38))),{k:j,detail:true});
+     plant(koi,all(4,(i,k,to)=>stand(to(j+k*9+40),17+9*dice(i,j+44),POND-.12,6*dice(i,j),1.1)),{k:j,key:'koi',small:true,reach:8,code:'transformed.z+=.16*sin(5.*t-transformed.x*2.4)*(1.-.4*transformed.x);transformed.xz=rot(1.5708)*transformed.xz;transformed=orbit(transformed,4.,.32*t,0.);'})
+    }
+    // Petals lie on the road, most of them along its edges.
+    for(const j of [0,1,2,3])plant(petal,all(190,(i,k,to)=>{const s=to(j+k*3+70),l=(i&1?1:-1)*(half(s)+.3)*(1-dice(i,j+74)**2.2);return ahead(s,l,.03+.02*dice(i,j),.8+.7*dice(i,j+78)).multiply(new T.Matrix4().makeRotationY(6*dice(i,j+82)))}),{k:j,key:'lying',small:true});
+    // Pinwheels along the road, all moving in the air that comes through.
+    const row=[];for(let s=start+9;s<end-6;s+=9)for(const d of [-1,1])row.push([s,d*(half(s)+1.5),row.length]);
+    plant(aloft.stick,row.map(([s,l])=>facing(s,l,land(s,l)+.75,.9)),{detail:true});for(const j of [0,1,2,3,4,5])plant(aloft.pinwheel,row.filter(q=>q[2]%6===j).map(([s,l])=>facing(s,l,land(s,l)+1.9,1.15)),{k:j,key:'spin',code:'transformed.xy=rot(2.2*t)*transformed.xy;'})
+   }],
    ['way out',end-2,p.to,()=>{
     den.light([[end-2,0,5,0xffe8c8,46,1.1],...Array.from({length:26},(_,i)=>[end+6+9*i,i&1?6:-6,2.4,0xffb0dc,14,.8])]);den.way(end-2,p.to,{tint:0x7a6e80,glow:0xffb8e0,base:.8,ring:den.passage(undefined,6.4,14,.5),dark:s=>.6*p.dark(s),road:{col:0x8a7e80}});
     for(let i=0;i<34;i++)den.vine(end+3+(p.to-end-24)*i/34,(dice(i,4)-.5)*10,6.2,.8+1.8*dice(i,2),i+30)
