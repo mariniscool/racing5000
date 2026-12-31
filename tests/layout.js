@@ -141,11 +141,13 @@ soraTest('choice of a map',({check})=>{
   $('chaseLevels').children[1].click();button.click();
   const cards=[...panel.querySelectorAll('.map')],mine=cards.filter(c=>c.hasAttribute('aria-current'));
   check(panel.open&&cards.length===maps.list.length&&mine.length===(world.hidden?0:1)&&mine.every(c=>c.querySelector('h3').textContent===world.name),'the cards');
-  check(cards.every((c,i)=>{const q=new URL(c.href).searchParams;return worlds[q.get('world')]===maps.list[i]&&q.get('chase')==='2'}),'the chase does not come along');
+  check(cards.every((c,i)=>{const w=maps.list[i],q=new URL(c.href).searchParams;return locked(w)?q.has('career')&&c.classList.contains('locked'):worlds[q.get('world')]===w&&q.get('chase')==='2'}),'the chase does not come along');
   check(cards.includes(document.activeElement)&&!mine.includes(document.activeElement),'another map is not the first to press');
   for(const w of maps.list)check(mapPictures[w.id]?.length===1+w.sectors.length&&mapPictures[w.id].every(p=>p.startsWith('data:image/webp;base64,')),'pictures of '+w.name);
   keyDown('KeyW');check(mode==='ready','drives off behind the choice');keyUp('KeyW');
-  mine[0]?.click();check(!panel.open||!mine.length,'the map you are on does not go back')
+  mine[0]?.click();check(!panel.open||!mine.length,'the map you are on does not go back');panel.close();
+  // A road that is still locked shows the way to it.
+  if(maps.list.some(locked)){button.click();panel.querySelector('.locked').click();check(!panel.open&&$('career').open&&mode==='ready','a locked map does not lead to the career');$('careerClose').click()}
  }finally{panel.close();$('trialBtn').click()}
 });
 soraTest('pictures',({check})=>{
