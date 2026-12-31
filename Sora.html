@@ -17054,7 +17054,7 @@ const scenes=(()=>{
   hush();if(rings)buzz();if(gesture!=='message')speak(who,text,calls&&'phone',rings?.4:0);
   if(thing==='piece'&&was[4]!=='piece')jukebox.sting('piece');
   if(more==='siren'&&was[5]!==more)wail();
-  if(more>0)world.gate?.cue(more)
+  if(more>0){world.gate?.cue(more);chime(more)}
  }
  // A siren a few streets away, that comes and goes.
  function wail(){
@@ -17099,6 +17099,12 @@ const scenes=(()=>{
    n.playbackRate.value=(loud?1.15:1)*(text.endsWith('?')?1+.2*clamp((i-text.length+9)/9):1)*(.97+.06*Math.random());n.connect(gain).connect(out);n.start(from+t);sounds.push(n)
   });
   line={out,sounds}
+ }
+ // A lamp of the gate comes on: each a step up the tune of YUNA, and with the sixth the gate opens.
+ function chime(n){
+  if(!audio||muted)return;
+  const t=audio.currentTime,key=[57,62,64,66,69,74][n-1];[[0,.07,2.4],[12,.035,1.6],[19,.016,.9]].forEach(([up,much,long])=>note(key+up,long,much,t,fxBus));
+  if(n===6)[50,57,62,66,69,74,78,81].forEach((key,i)=>note(key,3.4,.034,t+.7+.13*i,fxBus))
  }
  // Their phone hums twice before anybody speaks.
  function buzz(){
