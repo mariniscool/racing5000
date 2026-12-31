@@ -7,6 +7,7 @@ ready state (`reset()`, `change('ready')`) and runs for each query
 own browser profile. `?cup=sora`, the last round of a cup, runs only the
 tests whose name starts with "cup". Use `sunset` and `practice` to skip queries that
 don't apply, or check what the test needs, such as `crossings.length`.
+A test may be `async`: the next one waits for it.
 
 For a focused run, repeat `--query` or `--suite` for the routes or test files
 you need. For example, after rebuilding the offline page, run

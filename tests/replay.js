@@ -118,14 +118,14 @@ soraTest('photo mode moves the camera and nothing else',({check})=>{
  photo.look(1e5,1e5);photo.zoom(9);check(abs(photo.view.pitch)<=1.5&&photo.view.fov<=95,'it turns over');photo.zoom(.001);check(photo.view.fov>=8,'too close');
  tap('Escape');check(!photo.on&&mode==='pause'&&document.body.dataset.state==='pause'&&rideAs()===before,'the ride is another one');toggle();check(mode==='drive','no way on')
 });
-soraTest('a photo is the picture alone, larger than the screen',({check})=>{
+soraTest('a photo is the picture alone, larger than the screen',async({check})=>{
  if(practice||world.hidden&&!sunset)return;
  const {createObjectURL}=URL,{click}=HTMLAnchorElement.prototype,ratio=renderer.getPixelRatio();let blob=null,name='';
  const {toBlob}=HTMLCanvasElement.prototype;let wide=0;
  HTMLCanvasElement.prototype.toBlob=function(done,type){wide=this.width;done(new Blob(['x'],{type}))};
  URL.createObjectURL=b=>{blob=b;return 'blob:test'};HTMLAnchorElement.prototype.click=function(){name=this.download};
  try{
-  toggle();keys.KeyW=true;for(let i=0;i<300;i++)step(.01);change('pause');photo.open();
-  return photo.save().then(()=>{check(blob?.type==='image/png'&&/^SORA .*\.png$/.test(name)&&wide>=min(3840,innerWidth*ratio*1.3)-2,'saved '+name+' '+wide+' wide');check(abs(renderer.getPixelRatio()-ratio)<1e-6,'the screen stays large');photo.close()})
- }finally{HTMLCanvasElement.prototype.toBlob=toBlob;URL.createObjectURL=createObjectURL;HTMLAnchorElement.prototype.click=click}
+  toggle();keys.KeyW=true;for(let i=0;i<300;i++)step(.01);change('pause');photo.open();await photo.save();
+  check(blob?.type==='image/png'&&/^SORA .*\.png$/.test(name)&&wide>=min(3840,innerWidth*ratio*1.3)-2,'saved '+name+' '+wide+' wide');check(abs(renderer.getPixelRatio()-ratio)<1e-6,'the screen stays large')
+ }finally{HTMLCanvasElement.prototype.toBlob=toBlob;URL.createObjectURL=createObjectURL;HTMLAnchorElement.prototype.click=click;photo.close()}
 });
