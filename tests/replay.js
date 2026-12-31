@@ -61,6 +61,8 @@ soraTest('every camera of a replay sees the car, from where a camera can stand',
    replay.choose(view);const list=replay.shots,end=replay.log.length;
    check(list[0].from===0&&list.at(-1).to>=end&&list.every((k,i)=>!i||k.from===list[i-1].to),view+' leaves a gap');
    check(list.slice(0,-1).every(k=>k.to-k.from>=8&&k.to-k.from<=75),view+' has shots of '+list.map(k=>k.to-k.from));
+   // A cut shows another side of the car.
+   if(view==='auto')check(!list.some((k,i)=>k.kind==='fall'&&[list[i-1],list[i+1]].some(o=>(k.up?['chase','tail']:['nose']).includes(o?.kind))),'a takedown is seen twice from the same side: '+list.map(k=>k.kind));
    // A police car that goes out beside the car is in the picture, and seen slowly.
    if(view==='auto')for(const k of list.filter(k=>k.kind==='fall')){
     const i=replay.log.findIndex((q,i)=>i>=k.from&&q.fell);replay.skip(i*10+20);replay.show();const w=police.wrecks.at(-1),n=replay.at;p.copy(at(w.s,w.offset,w.y+.7)).project(camera);
