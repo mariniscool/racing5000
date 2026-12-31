@@ -91,10 +91,10 @@ const terrain=(()=>{
  // fully closed before the tiles end.
  const sink=`p.y-=pow(max(0.,distance(p.xz,cameraPosition.xz)-1.5e3),2.)*2e-3;`;
  // Along the world's snow (the route runs toward -z) it lies down to the shore,
- // past the finish too when it lasts until there.
+ // past the finish too when it lasts until there, and behind the start when it begins there.
  const before=(s,w)=>`smoothstep(${(centers[s].z-250).toFixed(1)},${(centers[s].z+150).toFixed(1)},${w}.z)`;
  const snowOn=w=>{
-  const parts=world.snow.map(([a,b])=>`(1.-${before(a,w)})`+(b<total?'*'+before(b,w):''));
+  const parts=world.snow.map(([a,b])=>(a>first?`(1.-${before(a,w)})`:'1.')+(b<total?'*'+before(b,w):''));
   return parts.length>1?`min(1.,${parts.join('+')})`:parts[0]||'0.'
  };
  const common=`#include <air>

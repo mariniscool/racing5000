@@ -60,12 +60,17 @@ function pavementAt(s,d){
  const e=s+2,{dice}=azure,a=d*(9.5+out(s,d)),b=d*(d<0?15.6:17.4);
  for(let i=0;i<3;i++)strip(s,e,mix(a,b,i/3),mix(a,b,(i+1)/3),.22,[0x8a7e9a,0x7c7290,0x94889e][floor(3*dice(s,i+d))],.22,surface.ashlar);
  strip(s,e,a,a,.22,0xb8aec4,-.1,surface.plaster);
+ if(d>0&&s%32===0&&hung(s))lanterns(s);
  if(d>0){strip(s,e,b,b,.5,0x9a90a8,-30,surface.ashlar);strip(s,e,b-.5,b,.5,0xc4bace,.5,surface.plaster);strip(s,e,b-.5,b-.5,.22,0xb8aec4,.5,surface.plaster)}
  else for(let i=0;i<3;i++){const f=(x,q)=>q>16?relief(x,d,q)+.8*(dice(x&~3,q)-.5):.22,[u,v]=[[15.6,24,33],[24,33,43]].map(l=>l[i]);quad(surface.ledge,at(s,-u,f(s,u)),at(s,-v,f(s,v)),at(e,-v,f(e,v)),at(e,-u,f(e,u)),colorsAt(s).land.rock[(i+(s>>2))%2])}
 }
 // The ground l metres beside the road, over the road: as drawn up to 43 m away, and the land beyond.
 const groundAt=(s,l)=>{if(abs(l)<43)return relief(s,l<0?-1:1,abs(l));const p=at(s,l);return terrain.facet(p.x,p.z)-at(s,l).y};
 const over=(s,h=0)=>azure.pen(azure.stand(s,0,h,-PI/2));
+// Lanterns on a line over the street, from the houses to a mast on the quay. Every other line stands
+// where a light of `neon` does, between its lanterns, and comes with the road.
+const hung=s=>within([street],s)&&abs(s-3216)>18;
+function lanterns(s){const p=over(s);p.box(-10.2,3.9,0,.2,7.5,.2,0x4a3040,surface.wood);aloft.string(p,[14.4,8.2,0],[-10.2,7.4,0],1.5,7,.42,[0xff8a3c,0xffb84a,0xff5a5a,0xffd070,0xff7ab0])}
 const each=(a,b,step,fn)=>{const list=[];for(let s=a;s<b;s+=step)list.push(fn(s));return list.flat().filter(Boolean)};
 // The two bridges under the northern lights: from, to, their pylons, and their colours.
 const spans=[[bridgeIn-4,needleIn+4,bridgeIn+92,needleIn-92,0x4dffc3,0x58b8ff],[needleOut-4,harbourIn+4,needleOut+112,harbourIn-112,0x66a8ff,0xc07aff]];
@@ -109,12 +114,12 @@ function quays(){
  // Who came to see them off, benches, tubs with flowers, and what stands ready.
  const crowd=[[],[],[],[],[]];for(let i=0;i<96;i++){const s=3000+floor(585*dice(i,1)),d=i%3?1:-1;crowd[i%5].push(stand(s,d>0?11.2+5.4*dice(i,2)**.6:-(10.6+3.4*dice(i,2)),.23,(d>0&&dice(i,3)<.75?PI:0)+1.6*(dice(i,4)-.5)))}
  crowd.forEach((list,k)=>plant(azure.passer,list,{k,small:true}));plant(azure.bench,each(3014,3586,27,s=>stand(s,13.6,.23,PI)),{detail:true});plant(azure.tub,each(3006,3586,18,s=>[stand(s,10.4,.23),stand(s+7,-10.4,.23)]),{detail:true});
- plant(aloft.post,each(3012,3590,26,s=>stand(s,10.2,.22,PI/2)));
+ plant(aloft.post,each(3016,3590,32,s=>stand(s,10.2,.22,PI/2)));
  // The stairs from the square to the temple of the harbour, a lantern at every landing.
  const p=pen(stand(3216,-15.4,.22));
  for(let i=0;i<92;i++){const n=i%14>11,y=.62*i-.5*(floor(i/14)*2+max(0,i%14-11))*.62;p.box(0,y-1.4,.42+.84*i,13,3.4,.86,i%2?0xa89cb8:0x9a8eac,surface.ashlar);if(i%7===0)for(const d of [-1,1]){p.box(d*7.4,y+.6,.42+.84*i,1.5,5.4,1.5,0x8a7e9e,surface.ashlar);p.box(d*7.4,y+3.4,.42+.84*i,1.9,.3,1.9,0xb8aec8,surface.plaster);aloft.lantern(p,d*7.4,y+5.3,.42+.84*i,.62,[0xff8a3c,0xffb84a,0xff6a5a][i/7%3])}}
  aloft.shrine(pen(stand(3216,-108,groundAt(3216,-100)+4,0,2)),2);
- for(let s=3002;s<3590;s+=26)if(abs(s-3216)>18)aloft.string(over(s),[14.4,8.2,0],[-10.2,7.4,0],1.5,7,.42,[0xff8a3c,0xffb84a,0xff5a5a,0xffd070,0xff7ab0]);
+ for(let s=3024;s<3590;s+=32)if(hung(s))lanterns(s);
 }
 // The way into the harbour and out of it, between blossom trees with lanterns.
 function orchards(){
@@ -186,14 +191,14 @@ function landmarks(){
  for(let a=ridgeIn+20;a<total+80;a+=304)landmark('flowers '+a,a<8300?flowers(a,a+304,20):flowers(a,min(a+304,total+80),58,true),[a-2000,a+400])
 }
 // The cave: a skin of ice over the wall and the roof of the tunnel, blue where it is thick, with
-// light in its faults; icicles, and crystals outside the pillars.
+// light in its faults; icicles, short where one looks out, and crystals at the foot of the pillars.
 const iceRing=[[7.5,.05,0],[7.52,1.3,.16],[7.5,2.5,.26],[7.45,3.7,.6],[7.1,4.9,.9],[6,5.75,.8],[4.6,6.25,.5],[4.2,6.56,.03],[0,6.57,.02],[-4.2,6.56,.03],[-5.4,6.4,.5],[-7,6.1,.6],[-7.7,5.3,.25]];
 const ices=[0x2f6fc4,0x3f86d8,0x58a4ea,0x7cc4f6,0xa4e0ff];
 function ice(s){
  const {dice}=azure,gone=forkAt(s,-1)?.gap(s),f=(s,i)=>{const [l,h,r]=iceRing[i],k=dice(s,i);return at(s,-(l-Math.sign(l)*r*k),h-(i>3?.5*r*dice(s,i+40):0))},e=s+2;
  for(let i=gone?6:0;i<12;i++){const q=[f(s,i),f(e,i),f(e,i+1),f(s,i+1)],k=dice(s,i+20),c=new T.Color(ices[min(4,floor(i*.55+1.8*k))]).multiplyScalar(.85+.3*dice(s,i+60));for(const t of [[0,1,2],[0,2,3]]){const glows=i<7&&dice(s,i+20+9*t[1])>.9;quad(glows?lit:surface.plain,q[t[0]],q[t[1]],q[t[2]],q[t[2]],glows?[0x1f8ae0,0x3a6af0,0x20b0d8][i%3]:c.multiplyScalar(t[1]===1?1.06:.94))}}
- const p=over(s);for(const [x,h] of [[6.6,5.3],[5.2,6.1],[-6.4,6.2],[-7.4,5.4]]){const n=.5+1.5*dice(s,x);if(dice(s,h)<.7)p.put('cone',x+.5*dice(s,x+1),h-n/2+.2,1.4*dice(s,x+2),.16,-n,.16,0xc8f0ff)}
- if(s%12===0)for(let i=0;i<6;i++){const a=i*2.4+s,r=.9*sqrt(i),h=(2.2+3.6*dice(s,i))*(1-.09*i),x=-(11.2+out(s,1)+r*cos(a));p.put('dot',x,h*.3+groundAt(s,-x),r*sin(a),.3+.09*h,h,.3+.09*h,i%2?[0x1a6ab8,0x3448c0,0x1f8cb8,0x6a3cb8][(i+s/12)%4]:[0x6adcff,0x8aa8ff,0xb4f0ff,0xc79aff][(i+s/12)%4],i%2?lit:surface.plain,a,.25*cos(a),.25*sin(a))}
+ const p=over(s);for(const [x,h] of [[6.6,5.3],[5.2,6.1],[-6.4,6.2],[-7.4,5.4]]){const n=.5+(x<-7?.6:1.5)*dice(s,x);if(dice(s,h)<.7)p.put('cone',x+.5*dice(s,x+1),h-n/2+.2,1.4*dice(s,x+2),.16,-n,.16,0xc8f0ff)}
+ if((s-iceIn)%16===0)for(let i=0;i<7;i++){const a=i*2.4+s,r=.9*sqrt(i),h=(2.2+3.6*dice(s,i))*(1-.09*i),x=-(11.2+out(s,1)+r*cos(a));p.put('dot',x,h*.3+groundAt(s,-x),r*sin(a),.3+.09*h,h,.3+.09*h,i%2?[0x1a6ab8,0x3448c0,0x1f8cb8,0x6a3cb8][(i+s/8)%4]:[0x6adcff,0x8aa8ff,0xb4f0ff,0xc79aff][(i+s/8)%4],i%2?lit:surface.plain,a,.25*cos(a),.25*sin(a))}
 }
 // The deck where it hangs: its sides lean in, with a line of light under the edge.
 function build(s){
@@ -213,14 +218,14 @@ addWorld('sky',{
  sounds:[{play:'wind',from:-60,to:2460,level:.42},{play:'crowd',from:2960,to:3600,level:.34},{play:'horn',at:[3080,46],lead:150,level:.3},{play:'bell',at:[3512,30],lead:190,level:.62},
   {play:'wind',from:4760,to:7000,level:.5},{play:'birds',from:6900,to:9100,level:.4},{play:'horn',at:[8560,120],lead:160,level:.16},{play:'crowd',at:[9010,12],reach:240,level:.6}],
  crossings:[{at:[3216],side:-1,lead:214}],
- pads:[[150,1.65],[790,4.7],[1060,1.65],[1960,4.7],[2580,1.65],[3080,4.7],[3380,1.65],[4060,4.7],[4820,1.65],[5880,4.7],[6180,1.65],[6470,4.7],[7100,1.65],[7650,4.7],[8130,4.7]],
+ pads:[[150,1.65],[790,4.7],[1060,1.65],[1960,4.7],[2580,1.65],[3080,4.7],[3380,1.65],[4060,4.7],[4820,1.65],[5936,4.7],[6180,1.65],[6470,4.7],[7100,1.65],[7650,4.7],[8130,4.7]],
  ramps:[[1250,4.7],[2210,4.7],[8690,1.65]],
  traffic:{seed:29,bus:1,oncoming:[[1290],[3225],[6100],[7460],[8400]]},
  signs:[[1010,['LANTERN HARBOUR',harbourIn],['FIRST LIGHT',ringIn]],[4050,['WIND RIDGE',ridgeIn],['FIRST LIGHT',ringIn]],[6158,['FIRST LIGHT',ringIn],['FINISH',total]]],
  sights:[['moon gate',0,gateAt],['needle',1060,needleAt[0]],['bridge 1',900,spans[0][2]],['bridge 2',1880,spans[1][2]],['bell tower',2900,3512],['hand 1',4770,hands[0]],['hand 2',4930,hands[1]],['mill 1',6420,mills[0][0]],['mill 2',6740,mills[1][0]],['mill 3',7040,mills[2][0]],['mill 4',7350,mills[3][0]],['mill 6',8170,mills[5][0]],['first light',8380,ringAt]],
  snow:[[-45,bridgeIn+20],[bridgeIn-50,2300,.22]],wet:[[bridgeIn+30,3760]],streets:[street],
  slope:groundAt,rail:(s,d)=>!within([street],s),lamp:(s,d)=>d<0&&!within([[gateAt-60,gateAt+20],street,...spans],s),
- neon:(s,d)=>{const span=spans.find(([a,b])=>s>a&&s<b);return span?[aloft.mixed(span[4],span[5],(s-span[0])/(span[1]-span[0])),d*9.4,6.5]:within([street],s)?[0xffa050,d*11.5,6.6]:null},
+ neon:(s,d)=>{const span=spans.find(([a,b])=>s>a&&s<b);return span?[aloft.mixed(span[4],span[5],(s-span[0])/(span[1]-span[0])),d*9.4,6.5]:hung(s)?[0xffa050,d<0?-9.1:8.4,6.6]:null},
  leaves:s=>s>2420&&s<4110||s>8300,tints:{leaf:[0xffa2dc,0xffc6f0,0xf47ac6,0xffdafa]},
  landmarks,build,
  tunnels:[[iceIn,iceOut,60,.7,1]],

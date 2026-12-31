@@ -100,7 +100,7 @@ vec3 cloudLight(vec3 v,vec3 n,float open,float shade){
 }
 // What stands in the clouds, or just above them.
 vec3 clouded(vec3 c,vec3 ray){
- vec3 p=cameraPosition+ray;if(p.y>44.||airState.x>.5)return c;
+ vec3 p=cameraPosition+ray;if(p.y>44.||airState.x>.5||airState.y>5e3)return c;
  float over=p.y-cloudTop(p.xz,2.)+14.*(textureLod(cloudField,p.xz/120.+p.y*.004+airState.z*vec2(.012,.005),2.5).r-.5);
  return mix(cloudLight(normalize(ray),vec3(0.,1.,0.),.7,.7),c,smoothstep(-1.,17.,over));
 }`;
@@ -458,7 +458,12 @@ void main(){
 }`;
  return new T.Mesh(g,m)
 };
-const water=world.clouds?cloudSea():new T.Mesh(new T.PlaneGeometry(9000,20000),seaMaterial());
-if(world.clouds)water.frustumCulled=false;else water.rotation.x=-PI/2;
-water.position.set(0,-8,-6300);water.renderOrder=1;scene.add(water);
-water.onBeforeRender=(_,__,{position:{x,z}})=>{const far=([a,b])=>(a-x)**2+(b-z)**2;shoals.sort((a,b)=>far(a)-far(b)).slice(0,8).forEach((q,i)=>water.material.uniforms.shoals.value.set(q,i*3))};
+const plainSea=()=>{const o=new T.Mesh(new T.PlaneGeometry(9000,20000),seaMaterial());o.rotation.x=-PI/2;return o};
+// The garage and the prize-giving stand by the open sea, also where clouds lie below the road.
+const water=world.clouds?cloudSea():plainSea(),openSea=world.clouds?plainSea():water;
+if(world.clouds){water.frustumCulled=false;openSea.material.uniforms=water.material.uniforms}
+for(const o of new Set([water,openSea])){
+ o.position.set(0,-8,-6300);o.renderOrder=1;
+ o.onBeforeRender=(_,__,{position:{x,z}})=>{const far=([a,b])=>(a-x)**2+(b-z)**2;shoals.sort((a,b)=>far(a)-far(b)).slice(0,8).forEach((q,i)=>water.material.uniforms.shoals.value.set(q,i*3))}
+}
+scene.add(water);

@@ -175,7 +175,7 @@ soraTest('on nitro a police car is thrown aside, comes back broken and is out in
    Object.assign(u.d,{s:start+3,offset:1.8,speed:62,y:0,air:false,lateral:0,contact:false});Object.assign(u,{state:'hunt',act:'tail',wait:9,daze:0,struck:0,touch:0})
   };
   for(const level of [1,2,3])for(const kind of [0,1]){
-   chase.choose(level);reset();change('ready');toggle();keys.KeyW=true;for(let i=0;i<700;i++)step(.01);police.blocks.length=police.spikes.length=0;
+   chase.choose(level);reset();change('ready');toggle();underway(700);police.blocks.length=police.spikes.length=0;
    const name=police.levels[level].name+(kind?', heavy':''),u=police.units.find(u=>u.d);for(const o of police.units)if(o!==u){o.d=null;o.state='away'}
    Object.assign(u,{kind,armour:1});let hits=0;
    while(u.d&&hits<9){
@@ -190,7 +190,7 @@ soraTest('on nitro a police car is thrown aside, comes back broken and is out in
    }
    check(hits>=(kind?3:2)&&hits<=(kind?6:3),name+' is out after '+hits+' hits')
   }
-  chase.choose(3);reset();change('ready');toggle();keys.KeyW=true;for(let i=0;i<700;i++)step(.01);
+  chase.choose(3);reset();change('ready');toggle();underway(700);
   police.blocks.length=police.spikes.length=0;const u=police.units.find(u=>u.d);if(!u)return;place(u,0);
   const downs=chase.downs;for(let i=0;i<40;i++)step(.01);
   check(chase.downs===downs&&run.speed>45&&!run.wrecks&&mode==='drive','without nitro: '+[chase.downs-downs,run.speed,run.wrecks,mode])
@@ -199,7 +199,7 @@ soraTest('on nitro a police car is thrown aside, comes back broken and is out in
 soraTest('a police car between the camera and the player never hides the road',({check})=>{
  if(practice)return;
  inChase(()=>{
-  chase.choose(3);reset();change('ready');toggle();underway(700);
+  chase.choose(3);reset();change('ready');toggle();underway(700);run.follow=run.offset;
   const u=police.units.find(u=>u.d);check(u,'nobody hunts');u.state='hunt';
   // How much of the cars is left out by where one is, for the camera and for the mirror, and
   // the size of their lamps.

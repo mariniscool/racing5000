@@ -61,10 +61,10 @@ function telescope(p,k){
  p.put('ball',0,6.7,0,.75,.75,.75,BRASS,surface.smooth);const tilt=-.95,f=t=>[0,7.2+t*cos(tilt),t*sin(tilt)];
  for(const [t,w,h,c] of [[-3.8,.5,3,BRASS],[-.2,.74,4.6,0x2f6f78],[4.4,1,5,0x2f6f78],[-2.2,.64,.3,GOLD],[2,.95,.34,GOLD],[6.9,1.12,.4,GOLD],[-5.4,.62,.4,GOLD]])p.put('drum',...f(t),w,h,w,c,surface.smooth,0,tilt);p.put('drum',...f(7.12),.95,.06,.95,0xa8e4ff,lit,0,tilt)
 }
-const stars={id:'stars',tokens:['STAR',0xffe08a,[0,2.3,-2.2]],name:'STAR HALL',hint:'An old star glows in the rock behind the observatory',
+const stars={id:'stars',tokens:['STAR',0xffe08a,[0,1.9,-.5]],name:'STAR HALL',hint:'An old star glows in the rock behind the observatory',
  sound:['wind',.4],
- from:110,to:760,side:-1,open:true,verge:42,half:6,hall:[215,478],
- bends:[[0,170,.22],[180,80,-.5],[262,210,.6],[472,90,-.32]],home:[480,640],level:[165,245,470,620,84],
+ from:104,to:736,side:-1,open:true,short:true,verge:42,half:6,hall:[215,478],
+ bends:[[0,170,.22],[180,80,-.5],[262,210,.6],[472,90,-.32]],home:[480,632],level:[165,245,470,620,84],
  sky:{...skies.night,exposure:1.12,light:[.4,1.1,0xffe0b0,.35],sky:[0x141a4e,0x10164a,0x080c28,0x10143c],glow:[0x4a3a9a,0,2],ambient:[0x8f9cf4,0x4a3a8a,.95],haze:[.0032,400],stars:0,moon:[-.3,.3,0],lamps:1,saturation:1.1,stripes:[0xffd98a,0x8a7cff,0x54e0d0]},
  dust:[0xffe6b0,.03,.05,1.1],
  site:summitCleft.site,beside:summitCleft.beside,
@@ -160,7 +160,7 @@ function raft(p,text,col){
 }
 const words=[['COME HOME. M.',0],['ONE MORE RACE? D.',1],['YOUR SEAT IS FREE. V.',2],['STILL LISTENING. N.',3],['I AM SORRY. R.',4],['I READ THEM ALL. Y.',5]];
 const drift='transformed.y+=.45*sin(t*.6);transformed.x+=.5*sin(t*.31);';
-const wishes={id:'wishes',tokens:['LANTERN',0xffa64a,[-2.2,0,2.3]],name:'LAKE OF WISHES',hint:'Lanterns drift along a wall of ice, and through it',
+const wishes={id:'wishes',tokens:['LANTERN',0xffa64a,[-1.4,0,2.3]],name:'LAKE OF WISHES',hint:'Lanterns drift along a wall of ice, and through it',
  sound:['falls',.22],
  from:4140,to:4832,side:-1,half:6,hall:[205,455],
  bends:[[0,170,.22],[185,90,-.1],[280,170,-.42],[460,100,.3]],home:[470,670],level:[165,240,450,600,61],
@@ -260,10 +260,10 @@ function koi(p,k){
  p.face([-1.1,.05,0],[-1.7,.05,-.34],[-1.5,.05,0],[-1.7,.05,.34],a,surface.smooth);for(const d of [-1,1])p.face([.3,.03,d*.2],[.05,.03,d*.62],[-.1,.03,d*.5],[.05,.03,d*.25],b,surface.smooth)
 }
 const petal=(p,k)=>{for(const d of [-1,1])p.face([0,0,-.11],[.085*d,.03,.01],[.055*d,.045,.11],[0,.012,.075],pinks[k%4],lit)};
-const garden={id:'garden',tokens:['PINWHEEL',0xff9ad0,[2.2,-1.8,.4]],name:'YUNA\'S GARDEN',hint:'Before the last mill, petals blow out of the rock',
+const garden={id:'garden',tokens:['PINWHEEL',0xff9ad0,[1.8,-1.2,.4]],name:'YUNA\'S GARDEN',hint:'Before the last mill, petals blow out of the rock',
  sound:['birds',.7],
- from:7712,to:8416,side:-1,open:true,roofless:true,verge:46,half:6.2,hall:[215,460],
- bends:[[0,170,.22],[185,75,-.6],[250,190,.72],[440,120,-.34]],home:[470,690],level:[165,245,452,640,150],
+ from:7728,to:8416,side:-1,open:true,short:true,roofless:true,verge:58,half:6.2,hall:[215,460],
+ bends:[[0,170,.22],[185,75,-.6],[250,190,.72],[440,120,-.34]],home:[470,688],level:[165,245,452,640,150],
  sky:{...skies.sunrise,exposure:1.06,light:[.4,1.02,0xffe2b4,2.5],sky:[0xffe0c0,0xbfe0ee,0x9ad0ee,0xc8b8a0],glow:[0xffd8a0,.2,2],ambient:[0xfff0dc,0x8a9a70,1.35],haze:[.0024,500],stars:0,moon:[-.3,.3,0],lamps:.35,saturation:1.08,stripes:[0xffb4dc,0xffd98a,0x6fe0c8]},
  dust:[0xffa8d4,.55,.085,1.6],
  site:ridgeCleft.site,beside:ridgeCleft.beside,
