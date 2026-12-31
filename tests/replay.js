@@ -68,6 +68,12 @@ soraTest('every camera of a replay sees the car, from where a camera can stand',
     const i=replay.log.findIndex((q,i)=>i>=k.from&&q.fell);replay.skip(i*10+20);replay.show();const w=police.wrecks.at(-1),n=replay.at;p.copy(at(w.s,w.offset,w.y+.7)).project(camera);
     check(abs(p.x)<1&&abs(p.y)<1&&p.z<1,'the takedown at '+i+' is out of the picture');for(let j=0;j<10;j++)replay.frame(.02);check(replay.at-n<9,'the takedown at '+i+' goes by too fast')
    }
+   // What it shows stays within the budget, also the road behind the car that a driver never sees.
+   if(view==='auto'&&!world.hidden){
+    graphics.choose(1);
+    for(let i=1;i<list.length;i+=4){replay.skip(list[i].from*10+60);replay.show();const {calls,triangles}=frameCost();check(calls<=350&&triangles<=8e5,list[i].kind+' at '+run.s.toFixed(0)+' m: '+calls+' draw calls and '+triangles+' triangles')}
+    graphics.choose(0)
+   }
    const step_=view==='auto'?310:1370;
    for(let n=40;n<replay.tape.steps+400;n+=step_){
     replay.skip(n);replay.show();p.copy(car.position);p.y+=.6;p.project(camera);const c=camera.position,name=view+(view==='auto'?' '+replay.shot.kind:'')+' at '+n;
