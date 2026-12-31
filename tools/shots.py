@@ -49,7 +49,7 @@ BUDGET = (350, 800_000)
 # work outside the shots.
 PRELUDE = """<base href="%s/"><script>{
 innerWidth=1280;innerHeight=720;devicePixelRatio=1;
-let seed=1;Math.random=()=>(seed=seed*16807%%2147483647)/2147483647;
+const dice=seed=>()=>(seed=seed*16807%%2147483647)/2147483647;Math.random=dice(1);window.threeDice=dice(2);
 requestAnimationFrame=requestIdleCallback=()=>0;
 localStorage.setItem('sora-quality',%d);localStorage.setItem('sora-motion',1); // a setting of older versions
 localStorage.setItem('sora-career','{"done":["sky"]}'); // every road is open
@@ -168,6 +168,9 @@ def load(browser, html, query=''):
 def shoot(browser, tree, route, level):
     page = (tree / 'index.html').read_text(encoding='utf-8')
     page = page.replace('<head>', '<head>' + PRELUDE % (tree.as_uri(), LEVELS.index(level)), 1)
+    # Three throws dice to number its objects. With dice of its own, one object more doesn't change all smoke.
+    three = (tree / 'three.min.js').read_text(encoding='utf-8').replace('Math.random()', 'threeDice()')
+    page = page.replace('<script src="three.min.js"></script>', f'<script>{three}</script>', 1)
     script = SHOOT % (json.dumps(PLACES.get(route)), json.dumps(route == MOMENTS))
     return load(browser, page.replace('</body>', script + '</body>', 1), route)
 
