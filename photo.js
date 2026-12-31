@@ -44,9 +44,19 @@ const photo=(()=>{
   if(over)eye.y=max(eye.y,at(s,l,.25).y);
   if(!detour&&!tunnel(s))eye.y=max(eye.y,-7.5,over?-99:terrain.facet(eye.x,eye.z)+.4)
  }
+ // The shutter opens and closes.
+ function click(){
+  if(!audio||muted)return;
+  for(const [at,hz] of [[0,3400],[.075,2100]]){
+   const t=audio.currentTime+at,n=audio.createBufferSource(),band=audio.createBiquadFilter(),gain=audio.createGain();
+   n.buffer=fxNoise;band.type='bandpass';band.frequency.value=hz;gain.gain.setValueAtTime(.9,t);gain.gain.exponentialRampToValueAtTime(.001,t+.045);
+   n.connect(band).connect(gain).connect(audio.destination);n.start(t,Math.random());n.stop(t+.05)
+  }
+ }
  // One picture as large as the screen twice over, but no wider than 4K.
  async function save(){
   if(!on||shot.disabled)return;
+  click();
   const was=renderer.getPixelRatio(),size=k=>{renderer.setPixelRatio(k);graphics.shade.resize();draw()};
   shot.disabled=true;let blob;
   try{
