@@ -163,20 +163,35 @@ soraTest('who is boxed in at full speed is stopped, not over the line and not th
   check(caught>1||!realRide(),caught+' arrests')
  })
 });
-soraTest('on nitro a police car goes flying, without it a push costs little',({check})=>{
- if(practice)return;
+// A hit with nitro throws a police car aside; it comes back broken, until it has had enough.
+soraTest('on nitro a police car is thrown aside, comes back broken and is out in the end, without it a push costs little',({check})=>{
+ if(practice||total<3000)return;
  inChase(()=>{
-  const meet=boost=>{
-   chase.choose(3);reset();change('ready');toggle();keys.KeyW=true;for(let i=0;i<700;i++)step(.01);
-   const u=police.units.find(u=>u.d);if(!u)return null;
-   Object.assign(run,{speed:55,y:0,air:false,safe:0,boost,pad:0,lateral:0});
-   Object.assign(u.d,{s:run.s+1,offset:run.offset+(run.offset>0?-1.8:1.8),speed:50,y:0,air:false});u.state='hunt';
-   const downs=chase.downs,s=run.s;for(let i=0;i<40;i++)step(.01);
-   return {downs:chase.downs-downs,speed:run.speed,mode,wrecks:run.wrecks}
+  const start=police.spots.find(s=>s>500&&[0,60,120,180,240,300].every(q=>abs(turn(s+q))<.1))??police.spots[0];
+  const place=(u,boost)=>{
+   Object.assign(run,{s:start,offset:0,speed:70,y:0,air:false,safe:0,boost,pad:0,lateral:0,drifting:false});
+   Object.assign(u.d,{s:start+3,offset:1.8,speed:62,y:0,air:false,lateral:0,contact:false});Object.assign(u,{state:'hunt',act:'tail',wait:9,daze:0,struck:0,touch:0})
   };
-  const fast=meet(1.5),slow=meet(0);if(!fast||!slow)return;
-  check(fast.downs>=1&&fast.speed>50,'on nitro: '+JSON.stringify(fast));
-  check(!slow.downs&&slow.speed>35&&!slow.wrecks&&slow.mode==='drive','without: '+JSON.stringify(slow))
+  for(const level of [1,2,3])for(const kind of [0,1]){
+   chase.choose(level);reset();change('ready');toggle();keys.KeyW=true;for(let i=0;i<700;i++)step(.01);police.blocks.length=police.spikes.length=0;
+   const name=police.levels[level].name+(kind?', heavy':''),u=police.units.find(u=>u.d);for(const o of police.units)if(o!==u){o.d=null;o.state='away'}
+   Object.assign(u,{kind,armour:1});let hits=0;
+   while(u.d&&hits<9){
+    place(u,1.5);const downs=chase.downs,left=u.armour,boost=run.boost;hits++;let away=0;
+    for(let i=0;i<60;i++){step(.01);if(u.d)away=max(away,abs(u.d.offset-run.offset))}
+    check(run.speed>66&&run.boost>0&&!run.wrecks,name+': the player lost '+(70-run.speed).toFixed(1)+' m/s');
+    if(!u.d){check(chase.downs===downs+1,name+': out without a takedown');break}
+    check(u.armour<left-.15&&away>3&&u.d.speed<run.speed-6&&u.daze>0,name+', hit '+hits+': '+[left,u.armour,away,u.d.speed].map(x=>x.toFixed(2)));
+    // Then it finds its wheels again, and it shows.
+    for(let i=0;i<250;i++)step(.01);if(!u.d)break;
+    check(!(u.daze>0)&&abs(u.twist-2*PI*Math.round(u.twist/2/PI))<.05,name+' still turns: '+u.twist.toFixed(2))
+   }
+   check(hits>=(kind?3:2)&&hits<=(kind?6:3),name+' is out after '+hits+' hits')
+  }
+  chase.choose(3);reset();change('ready');toggle();keys.KeyW=true;for(let i=0;i<700;i++)step(.01);
+  police.blocks.length=police.spikes.length=0;const u=police.units.find(u=>u.d);if(!u)return;place(u,0);
+  const downs=chase.downs;for(let i=0;i<40;i++)step(.01);
+  check(chase.downs===downs&&run.speed>45&&!run.wrecks&&mode==='drive','without nitro: '+[chase.downs-downs,run.speed,run.wrecks,mode])
  })
 });
 soraTest('a police car between the camera and the player never hides the road',({check})=>{

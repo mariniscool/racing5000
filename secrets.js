@@ -254,6 +254,8 @@ const secrets=(()=>{
    for(const g of landmarks)g.visible=outside&&within([g.userData.seen],floor((s+32)/64)*64)&&!stands(detour).has(g)
   }else if(was)for(const g of landmarks)g.visible=within([g.userData.seen],floor((s+32)/64)*64);
   if(inner||was)terrain.root.visible=water.visible=sky.visible=outside;
+  // The grass of the land grows on through the rock.
+  if(!outside)turf.visible=false;
   was=inner;motes.draw(inner&&!outside?detour.dust:null,s);
   // The name of what was found, for four seconds.
   const age=seen?run.time-seenAt:9,on=mode==='drive'&&age<4.2;

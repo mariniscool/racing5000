@@ -47,7 +47,7 @@ const pay={
  cup:[null,[20000,12000,8000],[45000,27000,18000],[80000,48000,32000]],
  // A chase: for reaching the line, and on the way for every police car that is out, every
  // roadblock passed or jumped, and every time none of them can keep up.
- chase:[null,8000,15000,22000],drift:[4000,8000,12000,18000,25000],takedown:500,roadblock:300,jump:1000,lost:500,
+ chase:[null,8000,15000,22000],drift:[4000,8000,12000,18000,25000],takedown:1000,roadblock:300,jump:1000,lost:500,
  // A secret place, the first time.
  secret:10000,set:4500,repeat:1500,sweep:3000
 };
