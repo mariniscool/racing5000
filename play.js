@@ -1,5 +1,5 @@
 'use strict';
-let mode='ready',run=createDrive(model.id,wallet.parts(model.id)),keys={},held={},last=0,muted=false,music=false;
+let mode='ready',run=createDrive(model.id,wallet.parts(model.id)),keys={},held={},last=0,muted=false,music=true;
 let crashing=false,crashReason='',accumulator=0;
 let outro=0,finishSpeed=0;
 function pressed(k){return !!keys[k]}
@@ -29,7 +29,7 @@ function celebrate(record){
  burst(true);
  if(!audio||muted)return;
  ambience.cheer(record);
- (record?[60,64,67,72,79]:[60,64,67]).forEach((key,i)=>note(key,.42,.065,audio.currentTime+i*.095,finishBus))
+ if(!record||!jukebox.sting('win'))(record?[60,64,67,72,79]:[60,64,67]).forEach((key,i)=>note(key,.42,.065,audio.currentTime+i*.095,finishBus))
 }
 function change(m){
  const finishing=m==='finish'&&mode!=='finish',ended=finishing&&contest().level?contest().finish():null;
@@ -39,7 +39,7 @@ function change(m){
  if(finishing)celebrate(record);
  $('notice').style.color=record?'#ffda78':'';
  if(finishing&&!ended){saveResult(run);bestLine.finish(run)}
- if(finishing)purse.finish(ended?ended.rewards:soraBoard.rewards(run,record),run);
+ if(finishing)purse.finish([...ended?ended.rewards:soraBoard.rewards(run,record),...career.finish()],run);
  if(m==='pause'){
   run.drifting=run.ready=run.handDown=false;run.charge=run.hold=run.slide=0;
   run.feedbackTime=0;accumulator=0
@@ -61,14 +61,14 @@ function change(m){
  $('pause').textContent=m==='drive'?'Ⅱ':'▶';
  $('pause').ariaLabel=m==='drive'?'Pause':'Drive';
  if(m!=='drive'){clearInput();hud('drift','opacity',0)}
- maps.state();soraBoard.state(m);race.state(m);chase.state(m);driftRun.state(m);cup.state(m);volume();
+ maps.state();soraBoard.state(m);race.state(m);chase.state(m);driftRun.state(m);cup.state(m);career.state(m);volume();
  // The way to play that is on, and its level.
- const now=practice?'practiceBtn':cup.title?'cupBtn':chase.level?'chaseBtn':driftRun.level?'driftBtn':race.level?'raceBtn':'trialBtn';
+ const now=practice?'practiceBtn':career.step?'careerBtn':cup.title?'cupBtn':chase.level?'chaseBtn':driftRun.level?'driftBtn':race.level?'raceBtn':'trialBtn';
  for(const b of $('modes').querySelectorAll('button:not(#garageBtn,#secretBtn)')){
   if(b.id===now)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current');
-  b.lastElementChild.textContent=b.id!==now?'':practice?'Sector '+(practiceIndex+1):cup.title?'Round '+(world.round.index+1):chase.level?police.levels[chase.level].name:race.level?rivals.levels[race.level].name:''
+  if(b.id!=='careerBtn')b.lastElementChild.textContent=b.id!==now?'':practice?'Sector '+(practiceIndex+1):cup.title?'Round '+(world.round.index+1):chase.level?police.levels[chase.level].name:race.level?rivals.levels[race.level].name:''
  }
- $('secretBtn').hidden=$('garageBtn').hidden||!!world.round;$('secretBtn').lastElementChild.textContent=secrets.tally;
+ $('secretBtn').hidden=$('garageBtn').hidden||!!(world.round||world.episode);$('secretBtn').lastElementChild.textContent=secrets.tally;
  // Not made yet when the game starts.
  if(m!=='drive'&&typeof showroom==='object')showroom.refresh()
 }
@@ -81,7 +81,7 @@ function payout(){
 function reset(){
  secrets.reset();crashFX.stop();crashing=false;nitroPull=0;traffic.reset(practiceStart);resetSparks();run=createDrive(model.id,wallet.parts(model.id));run.s=practiceStart;soraBoard.reset();bestLine.reset();race.restart();chase.restart();driftRun.restart();purse.start(!practice&&!world.hidden,!driftRun.level);
  gear=shiftEnd=kick=0;headroom=retryDelay=0;graphics.restore();
- accumulator=beat=nextBeat=0;outro=finishSpeed=0;clearInput();
+ accumulator=0;outro=finishSpeed=0;clearInput();
  landedAt=-9;ambience.reset();
 
  clearTyres();Object.assign(pose,stance());
@@ -89,20 +89,21 @@ function reset(){
 function toggle(){
  // A round of a cup is driven once.
  if(cup.done&&mode!=='drive'&&mode!=='pause'){cup.advance();return}
+ if(career.won&&mode!=='drive'&&mode!=='pause'){career.advance();return}
  if(mode==='finish'||mode==='crash')reset();
  if(mode==='drive')change('pause');
  else{change('drive');last=performance.now();if(!muted)sound()}
 }
 function clearInput(){keys={}}
-// A recorded engine, wind, tyre wash and an optional original ambient loop.
+// A recorded engine, wind and tyre wash; the music is in jukebox.js.
 let filter,timbre,finishBus,gear=0,shiftEnd=0,layers=[],busEngine,busLoop;
-let audio,engine,hiss,wind,musicGain,echo,nextBeat=0,beat=0;
+let audio,engine,hiss,wind,echo;
 function sound(){
  if(!window.AudioContext)return;
  if(!audio){
   const a=audio=new AudioContext();
   const gain=()=>{let g=a.createGain();g.gain.value=0;g.connect(a.destination);return g};
-  engine=gain();hiss=gain();musicGain=gain();finishBus=gain();
+  engine=gain();hiss=gain();finishBus=gain();
   // The engine is recorded: loops of a real straight six held at known rpm, which
   // volume() cross-fades and re-pitches to the car's rpm. A low-pass filter
   // closes when the throttle lifts.
@@ -145,37 +146,10 @@ function enginePitch(speed){
  const tops=[14,24,35,46,57,97],gear=tops.findIndex((v,i)=>speed<v||i===5);
  return {gear,rpm:900+6100*speed/tops[gear]}
 }
-function score(){
- const a=audio;
- if(!music||muted||mode!=='drive')return;
- if(nextBeat<a.currentTime)nextBeat=a.currentTime+.04;
- // Related progressions, one per sector, and alternating lead phrases.
- const sections=[
-  [[50,57,61,64],[45,52,59,61],[47,54,57,62],[43,50,54,59]],
-  [[43,50,59,62],[45,52,61,64],[42,49,57,61],[47,54,62,66]],
-  [[47,54,57,62],[43,50,54,59],[50,57,64,66],[45,52,59,64]],
-  [[43,50,59,62],[50,57,61,66],[45,52,59,61],[50,57,62,66]],
-  [[40,47,55,59],[45,52,57,61],[38,45,54,57],[43,50,57,62]]
- ];
- const districtIndex=max(0,sectorStarts.filter(start=>run.s>=start).length-1);
- const chords=sections[districtIndex%sections.length];
- const patterns=[[2,-1,-1,1,-1,3,-1,2],[1,-1,2,-1,3,-1,0,-1],
-   [3,-1,-1,2,-1,-1,1,-1],[0,-1,2,3,-1,1,-1,-1]];
- while(nextBeat<a.currentTime+.19){
-  const t=nextBeat,step=beat%8,bar=floor(beat/8),chord=chords[bar%4];
-  const playNote=(key,length,amp)=>note(key,length,amp,t,musicGain);
-  if(step===0){chord.forEach(k=>playNote(k,4,.038));playNote(chord[0]-12,3,.06)}
-  const lead=patterns[(bar+floor(bar/4)+districtIndex)%4][step];
-  if(lead>=0)playNote(chord[lead]+12,1.45+.12*lead,.024);
-  if(districtIndex%2&&step===4)playNote(chord[1]-12,1.2,.038);
-  beat++;nextBeat+=.39
- }
-}
-
 function volume(){
  if(!audio)return;
  const t=audio.currentTime,active=mode==='drive'&&!muted,d=run;
- fxBus.gain.setTargetAtTime(active?1:0,t,.017);
+ fxBus.gain.setTargetAtTime(active||scenes.on&&!muted?1:0,t,.017);
  tyreSound(d,t);boostSound(d,nitroPull,t);
  // Off the ground the wheels spin free and the engine flares under throttle.
  const pitch=enginePitch(d.speed),gas=pressed('KeyW')||pressed('ArrowUp'),[key,hz,colour]=model.voice,rpm=key*pitch.rpm*(1+nitroPull*.1+(d.air&&gas?.12:0));
@@ -198,8 +172,7 @@ function volume(){
  hiss.gain.setTargetAtTime(active?nitroPull*.084+d.speed*.00073+.055*rushing(d)+abs(d.slip)*.1+d.impact*.14:0,t,.09);
  race.sound(t,active);chase.sound(t,active);passBy(d,active);
  echo.gain.setTargetAtTime(active&&tunnel(d.s)?.38*gloom(d.s):0,t,.14);
- ambience.frame(d,t);
- musicGain.gain.setTargetAtTime(active&&music?1:0,t,.12);score()
+ ambience.frame(d,t);jukebox.frame(t)
 }
 
 // How much sea the road runs along, none in tunnels without a view of it.
@@ -292,7 +265,7 @@ const plume=new T.Mesh(smoke,new T.ShaderMaterial({transparent:true,depthWrite:f
  uniforms:{seconds:skyTime,puff:{value:puffMap},carAt:{value:V()},dye:driftRun.dye,tone:{value:V()}},
  vertexShader:`#include <air>
  attribute vec4 from,move;attribute vec3 look;uniform float seconds;uniform vec3 carAt;
- varying vec2 uv0,corner,spin,screen,hero;varying vec3 ray,sunView,upView,shine,glow;varying float alpha,front,lift;
+ varying vec2 uv0,corner,spin,screen,hero;varying vec3 ray,sunView,upView,shine,glow;varying float alpha,front,lift,soot;
  void main(){
   float life=1.1+.9*fract(move.w*7.31),t=seconds-from.w,age=t/life;
   if(t<0.||age>=1.){gl_Position=vec4(0.,0.,2.,1.);return;}
@@ -308,7 +281,8 @@ const plume=new T.Mesh(smoke,new T.ShaderMaterial({transparent:true,depthWrite:f
   sunView=(viewMatrix*vec4(sunWay,0.)).xyz;upView=viewMatrix[1].xyz;
   shine=sunTint*sunShade(ray,vec3(0.,1.,0.))*(1.-airState.x);glow=glowLight(ray,vec3(0.,1.,0.));
   // Puffs fade in, thin out as they swell, and never fill the lens.
-  alpha=look.y*smoothstep(0.,.08,age)*pow(1.-age,1.5)*smoothstep(.4,2.6,-v.z);
+  // Less than nothing in look.y is black smoke, from something that burns.
+  soot=step(look.y,-.001);alpha=abs(look.y)*smoothstep(0.,.08,age)*pow(1.-age,1.5)*smoothstep(.4,2.6,-v.z);
   // An invisible puff at the lens would still shade the whole screen.
   if(alpha<.003){gl_Position=vec4(0.,0.,2.,1.);return;}
   // Smoke between the lens and the car thins over the car's place on screen.
@@ -319,7 +293,7 @@ const plume=new T.Mesh(smoke,new T.ShaderMaterial({transparent:true,depthWrite:f
  }`,
  fragmentShader:`#include <air>
  uniform sampler2D puff;uniform vec4 dye;uniform vec3 tone;
- varying vec2 uv0,corner,spin,screen,hero;varying vec3 ray,sunView,upView,shine,glow;varying float alpha,front,lift;
+ varying vec2 uv0,corner,spin,screen,hero;varying vec3 ray,sunView,upView,shine,glow;varying float alpha,front,lift,soot;
  void main(){
   vec4 tex=texture2D(puff,uv0);float a=tex.a*alpha*smoothstep(0.,.45,lift)*mix(1.,.28+.72*smoothstep(.16,.46,distance(screen,hero)),front);
   if(a<.004)discard;
@@ -330,7 +304,7 @@ const plume=new T.Mesh(smoke,new T.ShaderMaterial({transparent:true,depthWrite:f
   c+=shine*(.05+.12*(1.-tex.a))*pow(max(dot(normalize(ray),sunWay),0.),5.);
   // In a drift run the smoke glows in the colour of the multiplier.
   c=mix(c,dye.rgb*(.3+.75*dot(c,vec3(.33))),.85*dye.w);
-  gl_FragColor=vec4(haze(c,ray),a);
+  gl_FragColor=vec4(haze(c*(1.-.86*soot),ray),a);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
  }`}));
@@ -615,10 +589,11 @@ function draw(){
  // Not while the garage has the car and the sun (showroom.js).
  if(typeof showroom==='object'&&showroom.open)return showroom.draw();
  if(typeof podium==='object'&&podium.open)return podium.draw();
+ if(scenes.indoors)return scenes.draw();
  const {speed,offset,time,follow,surge}=run;
  const endEase=.5-.5*cos(PI*outro);
  const s=run.s+finishSpeed*.73*(1-(1-outro)**3);
- stream(s);along(null,()=>traffic.draw(run,secrets.beyond));race.draw();chase.draw();driftRun.draw();bestLine.frame(run,mode==='drive'&&!contest().level);skyTime.value=time+2.19*outro+(crashFX.wall?0:crashFX.age);ghost.draw();
+ stream(s);along(null,()=>traffic.draw(run,secrets.beyond));race.draw();chase.draw();driftRun.draw();bestLine.frame(run,mode==='drive'&&!contest().level);skyTime.value=time+scenes.clock+2.19*outro+(crashFX.wall?0:crashFX.age);ghost.draw();
  // The car lies on the road: along its climb, and across it as it leans.
  const a=heading(s),pitch=Math.atan((at(s+2,offset).y-at(s-2,offset).y)/4),roll=lean(s);
  car.position.copy(at(s,offset,.027+run.y));car.rotation.set(pitch,-a,-roll,'YXZ');
@@ -658,6 +633,7 @@ function draw(){
  camera.lookAt(at(s+9+4*fast,offset*.76,.48-.44*rise+.09*fast+.55*pose.lift).add(secrets.jolt.look).lerp(at(s,offset,1.22),endEase));
  camera.fov=55+13*fast+6*nitroPull+19*clamp((1.3-camera.aspect)*1.6);
  if(mode==='crash'&&!chase.held||crashFX.wall)crashFX.animate(run);
+ if(scenes.on)scenes.aim(s);
  camera.updateProjectionMatrix();sky.position.copy(camera.position);along(null,()=>terrain.frame(camera.position));forest.frame(camera.position);
  let inside=0;
  for(const t of tunnelRanges)
@@ -701,7 +677,7 @@ function draw(){
  hud('slip','background',accent);
  hud('slip','boxShadow','0 0 15px '+accent);
  hud('coach','color',miss?'#ff9d8a':run.ready||boosting||aired||riding?accent:'#fff');
- drawDial(run,boosting);
+ drawDial(run,boosting);career.draw();
  plume.material.uniforms.carAt.value.copy(car.position).y+=.8;
  upload(marks,['position','mark'],markSent,markIndex,markCount,6);markSent=markIndex;
  upload(smoke,['from','move','look'],puffSent,puffIndex,smokeCount,1);puffSent=puffIndex;
@@ -780,8 +756,8 @@ graphics.onLevel=()=>{
  const scale=renderer.getPixelRatio()/maxRatio;
  maxRatio=screenRatio();renderer.setPixelRatio(min(maxRatio,maxRatio*scale))
 };
-for(const [game,key,{levels}] of [[race,'race',rivals],[chase,'chase',police],[driftRun,'drift',driftRun]]){const n=Number(routeParams.get(key));game.choose(levels[n]&&!world.round?n:0)}
-cup.enter();
+for(const [game,key,{levels}] of [[race,'race',rivals],[chase,'chase',police],[driftRun,'drift',driftRun]]){const n=Number(routeParams.get(key));game.choose(levels[n]&&!(world.round||world.episode)?n:0)}
+cup.enter();career.enter();
 reset();change('ready');draw();
 // The textures are there now (materials.js).
 addEventListener('load',()=>{draw();$('loader').remove()});

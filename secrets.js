@@ -70,6 +70,8 @@ const secrets=(()=>{
   const door=gap[1]+(o.open?12:0),t=(door-o.from)/STEP,sill=o.from+mix(run[floor(t)],run[floor(t)+1],t%1)/stretch,deep=Math.ceil(sill)+10;
   return {...o,air:o.sky.sky[0],k,own,stretch,x:s=>x(clamp(s-o.from,0,long)),gap,leave,door,sill,deep,light:o.to-(o.view||150),start:o.from+o.hall[0],end:o.from+o.hall[1],groups:[],points:[]}
  }
+ // The world of a step of the career (story.js) was copied before it had its places.
+ if(['ride','secret'].includes(world.episode?.kind))world.secrets=worlds[world.id].secrets;
  const places=world.secrets.map(survey),flat=places.map(p=>flatSky(p.sky));
  // What the rest of the game asks while the car is on its road.
  for(const p of places){
@@ -252,6 +254,8 @@ const secrets=(()=>{
    for(const g of landmarks)g.visible=outside&&within([g.userData.seen],floor((s+32)/64)*64)&&!stands(detour).has(g)
   }else if(was)for(const g of landmarks)g.visible=within([g.userData.seen],floor((s+32)/64)*64);
   if(inner||was)terrain.root.visible=water.visible=sky.visible=outside;
+  // The grass of the land grows on through the rock.
+  if(!outside)turf.visible=false;
   was=inner;motes.draw(inner&&!outside?detour.dust:null,s);
   // The name of what was found, for four seconds.
   const age=seen?run.time-seenAt:9,on=mode==='drive'&&age<4.2;
@@ -313,7 +317,7 @@ const secrets=(()=>{
   $('secretPays').textContent=dollars(pay.secret);$('secretSweep').textContent=dollars(pay.sweep);
   $('secretList').replaceChildren(...roads.map(id=>{
    const w=worlds[id],head=el('h3','',w.name);
-   if(w.id===world.id||world.round)head.append(el('small','',log.found(id)+' / '+w.secrets.length));else{const a=el('a','','Go there ↗');a.href=w.query;head.append(a)}
+   if(w.id===world.id||world.round||world.episode)head.append(el('small','',log.found(id)+' / '+w.secrets.length));else{const a=el('a','','Go there ↗');a.href=w.query;head.append(a)}
    return el('section','',head,prize(shop.paint.find(x=>x.secret===id),true),el('div','places',...w.secrets.map(p=>{
     if(!log.has(p.id))return el('figure','',el('div','','?'),el('figcaption','hint',p.hint));
     const img=el('img');img.src=secretPictures[p.id];img.alt='';return el('figure','',el('div','',img),el('figcaption','',p.name,el('small','',p.tokens[0]+(log.has('set-'+p.id)?' · 3 / 3':' · COLLECT 3'))))

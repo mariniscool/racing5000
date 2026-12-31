@@ -14,7 +14,15 @@ Hold W or ↑ to accelerate. Let go to coast. The clock starts when you pull awa
 
 Drift through sharp bends and you never have to brake. As long as you hold Space the car holds any bend, at any speed. Let go for nitro and it holds the rest of the bend too. Only steering in at full speed makes the tyres smoke and the car run wide, into the wall. Then you start again from a standstill at that spot, and the clock runs on. A gentle bend needs no drift.
 
-P pauses, R restarts, M toggles the sound and N controls the optional music.
+P pauses, R restarts, M toggles all sound and N the music.
+
+## Career
+
+CAREER stands at the top of the menu, with your next step beside it. You take over an old garage by the sea. Under a sheet stands a coupé that belonged to Yuna, once the fastest of all. One night she drove Sky Road, a road above the clouds that is on no map, and nobody has seen her since. The five drivers of her team haven't spoken to each other from that night on, and each of them has one piece of the map.
+
+Every driver has a chapter: MILO, DASH, VEGA, NOOR and RIKO. A few rides that suit them come first, such as a race, a drift run, a chase or a search for a secret place, on all three roads and in other light and weather. Then comes a duel, one against one over a whole road. Win it and you get their piece of the map, their side of the story and their paint. Each step pays once, on top of what the ride itself pays, and can be won with what you have earned by then. If you lose, try again at once. You can drive a finished step again, and Esc skips any scene.
+
+Your progress stays in this browser.
 
 ## Practice and settings
 
@@ -34,7 +42,7 @@ In the garage it buys cars, paint, rims, neon under the car and parts. You see p
 
 ## Race
 
-Choose Race for a race against five drivers over the whole ride, on a road closed to other traffic. They drive the same car as you, whichever you chose, but without parts, overtake and make mistakes. On EASY you win by drifting through every bend; on MEDIUM you need the nitro too; on HARD every boost counts. Your place and the gaps to the cars ahead and behind are at the bottom left. Touching another car costs a little speed, nothing else. Restarting gives you the same race again; after a finish the next one is different. Races don't count for the leaderboard, but they pay.
+Choose Race for a race against five drivers over the whole ride, on a road closed to other traffic. They drive the same car as you, whichever you chose, but without parts, overtake and make mistakes. In the career the five of the story come in their own cars, which look different and drive the same; only in a duel is the other car really theirs. On EASY you win by drifting through every bend; on MEDIUM you need the nitro too; on HARD every boost counts. Your place and the gaps to the cars ahead and behind are at the bottom left. Touching another car costs a little speed, nothing else. Restarting gives you the same race again; after a finish the next one is different. Races don't count for the leaderboard, but they pay.
 
 ## Ghost
 
@@ -52,7 +60,7 @@ Choose Cups for a six-race World Tour against the same five drivers. Each road a
 
 ## Chase
 
-Choose Chase to outrun the police over the whole ride. The further you get, the more of them come: patrol cars, heavy cars that ram, roadblocks and a helicopter that throws spikes. Every roadblock leaves a gap, or stands behind a ramp you can jump. On nitro you knock police cars off the road. Drive slowly with police beside you and the bar under the mirror fills; when it is full you are busted. Reach the finish and you have escaped. Takedowns, roadblocks and the escape all pay, and what you earned stays yours when you are caught. EASY, MEDIUM and HARD differ in how many come, how fast they are and how long they wait. Restarting gives you the same chase again; after an escape or an arrest the next one is different.
+Choose Chase to outrun the police over the whole ride. The further you get, the more of them come: patrol cars, heavy cars that ram, roadblocks and a helicopter that throws spikes. Every roadblock leaves a gap, or stands behind a ramp you can jump. On nitro you throw police cars aside. They come back dented and smoking, and the second or third hit takes them out. Drive slowly with police beside you and the bar under the mirror fills; when it is full you are busted. Reach the finish and you have escaped. Takedowns, roadblocks and the escape all pay, and what you earned stays yours when you are caught. EASY, MEDIUM and HARD differ in how many come, how fast they are and how long they wait. Restarting gives you the same chase again; after an escape or an arrest the next one is different.
 
 ## Drift
 
@@ -60,11 +68,11 @@ Choose Drift to ride the whole route for points instead of time, on a closed roa
 
 ## Project
 
-drive.js calculates the driving behavior. world-sunset.js, world-sunrise.js and world-tokyo.js each define one route and its scenery. worlds.js explains the format. sky.js gives every world its light, its sky and its sea, materials.js makes the surfaces and scenery.js builds what stands along the road, road.js builds the road, car.js the car, money.js and showroom.js the garage, and terrain.js the land around the route. controls.js handles the keys. play.js runs the clock, camera, sound and game flow. With Python 3, `python3 build.py` rebuilds the offline HTML and the source zip. Three.js r160 is under the MIT license. See THREE-LICENSE.txt.
+drive.js calculates the driving behavior. world-sunset.js, world-sunrise.js and world-tokyo.js each define one route and its scenery. worlds.js explains the format. sky.js gives every world its light, its sky and its sea, materials.js makes the surfaces and scenery.js builds what stands along the road, road.js builds the road, car.js the car, money.js and showroom.js the garage, and terrain.js the land around the route. story.js holds the career, career.js plays it, scenes.js shows its scenes and jukebox.js plays the music. controls.js handles the keys. play.js runs the clock, camera, sound and game flow. With Python 3, `python3 build.py` rebuilds the offline HTML and the source zip. Three.js r160 is under the MIT license. See THREE-LICENSE.txt.
 
 ## Pictures
 
-The flag, the police lights, the piston and the nitro bottle in the menus were made with ForgeGUI (forgegui.com). The other pictures in art.js are drawn for this game.
+The flag, the police lights, the piston and the nitro bottle in the menus were made with ForgeGUI (forgegui.com). The other pictures in art.js are drawn for this game, and so are the hands of the career, by tools/hands.py.
 
 The people, the stone kings, the camels, the bones and the rocks in the sea are sculpted by tools/sculpt.py, and the clouds and mountains on the horizon are made by tools/backdrop.py. Rock, bark, ground, sand, snow, wood, plaster, brick, stone and concrete come from photographs. `python3 tools/surfaces.py <folder>` turns them into surfaces.js. All are CC0:
 
@@ -99,6 +107,15 @@ The cars, the tyres, the boost, the weather and what you hear beside the road ar
 - Steam train: "Steam Whistle.mp3" by Bidone, freesound.org sound 71778, CC0.
 - Cheering at the finish: "cheering and clapping crowd 2" by AlaskaRobotics, freesound.org sound 221567, CC0.
 - Crash: "Car Crash (with Glass)" by magnuswaker, freesound.org sound 592388, CC0.
+
+## Music
+
+Each road has a tune of its own: a band on Sunset Pass, an orchestra on Sunrise Pass, and cowbells, a shamisen and deep bass in Tokyo Midnight. The duels, the menu and the story have theirs too. Nitro and long drifts bring in more of the tune, and tunnels muffle it. All of it is written for this game. `python3 tools/music.py <folder>` plays it into tunes.js with synthesisers of its own and these recordings, all CC0:
+
+- Drums: Virtuosity Drums by Versilian Studios and Karoryfer Samples (github.com/sfzinstruments/virtuosity_drums).
+- Flute, strings, violins, cellos, horns, trombones, kettle drums and concert bass drum: VSCO 2 Community Edition by Versilian Studios (github.com/sgossner/VSCO-2-CE).
+- Piano and zither: VCSL by Versilian Studios and its contributors (github.com/sgossner/VCSL).
+- Tabla, hi-hats, finger snaps and some electronic drums: the samples of Sonic Pi (github.com/sonic-pi-net/sonic-pi).
 
 ## The three roads
 

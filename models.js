@@ -25,7 +25,8 @@ int own=int(part+.5);look=vec4[](${at4})[own];
 if(!(${is('paint')}))vColor.rgb=color;
 if(${is('glass')})vColor.rgb=vec3(.0052,.0065,.0137);
 if(${is('lamp')})vColor.rgb*=vec3(1.,.863,.565);
-if(${is('stop')})vColor.rgb*=mix(vec3(1.,.0056,.0723),vec3(1.7,.15,.17),braking);`+code);
+if(${is('stop')})vColor.rgb*=mix(vec3(1.,.0056,.0723),vec3(1.7,.15,.17),max(braking,0.));
+if(braking<0.&&look.w>0.)vColor.rgb*=.04;`+code);
   s.fragmentShader='flat varying vec4 look;\n'+s.fragmentShader
    .replace('#include <roughnessmap_fragment>','float roughnessFactor=look.x;').replace('#include <metalnessmap_fragment>','float metalnessFactor=look.y;')
    .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*look.w;if(look.w>0.)diffuseColor.rgb=vec3(0.);')

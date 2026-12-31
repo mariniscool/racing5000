@@ -18,7 +18,9 @@ const shop={
   // Not for sale: for whoever wins that cup (cups.js).
   {id:'coast',name:'COAST WAVE',color:0x18b4d8,finish:'pearl',price:0,cup:'coast'},{id:'summit',name:'ALPENGLOW',color:0xff7f86,finish:'pearl',price:0,cup:'summit'},{id:'sora',name:'SORA GOLD',color:0xffb41e,finish:'gold',price:0,cup:'sora'},
   // Nor these: for whoever finds every secret place of that road, or of all (secrets.js).
-  {id:'geode',name:'GEODE',color:0x7a3ff0,finish:'pearl',price:0,secret:'sunset'},{id:'glowcap',name:'GLOWCAP',color:0x35e8a4,finish:'pearl',price:0,secret:'sunrise'},{id:'sakura',name:'SAKURA',color:0xff91bc,finish:'pearl',price:0,secret:'tokyo'},{id:'aurora',name:'AURORA',color:0x4fd9ee,finish:'gold',price:0,secret:'all'}],
+  {id:'geode',name:'GEODE',color:0x7a3ff0,finish:'pearl',price:0,secret:'sunset'},{id:'glowcap',name:'GLOWCAP',color:0x35e8a4,finish:'pearl',price:0,secret:'sunrise'},{id:'sakura',name:'SAKURA',color:0xff91bc,finish:'pearl',price:0,secret:'tokyo'},{id:'aurora',name:'AURORA',color:0x4fd9ee,finish:'gold',price:0,secret:'all'},
+  // Nor these: for whoever wins the duel against that driver (story.js).
+  {id:'milo',name:'MILO BLUE',color:0x2f7df0,finish:'metal',price:0,rival:'milo'},{id:'dash',name:'DASH AMBER',color:0xf6b21c,finish:'metal',price:0,rival:'dash'},{id:'vega',name:'VEGA VIOLET',color:0x7a4de8,finish:'pearl',price:0,rival:'vega'},{id:'noor',name:'NOOR WHITE',color:0xf2ede4,finish:'matte',price:0,rival:'noor'},{id:'riko',name:'RIKO RED',color:0xe0283c,finish:'metal',price:0,rival:'riko'}],
  rims:[{id:'own',name:'FACTORY',price:0},
   ...[['steel','STEEL',0xc6ccd4],['black','BLACK',0x191a20],['white','WHITE',0xeeeeea],['bronze','BRONZE',0xa8703a],['gold','GOLD',0xe0ac3c],['red','RED',0xd8283a],['mint','MINT',0x6fe0ba],['pink','PINK',0xf06aa8]].map(([id,name,color])=>({id,name,color,price:3000}))],
  neon:[{id:'own',name:'NONE',price:0},
@@ -38,15 +40,19 @@ const pay={
  ride:[5000,8000,10000,12500,15000],// without a medal, then BRONZE to SORA
  best:4000,daily:5000,
  race:[null,[8000,6500,5500,4500,4000,3500],[18000,13000,10000,8000,6500,5000],[32000,23000,17000,12000,9000,7000]],
+ // A duel, won and lost, and on top of it what a step of the career pays, once (story.js).
+ duel:[12000,4000],
  // The first three of a four-race cup. A longer tour also pays a finishing bonus.
  tour:[null,[30000,18000,12000,6000,4000,3000],[67500,40500,27000,12000,9000,6000],[120000,72000,48000,22000,15000,10000]],
  cup:[null,[20000,12000,8000],[45000,27000,18000],[80000,48000,32000]],
  // A chase: for reaching the line, and on the way for every police car that is out, every
  // roadblock passed or jumped, and every time none of them can keep up.
- chase:[null,8000,15000,22000],drift:[4000,8000,12000,18000,25000],takedown:500,roadblock:300,jump:1000,lost:500,
+ chase:[null,8000,15000,22000],drift:[4000,8000,12000,18000,25000],takedown:1000,roadblock:300,jump:1000,lost:500,
  // A secret place, the first time.
  secret:10000,set:4500,repeat:1500,sweep:3000
 };
+// What is won, and not for sale.
+const prized=x=>x?.cup||x?.secret||x?.rival;
 const wallet=(()=>{
  const KEY='sora-garage',START=10000;
  // The first garage counted in amounts ten times as small: money without this mark grows along.
@@ -87,11 +93,11 @@ const wallet=(()=>{
   buyCar:car=>change(s=>!s.cars.includes(car)&&car in shop.cars&&spend(s,shop.cars[car])&&!!s.cars.push(car)),
   // Paint, rims or neon, once for every car, and straight onto this one.
   buy:(kind,id,car)=>change(s=>{
-   const x=item(kind,id);if(!x||x.cup||x.secret||id==='own'||s[kind].includes(id)||!spend(s,x.price))return false;
+   const x=item(kind,id);if(!x||prized(x)||id==='own'||s[kind].includes(id)||!spend(s,x.price))return false;
    s[kind].push(id);s.looks[car]={...plain(s.looks[car]),[kind]:id}
   }),
-  // What a cup is won with, or the secret places. False if it was won before.
-  award:(kind,id)=>change(s=>{const x=item(kind,id);if(!(x?.cup||x?.secret)||s[kind].includes(id))return false;s[kind].push(id)}),
+  // What a cup or a duel is won with, or the secret places. False if it was won before.
+  award:(kind,id)=>change(s=>{const x=item(kind,id);if(!prized(x)||s[kind].includes(id))return false;s[kind].push(id)}),
   wear:(kind,id,car)=>change(s=>{if(!item(kind,id)||id!=='own'&&!s[kind].includes(id))return false;s.looks[car]={...plain(s.looks[car]),[kind]:id}}),
   // What a car wears: an entry of shop.paint, shop.rims and shop.neon.
   look(car){const s=read(),worn=plain(s.looks[car]);return Object.fromEntries(['paint','rims','neon'].map(k=>[k,s[k].includes(worn[k])&&item(k,worn[k])||shop[k][0]]))},

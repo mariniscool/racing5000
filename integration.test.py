@@ -7,6 +7,8 @@ Build the game first with python3 build.py.
 """
 from pathlib import Path
 import argparse
+import json
+import re
 import subprocess
 import tempfile
 import sys
@@ -27,7 +29,17 @@ if not browser:
 page=(ROOT/'Sora.html').read_text(encoding='utf-8')
 assert '<script src=' not in page
 # Each query starts with the graphics level an earlier visit saved, or none.
-LEVELS={'?lang':None,'?kort&practice=2':0,'?practice=5':2,'?world=test':2,'?world=roads':1,'?world=sunrise':1,'?world=tokyo':2,'?cup=sora':1}
+LEVELS={'?lang':None,'?kort&practice=2':0,'?practice=5':2,'?world=test':2,'?world=roads':1,'?world=sunrise':1,'?world=tokyo':2,'?cup=sora':1,'?career':1}
+# Every step of the career, with those before it done (tests/career.js). ?career has what a player of
+# the version before it had stored (tests/saved.json).
+STEPS=re.findall(r"\{id:'(\w+)',kind:",(ROOT/'story.js').read_text(encoding='utf-8'))
+LEVELS.update({'?career='+step:1 for step in STEPS})
+SAVED=json.loads((ROOT/'tests'/'saved.json').read_text(encoding='utf-8'))
+def kept(query):
+    if query=='?career':
+        return SAVED
+    step=query.partition('?career=')[2]
+    return {'sora-career':json.dumps({'done':STEPS[:STEPS.index(step)]})} if step else {}
 # The last round of a cup that three wins have as good as decided. Only the tests whose
 # name starts with "cup" run there: the others know the road by its own light.
 CUP='{"on":{"sora":{"number":7,"results":[[2,3,4,5,6,1],[3,2,5,4,6,1],[4,5,2,3,6,1]]}},"best":{},"count":7}'
@@ -35,6 +47,8 @@ visit = r"""<script>
 const soraSavedLevel=%s;
 if(soraSavedLevel!==null)localStorage.setItem('sora-quality',soraSavedLevel);
 if(location.search==='?cup=sora')localStorage.setItem('sora-cups',%s);
+const soraStore=%s,soraKept=location.search==='?career'?soraStore:null;
+for(const [k,v] of Object.entries(soraStore))localStorage.setItem(k,v);
 // A setting that is gone (tests/gameloop.js), and times of earlier and later
 // versions (tests/leaderboard.js).
 localStorage.setItem('sora-motion','0');
@@ -118,7 +132,11 @@ function testSession(){
   for(let i=0;i<26000&&mode==='drive';i++){soraKeys({nitro:true});step(.01)}
  };
  muted=true;
- check((world.round||run.s===practiceStart)&&mode==='ready','bad initial state');
+ // The pages of the career run their own tests, as those of a cup.
+ const only=world.episode||routeParams.has('career')?'career':world.round?'cup':'';
+ if(scenes.playing)scenes.skip();
+ check((world.round||world.episode||run.s===practiceStart)&&mode==='ready','bad initial state');
+ if(only!=='career'){
  // The drift lesson comes before the first ride and stays for 6 seconds.
  const lesson=$('driftFirst'),closeLesson=lesson.querySelector('.go'),wait=window.setTimeout,waits=[];
  window.setTimeout=(f,t)=>waits.push([f,t]);
@@ -177,15 +195,16 @@ function testSession(){
   check(mode==='finish'&&run.time===t,'ranked replay diverged');
   check($('notice').textContent.includes('matched'),'record comparison');
  }
+ }
  const time=run.time;
  for(const [name,fn] of soraTests){
-  if(world.round&&!name.startsWith('cup'))continue;
-  reset();change('ready');clearInput();held={};muted=true;
+  if(!name.startsWith(only))continue;
+  if(!soraKept)reset(),change('ready');clearInput();held={};muted=true;
   console.log('SORA_CASE',name);
   fn({check:(ok,label)=>check(ok,name+': '+label),sim});
  }
  check(!renderer.getContext().getError(),'WebGL');
- console.log('SORA_TEST_OK',count,world.round?'cup':world.id,practiceStart,time,soraDetail);
+ console.log('SORA_TEST_OK',count,only||world.id,practiceStart,time,soraDetail);
 }
 // The textures come with the page's load event (materials.js).
 addEventListener('load',testSession)
@@ -196,7 +215,7 @@ def session(pool,query):
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as work:
         path=Path(work)/'test.html'
         saved='null' if LEVELS[query] is None else str(LEVELS[query])
-        path.write_text(page.replace('<head>','<head>'+visit%(saved,repr(CUP)),1)+checks,encoding='utf-8')
+        path.write_text(page.replace('<head>','<head>'+visit%(saved,repr(CUP),json.dumps(kept(query)).replace('</','<\\/')),1)+checks,encoding='utf-8')
         args=[browser,'--headless','--disable-background-networking','--no-first-run',
               '--enable-logging=stderr','--user-data-dir='+work+'/profile',
               '--use-angle=swiftshader','--enable-unsafe-swiftshader',

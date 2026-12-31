@@ -359,7 +359,13 @@ FIGURES={ # low and high corner, step and how many triangles
 # The same people for a crowd, with fewer triangles.
 FIGURES.update({name+'2':(*FIGURES[name][:4],n) for name,n in [('man',190),('coat',180),('hoodie',210),('dress',210),('suit',200),('fan',200)]})
 
-def one(name):return name,carve(*FIGURES[name])
+# Forearms with the hands of the career on them (tools/hands.py), a gesture for each driver.
+ARMS={'armMilo':('milo','wave'),'armDash':('dash','salute'),'armVega':('vega','peace'),'armNoor':('noor','up'),'armRiko':('riko','fist'),'armYuna':('yuna','wave')}
+FIGURES.update(dict.fromkeys(ARMS))
+
+def one(name):
+    if name in ARMS:import hands;return name,hands.mesh(*ARMS[name])
+    return name,carve(*FIGURES[name])
 def main():
     args=[a for a in sys.argv[1:]];look=args.pop(args.index('--look')+1) if '--look' in args else None;only=[a for a in args if not a.startswith('--')]
     made=dict(re.findall(r"^(\w+):(\[.*\]),$",file.read_text(),re.M)) if only and file.exists() else {}
@@ -376,6 +382,9 @@ const sculptures={
 """+''.join(f'{k}:{made[k]},\n' for k in FIGURES if k in made)+'};\n')
     if look:draw(drawn,look)
 
+def paints(name):
+    import hands
+    wear=hands.colours()[ARMS[name][0]];return np.array([hands.hexed(wear.get(p,'808080').split()[0])/255 for p in hands.PARTS])
 def draw(list_,to):
     """What came out, from in front and from the side, in soft light."""
     from PIL import Image
@@ -399,7 +408,7 @@ def draw(list_,to):
         n/=np.linalg.norm(n,axis=1,keepdims=True)+1e-12;fn/=np.linalg.norm(fn,axis=1,keepdims=True)+1e-12;big=(H-40)/max(np.ptp(v[:,1]),np.ptp(v[:,0])*.8)
         for turn in(.35,1.9):
             c,s=np.cos(turn),np.sin(turn);R=np.array([[-c,0,s],[0,1,0],[s,0,c]]);w=v@R.T;W=int(np.ptp(w[:,0])*big)+40;img=np.full((H,W,3),.82);deep=np.full((H,W),1e9)
-            m=n[f];m=np.where((m*fn[:,None]).sum(2,keepdims=True)>.55,m,fn[:,None]);r=m@R.T;light=np.clip(r@np.array([-.45,.6,-.66]),0,1)*.95+.28+.12*r[...,1];col=(tone if name.rstrip('2') in('man','coat','hoodie','dress','suit','fan','lady','ladyLeg','ladyArm','bag') else stone)[who][:,None]*light[...,None]
+            m=n[f];m=np.where((m*fn[:,None]).sum(2,keepdims=True)>.55,m,fn[:,None]);r=m@R.T;light=np.clip(r@np.array([-.45,.6,-.66]),0,1)*.95+.28+.12*r[...,1];col=(paints(name) if name in ARMS else tone if name.rstrip('2') in('man','coat','hoodie','dress','suit','fan','lady','ladyLeg','ladyArm','bag') else stone)[who][:,None]*light[...,None]
             p=np.stack([(w[:,0]-w[:,0].min())*big+20,H-20-(w[:,1]-w[:,1].min())*big,w[:,2]],1)[f];fill(img,deep,p,col);tiles.append((np.clip(img,0,1)**.8*255).astype(np.uint8))
     Image.fromarray(np.hstack(tiles)).save(to)
 

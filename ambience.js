@@ -84,14 +84,15 @@ const ambience=(()=>{
  // Thunder rolls in later and duller the further away it struck.
  function thunder(far){once(clap,{level:2.7-far/800,rate:.8+.3*Math.random(),wait:min(2.4,(far-300)/340),low:4200-2.4*far,side:.8*Math.random()-.4})}
  // The crowd at the finish, where the world has one.
- function cheer(won){if(calls.length+steady.length)once(shout,{level:won?1.7:1.1,rate:.97+.06*Math.random()})}
- // Metal: a whole crash on the bus of crash.js (false while there is no recording), or the
- // short scrape of a rail or another car, from its side.
+ function cheer(won,level=won?1.7:1.1){if(calls.length+steady.length)once(shout,{level,rate:.97+.06*Math.random()})}
+ // Metal: a whole crash on the bus of crash.js (false while there is no recording), the short
+ // scrape of a rail or another car, from its side, or the slam of two cars (hard: 0 to 1).
  function smash(bus){
   if(!wreck)return false;
   const src=audio.createBufferSource(),gain=audio.createGain();src.buffer=wreck;gain.gain.value=.75;src.connect(gain).connect(bus);src.start();return true
  }
  function scrape(side,level=.9){once(wreck,{level,side:.6*side,rate:1.25+.3*Math.random(),from:.15+.5*Math.random(),length:.3})}
+ function slam(side,hard){once(wreck,{level:.7+.8*hard,side:.5*side,rate:1.12-.25*hard+.12*Math.random(),length:.45+.5*hard})}
  // Who passes within a hair's breadth of an oncoming car hears about it, falling as it goes by.
  function honk(side){
   if(!audio||muted||mode!=='drive')return;
@@ -100,5 +101,5 @@ const ambience=(()=>{
   low.connect(gain).connect(pan).connect(fxBus);
   for(const hz of [392,494]){const o=audio.createOscillator();o.type='sawtooth';o.frequency.setValueAtTime(hz*1.06,t);o.frequency.exponentialRampToValueAtTime(hz*.88,t+.3);o.connect(low);o.start(t);o.stop(t+.82)}
  }
- return {begin,reset,frame,set away(b){away=b;volume()},thunder,cheer,once,smash,scrape,honk,levels:heardAt,get voices(){return voices},gulls(t,b){const own=gull;gull=b;nextGull=0;gulls(t);gull=own;nextGull=0}}
+ return {begin,reset,frame,set away(b){away=b;volume()},thunder,cheer,once,smash,scrape,slam,honk,levels:heardAt,get voices(){return voices},gulls(t,b){const own=gull;gull=b;nextGull=0;gulls(t);gull=own;nextGull=0}}
 })();

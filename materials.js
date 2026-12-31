@@ -327,13 +327,14 @@ function glowMaterial(o){
 }
 const lit=glowMaterial();
 // Lit pictures, such as signs and tower fronts: `power` is how bright they are by
-// night, .8 of their colours by day. Those of a section dissolve with it.
-function signMaterial(map,power=1.6,section=false){
+// night, .8 of their colours by day. Those of a section dissolve with it. both: a sign with a
+// picture of its own, which reads right from behind too.
+function signMaterial(map,power=1.6,section=false,both=false){
  const m=new T.MeshBasicMaterial({map,side:T.DoubleSide,vertexColors:true});
  m.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <fog_pars_fragment>','#include <fog_pars_fragment>\n'+grainCode).replace('#include <map_fragment>',`#include <map_fragment>
 ${section?'vec3 airRay0=(vec4(vAir,0.)*viewMatrix).xyz;'+dissolve:''}
-diffuseColor.rgb*=mix(.8,${power.toFixed(2)},airDark.z);`)};
- m.customProgramCacheKey=()=>'sign'+power+section;return m
+diffuseColor.rgb*=mix(.8,${power.toFixed(2)},airDark.z);`);if(both)shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>','diffuseColor*=texture2D(map,gl_FrontFacing?vMapUv:vec2(1.-vMapUv.x,vMapUv.y));')};
+ m.customProgramCacheKey=()=>'sign'+power+section+both;return m
 }
 // Fronts of buildings in one draw: uv is metres along the wall and up it, a window to every
 // 2.6 by 3.8 of them with a room behind it, and colour the wall. glazed(k, colour) builds it
