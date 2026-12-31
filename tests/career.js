@@ -167,6 +167,7 @@ soraTest('career step: told, driven and won with what everybody starts with',({c
   check(story.done(s.id)&&wallet.money===before+purse.total&&purse.lines.some(([what,n])=>what==='CAREER'&&n===s.pays),'not kept or paid: '+JSON.stringify(purse.lines));
   if(s.kind==='duel')check(wallet.has('paint',s.chapter.id),'no paint');
   check(s.kind==='ride'||s.kind==='secret'||!Object.keys(localStorage).some(k=>k.startsWith('sora-ranked-v'+RANKED_VERSION)&&!k.endsWith('daily')&&JSON.parse(localStorage[k]).length),'a contest was ranked');
+  relived(check,s.id);
   toggle();listen(s.after);const next=story.next();
   check(!scenes.playing&&(s.kind==='duel'?$('career').open:to==='?career='+next.id),'after it comes '+to);
   if(s.kind==='duel')check(document.querySelectorAll('#careerMap .piece').length===min(5,s.chapter.number),'the map has not grown');

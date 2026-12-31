@@ -1,5 +1,6 @@
 // The replay (replay.js) and photo mode (photo.js). rideAs() is all that a ride is at one moment, to
-// the last digit; watched() drives one with the keys of `each`, looks at it again and compares.
+// the last digit; watched() drives one with the keys of `each`, looks at it again and compares. The
+// tests of the career and the cups do so with their own rides (relived).
 const rideAs=()=>JSON.stringify([run,pose,detour?.id,traffic.flow().map(c=>[c.s,c.offset,c.speed]),race.level?rivals.field.map(r=>[r.d,r.pose]):0,chase.level?[police.caught,police.units.map(u=>[u.state,u.d])]:0,driftRun.level?judge.score:0]);
 const kept=()=>JSON.stringify([Object.entries(localStorage).sort(),wallet.money,purse.total,$('notice').innerHTML,$('start').textContent,mode,document.body.dataset.state,secrets.log.has?.(secrets.places[0]?.id)]);
 function watched(check,label,each,{steps=30000,ends=['finish'],pause=0}={}){
@@ -10,15 +11,18 @@ function watched(check,label,each,{steps=30000,ends=['finish'],pause=0}={}){
   if(pause&&run.time>pause&&run.hold>.3){pause=0;toggle();toggle()}
  }
  check(ends.includes(mode),label+' ended in '+mode+' at '+run.s.toFixed(0));if(!ends.includes(mode))return false;
+ relived(check,label,marks);return true
+}
+// The ride that just ended, driven again: all of it, back and on again, and out of it half way.
+function relived(check,label,marks=[]){
  while(after(.05));draw();
  const end=rideAs(),before=kept();check($('watch').offsetWidth>0&&$('menu').contains($('watch')),label+': no way to its replay');
  $('watch').click();check(replay.on&&replay.at===0&&run.s===replay.log[0].s&&mode==='drive'&&!$('replay').hidden,label+': it does not begin');
  let wrong=[];marks.forEach((m,i)=>{replay.skip(500*(i+1));if(rideAs()!==m)wrong.push(5*(i+1))});
  check(!wrong.length,label+' is another ride from '+wrong[0]+' s on');
- // Back, on, and out of it half way.
  if(marks.length>2){replay.skip(700);replay.skip(1000);check(rideAs()===marks[1],label+' differs after going back')}
  replay.close();check(!replay.on&&$('replay').hidden&&rideAs()===end,label+' does not end as the ride did');
- const now=kept(),i=[...now].findIndex((c,i)=>c!==before[i]);check(now===before,label+' changed what is kept: '+now.slice(max(0,i-80),i+200)+' was '+before.slice(max(0,i-80),i+200));return true
+ const now=kept(),i=[...now].findIndex((c,i)=>c!==before[i]);check(now===before,label+' changed what is kept: '+now.slice(max(0,i-80),i+200)+' was '+before.slice(max(0,i-80),i+200))
 }
 const inPlay=fn=>keepStorage(['sora-garage','sora-secrets','sora-drift','sora-cups'],()=>{try{fn()}finally{for(const m of [race,chase,driftRun])m.choose(0);secrets.log.forget?.();reset();change('ready');clearInput()}});
 soraTest('a replay is the ride itself, to the last digit, and leaves everything as it stood',({check})=>inPlay(()=>{
@@ -32,17 +36,18 @@ soraTest('a replay is the ride itself, to the last digit, and leaves everything 
  chase.choose(3);reset();watched(check,'an arrest',()=>{chaseKeys();if(run.s>900)Object.assign(keys,{KeyW:false,KeyS:true})},{ends:['crash']});chase.choose(0);
  driftRun.choose(1);reset();watched(check,'a drift run',i=>soraKeys({nitro:true,dodge:null}));driftRun.choose(0)
 }));
-soraTest('the replay of a crash, and of a ride through a secret place',({check})=>inPlay(()=>{
+soraTest('the replay of a crash, and of a ride through a secret place and on the bus',({check})=>inPlay(()=>{
  if(practice||world.round||world.hidden)return;
  // Straight on against whoever comes.
  const [first]=world.traffic.oncoming[0]||[];
  if(first){reset();watched(check,'a crash',()=>{soraKeys();if(run.s>first-60){const c=car.userData;Object.assign(keys,{KeyA:run.offset>-3.4,KeyD:run.offset<-3.8,Space:false})}},{ends:['crash','finish']})}
- const p=secrets.places[0];if(!p)return;
- reset();let inside=0;
- watched(check,'a ride through '+p.id,()=>{
-  const wants=!detour&&run.s>p.gap[0]-300&&run.s<p.leave+4,aim=p.side*(run.s<p.gap[0]?3.4:6.6),soon=run.offset+.3*run.lateral;if(detour===p)inside++;
-  soraKeys(wants?{nitro:true,dodge:{KeyD:soon<aim-.25,KeyA:soon>aim+.25}}:{nitro:true})
- },{ends:['finish','crash']});check(inside>200,'never got into '+p.id)
+ const p=secrets.places[0],bus=busJump>practiceStart&&busJump+250<practiceEnd;if(!p&&!bus)return;
+ reset();let inside=0,rode=0;
+ watched(check,'a ride through '+p?.id+(bus?' and on the bus':''),()=>{
+  const wants=p&&!detour&&run.s>p.gap[0]-300&&run.s<p.leave+4,up=bus&&run.s>busJump-420&&run.s<busJump+250,aim=up?1.65:wants?p.side*(run.s<p.gap[0]?3.4:6.6):0,soon=run.offset+.3*run.lateral;
+  if(p&&detour===p)inside++;if(traffic.bus()?.ride>=0)rode++;
+  soraKeys(wants||up?{nitro:true,dodge:{KeyD:soon<aim-.25,KeyA:soon>aim+.25}}:{nitro:true})
+ },{ends:['finish','crash']});check(!p||inside>200,'never got into '+p?.id);check(!bus||rode>150,'never got onto the bus')
 }));
 soraTest('every camera of a replay sees the car, from where a camera can stand',({check})=>inPlay(()=>{
  if(world.round)return;
