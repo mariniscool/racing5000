@@ -6,7 +6,7 @@ Race five cars on three routes in your browser. Drift through bends to earn nitr
 
 Download Sora.html and open it: that one file is the whole game, and it works offline. Or open index.html from this folder. You need a keyboard and a browser with WebGL 2, such as Chrome, Edge or Firefox on a computer.
 
-The menu holds every way to play. CHANGE MAP under the name of the road opens the choice of maps, with pictures of Sunset Pass, Sunrise Pass and Tokyo Midnight. Your best time is saved per road and car in your browser when local storage is available.
+The menu holds every way to play. CHANGE MAP under the name of the road opens the choice of maps, with pictures of Sunset Pass, Sunrise Pass and Tokyo Midnight, and of Sky Road once the career has opened it. Your best time is saved per road and car in your browser when local storage is available.
 
 ## Driving
 
@@ -21,6 +21,8 @@ P pauses, R restarts, M toggles all sound and N the music.
 CAREER stands at the top of the menu, with your next step beside it. You take over an old garage by the sea. Under a sheet stands a coupé that belonged to Yuna, once the fastest of all. One night she drove Sky Road, a road above the clouds that is on no map, and nobody has seen her since. The five drivers of her team haven't spoken to each other from that night on, and each of them has one piece of the map.
 
 Every driver has a chapter: MILO, DASH, VEGA, NOOR and RIKO. A few rides that suit them come first, such as a race, a drift run, a chase or a search for a secret place, on all three roads and in other light and weather. Then comes a duel, one against one over a whole road. Win it and you get their piece of the map, their side of the story and their paint. Each step pays once, on top of what the ride itself pays, and can be won with what you have earned by then. If you lose, try again at once. You can drive a finished step again, and Esc skips any scene.
+
+With all five pieces the gate to Sky Road opens, for one last ride in Yuna's coupé against the light of her own. Finish it first and the road is yours, for every way to play.
 
 Your progress stays in this browser.
 
@@ -50,7 +52,7 @@ In the time trial you race your own best ride: it drives along as a car of light
 
 ## Secret places
 
-Sunset Pass, Sunrise Pass and Tokyo Midnight each hide three places off the road. Look for an unexpected light and steer in. You drive through and come out further on, without losing your ride. Each pays on your first visit. Find all three on one road to unlock its paint, and all nine to unlock Aurora. Choose Secrets for what you found and a hint for the rest. They are open in the time trial only.
+Every road hides three places beside it. Look for an unexpected light and steer in. You drive through and come out further on, without losing your ride. Each pays on your first visit. Find all three on one road to unlock its paint, and all nine on the first three roads to unlock Aurora. Choose Secrets for what you found and a hint for the rest. They are open in the time trial only.
 
 Each hidden road has its own set of three badges. Steer through all three in one visit for $4,500 the first time and $1,500 on repeat runs. Collect all nine on one road in a single drive for an extra $3,000. Your collection appears in Secrets. Missing a badge never slows you down.
 
@@ -60,7 +62,7 @@ Choose Cups for a six-race World Tour against the same five drivers. Each road a
 
 ## Chase
 
-Choose Chase to outrun the police over the whole ride. The further you get, the more of them come: patrol cars, heavy cars that ram, roadblocks and a helicopter that throws spikes. Every roadblock leaves a gap, or stands behind a ramp you can jump. On nitro you knock police cars off the road. Drive slowly with police beside you and the bar under the mirror fills; when it is full you are busted. Reach the finish and you have escaped. Takedowns, roadblocks and the escape all pay, and what you earned stays yours when you are caught. EASY, MEDIUM and HARD differ in how many come, how fast they are and how long they wait. Restarting gives you the same chase again; after an escape or an arrest the next one is different.
+Choose Chase to outrun the police over the whole ride. The further you get, the more of them come: patrol cars, heavy cars that ram, roadblocks and a helicopter that throws spikes. Every roadblock leaves a gap, or stands behind a ramp you can jump. On nitro you throw police cars aside. They come back dented and smoking, and the second or third hit takes them out. Drive slowly with police beside you and the bar under the mirror fills; when it is full you are busted. Reach the finish and you have escaped. Takedowns, roadblocks and the escape all pay, and what you earned stays yours when you are caught. EASY, MEDIUM and HARD differ in how many come, how fast they are and how long they wait. Restarting gives you the same chase again; after an escape or an arrest the next one is different.
 
 ## Drift
 
@@ -110,20 +112,22 @@ The cars, the tyres, the boost, the weather and what you hear beside the road ar
 
 ## Music
 
-Each road has a tune of its own: a band on Sunset Pass, an orchestra on Sunrise Pass, and cowbells, a shamisen and deep bass in Tokyo Midnight. The duels, the menu and the story have theirs too. Nitro and long drifts bring in more of the tune, and tunnels muffle it. All of it is written for this game. `python3 tools/music.py <folder>` plays it into tunes.js with synthesisers of its own and these recordings, all CC0:
+Each road has a tune of its own: a band on Sunset Pass, an orchestra on Sunrise Pass, cowbells, a shamisen and deep bass in Tokyo Midnight, and a fast, broken beat under a grand piano and a voice without words on Sky Road. The duels, the menu and the story have theirs too. Nitro and long drifts bring in more of the tune, and tunnels muffle it. All of it is written for this game. `python3 tools/music.py <folder>` plays it into tunes.js with synthesisers of its own and these recordings, all CC0:
 
 - Drums: Virtuosity Drums by Versilian Studios and Karoryfer Samples (github.com/sfzinstruments/virtuosity_drums).
 - Flute, strings, violins, cellos, horns, trombones, kettle drums and concert bass drum: VSCO 2 Community Edition by Versilian Studios (github.com/sgossner/VSCO-2-CE).
 - Piano and zither: VCSL by Versilian Studios and its contributors (github.com/sgossner/VCSL).
 - Tabla, hi-hats, finger snaps and some electronic drums: the samples of Sonic Pi (github.com/sonic-pi-net/sonic-pi).
 
-## The three roads
+## The four roads
 
 Sunset Pass (8.8 km) follows the bay into Harbor City and under its ferris wheel, crosses Star Bridge past a waterfall, runs down the cliffs toward the sun setting beside Light City, passes through that city by night and climbs Snow Peak to the observatory at the finish.
 
 Sunrise Pass (9.0 km) starts between the giant trees and red gates of Mist Valley, runs through Red Canyon with its stone kings, a city carved in the rock and a sandstorm, follows the Azure Coast into Azure City by night and ends at the lighthouse on Sunrise Cape as the sun comes up.
 
 Tokyo Midnight (9.2 km) starts in a drizzle at Shibuya’s scramble crossing. Ride past the lanterns and cherry trees of Asakusa, then race a train up the Skyway until it disappears overhead. Look out for container ships crossing Rainbow Bay. A thunderstorm rolls in over the pixel displays of Akihabara. The crowd and fireworks mark the last 500 m. In Time Trial, follow the clues in Secrets to find all three side roads and unlock the Sakura paint. Open it directly with `?world=tokyo`.
+
+Sky Road (9.0 km) is on no map until you finish the career. It leaves from the moon gate behind the observatory, under the northern lights, and runs over a sea of clouds from top to top: over Aurora Bridge and through the eye of the needle that carries it, through Lantern Harbour where the airships moor, a tunnel of blue ice, over the Bridge of Hands and past the six mills of Wind Ridge, into the ring of the rising sun.
 
 ## Traffic
 

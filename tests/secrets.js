@@ -76,7 +76,7 @@ soraTest('a secret place stays within 350 draw calls and 800,000 triangles on ME
    for(const [s,on] of [[p.gap[0]-60,0],[p.leave-10,0],[p.deep-2,1],[p.start+4,1],[(p.start+p.end)/2,1],[p.light+6,1],[p.to-20,1]]){
     look(on?p:null,s,on?0:4*p.side);const {calls,triangles}=frameCost();
     check(calls<=350&&triangles<=8e5,p.id+': '+calls+' draw calls and '+triangles+' triangles at '+s);
-    check(!on||terrain.root.visible===(s<p.deep||s>=p.light),p.id+': the hills at '+s)
+    check(!on||terrain.root.visible===(s<p.deep||s>=p.light)&&(terrain.root.visible||!turf.visible),p.id+': the hills or their grass at '+s)
    }
    look(null,p.to+30,1);check(shows()===before,p.id+' leaves something hidden or shown')
   }
