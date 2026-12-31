@@ -84,8 +84,8 @@ function payout(){
 function reset(again){
  secrets.reset();crashFX.stop();crashing=false;nitroPull=0;traffic.reset(practiceStart,again?.luck);resetSparks();
  const {car,parts}=again||replay.load();run=createDrive(car,parts);run.s=practiceStart;
- if(!again){soraBoard.reset();bestLine.reset()}
- race.restart(again);chase.restart(again);driftRun.restart(again);purse.start(!again&&!practice&&!world.hidden,!driftRun.level);
+ if(!again){soraBoard.reset();bestLine.reset();purse.start(!practice&&!world.hidden,!driftRun.level)}
+ race.restart(again);chase.restart(again);driftRun.restart(again);
  gear=shiftEnd=kick=0;headroom=retryDelay=0;graphics.restore();
  accumulator=0;outro=finishSpeed=0;clearInput();
  landedAt=-9;ambience.reset();

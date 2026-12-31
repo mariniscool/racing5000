@@ -12,13 +12,13 @@ function watched(check,label,each,{steps=30000,ends=['finish'],pause=0}={}){
  check(ends.includes(mode),label+' ended in '+mode+' at '+run.s.toFixed(0));if(!ends.includes(mode))return false;
  while(after(.05));draw();
  const end=rideAs(),before=kept();check($('watch').offsetWidth>0&&$('menu').contains($('watch')),label+': no way to its replay');
- $('watch').click();check(replay.on&&run.s===practiceStart&&mode==='drive'&&!$('replay').hidden,label+': it does not begin');
+ $('watch').click();check(replay.on&&replay.at===0&&run.s===replay.log[0].s&&mode==='drive'&&!$('replay').hidden,label+': it does not begin');
  let wrong=[];marks.forEach((m,i)=>{replay.skip(500*(i+1));if(rideAs()!==m)wrong.push(5*(i+1))});
  check(!wrong.length,label+' is another ride from '+wrong[0]+' s on');
  // Back, on, and out of it half way.
  if(marks.length>2){replay.skip(700);replay.skip(1000);check(rideAs()===marks[1],label+' differs after going back')}
  replay.close();check(!replay.on&&$('replay').hidden&&rideAs()===end,label+' does not end as the ride did');
- check(kept()===before,label+' changed what is kept: '+kept().slice(0,600)+' was '+before.slice(0,600));return true
+ const now=kept(),i=[...now].findIndex((c,i)=>c!==before[i]);check(now===before,label+' changed what is kept: '+now.slice(max(0,i-80),i+200)+' was '+before.slice(max(0,i-80),i+200));return true
 }
 const inPlay=fn=>keepStorage(['sora-garage','sora-secrets','sora-drift','sora-cups'],()=>{try{fn()}finally{for(const m of [race,chase,driftRun])m.choose(0);secrets.log.forget?.();reset();change('ready');clearInput()}});
 soraTest('a replay is the ride itself, to the last digit, and leaves everything as it stood',({check})=>inPlay(()=>{
