@@ -14,10 +14,10 @@ const roaming=()=>replay.on||photo.on;
 // between them by what happens in the ride: `log` has that for every tenth of a second.
 const replay=(()=>{
  const GAS=1,BRAKE=2,LEFT=4,RIGHT=8,DRIFT=16,PAUSED=32,STEP=.01,TENTH=10;
- let tape=null,log=[],n=0,cell=0,spent=0,broke=false;
+ let tape=null,log=[],n=0,cell=0,spent=0,broke=false,downs=0;
  let on=false,quiet=false,ended=false,still=false,rate=1,tail=0,was='',before=null;
  // A tape for the ride that begins.
- function load(){log=[];n=0;broke=false;return tape={car:model.id,parts:wallet.parts(model.id),luck:traffic.luck,keys:[],steps:0}}
+ function load(){log=[];n=downs=0;broke=false;return tape={car:model.id,parts:wallet.parts(model.id),luck:traffic.luck,keys:[],steps:0}}
  // Before every step of a ride: what is pressed goes on the tape, or comes off it.
  function feed(){
   if(on){
@@ -32,12 +32,17 @@ const replay=(()=>{
    if(k.at(-2)===now&&!broke)k[k.length-1]++;else k.push(now,1);
    broke=false;tape.steps++
   }
-  if(n++===log.length*TENTH)log.push({s:run.s,offset:run.offset,drift:run.drifting&&run.hold>.15,air:run.y>.3,boost:max(run.boost,run.pad)>0,way:detour,...near()})
+  if(n++===log.length*TENTH)log.push({s:run.s,offset:run.offset,drift:run.drifting&&run.hold>.15,air:run.y>.3,boost:max(run.boost,run.pad)>0,way:detour,...near(),fell:fell()})
  }
  // How far off the nearest car behind and ahead is, in a race or a chase.
  function near(){
   const off=race.level?rivals.field.map(r=>r.d.s-run.s):chase.level?police.units.filter(u=>u.state==='hunt').map(u=>u.d.s-run.s):[];
   return {behind:min(1e3,...off.filter(x=>x<=0).map(abs)),ahead:min(1e3,...off.filter(x=>x>0))}
+ }
+ // Whether a police car goes out beside the player in this tenth of a second: to which side, and if it was hit ahead.
+ function fell(){
+  const w=chase.downs>downs&&police.wrecks.at(-1),ds=w&&w.s-run.s;downs=chase.downs;
+  return w&&abs(ds)<8?{d:Math.sign(w.offset-run.offset)||1,up:ds>3}:null
  }
  // ---- Driving it again.
  function start(){n=cell=spent=tail=0;ended=false;before=null;reset(tape);mode='drive'}
@@ -57,7 +62,7 @@ const replay=(()=>{
  // All that moves, to draw it between two steps: else it would jump half a metre in slow motion.
  const moving=()=>[run,pose,...rivals.field.flatMap(r=>[r.d,r.pose]),...police.units.flatMap(u=>u.d?[u.d,u.pose]:[]),police.heli,...traffic.flow()].filter(Boolean);
  function frame(raw){
-  const dt=still?0:raw*rate;if(want>=0){skip(want);shot=null;want=-1}
+  const dt=still?0:raw*rate*lull();if(want>=0){skip(want);shot=null;want=-1}
   if(mode==='drive'){
    adapt(raw);accumulator+=dt;
    while(accumulator>=STEP&&mode==='drive'){
@@ -67,6 +72,11 @@ const replay=(()=>{
   }else if(after(dt)||tail<4)tail+=dt;
   else if(!still)hold(true);
   show(raw)
+ }
+ // The director shows slowly what goes by too fast: a long jump, and a police car that goes out.
+ function lull(){
+  const [a,b]=view==='auto'&&rate===1&&shot?.slow||[1e9,1e9],i=n/TENTH;
+  return 1-.7*smoothstep(a-2,a,i)*(1-smoothstep(b,b+3,i))
  }
  function show(raw=0){
   const part=clamp(accumulator/STEP),held=mode==='drive'&&before?.way===detour?before.list.map(([o,old])=>[o,old,{...o}]):[];
@@ -93,11 +103,24 @@ const replay=(()=>{
    const a=k.a+k.v*t,want=run.offset+6*sin(a),l=inside(s,want);
    return [place(s-6*cos(a),l,1.1+.2*sin(a)+.5*abs(want-l)+run.y),hero(.6),50]
   },
+  // As a police car goes over: from ahead of both, or from behind when it was hit there.
+  fall:(s,k,t)=>k.up?[place(s-6.8-1.2*t,inside(s-7,run.offset+1.1*k.d),2.1+run.y*.6),place(s+6,run.offset+1.2*k.d,.9+run.y*.6),56]
+   :[place(s+5.8,inside(s+5.8,run.offset+.5*k.d),.75+run.y*.6),place(s-2,run.offset+1.4*k.d,.9+run.y*.6),60],
   // Over the road, some ten metres up.
   above:(s,k,t)=>[place(s-12,run.follow*.5+2.4*sin(k.from+.25*t),9.4),place(s+10,run.offset*.6,0),50],
   // Along the road: it stands still and follows the car with its lens.
   side(s,k){const q=hero(.55);return [k.p,q,clamp(2*Math.atan(4.1/k.p.distanceTo(q))*180/PI,10,60)]}
  };
+ // Nobody drives through the lens: where another car is, it hangs over the roof of it.
+ const spot=V();
+ function over(p){
+  toRoad(p,run.s,spot);let up=0;
+  for(const c of [...rivals.field.map(r=>r.d),...police.units.filter(u=>u.state!=='away').map(u=>u.d),...traffic.flow()]){
+   const [L,W,H]=vehicleSizes[c.mesh?.userData.type||'sedan'],far=Math.hypot(max(0,abs(c.s-spot.x)-L/2)*.4,max(0,abs(c.offset-spot.y)-W/2));
+   up=max(up,(H+.6+(c.y||0)-spot.z)*(1-smoothstep(.2,1.6,far)))
+  }
+  p.y+=up
+ }
  // Where a camera along the road stands: the first of a few spots from which nothing hides the car.
  const ray=new T.Raycaster();ray.camera=camera;ray.near=0;
  // The first solid thing within far metres of p, along the unit vector d.
@@ -107,7 +130,7 @@ const replay=(()=>{
  }
  const clear=(p,list)=>list.every(q=>{const d=p.distanceTo(q);return d<4||!hit(p,q.clone().sub(p).divideScalar(d),d-3)});
  function stand(k){
-  const seen=[.1,.4,.75].map(x=>log[min(log.length-1,Math.round(mix(k.from,min(k.to,log.length),x)))]).map(q=>along(q.way,()=>place(q.s,q.offset,.8)));
+  const seen=[.08,.35,.65,.96].map(x=>log[min(log.length-1,Math.round(mix(k.from,min(k.to,log.length),x)))]).map(q=>along(q.way,()=>place(q.s,q.offset,.8)));
   for(const [ds,d,h] of [[0,k.d,k.h],[10,k.d,2.7],[0,-k.d,k.h],[-12,-k.d,2.7],[0,k.d,6]]){
    k.p=along(k.way,()=>{const s=clamp(k.s+ds,0,total+600);return place(s,d*edge(s,d),h)});if(clear(k.p,seen))return
   }
@@ -124,16 +147,19 @@ const replay=(()=>{
   const last=max(1,end-(ended_()==='finish'?24:7));let t=0,k=0;
   if(race.level)t=side(0,38,38,{s:run0()+24,h:.8,d:1});else if(!only)t=cut(0,min(last,34),'orbit',{a:2.6,v:-.55});
   while(t<last){
+   // A police car that goes out in the next seconds: the shots before it end in time.
+   const fall=only?0:onset('fell',t+1,t+75),stop=fall?fall-6:last;
+   if(fall&&stop-t<10){const f=onset('fell',fall+1,fall+14)||fall;t=cut(t,same(t,min(last,f+11)),'fall',{...log[fall].fell,slow:[fall-2,f+6]});continue}
    const q=log[t],jump=onset('air',t+5,t+30),slide=onset('drift',t+4,t+24),prior=list.at(-1)?.kind;
-   if(jump&&!(slide&&slide<jump)){const e=lasts('air',jump);t=side(t,min(last,e+8),Math.round(mix(jump,e,.6)),{h:.6});continue}
-   if(slide){const e=lasts('drift',slide);t=side(t,min(last,clamp(e+3,t+20,t+54)),Math.round(mix(slide,e,.75)));continue}
-   if(only){let e=t+1;while(e<last&&e<t+60&&log[e].s-q.s<175)e++;let m=t;while(m<e&&log[m].s-q.s<115)m++;t=side(t,max(e,t+12),m);continue}
+   if(jump&&jump<stop&&!(slide&&slide<jump)){const e=lasts('air',jump);t=side(t,min(stop,e+8),Math.round(mix(jump,e,.6)),{h:.6,slow:e-jump>7&&[jump+2,e-3]});continue}
+   if(slide&&slide<stop){const e=lasts('drift',slide);t=side(t,min(stop,clamp(e+3,t+20,t+54)),Math.round(mix(slide,e,.75)));continue}
+   if(only){let e=t+1;while(e<stop&&e<t+60&&log[e].s-q.s<175)e++;let m=t;while(m<e&&log[m].s-q.s<115)m++;t=side(t,min(stop,max(e,t+12)),m);continue}
    // Until just before the next drift or jump, which has a camera of its own.
    const next=onset('drift',t+24,t+62)||onset('air',t+30,t+62),dark=along(q.way,()=>tunnel(clamp(q.s,0,total)));
    const rest=(dark?['orbit','nose','wheel','chase']:['above','orbit','chase','nose','orbit','wheel']).filter(x=>x!==prior);
    const kind=q.boost&&prior!=='tail'&&prior!=='wheel'?k%2?'wheel':'tail':q.behind<13&&prior!=='nose'?'nose':q.ahead<16&&prior!=='chase'?'chase':rest[k%rest.length];
    k++;const long=kind==='wheel'||kind==='tail'?24:kind==='orbit'?42:36;
-   t=cut(t,same(t,min(last,next&&next-6-t>=16&&next-6-t<long+18?next-6:t+long)),kind)
+   t=cut(t,same(t,min(stop,next&&next-6-t>=16&&next-6-t<long+18?next-6:t+long)),kind)
   }
   if(ended_()==='finish')side(t,1e9,end-1,{s:practiceEnd+run_()*.73+11,way:null,h:.85,d:1});else cut(t,1e9,'orbit',{a:2.2,v:-.4});
   return list
@@ -147,7 +173,7 @@ const replay=(()=>{
   if(cut){shot=k;if(k?.kind==='side'&&!k.p)stand(k)}
   if(k&&cams[k.kind]){
    const [p,q,fov]=cams[k.kind](s,k,t-k.from/TENTH);
-   camera.position.copy(p);camera.lookAt(q);camera.fov=fov+19*clamp((1.3-camera.aspect)*1.6)
+   over(p);camera.position.copy(p);camera.lookAt(q);camera.fov=fov+19*clamp((1.3-camera.aspect)*1.6)
   }
   // What is heard there: the car faint from afar, higher as it comes and lower as it goes.
   const d=camera.position.distanceTo(car.position),v=cut||t<=heard?0:(d-apart)/(t-heard);

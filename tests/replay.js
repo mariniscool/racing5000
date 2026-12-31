@@ -41,7 +41,7 @@ soraTest('the replay of a crash, and of a ride through a secret place and on the
  // Straight on against whoever comes.
  const [first]=world.traffic.oncoming[0]||[];
  if(first){reset();watched(check,'a crash',()=>{soraKeys();if(run.s>first-60){const c=car.userData;Object.assign(keys,{KeyA:run.offset>-3.4,KeyD:run.offset<-3.8,Space:false})}},{ends:['crash','finish']})}
- const p=secrets.places[0],bus=busJump>practiceStart&&busJump+250<practiceEnd;if(!p&&!bus)return;
+ const bus=busJump>practiceStart&&busJump+250<practiceEnd,p=secrets.places.find(p=>!bus||p.leave<busJump-420||p.gap[0]>busJump+550);if(!p&&!bus)return;
  reset();let inside=0,rode=0;
  watched(check,'a ride through '+p?.id+(bus?' and on the bus':''),()=>{
   const wants=p&&!detour&&run.s>p.gap[0]-300&&run.s<p.leave+4,up=bus&&run.s>busJump-420&&run.s<busJump+250,aim=up?1.65:wants?p.side*(run.s<p.gap[0]?3.4:6.6):0,soon=run.offset+.3*run.lateral;
@@ -51,25 +51,38 @@ soraTest('the replay of a crash, and of a ride through a secret place and on the
 }));
 soraTest('every camera of a replay sees the car, from where a camera can stand',({check})=>inPlay(()=>{
  if(world.round)return;
- const was=graphics.chosen;graphics.choose(0);
- try{
-  if(!practice&&!world.hidden){race.choose(2);race.heat=1}
-  reset();change('ready');clearInput();toggle();soraDrift=0;for(let i=0;i<30000&&mode==='drive';i++){soraKeys({nitro:true,dodge:race.level?null:undefined});step(.01)}while(after(.05));draw();
-  replay.open();const p=V(),out_=[];
-  for(const view of ['auto','chase','tail','side','orbit','nose','wheel','above']){
+ const was=graphics.chosen,p=V(),out_=[];graphics.choose(0);
+ // In a race with the others near, and with the police all round.
+ const look=(views,each)=>{
+  reset();change('ready');clearInput();toggle();soraDrift=0;for(let i=0;i<30000&&mode==='drive';i++){each();step(.01)}while(after(.05));draw();
+  replay.open();
+  for(const view of views){
    replay.choose(view);const list=replay.shots,end=replay.log.length;
    check(list[0].from===0&&list.at(-1).to>=end&&list.every((k,i)=>!i||k.from===list[i-1].to),view+' leaves a gap');
    check(list.slice(0,-1).every(k=>k.to-k.from>=8&&k.to-k.from<=75),view+' has shots of '+list.map(k=>k.to-k.from));
+   // A police car that goes out beside the car is in the picture, and seen slowly.
+   if(view==='auto')for(const k of list.filter(k=>k.kind==='fall')){
+    const i=replay.log.findIndex((q,i)=>i>=k.from&&q.fell);replay.skip(i*10+20);replay.show();const w=police.wrecks.at(-1),n=replay.at;p.copy(at(w.s,w.offset,w.y+.7)).project(camera);
+    check(abs(p.x)<1&&abs(p.y)<1&&p.z<1,'the takedown at '+i+' is out of the picture');for(let j=0;j<10;j++)replay.frame(.02);check(replay.at-n<9,'the takedown at '+i+' goes by too fast')
+   }
    const step_=view==='auto'?310:1370;
    for(let n=40;n<replay.tape.steps+400;n+=step_){
     replay.skip(n);replay.show();p.copy(car.position);p.y+=.6;p.project(camera);const c=camera.position,name=view+(view==='auto'?' '+replay.shot.kind:'')+' at '+n;
     check([c.x,c.y,c.z,camera.fov].every(Number.isFinite)&&camera.fov>8&&camera.fov<95,name+' is nowhere');
     const s=run.s,road=at(clamp(s,0,total)).y;
     if(replay.shot.kind!=='wheel'&&!(abs(p.x)<.98&&abs(p.y)<.98&&p.z<1))out_.push(name);
-    const spot=toRoad(c,clamp(s,0,total),V());toRoad(c,clamp(spot.x,0,total),spot);if(spot.z<.2&&abs(spot.y)<9)out_.push(name+' under the road')
+    const spot=toRoad(c,clamp(s,0,total),V());toRoad(c,clamp(spot.x,0,total),spot);if(spot.z<.2&&abs(spot.y)<9)out_.push(name+' under the road');
+    for(const o of [...rivals.field.map(r=>r.d),...police.units.filter(u=>u.state!=='away').map(u=>u.d),...traffic.flow()]){
+     const [L,W,H]=vehicleSizes[o.mesh?.userData.type||'sedan'];if(view!=='chase'&&abs(o.s-spot.x)<L/2&&abs(o.offset-spot.y)<W/2&&spot.z<H+(o.y||0))out_.push(name+' in another car')
+    }
    }
   }
   check(out_.length===0,out_.length+' without the car: '+out_.slice(0,6));replay.close()
+ };
+ try{
+  if(!practice&&!world.hidden){race.choose(2);race.heat=1}
+  look(['auto','chase','tail','side','orbit','nose','wheel','above'],()=>soraKeys({nitro:true,dodge:race.level?null:undefined}));
+  if(!practice&&!world.hidden){race.choose(0);chase.choose(2);chase.heat=1;look(['auto','tail','nose','wheel','orbit'],()=>chaseKeys({nitro:true,hunt:true}))}
  }finally{graphics.choose(was)}
 }));
 soraTest('a replay answers to its keys, and they never drive the ride',({check})=>{
