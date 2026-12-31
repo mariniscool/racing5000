@@ -95,9 +95,14 @@ soraTest('against a friend: their ghost, the gap, and who wins',({check})=>befri
   const hue=ghost.root.children[0].children[1].material.uniforms.hue.value,hsl=c=>c.getHSL({});
   check(abs(hsl(hue).h-hsl(new T.Color(paint.color)).h)<.02&&hsl(hue).s>.8,'the ghost is '+hue.getHexString());
   // The very same keys: it drives where the car is, and nobody wins.
-  let off=0,seen=0;
-  const same=lap(i=>{if(i%40===0&&run.time>1){ghost.draw();seen++;if(ghost.root.position.distanceTo(at(run.s,run.offset,.03+run.y))>2)off++}});
+  // It thins out where the car is, and is as clear as ever right beside it.
+  let off=0,seen=0,thin=1,clear=0;
+  const same=lap(i=>{
+   if(i%40===0&&run.time>1){ghost.draw();seen++;if(ghost.root.position.distanceTo(at(run.s,run.offset,.03+run.y))>2)off++}
+   if(i===700){const own=run.offset;draw();thin=ghost.sign.material.opacity;run.offset+=own>0?-2.6:2.6;draw();clear=ghost.sign.material.opacity;run.offset=own}
+  });
   check(seen>10&&off<seen*.05,'the ghost of the same ride is elsewhere '+off+' of '+seen+' times');
+  check(thin<.2&&clear>.9,'the ghost shows for '+thin+' in the car and '+clear+' beside it');
   check(mode==='finish'&&same.time===fast.time&&says().startsWith('DEAD HEAT')&&says().includes('As fast as '+evil),'the same ride: '+says());
   // Slower: it is ahead, with its sign.
   let gap='',sign=0,goal='';

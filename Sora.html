@@ -24,8 +24,8 @@ small{display:block;font-weight:500;font-size:13px;letter-spacing:.03em}
 h2,h3,p{margin:0}
 kbd{font:900 12px Pass;border:2px solid #fff6e866;border-radius:3px;background:var(--ink);padding:3px 6px;margin-right:3px}
 /* Buttons: the one that goes on wears the sky, the others ink. */
-:is(#start,#garageGo,#cupGo,#careerGo,#driftGo,#sendGo,.cups .go,#driftFirst .go,#careerMap .go){background:var(--stripe0);color:var(--ink);transform:skewX(-11deg);font:900 clamp(17px,1.5vw,25px)/1 Pass;padding:.75em 1.5em;white-space:nowrap;transition:background .15s}
-:is(#start,#garageGo,#cupGo,#careerGo,#driftGo,#sendGo,.cups .go,#driftFirst .go,#careerMap .go):hover{background:var(--cream)}
+:is(#start,#garageGo,#cupGo,#careerGo,#driftGo,#sendGo,#peek.go,.cups .go,#driftFirst .go,#careerMap .go){background:var(--stripe0);color:var(--ink);transform:skewX(-11deg);font:900 clamp(17px,1.5vw,25px)/1 Pass;padding:.75em 1.5em;white-space:nowrap;transition:background .15s}
+:is(#start,#garageGo,#cupGo,#careerGo,#driftGo,#sendGo,#peek.go,.cups .go,#driftFirst .go,#careerMap .go):hover{background:var(--cream)}
 :is(#restart,#watch,#peek,#shoot,#shareTime,#fastRetry,#garageTry,#garageTuning,#cupGarage,.cups .again,#nameForm button){background:#170c26d9;box-shadow:inset 0 0 0 2px #fff6e84d;color:var(--cream);transform:skewX(-11deg);font:900 clamp(13px,1vw,17px)/1 Pass;padding:.95em 1.2em;white-space:nowrap;text-decoration:none}
 :is(#restart,#watch,#peek,#shoot,#shareTime,#fastRetry,#garageTry,#garageTuning,#cupGarage,.cups .again,#nameForm button):hover{background:var(--cream);color:var(--ink)}
 /* The slab the menus stand on. It draws back to the left when the ride begins. */
@@ -7336,12 +7336,12 @@ const challenge=(()=>{
  const leave=()=>api.go(asked.ride&&asked.road!==world?'?career':'?world='+world.id);
  // Names go into the page as text, whatever is in them.
  const safe=s=>s.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
- // There nobody has the keys to drive with: the ride can only be watched.
- const handheld=matchMedia('(hover:none) and (pointer:coarse)').matches;
+ // There nobody has the keys to drive with: the ride can only be watched. A phone with a pen passes for a mouse.
+ const handheld=matchMedia('(hover:none) and (pointer:coarse)').matches||/Mobi/.test(navigator.userAgent);
  function state(m){
   const open=!practice&&!world.hidden&&!world.round&&!world.episode;
   $('friendsBtn').hidden=!open||$('switch').hidden;$('shareTime').hidden=!open;$('shareTime').textContent=line?'SEND BACK':'CHALLENGE';
-  $('peek').hidden=!line||m!=='ready';$('start').hidden=$('help').hidden=!!line&&handheld;
+  $('peek').hidden=!line||m!=='ready';$('peek').className=handheld?'go':'';$('start').hidden=$('help').hidden=!!line&&handheld;
   // The gap to a friend is what a ride against them is about.
   $('lineDelta').className=line?'rival':'';
   if(!on())return;
@@ -13364,7 +13364,7 @@ const ghost=(()=>{
     c.fillStyle='#fff6e8';c.setTransform(1,0,0,1,0,0);c.font=font;c.fillText(text,46,91)
    }))
   }
-  sign.material.needsUpdate=true;pool.material.color.copy(tint)
+  sign.material.needsUpdate=true;pool.material.color.copy(tint);if(line)graphics.compile(sign)
  }
  // Who you race, if it is only light, in the words of find().
  const rider={root:new T.Group(),reset(){line.length=0},tick(){},draw(){},sound(){}};
@@ -13385,8 +13385,8 @@ const ghost=(()=>{
    const {stride}=bestLine,s0=stride*floor(s/stride);place.copy(stand(from,s0,offset)).lerp(stand(to,s0+stride,g.next),g.f)
   }
   // It thins out near the player's car, more so near the lens: whoever drives through it
-  // must see the road. Far off it goes where the road does.
-  const near=place.distanceTo(car.position),shown=mix(other?.45:.16,1,smoothstep(2.4,9,near))*smoothstep(3.5,9,place.distanceTo(camera.position))*(1-smoothstep(.75*far,.97*far,s-run.s))*(g.gone?exp(-2.2*(run.time+2.19*outro-times.at(-1))):1)*(other?other.open:smoothstep(0,1.2,run.time));
+  // must see the road. A friend stays as clear right beside you. Far off it goes where the road does.
+  const near=place.distanceTo(car.position),beside=friend&&!other?smoothstep(1.2,2.4,abs(offset-run.offset)):0,shown=mix(other?.45:.16,1,max(smoothstep(2.4,9,near),beside))*smoothstep(3.5,9,place.distanceTo(camera.position))*(1-smoothstep(.75*far,.97*far,s-run.s))*(g.gone?exp(-2.2*(run.time+2.19*outro-times.at(-1))):1)*(other?other.open:smoothstep(0,1.2,run.time));
   root.visible=shown>.01&&s>run.s-(scenes.on||roaming()?99:14);if(!root.visible)return;
   uniforms.shown.value=shown;uniforms.day.value=1-night.value;
   root.position.copy(place);root.rotation.set(tip,-aim,-bank);

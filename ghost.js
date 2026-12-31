@@ -122,7 +122,7 @@ const ghost=(()=>{
     c.fillStyle='#fff6e8';c.setTransform(1,0,0,1,0,0);c.font=font;c.fillText(text,46,91)
    }))
   }
-  sign.material.needsUpdate=true;pool.material.color.copy(tint)
+  sign.material.needsUpdate=true;pool.material.color.copy(tint);if(line)graphics.compile(sign)
  }
  // Who you race, if it is only light, in the words of find().
  const rider={root:new T.Group(),reset(){line.length=0},tick(){},draw(){},sound(){}};
@@ -143,8 +143,8 @@ const ghost=(()=>{
    const {stride}=bestLine,s0=stride*floor(s/stride);place.copy(stand(from,s0,offset)).lerp(stand(to,s0+stride,g.next),g.f)
   }
   // It thins out near the player's car, more so near the lens: whoever drives through it
-  // must see the road. Far off it goes where the road does.
-  const near=place.distanceTo(car.position),shown=mix(other?.45:.16,1,smoothstep(2.4,9,near))*smoothstep(3.5,9,place.distanceTo(camera.position))*(1-smoothstep(.75*far,.97*far,s-run.s))*(g.gone?exp(-2.2*(run.time+2.19*outro-times.at(-1))):1)*(other?other.open:smoothstep(0,1.2,run.time));
+  // must see the road. A friend stays as clear right beside you. Far off it goes where the road does.
+  const near=place.distanceTo(car.position),beside=friend&&!other?smoothstep(1.2,2.4,abs(offset-run.offset)):0,shown=mix(other?.45:.16,1,max(smoothstep(2.4,9,near),beside))*smoothstep(3.5,9,place.distanceTo(camera.position))*(1-smoothstep(.75*far,.97*far,s-run.s))*(g.gone?exp(-2.2*(run.time+2.19*outro-times.at(-1))):1)*(other?other.open:smoothstep(0,1.2,run.time));
   root.visible=shown>.01&&s>run.s-(scenes.on||roaming()?99:14);if(!root.visible)return;
   uniforms.shown.value=shown;uniforms.day.value=1-night.value;
   root.position.copy(place);root.rotation.set(tip,-aim,-bank);

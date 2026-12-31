@@ -28,7 +28,7 @@ muted=true;drive(total);if(mode!=='finish')throw Error('The ride ended in '+mode
 challenge.enter(challenge.link({tape:replay.tape,time:run.time},'BEAT ME'));if(!challenge.line)throw Error('No ghost');
 challenge.line.look.paint=shop.paint.find(p=>p.id==='mint');await document.fonts.load('900 9px Pass');ghost.meet();
 // The ghost just ahead, and paused there is no blur of speed at the edges.
-drive(930);run.offset=4;run.time+=.105;mode='pause';const {s}=run;
+drive(1028);run.offset=4;run.time+=.088;mode='pause';const {s}=run;
 eye=()=>{camera.position.copy(at(s-7.2,.2,1.35));camera.lookAt(at(s+12,1,1.9));camera.fov=52};
 draw();draw();
 const picture=document.createElement('canvas');picture.width=1200;picture.height=630;const c=picture.getContext('2d');
