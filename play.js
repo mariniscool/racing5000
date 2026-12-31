@@ -691,7 +691,7 @@ function draw(){
  plume.material.uniforms.carAt.value.copy(car.position).y+=.8;
  upload(marks,['position','mark'],markSent,markIndex,markCount,6);markSent=markIndex;
  upload(smoke,['from','move','look'],puffSent,puffIndex,smokeCount,1);puffSent=puffIndex;
- heightPixels.value=renderer.domElement.height;volume();roadUniforms.rush.value=rushing(run);rushPass(driving&&(!roaming()||replay.follows)?max(nitroPull,graphics.level?.42*rushing(run):0):0,s);
+ heightPixels.value=renderer.domElement.height;volume();roadUniforms.rush.value=rushing(run);rushPass(driving&&(!roaming()||replay.follows&&!photo.on)?max(nitroPull,graphics.level?.42*rushing(run):0):0,s);
  if(driving&&chase.level&&!replay.on)graphics.rear(chase.root,$('mirror'))
 }
 

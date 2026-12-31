@@ -57,12 +57,13 @@ const replay=(()=>{
  function change(m){
   if(m==='pause'){hold(true);return}
   if(ended)return;
-  ended=true;mode=m;clearInput();if(m==='finish'&&!quiet)celebrate(false)
+  ended=true;mode=m;clearInput();
+  if(m==='finish'){if(driftRun.level)judge.close();if(!quiet)celebrate(false)}
  }
  // All that moves, to draw it between two steps: else it would jump half a metre in slow motion.
  const moving=()=>[run,pose,...rivals.field.flatMap(r=>[r.d,r.pose]),...police.units.flatMap(u=>u.d?[u.d,u.pose]:[]),police.heli,...traffic.flow()].filter(Boolean);
  function frame(raw){
-  const dt=still?0:raw*rate*lull();if(want>=0){skip(want);shot=null;want=-1}
+  const dt=still?0:raw*tempo();if(want>=0){skip(want);shot=null;want=-1}
   if(mode==='drive'){
    adapt(raw);accumulator+=dt;
    while(accumulator>=STEP&&mode==='drive'){
@@ -73,10 +74,10 @@ const replay=(()=>{
   else if(!still)hold(true);
   show(raw)
  }
- // The director shows slowly what goes by too fast: a long jump, and a police car that goes out.
- function lull(){
+ // How fast it plays. The director shows slowly what goes by too fast: a long jump, and a police car that goes out.
+ function tempo(){
   const [a,b]=view==='auto'&&rate===1&&shot?.slow||[1e9,1e9],i=n/TENTH;
-  return 1-.7*smoothstep(a-2,a,i)*(1-smoothstep(b,b+3,i))
+  return rate*(1-.7*smoothstep(a-2,a,i)*(1-smoothstep(b,b+3,i)))
  }
  function show(raw=0){
   const part=clamp(accumulator/STEP),held=mode==='drive'&&before?.way===detour?before.list.map(([o,old])=>[o,old,{...o}]):[];
@@ -146,7 +147,7 @@ const replay=(()=>{
   const side=(from,to,i,more)=>{to=same(from,to);const q=log[min(i,to-1,end-1)];return cut(from,to,'side',{s:q.s,way:q.way,d:-Math.sign(along(q.way,()=>turn(clamp(q.s,0,total))))||1,h:[.7,2.7,.7,5.6][list.length%4],...more})};
   const last=max(1,end-(ended_()==='finish'?24:7));let t=0,k=0;
   if(race.level)t=side(0,38,38,{s:run0()+24,h:.8,d:1});else if(!only)t=cut(0,min(last,34),'orbit',{a:2.6,v:-.55});
-  while(t<last){
+  while(t<last-7){
    // A police car that goes out in the next seconds: the shots before it end in time.
    const fall=only?0:onset('fell',t+1,t+75),stop=fall?fall-6:last;
    if(fall&&stop-t<10){const f=onset('fell',fall+1,fall+14)||fall;t=cut(t,same(t,min(last,f+11)),'fall',{...log[fall].fell,slow:[fall-2,f+6]});continue}
@@ -175,11 +176,11 @@ const replay=(()=>{
    const [p,q,fov]=cams[k.kind](s,k,t-k.from/TENTH);
    over(p);camera.position.copy(p);camera.lookAt(q);camera.fov=fov+19*clamp((1.3-camera.aspect)*1.6)
   }
-  // What is heard there: the car faint from afar, higher as it comes and lower as it goes.
+  // What is heard there: the car faint from afar, higher as it comes and lower as it goes, and deep in slow motion.
   const d=camera.position.distanceTo(car.position),v=cut||t<=heard?0:(d-apart)/(t-heard);
-  ear.gain=min(1,(9/d)**.8);ear.pitch=(cut?1:mix(ear.pitch,340/(340+clamp(v,-90,90)),t>heard?.3:0));apart=d;heard=t
+  ear.gain=min(1,(9/d)**.8);passing=cut?1:mix(passing,340/(340+clamp(v,-90,90)),t>heard?.3:0);ear.pitch=passing*tempo()**.25;apart=d;heard=t
  }
- const ear={gain:1,pitch:1};let apart=0,heard=0;
+ const ear={gain:1,pitch:1};let apart=0,heard=0,passing=1;
  // ---- The bar under it.
  const bar=(()=>{
   const root=$('replay'),line=$('replayAt'),list=[['auto','AUTO'],['chase','CHASE'],['tail','LOW'],['side','ROADSIDE'],['orbit','ORBIT'],['nose','NOSE'],['wheel','WHEEL'],['above','ABOVE']];let idle=0;
@@ -191,7 +192,7 @@ const replay=(()=>{
   function frame(raw){
    const now=min(n,tape.steps);if(document.activeElement!==line||!line.matches(':active'))line.value=now;line.style.setProperty('--done',100*now/max(1,tape.steps)+'%');
    hud('replayTime','text',clock(now*STEP));
-   idle=still||root.matches(':hover,:has(:focus-visible)')?0:idle+raw;root.classList.toggle('idle',idle>2.6)
+   idle=still||root.matches(':hover')?0:idle+raw;root.classList.toggle('idle',idle>2.6)
   }
   for(const e of ['pointermove','pointerdown','keydown'])addEventListener(e,()=>{idle=0},true);
   // Under the line it shows where the car slid and where it had nitro.
@@ -236,6 +237,6 @@ const replay=(()=>{
   e.preventDefault()
  },true);
  const api={step:feed,load,hit,ear,show,paused(){broke=true},ready,change,frame,aim,open,close,skip,choose,seek,direct,hold,early:0,
-  get on(){return on},get still(){return on&&still},get follows(){return on&&(!shot||!cams[shot.kind]||shot.kind==='tail')},get tape(){return tape},get log(){return log},get shot(){return shot},get shots(){return shots},get view(){return view},get at(){return n},get rate(){return rate}};
+  get on(){return on},get still(){return on&&still},get follows(){return on&&(!shot||!cams[shot.kind]||shot.kind==='tail')},get tape(){return tape},get log(){return log},get shot(){return shot},get shots(){return shots},get view(){return view},get at(){return n},get rate(){return rate},get pace(){return on?tempo():1}};
  return api
 })();

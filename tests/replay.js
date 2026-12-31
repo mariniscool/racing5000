@@ -41,10 +41,11 @@ soraTest('the replay of a crash, and of a ride through a secret place and on the
  // Straight on against whoever comes.
  const [first]=world.traffic.oncoming[0]||[];
  if(first){reset();watched(check,'a crash',()=>{soraKeys();if(run.s>first-60){const c=car.userData;Object.assign(keys,{KeyA:run.offset>-3.4,KeyD:run.offset<-3.8,Space:false})}},{ends:['crash','finish']})}
- const bus=busJump>practiceStart&&busJump+250<practiceEnd,p=secrets.places.find(p=>!bus||p.leave<busJump-420||p.gap[0]>busJump+550);if(!p&&!bus)return;
+ // A place on the right, if there is one: nobody comes the other way there.
+ const bus=busJump>practiceStart&&busJump+250<practiceEnd,p=[...secrets.places].sort((a,b)=>b.side-a.side).find(p=>!bus||p.leave<busJump-420||p.gap[0]>busJump+550);if(!p&&!bus)return;
  reset();let inside=0,rode=0;
  watched(check,'a ride through '+p?.id+(bus?' and on the bus':''),()=>{
-  const wants=p&&!detour&&run.s>p.gap[0]-300&&run.s<p.leave+4,up=bus&&run.s>busJump-420&&run.s<busJump+250,aim=up?1.65:wants?p.side*(run.s<p.gap[0]?3.4:6.6):0,soon=run.offset+.3*run.lateral;
+  const wants=p&&!detour&&run.s>p.gap[0]-200&&run.s<p.leave+4,up=bus&&run.s>busJump-420&&run.s<busJump+250,aim=up?1.65:wants?p.side*(run.s<p.gap[0]?3.4:6.6):0,soon=run.offset+.3*run.lateral;
   if(p&&detour===p)inside++;if(traffic.bus()?.ride>=0)rode++;
   soraKeys(wants||up?{nitro:true,dodge:{KeyD:soon<aim-.25,KeyA:soon>aim+.25}}:{nitro:true})
  },{ends:['finish','crash']});check(!p||inside>200,'never got into '+p?.id);check(!bus||rode>150,'never got onto the bus')

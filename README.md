@@ -28,7 +28,7 @@ Your progress stays in this browser.
 
 ## Replays and photos
 
-After every ride, REPLAY shows it again: the very same ride, with cameras along the road and round the car. AUTO cuts between them, or choose one with the keys 1 to 8. Space pauses, ← and → go five seconds back or on, S slows it down, and the line below takes you to any moment; its colours show where you slid and had nitro.
+After every ride, REPLAY shows it again: the very same ride, with cameras along the road and round the car. AUTO cuts between them and shows a long jump, or a police car that goes out, in slow motion. Or choose one with the keys 1 to 8. Space pauses, ← and → go five seconds back or on, S slows it down, and the line below takes you to any moment; its colours show where you slid and had nitro.
 
 PHOTO MODE, in a pause and in a replay, holds the picture still. Look round with the mouse, move with W, A, S, D, Q and E, zoom with the wheel and tilt with Z and X. Enter saves the picture without any text, up to 3840 pixels wide.
 

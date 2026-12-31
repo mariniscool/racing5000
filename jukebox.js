@@ -1,6 +1,7 @@
 'use strict';
 // The music. A tune of tunes.js is two recordings that run together: what always plays, and what joins in
-// while the car boosts or drifts long. In a tunnel it sounds from outside, in the pause from another room.
+// while the car boosts or drifts long. In a tunnel it sounds from outside, in slow motion too, in the pause
+// from another room.
 // A race lets it start with the countdown, so that it falls in on GO.
 const jukebox=(()=>{
  const loaded={};let out,wall,on=null,cue=false,swell=0;
@@ -50,7 +51,7 @@ const jukebox=(()=>{
   plug();
   if(name&&(on?.name!==name||cue))start(name);cue=false;
   if(!name&&on){stop(on,.25);on=null}
-  const driving=mode==='drive',s=run.s,calm=on&&!tunes[on.name].more,deep=driving&&tunnel(s)?gloom(s):0,away=mode==='pause'||mode==='crash'||replay.still;
+  const driving=mode==='drive',s=run.s,calm=on&&!tunes[on.name].more,deep=max(driving&&tunnel(s)?gloom(s):0,1-replay.pace),away=mode==='pause'||mode==='crash'||replay.still;
   out.gain.setTargetAtTime(name?(calm?.6:away?.25:.44)*(t<held?.25:1):0,t,t<held?.05:.25);
   wall.frequency.setTargetAtTime(away?520:19000*(.05)**deep,t,.16);
   // Nitro brings all of it at once, a drift by the time it is held long; then it ebbs away.
