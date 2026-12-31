@@ -360,7 +360,8 @@ FIGURES={ # low and high corner, step and how many triangles
 FIGURES.update({name+'2':(*FIGURES[name][:4],n) for name,n in [('man',190),('coat',180),('hoodie',210),('dress',210),('suit',200),('fan',200)]})
 
 # Forearms with the hands of the career on them (tools/hands.py), a gesture for each driver.
-ARMS={'armMilo':('milo','wave'),'armDash':('dash','salute'),'armVega':('vega','peace'),'armNoor':('noor','up'),'armRiko':('riko','fist'),'armYuna':('yuna','wave')}
+ARMS={'armMilo':('milo','wave'),'armDash':('dash','salute'),'armVega':('vega','peace'),'armNoor':('noor','up'),'armRiko':('riko','fist'),'armYuna':('yuna','wave'),
+ 'giant':('giant','bear',5200,.17,42)} # and the hand of stone that carries Sky Road
 FIGURES.update(dict.fromkeys(ARMS))
 
 def one(name):
@@ -384,7 +385,7 @@ const sculptures={
 
 def paints(name):
     import hands
-    wear=hands.colours()[ARMS[name][0]];return np.array([hands.hexed(wear.get(p,'808080').split()[0])/255 for p in hands.PARTS])
+    wear=hands.colours().get(ARMS[name][0],{'cord':'7dffe6'});return np.array([hands.hexed(wear.get(p,'808080').split()[0])/255 for p in hands.PARTS])
 def draw(list_,to):
     """What came out, from in front and from the side, in soft light."""
     from PIL import Image

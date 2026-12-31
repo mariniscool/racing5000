@@ -248,7 +248,7 @@ const podium=(()=>{
   if(prize)prize.removeFromParent();
   prize=trophy(cup.id,at<3?at+1:1);for(const m of [...metals,ebony])m.envMap=studioLight();prize.scale.setScalar(1.35);prize.position.set(1.62,.636,3.6);stage.add(prize);
   lineUp(order);
-  stage.add(car,sky,water,sun,ambient);was={...graphics.tune};Object.assign(graphics.tune,{shafts:0,flare:0,haze:0,near:.6,far:.5});
+  stage.add(car,sky,openSea,sun,ambient);was={...graphics.tune};Object.assign(graphics.tune,{shafts:0,flare:0,haze:0,near:.6,far:.5});
   graphics.indoors(night3);capture();
   volume();cheer(at===0);last=performance.now();draw();wake()
  }

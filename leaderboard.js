@@ -3,7 +3,7 @@
 const soraBoard=(()=>{
  const byId=id=>document.getElementById(id);
  const modal=byId('raceBoard'),name=byId('driverName'),rows=byId('rankRows');
- const tabs=Object.values(worlds).filter(w=>!w.hidden||w===world).map(w=>{
+ const tabs=Object.values(worlds).filter(w=>!w.hidden&&!locked(w)||w===world).map(w=>{
   const b=document.createElement('button');b.textContent=w.label;b.board=w.board;byId('boardTabs').append(b);return b
  });
  const cars=garage.map(c=>{

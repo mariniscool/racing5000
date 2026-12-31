@@ -16,6 +16,9 @@
 //  sky              the light in the hall, as one of `skies`
 //  sound            [name, level]: the recording to hear there (sounds.js)
 //  open             whether it leaves in the open air: then `beside` draws the land there
+//  short            whether the way in of such a place crosses the route or its land, so that
+//                   from outside no more than its first 23 m may show
+//  roofless         whether the sky shows in the hall
 //  lamps            [s, l, h, colour, power, reach] in the hall
 //  signal           the same, in metres of the route: what shines out to be found
 //  site, beside     (s, d, place): 2 m of ground in the gap, and of the land beside the road there
@@ -150,7 +153,7 @@ const secrets=(()=>{
  // when the car gets near. Each piece is a group with a mesh per material.
  const queue=places.flatMap(p=>{
   // The rock round the end of a tunnel is the first thing to stand in the way.
-  const [,end=1e9]=tunnelRanges.find(([a,b])=>p.door>a&&p.door<b)||[];p.plug=min(p.start,max(p.deep+13,end-12+p.sill-p.door));
+  const [,end=p.short?0:1e9]=tunnelRanges.find(([a,b])=>p.door>a&&p.door<b)||[];p.plug=min(p.start,max(p.deep+13,end-12+p.sill-p.door));
   return [[p,true,'fence',...p.gap,fence,true],[p,true,'plug',p.plug,p.plug,plug],...p.mouth(p).map(m=>[p,true,...m]),...p.make(p).map(m=>[p,false,...m]),[p,false,'collection',p.start,p.end,badges]]
  });
  // What closes it in a contest.
@@ -253,9 +256,7 @@ const secrets=(()=>{
    for(const p of parts)p.visible=outside&&p.visible&&p.userData.s>=detour.to-1;
    for(const g of landmarks)g.visible=outside&&within([g.userData.seen],floor((s+32)/64)*64)&&!stands(detour).has(g)
   }else if(was)for(const g of landmarks)g.visible=within([g.userData.seen],floor((s+32)/64)*64);
-  if(inner||was)terrain.root.visible=water.visible=sky.visible=outside;
-  // The grass of the land grows on through the rock.
-  if(!outside)turf.visible=false;
+  if(inner||was){for(const o of [terrain.root,water,leaves,turf,sweep.mesh])if(o)o.visible=outside;sky.visible=outside||!!detour.roofless}
   was=inner;motes.draw(inner&&!outside?detour.dust:null,s);
   // The name of what was found, for four seconds.
   const age=seen?run.time-seenAt:9,on=mode==='drive'&&age<4.2;
@@ -302,16 +303,16 @@ const secrets=(()=>{
    add(id){if(all().has(id))return false;here.add(id);dirty=true;retry();return true},
    found:w=>worlds[w].secrets.filter(({id})=>all().has(id)).length}
  })();
- // The paints for finding them all, those of one road and that of all. Returns what is new.
- const roads=Object.keys(worlds).filter(id=>worlds[id].secrets.length),left=id=>worlds[id].secrets.length-log.found(id);
- const prizes=()=>shop.paint.filter(x=>x.secret&&!(x.secret==='all'?roads:[x.secret]).some(left)&&wallet.award('paint',x.id));
+ // The paints for finding them all, those of one road and that of the first three. Returns what is new.
+ const roads=Object.keys(worlds).filter(id=>worlds[id].secrets.length&&!locked(worlds[id])),first=roads.filter(id=>!worlds[id].after),left=id=>worlds[id].secrets.length-log.found(id);
+ const prizes=()=>shop.paint.filter(x=>x.secret&&!(x.secret==='all'?first:[x.secret]).some(left)&&wallet.award('paint',x.id));
  // One that was won but couldn't be stored then.
  prizes();
  // The list in the menu: what was found, and a hint for what wasn't.
  const el=(tag,cls,...inside)=>{const e=document.createElement(tag);if(cls)e.className=cls;e.append(...inside);return e};
  function prize(x,road){
   const own=wallet.has('paint',x.id),chip=el('i');chip.style.setProperty('--c','#'+new T.Color(x.color).getHexString());
-  return el('p','prize'+(own?' own':''),chip,own?'The paint '+x.name+' is yours':(road?'All three':'All nine places')+' win the paint '+x.name)
+  return el('p','prize'+(own?' own':''),chip,own?'The paint '+x.name+' is yours':(road?'All three':'All nine places'+(roads.length>first.length?' below the clouds':''))+' win the paint '+x.name)
  }
  function list(){
   $('secretPays').textContent=dollars(pay.secret);$('secretSweep').textContent=dollars(pay.sweep);

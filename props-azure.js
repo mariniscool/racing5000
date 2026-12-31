@@ -52,12 +52,12 @@ function pen(m,cell=0){
  }
  // A rock of sculptures.js in the sea at y=0: two colours in layers, dark where the tide wets it, and
  // grass on what is flat above `green`.
- function crag(name,cols,green=1e9,grass=0x7f9a4c){
+ function crag(name,cols,green=1e9,grass=0x7f9a4c,cover=surface.grass){
   const {size,points,faces}=sculpture(name),[a,b,wet,turf]=[...cols,0x443c34,grass].map(c=>new T.Color(c)),flip=m.determinant()<0,t=[V(),V(),V()],c=new T.Color(),u=V(),w=V();bulk=size*m.getMaxScaleOnAxis();
   for(let i=0;i<faces.length;i+=3){
    for(const j of [0,1,2]){const n=3*faces[i+(flip&&j?3-j:j)];t[j].set(points[n],points[n+1],points[n+2])}
    const up=u.subVectors(t[1],t[0]).cross(w.subVectors(t[2],t[0])).normalize().y*(flip?-1:1),y=(t[0].y+t[1].y+t[2].y)/3,flat=up>.6&&y>green;
-   for(const v of t){if(flat)c.copy(turf).multiplyScalar(.9+.2*dice(floor(v.x),floor(v.z)));else c.copy(a).lerp(b,.5+.5*sin(v.y*.55+.12*v.x)).lerp(wet,.75*clamp(1-(v.y-.6)/1.6));emit(flat?surface.grass:surface.rock,v.applyMatrix4(m),c)}
+   for(const v of t){if(flat)c.copy(turf).multiplyScalar(.9+.2*dice(floor(v.x),floor(v.z)));else c.copy(a).lerp(b,.5+.5*sin(v.y*.55+.12*v.x)).lerp(wet,.75*clamp(1-(v.y-.6)/1.6));emit(flat?cover:surface.rock,v.applyMatrix4(m),c)}
   }
   bulk=1/0
  }
@@ -374,7 +374,7 @@ function column(p,rings,cols,n=4,made=surface.plain){
 // and below .9 m: walkers() in world-tokyo.js swings them.
 const skins=[0xf0c8a4,0xc98e64,0x8a5a3c],hairs=[0x3a2a20,0x8a5a30,0x20202a,0xd8b070];
 function person(p,k,who,fine=''){
- if(world.episode?.empty)return;
+ if(world.episode?.empty===true)return;
  const top=pick([0xe4dccc,0x2f7fa8,0xd8604a,0xe0a840,0x3f7f62,0x5e4a80,0x2c3648,0x9a4450],k,1);
  p.sculpt((who||pick(['man','coat','hoodie','dress','suit','man','coat'],k,5))+fine,[pick(skins,k),pick(hairs,k,3),top,pick([0x34506e,0xb8a684,0xe4dccc,0x33383f],k,2),pick([0x2a2630,0xe4dccc,0x6a4430],k,9),pick([0xe8705a,0x2a3a5c,0x3f8f6a,0xe8b04a,0x7a4a30],k,10)])
 }

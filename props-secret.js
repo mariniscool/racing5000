@@ -1,5 +1,5 @@
 'use strict';
-// What the secret places are built with (secrets-sunset.js, secrets-sunrise.js): halls along
+// What the secret places are built with (secrets-sunset.js and the other three): halls along
 // the road, crystals, still water, shafts of light. The light of a hall that never changes is
 // painted into its colours: `lights` lists what shines, [s, l, h, colour, reach, power], and
 // paint() works out what reaches a place.
@@ -15,7 +15,7 @@ function paint(p,col,base=.25){
  return color.set(col).multiply(mixed)
 }
 // A skin along the road: ring(s,k) gives its outline as [l, h] from one side to the other,
-// tint(i,k,p) the colour of a face. Every face gets its own light.
+// tint(i,k,p) the colour of a face, or null for a hole. Every face gets its own light.
 function skin(from,to,step,ring,tint,made=surface.rock,base){
  let last=null;const n=Math.ceil((to-from)/step),mid=V();
  for(let k=0;k<=n;k++){
@@ -23,7 +23,7 @@ function skin(from,to,step,ring,tint,made=surface.rock,base){
   if(last)for(let i=0;i<row.length-1;i++){
    const a=last[i],b=last[i+1],c=row[i+1],d=row[i],flip=(i+k)&1;
    for(const [p,q,r] of flip?[[a,b,d],[b,c,d]]:[[a,b,c],[a,c,d]]){
-    mid.copy(p).add(q).add(r).multiplyScalar(1/3);const col=paint(mid,tint(i,k,mid),base);
+    mid.copy(p).add(q).add(r).multiplyScalar(1/3);const own=tint(i,k,mid);if(own===null)continue;const col=paint(mid,own,base);
     emit(made,p,col);emit(made,q,col);emit(made,r,col)
    }
   }
@@ -256,6 +256,8 @@ function bake(g){
   if(m===pavement||m.smooth)o.computeVertexNormals();g.add(new T.Mesh(o,m))
  }
 }
+// A creeper, `long` metres down from height h.
+const vine=(s,l,h,long,k)=>{for(let i=0;i<floor(long/.55);i++){const y=h-i*.55,r=.34-.18*i*.55/long,o=.3*sin(i*.8+k),a=dice(i,k)*6;const p=at(s+o,l+.2*cos(i+k),y),g=[0x5c8a3a,0x6f9c40,0x4a7634][floor(3*dice(i,k+1))];quad(surface.leaf,p,p.clone().add(V(r*cos(a),-.3,r*sin(a))),p.clone().add(V(0,-.72,0)),p.clone().add(V(-r*cos(a),-.3,-r*sin(a))),paint(p,g,1.1).clone())}};
 // A thing that moves: drawn with a pen in a frame of its own, placed with `to(matrix)`.
 function loose(make){
  const was=[group,buffers],g=new T.Group();group=g;buffers=new Map();make(azure.pen(new T.Matrix4()));bake(g);
@@ -289,10 +291,16 @@ function badge(p,[kind,col]){
    for(let j=0;j<5;j++){const a=j*PI*.4;dot(.33*sin(a),.33*cos(a),.18,.32,col,-a)}dot(0,0,.15,.15,0xffce61);break;
   case 'WHEEL':
    circle(.53,.1,col);for(let j=0;j<5;j++)spoke(j*PI*.4,.47);break;
+  case 'STAR':
+   for(let j=0;j<10;j++){const f=i=>{const a=i*PI/5,r=i%2?.25:.6;return [r*sin(a),r*cos(a)]};stroke(...f(j),...f(j+1),.09)}break;
+  case 'LANTERN':
+   for(const d of [-1,1]){stroke(d*.22,.42,d*.42,.12);stroke(d*.42,.12,d*.42,-.12);stroke(d*.42,-.12,d*.22,-.42);stroke(-.22,d*.42,.22,d*.42)}stroke(0,.42,0,.62);stroke(0,-.42,0,-.62);dot(0,0,.17,.24);break;
+  case 'PINWHEEL':
+   for(let j=0;j<4;j++){const a=j*PI/2,f=(r,t)=>[r*cos(a+t),r*sin(a+t)];stroke(0,0,...f(.62,0));stroke(...f(.62,0),...f(.44,.8));stroke(...f(.44,.8),0,0)}dot(0,0,.12,.12,0xffd05e);break;
   case 'TICKET':
    for(const d of [-1,1]){stroke(-.48,d*.32,.48,d*.32);stroke(.48*d,-.32,.48*d,.32)}
    for(let i=-1;i<=1;i++)stroke(.17,.18*i,.17,.18*i+.1,.055)
  }
 }
-return {badge,mend,bay,bake,loose,of,cleft,LANEWAY,noise,wall,twice,tooth,light,paint,skin,cavern,passage,lane,gem,shard,cluster,mere,flood,beam,way,dice}
+return {badge,vine,mend,bay,bake,loose,of,cleft,LANEWAY,noise,wall,twice,tooth,light,paint,skin,cavern,passage,lane,gem,shard,cluster,mere,flood,beam,way,dice}
 })();

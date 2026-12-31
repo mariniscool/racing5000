@@ -268,6 +268,8 @@ soraTest('engine gears and longer tyre trails',({check})=>{
   check(b.gear===a.gear+1&&b.rpm<a.rpm&&enginePitch(threshold+1).rpm>b.rpm&&a.rpm<7100,'shift '+threshold)
  }
  check(marks.attributes.position.count===markCount*6&&smoke.instanceCount===smokeCount,'trail capacity');
+ // On snow more flies up.
+ while(snowy(run.s))run.s+=50;
  run.speed=40;run.drifting=true;pose.yaw=.5;
  for(let i=0;i<20;i++){run.s+=1;tyres(.05,run)}
  const rate=1.9*(graphics.level?22:10);

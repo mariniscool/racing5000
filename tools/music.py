@@ -812,6 +812,74 @@ def tokyo(t,shelf,end):
     t.piano('chime',chime(-20),index=.7,ratio=2.,tine=.4,D=1.3,R=.4);x=riser(20*t.step);add(t.track('sweep'),t.at(0)-len(x),x);x=backward(boom());x=x[-int(1.6*SR):];add(t.track('sweep'),t.at(0)-len(x),x*.8);t.synth('grit',[(-8,3.8,33,.7),(-4,4,45,.9)],n=2,detune=9,A=.02,D=.9,S=.62,R=.05,cut=130,env=1900,fd=.3,fs=.2,track=.35,q=.35,glide=.12,drive=.9)
     if end:t.synth('grit',[(Z,14,33,1.)],n=2,detune=9,A=.002,D=1.2,S=.4,R=.4,cut=130,env=1900,fd=.07,fs=.12,track=.35,q=.35,drive=.9);t.synth('sub',[(Z,16,33,1.)],n=1,A=.003,D=1.6,S=.5,R=.4,cut=90,env=40,track=.5,q=0,sub=1.);t.drum('kick',boom_,[(Z,1)]);t.drum('taiko',big,[(Z,1)]);t.sampled('koto',shelf.kit('zither'),[(Z+i*1.5,16,k_,.8) for i,k_ in enumerate((57,64,69,76,77,81))],0,3,R=.8);t.piano('chime',chime(Z+16),index=.7,ratio=2.,tine=.4,D=1.6,R=.6)
     return beats
+# Where the air is thin: wide chords that hang over a low, slow bass.
+THIN={n:(key(b),[key(v) for v in vs.split()]) for n,(b,vs) in {'A':('A1','G#3 B3 C#4 E4'),'B':('B1','G#3 B3 D#4 F#4'),'G#m':('G#1','F#3 B3 D#4 G#4'),'C#m':('C#2','E3 G#3 B3 D#4'),'E/G#':('G#1','G#3 B3 E4 F#4'),'F#m':('F#1','A3 C#4 E4 G#4'),'Bs':('B1','F#3 A3 C#4 E4'),'B7':('B1','F#3 A3 D#4 F#4')}.items()}
+def sky(t,shelf,end):
+    """WEIGHTLESS: nine kilometres up at night, with the engine humming. A broken beat that runs at 174 to the
+    minute under chords that move at a quarter of that: a grand piano, a voice without words, a low bass and
+    stars on glass, in E with its dark side on C sharp. 96 bars: the voice for 16, the piano for 16, no ground
+    at all for 8, a climb of 8, the voice higher for 16, half the pace for 8, a climb of 8 and all of it for 16."""
+    song_='A A B B C#m C#m E/G# E/G# A A B B G#m G#m C#m Bs ';up_='A A B B C#m C#m Bs B7 '
+    names=('A A B B G#m G#m C#m C#m A A B B G#m G#m C#m Bs '+'F#m F#m A A C#m C#m B B F#m F#m A A E/G# E/G# Bs B7 '+'A A E/G# E/G# F#m F#m Bs Bs '+up_+song_+'F#m F#m C#m C#m A A Bs Bs '+up_+'A A B B G#m G#m C#m C#m A A B B G#m G#m C#m Bs ').split();chord=[THIN[c] for c in names]
+    voice,story,cloud,climb,song,half,climb2,last=[list(range(*r)) for r in((0,16),(16,32),(32,40),(40,48),(48,64),(64,72),(72,80),(80,96))];Z=96*16;t.again=0 if end else Z;bars=range(96);run=voice+story+song+last;big=song+last
+    # ---- The beat: one and the second half of three, a snare on two and four, and between them the ghosts of a drummer.
+    k,s,gh,h,op,sh,ri,roll,rim,slow,deep_=[[] for _ in range(11)]
+    for b in bars:
+        n=16*b;i=b%8;odd=b%2
+        if b in cloud:sh+=grid('..2...2...2...3.' if i>3 else '',n);deep_+=grid('9.........5.....' if i%2==0 else '',n);continue
+        if b in climb+climb2:
+            j=i;deep_+=grid('9...............' if j<6 and not odd else '',n);roll+=grid({0:'....3.......3...',1:'....4.......4...',2:'3...4...3...5...',3:'4...5...4...5...',4:'4.5.4.6.4.5.4.6.',5:'5.6.5.6.5.6.5.7.',6:'5666576667666766',7:'78888999........'}[j],n);sh+=grid('4253425342534253' if j<7 else '',n);continue
+        if b in half:slow+=grid('9.....5...7.....' if not odd else '9.....7.........',n);rim+=grid('........9.......',n);h+=grid('5.3.5.3.5.3.5.34' if not odd else '5.3.5.345.345678',n);ri+=grid('6.......5.......',n);continue
+        stop=i==7 and b not in(7,55,87);k+=grid(('9.........9..6..' if odd else '9.........9.....') if i not in(3,7) else '9..7......9.....' if not stop else '9.........8.....',n);s+=grid('....9.......9...' if not stop else '....9.......9.67',n)
+        gh+=grid('.......4.3.....4' if not odd else '..3....4.4....35',n);h+=grid('8.5.8.5.8.5.8.5.' if b not in story[:8] else '..6...6...6...6.',n);sh+=grid('5353635353536353',n);op+=grid('......7.........' if odd and b in big else '..............6.' if i==3 else '',n);ri+=grid('8...6...8...6.4.' if b in big else '....5.......5...' if b in story[8:] else '',n)
+    kick_=kick(52,.24);t.drum('kick',kick_,k,1,.03);t.drum('punch',shelf.hit('bd_klub'),k,1,.03);body=snap(.24,2);t.drum('snare',body,s,1,.03);t.drum('snare',shelf.drums(38,1.),s,.9,.05);t.drum('crack',[clap(i+7) for i in range(3)],s,1,.05)
+    t.drum('ghosts',shelf.drums(38,.2),gh,1,.14);t.drum('hats',shelf.drums(42,.5),h,1,.12);t.drum('open',shelf.drums(46,.5),op);t.drum('shaker',shelf.drums(82,1.),sh,1,.15);t.drum('ride',shelf.drums(51,.6),ri,1,.08);t.drum('roll',shelf.drums(38,.55),roll,1,.05);t.drum('roll',body,roll,.45,.04)
+    t.drum('heart',kick(44,.5),slow+deep_,1,.03);t.drum('far',snap(.3,5),rim,1,.02);t.drum('far',shelf.drums(38,1.),rim,.8,.04);t.drum('far',clap(3),rim,.7)
+    fills(t,shelf,b15='..........hiil',b31='........hhiilf',b63='..........hhilfg',b71='........h.i.l.fg',b95='..........hiil');crashes(t,shelf,[(0,1),(8,.4),(16,.6),(32,.7),(48,1),(56,.5),(64,.9),(80,1),(88,.5),(96,1)],1.5);beats=[t.at(a) for a,_ in t.all(k+slow)]
+    for b,n in((48,64),(80,64),(16,10),(96,14),(64,10)):x=riser(n*t.step,b);add(t.track('sweep'),t.at(16*b)-len(x),x)
+    for b in(0,32,48,64,80,96):add(t.track('sweep'),t.at(16*b),riser(3.4,b+1,False)*.5)
+    t.drum('boom',boom(),[(16*b,1) for b in(0,32,48,64,80)],1,0)
+    # ---- The bass: as low as it goes and in no hurry, with a warm edge an octave up.
+    low=[]
+    for b in bars:
+        r=chord[b][0];n=16*b;to=chord[(b+1)%96][0];near=to-1 if to>r else to+2 if to<r else r+7
+        if b in cloud:low+=[(n,15.8,r,.75)] if not b%2 else [];continue
+        if b in climb+climb2:low+=[(n,15.8,r,.8)] if b%8<6 else [(n+j,3.4,r,.8) for j in(0,4,8,12)] if b%8<7 else [(n,7,r,.9)];continue
+        if b in half:low+=[(n,9.6,r,1.),(n+10,5.6,r+(12 if b%2 else 0),.85)];continue
+        low+=[(n+a,l,k_,v) for a,l,k_,v in(((0,9.4,r,1.),(10,5.6,r,.9)) if not b%2 else ((0,5.6,r,1.),(6,3.6,r+12,.72),(10,3.7,r,.9),(14,1.9,near,.85)))]
+    t.synth('sub',low,n=1,A=.006,D=1.4,S=.85,R=.05,cut=95,env=30,track=.4,q=0,glide=.04,sub=1.);t.synth('warm',moved(low,up=12),n=3,detune=14,wide=.5,A=.006,D=.6,S=.6,R=.06,cut=170,env=620,fd=.22,fs=.3,track=.3,q=.25,glide=.04,drive=.3)
+    # ---- A grand piano: chords that lean on the beat, the tale of the second part, and all alone among the clouds.
+    grand=shelf.kit('piano');lean=lambda b:((0,5.6,.8),(6,3.6,.52),(11,4.6,.66)) if b%2==0 else ((0,2.6,.62),(3,2.6,.5),(6,3.6,.6),(10,5.4,.7))
+    t.sampled('piano',grand,comp(voice+big,chord,lean)+comp(story,chord,lambda b:((0,9,.5),(10,5.5,.42)) if b%2==0 else ((0,5.5,.45),(6,9.5,.5)))+comp(climb+climb2,chord,lambda b:((0,7,.5+.03*(b%8)),(8,7,.45+.03*(b%8))) if b%8<4 else ((0,3.6,.6),(4,3.6,.55),(8,3.6,.6),(12,3.6,.6)) if b%8<7 else ((0,8,.8),)),.004,1.1,R=.16)
+    t.sampled('piano',grand,[(16*b+a,l,k_+u,v) for b in voice+big for a,l,v in lean(b) for k_,u,v in((chord[b][1][3],12,v*.7),(chord[b][0],12,v*.8))],.004,1.1,R=.16)
+    tale=tune('-:2 C#5:2 E5:2 G#5:4 F#5:2 E5:4 | C#5:6 B4:2 C#5:8 | -:2 C#5:2 E5:2 G#5:4 B5:2 G#5:4 | E5:6 C#5:2 E5:8 | -:2 D#5:2 E5:2 G#5:4 B5:2 D#6:4 | C#6:6 B5:2 G#5:8 | -:2 F#5:2 G#5:2 B5:4 G#5:2 F#5:4 | D#5:6 C#5:2 B4:8 |'
+     '-:2 C#5:2 E5:2 G#5:4 F#5:2 E5:4 | A5:6 G#5:2 E5:8 | -:2 E5:2 G#5:2 B5:4 C#6:2 B5:4 | G#5:6 E5:2 C#5:8 | -:2 E5:2 G#5:2 B5:4 E6:2 D#6:4 | B5:6 G#5:2 B5:8 | F#5:4 E5:4 C#5:4 E5:4 | D#5:4 F#5:4 B5:4 D#6:4',16*16)
+    t.sampled('tale',grand,tale+[(a,l,k_+12,v*.55) for a,l,k_,v in tale if a>=24*16],.005,1.5,R=.28)
+    t.sampled('tale',grand,[(16*b+2*i,5,chord[b][1][j]+12*u,(.5 if i else .62)) for b in cloud for i,(j,u) in enumerate(((0,0),(2,0),(3,0),(1,1),(2,1),(1,1),(3,0),(2,0)) if b%2==0 else ((1,0),(3,0),(1,1),(3,1),(2,1),(1,1),(3,0),(1,0)))]+[(16*b,15.5,chord[b][0]+(12 if chord[b][0]>28 else 24),.7) for b in cloud],.008,1.6,R=.5)
+    # ---- The voice: saws that a mouth has shaped. It says oo far away, and ah where it opens.
+    first=tune('G#5:6 B5:4 C#6:6 | B5:10 G#5:4 -:2 | F#5:6 G#5:4 B5:6 | F#5:14 -:2 | B5:6 D#6:4 C#6:4 B5:2 | F#5:10 G#5:6 | E5:4 F#5:2 G#5:8 -:2 | -:4 B4:4 C#5:4 E5:4 |'
+     'G#5:6 B5:4 C#6:6 | E6:10 C#6:4 -:2 | D#6:6 C#6:4 B5:6 | F#5:10 B5:6 | D#6:6 E6:4 D#6:4 B5:2 | F#5:10 G#5:6 | G#5:6 F#5:4 E5:6 | F#5:12 -:4')
+    high=tune('E6:6 D#6:4 B5:6 | C#6:12 B5:4 | D#6:6 C#6:4 B5:6 | F#5:12 G#5:4 | G#5:6 B5:4 E6:6 | D#6:12 B5:4 | B5:6 G#5:4 E5:6 | G#5:10 B5:2 D#6:4 | E6:6 D#6:4 B5:6 | C#6:8 E6:4 G#6:4 | F#6:6 E6:4 D#6:6 | B5:12 F#5:4 | D#6:6 E6:4 D#6:4 B5:2 | G#5:10 B5:6 | C#6:6 B5:4 G#5:6 | F#5:12 -:4',48*16)
+    home=[x for x in moved(first,80*16) if x[0]<88*16]+[x for x in moved(high,32*16) if x[0]>=88*16];fly=first+high+home;ah=dict(n=3,detune=8,wide=.35,A=.035,D=.5,S=.86,R=.13,cut=3400,env=1500,fd=.3,fs=.6,q=.05,vib=.011,vibat=.2,glide=.07,air=.02)
+    t.synth('voice',fly,.004,**ah);t.synth('breath',fly,.008,**{**ah,'n':5,'detune':16,'wide':1,'A':.07});t.synth('shine',fly,.004,n=2,detune=7,wide=.3,pulse=.5,A=.012,D=.4,S=.75,R=.1,cut=1100,env=3600,fd=.25,fs=.5,q=.15,vib=.008,vibat=.22,glide=.05)
+    drift=tune('C#6:12 B5:4 | G#5:16 | B5:12 G#5:4 | E5:16 | A5:12 G#5:4 | E5:12 F#5:4 | F#5:14 -:2 | -:8 E5:4 F#5:4',32*16)+tune('C#5:8 E5:8 | G#5:12 F#5:4 | E5:8 G#5:8 | B5:12 C#6:4 | C#6:8 B5:8 | G#5:8 B5:8 | A5:8 E6:8 | F#5:14 -:2',64*16);t.synth('oo',drift,.01,n=5,detune=11,wide=.9,A=.12,D=.8,S=.9,R=.35,cut=2600,env=700,fd=.5,fs=.8,q=0,vib=.009,vibat=.25,glide=.09)
+    # It calls in pieces while the piano tells, and climbs.
+    chop=[(16*b+a,l,chord[b][1][j]+12,v) for b in story for a,l,j,v in(((2,1.4,2,.8),(5,1.4,3,1.),(8,2.6,2,.7)) if b%4==1 else ((6,1.4,1,.7),(9,1.4,2,.9),(12,3.,3,1.)) if b%4==3 else ())]+[(16*b+a,1.3,chord[b][1][(j+b)%4]+12+(12 if b%8>3 and j%2 else 0),.6+.05*(b%8)) for b in climb+climb2 if b%8<7 for j,a in enumerate((0,3,6,8,11,14) if b%8<4 else (0,2,3,5,6,8,10,11,13,14))];t.synth('chops',chop,.003,n=4,detune=12,wide=.6,A=.012,D=.2,S=.6,R=.09,cut=3200,env=1600,fd=.1,fs=.5,q=.05)
+    # ---- What hangs in the air: a wide sheet of it that breathes with the kick, voices, and stars on glass that count in threes.
+    whole=lambda bs,voices=slice(None),up=0,loud=1.:[(16*b,15.7,k_+up,loud) for b in bs for k_ in chord[b][1][voices]]
+    t.synth('air',whole(bars)+whole(cloud+half+big,slice(2,4),12,.6),.0,n=6,detune=14,wide=1,A=.25,D=1.2,S=.92,R=.5,cut=850,env=800,fd=1.6,fs=1,q=.05,legato=1);t.synth('choir',whole(cloud+half,slice(0,4)),.02,n=5,detune=15,wide=1,A=.2,D=1,S=.92,R=.45,cut=2800,env=500,fd=1,fs=1,q=0,vib=.006,vibat=.2)
+    glass=[(16*b+a,2.6,chord[b][1][(j*(3 if b%2 else 1)+b//2)%4]+(24 if j%3 else 12),(.9,.55,.7)[j%3]*(.75 if b in cloud else 1)) for b in bars for j,a in enumerate((0,3,6,9,12,14) if b not in cloud else (0,6,12))];t.piano('stars',glass,.003,index=1.05,ratio=3.5,tine=.25,D=.95,R=.28)
+    # ---- What joins at speed: a drummer who plays everything, saws that push, a bass that growls, the voice an octave up and all of the choir.
+    kit=run+climb+climb2+half
+    t.drum('break',shelf.drums(36,1.),[x for b in kit for x in grid('9..5......97....' if b%2 else '9.7.......9.....',16*b)],1,.06);t.drum('break',shelf.drums(38,.8),[x for b in kit for x in grid('....9..3.4..9.35' if b%2 else '....9..4.3..9..4',16*b)],1,.08);t.drum('break',shelf.drums(42,.8),[x for b in kit for x in grid('7.7.6.7.7.6.7.7.',16*b)],.7,.1);t.drum('bell',shelf.drums(51,1.),[x for b in kit for x in grid('8...8...8...8...',16*b)],1,.06)
+    push=lambda b:((0,2.2,1.),(3,2.2,.8),(6,2.6,.95),(10,2.2,.85),(13,2.4,.8)) if b%2==0 else ((0,2.2,.9),(4,1.6,.7),(6,2.6,.95),(10,2.2,.85),(12,1.6,.7),(14,1.8,.85))
+    t.synth('saws',comp([b for b in bars if b not in cloud],chord,push,12)+comp(big+climb+climb2,chord,push,0,.8),.002,n=7,detune=20,wide=1,A=.003,D=.22,S=.5,R=.1,cut=1100,env=5200,fd=.14,fs=.25,q=.15);t.synth('growl',[(a,l,k_+12,v) for a,l,k_,v in low if a//16 not in cloud],n=3,detune=30,wide=.8,A=.004,D=.7,S=.8,R=.05,cut=260,env=2100,fd=.3,fs=.35,q=.42,drive=.75)
+    t.synth('above',[x for x in moved(fly+tale,up=12,loud=.9) if x[2]<=93]+moved(drift,up=12,loud=.8),.006,n=3,detune=10,wide=.5,A=.03,D=.5,S=.85,R=.14,cut=2600,env=2600,fd=.3,fs=.6,q=.1,vib=.01,vibat=.2,glide=.06);t.synth('crowd',whole([b for b in bars if b not in cloud+half],slice(0,4),12,.8),.02,n=5,detune=17,wide=1,A=.1,D=1,S=.9,R=.3,cut=3800,env=700,fd=1,fs=1,q=0,vib=.007,vibat=.15)
+    t.synth('comets',[(16*b+j,.9,chord[b][1][(j*3+b)%4]+(24 if j%4<2 else 12),.95 if j%4==0 else .6) for b in run+climb+climb2 for j in range(16)],.001,n=2,detune=9,wide=.7,A=.002,D=.12,S=.2,R=.07,cut=1300,env=6800,fd=.07,fs=.1,q=.3)
+    # ---- The run-up: one chord on the piano, turned round, the air that comes in, and a roll.
+    L=t.lead;x=np.zeros((int(L*t.step*SR),2));t.sampled('tale',grand,[(-L+1,8,k_,.55) for k_ in(56,59,61,64,68)],.004,1.4,R=.5);x=riser(L*t.step,77);add(t.track('sweep'),t.at(0)-len(x),x);t.synth('air',[(-L,L,k_,.9) for k_ in(56,59,61,64)],n=6,detune=14,wide=1,A=1.4,D=1.2,S=.95,R=.3,cut=700,env=1500,fd=2,fs=1,q=.05,legato=1);t.drum('roll',shelf.drums(38,.5),[(-8+i,.25+.09*i) for i in range(8)],1,.05);t.synth('voice',tune('E5:3 F#5:3',-6,.9),.0,**ah)
+    if end:t.sampled('piano',grand,[(Z,40,k_,.8) for k_ in(33,45,56,59,61,64,68,73)],R=1.);t.synth('sub',[(Z,24,33,1.)],n=1,A=.003,D=1.8,S=.5,R=.5,cut=95,env=30,track=.4,q=0,sub=1.);t.synth('air',[(Z,34,k_,.9) for k_ in(56,59,61,64,68)],n=6,detune=14,wide=1,A=.05,D=2,S=.8,R=1.2,cut=850,env=800,fd=1.6,fs=1,q=.05);t.synth('voice',[(Z,20,80,.9)],**ah);t.piano('stars',[(Z+3*i,5,k_,.8) for i,k_ in enumerate((68,71,73,76,80,83,85,88))],index=1.05,ratio=3.5,tine=.25,D=1.4,R=.8);t.drum('kick',kick_,[(Z,1)])
+    return beats
 # ---- The garage, and what it is played with.
 SUB=dict(n=1,A=.003,D=.4,S=.9,R=.03,cut=150,env=60,track=.1,q=0,sub=1.)
 SOFT=dict(n=2,detune=6,wide=.3,pulse=.5,A=.01,D=.4,S=.75,R=.1,cut=900,env=2600,fd=.3,fs=.5,q=.15,vib=.006,vibat=.22,glide=.03)
@@ -878,6 +946,14 @@ DESK['tokyo']=(dict(kick=dict(level=-17.8,high=7000),punch=dict(level=-24,low=60
   reese=dict(layer='more',level=-22,low=130,duck=(.5,.13)),higher=dict(layer='more',level=-25,low=900,plate=.2,echo=.2),gong=dict(layer='more',level=-23.5,low=300,duck=(.4,.13),hall=.2),fast=dict(layer='more',level=-28,low=5000,pan=-.2),drums=dict(layer='more',level=-23.5,low=60,hall=.2)),
   dict(hall=(3.2,.75),plate=(.7,.3,.002,8),echo=(.42,2600),ride=[(8,24,-1),(24,28,-1.6),(28,32,-.8),(32,48,.4),(48,56,-1.6),(56,72,.8)]))
 DESK['tokyo'][0]['break']=dict(layer='more',level=-26.5,low=250,plate=.2)
+DESK['sky']=(dict(kick=dict(level=-20.5,high=9000),punch=dict(level=-25,low=50,high=6000),snare=dict(level=-20.5,low=130,plate=.16,hall=.04),crack=dict(level=-27,low=900,plate=.25,width=1.3),ghosts=dict(level=-31,low=200,plate=.12),hats=dict(level=-30,low=4500,pan=.14),open=dict(level=-31,low=4000,pan=-.15),shaker=dict(level=-32,low=4500,pan=-.28),ride=dict(level=-30,low=2500,pan=.24,hall=.08),
+  roll=dict(level=-26,low=180,plate=.25,hall=.12),heart=dict(level=-21,high=1500,hall=.12),far=dict(level=-23,low=140,hall=.55,plate=.2),toms=dict(level=-24,low=60,plate=.25,hall=.1),crash=dict(level=-27.5,low=600,hall=.3),sweep=dict(level=-29,low=300,hall=.35),boom=dict(level=-22,high=2000,hall=.12),
+  sub=dict(level=-19.5,high=120,duck=(.55,.12)),warm=dict(level=-22,low=80,high=2600,duck=(.4,.12)),piano=dict(level=-23,low=150,hall=.18,echo=.06,duck=(.15,.12),fx=[pb.PeakFilter(1600,-2,.7),pb.HighShelfFilter(4500,2.5,.7)],ride=[(48,64,-.6),(80,96,-.6)]),tale=dict(level=-18.6,low=110,hall=.34,echo=.14,fx=[pb.HighShelfFilter(4500,3,.7)]),
+  voice=dict(level=-15.6,sung='ah',low=260,plate=.1,hall=.26,echo=.2),breath=dict(level=-25,sung='oo',low=240,hall=.5,echo=.2),shine=dict(level=-20.4,low=420,hall=.24,echo=.22),oo=dict(level=-19.5,sung='oh',low=220,hall=.55,echo=.25),chops=dict(level=-21.5,sung='ah',low=300,plate=.16,hall=.25,echo=.4),
+  air=dict(level=-26,low=170,duck=(.5,.18),hall=.35,width=1.25),choir=dict(level=-24,sung='ah',low=200,hall=.55),stars=dict(level=-26.5,low=700,hall=.3,echo=.4,pan=.12,width=1.2,ride=[(32,40,2)]),
+  growl=dict(layer='more',level=-23.5,low=130,duck=(.45,.12)),saws=dict(layer='more',level=-23,low=260,duck=(.45,.13),hall=.18,echo=.1),above=dict(layer='more',level=-25.5,low=600,hall=.35,echo=.2),crowd=dict(layer='more',level=-25,sung='ah',low=300,duck=(.3,.15),hall=.45),comets=dict(layer='more',level=-27,low=900,duck=(.3,.12),hall=.15,echo=.25,width=1.2),bell=dict(layer='more',level=-30,low=2500,pan=-.2)),
+  dict(hall=(3.,.4,.02),plate=(.8,.25,.004,8),echo=(.42,3200),ride=[(16,24,-1.4),(24,32,-.8),(32,40,-2.4),(40,46,-1.4),(46,48,-.8),(48,64,.6),(64,72,-.8),(72,78,-1.2),(78,80,-.6),(80,99,.9)]))
+DESK['sky'][0]['break']=dict(layer='more',level=-24,low=70,plate=.14,hall=.04)
 DESK['menu']=(dict(kick=dict(level=-21.5,high=3500),rim=dict(level=-26,low=250,hall=.16,pan=-.05),snare=dict(level=-27,low=150,plate=.2,hall=.08),hats=dict(level=-31,low=4000,pan=.15),open=dict(level=-33,low=3500,pan=-.1),shaker=dict(level=-34,low=4500,pan=.3),crash=dict(level=-33,low=500,hall=.25),bass=dict(level=-22,low=45,high=2500,duck=(.35,.14)),sub=dict(level=-27,high=130,duck=(.5,.15)),
   keys=dict(level=-21.5,low=110,hall=.24,echo=.14,duck=(.15,.14),fx=[pb.Chorus(.6,.2,7,0,.4)]),pad=dict(level=-29,low=160,hall=.4,duck=(.3,.2)),chank=dict(level=-28,low=220,pan=-.3,hall=.22,echo=.16),song=dict(level=-19.5,low=280,hall=.42,echo=.2),soft=dict(level=-28,low=240,hall=.3,echo=.2),koto=dict(level=-21.5,low=240,hall=.4,echo=.26,pan=.15),bell=dict(level=-27,low=300,hall=.4,echo=.3),strings=dict(level=-22,low=150,hall=.45)),
   dict(hall=(2.6,.6),plate=(.85,.2,.004,8),echo=(.42,2600)))
@@ -886,9 +962,10 @@ DESK['piece']=dict(koto=dict(level=-20,low=260,hall=.6,echo=.3),bell=dict(level=
 PIECE=dict(duel=[(-2,0,-40),(0,8,-3),(8,16,-40),(16,24,-9),(24,28,-40),(28,32,-3),(32,48,-1),(48,52,-40),(52,56,-9),(56,64,-4),(64,90,0)],
  sunset=[(-2,0,-40),(0,8,-6),(8,16,-40),(16,24,-10),(24,28,-40),(28,32,-6),(32,40,-4),(40,48,-1),(48,56,-40),(56,64,-3),(64,90,0)],
  sunrise=[(-2,4,-40),(4,8,-8),(8,16,-40),(16,24,-12),(24,28,-40),(28,32,-6),(32,40,-3),(40,48,-1),(48,56,-40),(56,64,-2),(64,99,0)],
+ sky=[(-2,8,-40),(8,16,-7),(16,24,-40),(24,32,-9),(32,40,-40),(40,48,-7),(48,56,-4),(56,64,-1),(64,72,-9),(72,80,-6),(80,88,-2),(88,120,0)],
  tokyo=[(-2,4,-40),(4,8,-5),(8,16,-40),(16,24,-9),(24,28,-40),(28,32,-6),(32,40,-4),(40,48,-1),(48,56,-40),(56,64,-2),(64,99,0)])
 # name: what fills it, bpm, bars, run-up in sixteenths, and how loud it is (LUFS). A tune of 2 bars plays once.
-TUNES={'duel':(duel,150,80,24,-11),'sunset':(sunset,112,64,17.92,-12),'sunrise':(sunrise,189,72,30.24,-12,24),'tokyo':(tokyo,132,72,21.12,-11.5),'menu':(menu,86,32,0,-15),'calm':(calm,75,16,0,-16),'win':(win,150,2,0,-12),'piece':(piece,150,2,0,-17)}
+TUNES={'duel':(duel,150,80,24,-11),'sunset':(sunset,112,64,17.92,-12),'sunrise':(sunrise,189,72,30.24,-12,24),'tokyo':(tokyo,132,72,21.12,-11.5),'sky':(sky,174,96,27.84,-11.5),'menu':(menu,86,32,0,-15),'calm':(calm,75,16,0,-16),'win':(win,150,2,0,-12),'piece':(piece,150,2,0,-17)}
 def make(name,shelf,end=False):
     fill,bpm,bars,lead,loud,*bar=TUNES[name];t=Tune(bpm,bars+(3 if end else 2 if bars>2 else 1),lead,3 if end or bars==2 else 1,*bar);beats=fill(t,shelf,end);return t,beats
 def loop(x,a,b):

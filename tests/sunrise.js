@@ -80,7 +80,7 @@ soraTest('what is left out behind the car is out of the picture',({check})=>with
  }finally{camera.aspect=aspect;reset();draw()}
 }));
 soraTest('no landmark comes or goes in sight',({check})=>{
- if(!sunrise&&!sunset||practice)return;
+ if(!sunrise&&!sunset&&world.id!=='sky'||practice)return;
  const flat=document.createElement('canvas'),c=flat.getContext('2d',{willReadFrequently:true}),w=flat.width=480,h=flat.height=270;
  const picture=()=>{draw();c.drawImage(renderer.domElement,0,0,w,h);return c.getImageData(0,0,w,h).data};
  try{

@@ -76,7 +76,6 @@ function carriage(p,old=false){
  p.put('tube',0,3.6,0,.62,15,1.46,old?0x4a5040:0x4a2c34,surface.plain,0,0,PI/2);
  for(const x of [-7.5,7.5]){p.box(x,2.1,0,.1,2.6,2.8,body);p.box(x,2.75,0,.14,.95,1.7,old?0x2a2c28:0xffe2a8,old?surface.plain:lit);p.put('drum',x*1.008,1.4,0,.3,.1,.3,old?0x4a4a40:0xfff2d0,old?surface.plain:lit,0,0,PI/2);p.box(x,3.65,0,.1,.55,2.4,band)}
 }
-const vine=(s,l,h,long,k)=>{for(let i=0;i<floor(long/.55);i++){const y=h-i*.55,r=.34-.18*i*.55/long,o=.3*sin(i*.8+k),a=dice(i,k)*6;const p=at(s+o,l+.2*cos(i+k),y),g=[0x5c8a3a,0x6f9c40,0x4a7634][floor(3*dice(i,k+1))];quad(surface.leaf,p,p.clone().add(V(r*cos(a),-.3,r*sin(a))),p.clone().add(V(0,-.72,0)),p.clone().add(V(-r*cos(a),-.3,-r*sin(a))),den.paint(p,g,1.1).clone())}};
 let train=[];
 const station={id:'station',tokens:['CLOCK',0xffbe5b,[2.15,1,-1.7]],name:'LOST STATION',hint:'Old gold light leaks into the city tunnel',
  sound:['wind',.5],
@@ -127,11 +126,11 @@ const station={id:'station',tokens:['CLOCK',0xffbe5b,[2.15,1,-1.7]],name:'LOST S
      for(const x of [-1.05,1.05]){p.box(x*.55,5.2,0,.9,.1,.1,GOLD);p.put('ball',x,4.95,0,.34,.34,.34,0xffe6b0,lit)}flare(group,at(s,d*13.4,5.7),5.5,0xffb860,.5);
      if(n%2){p.box(5.5,.45,1.2,2.6,.1,.6,0x7a5232,surface.wood);p.box(5.5,.85,1.5,2.6,.5,.08,0x7a5232,surface.wood);for(const x of [4.5,6.5])p.box(x,.2,1.2,.1,.45,.5,0x3a3030)}
      else{const z=WIDE-13.4-.12;p.box(6,3.4,z,4.6,3,.1,GOLD);p.box(6,3.4,z-.08,4.3,2.7,.08,[0x2f7a78,0xc4562e,0x7a3458,0x3a5a90][n/2&3]);p.put('drum',6,3.7,z-.14,.8,.04,.8,0xffd27a,lit,0,PI/2);for(let i=0;i<5;i++)p.put('cone',4.4+i*.8,2.6+.3*(i&1),z-.13,.6,1.4+.4*(i&1),.03,[0x16343c,0x401a24][i&1])}
-     if(dice(n,d)<.6)for(let i=0;i<7;i++)vine(s+(i-3)*.5,d*(13.4+.35*cos(i)),8.6-dice(i,n)*2,2+4*dice(i,n+d),i+n);
+     if(dice(n,d)<.6)for(let i=0;i<7;i++)den.vine(s+(i-3)*.5,d*(13.4+.35*cos(i)),8.6-dice(i,n)*2,2+4*dice(i,n+d),i+n);
      // Rings of light over the road.
      if(d>0&&n%2){const q=azure.pen(azure.stand(s,0,9.6)),r=2.6;for(let i=0;i<20;i++){const a=2*PI*i/20;q.put('box',r*sin(a),0,r*cos(a),.86,.22,.16,GOLD,surface.plain,a);q.put('ball',r*sin(a),.3,r*cos(a),.17,.24,.17,0xfff0c8,lit)}for(let i=0;i<4;i++){const a=PI/4+i*PI/2;q.put('stem',r*.5*sin(a),2.4,r*.5*cos(a),.04,5,.04,GOLD,surface.plain,a,-.5)}flare(group,at(s,0,9.7),9,0xffb860,.55)}
     }
-    for(let i=0;i<9;i++){const s=a+(b-a)*(i+dice(i,k))/9,l=(dice(i,k+2)-.5)*20;vine(s,l,vaultTop(l)-.2,2.5+4*dice(i,k+3),i+k*9)}
+    for(let i=0;i<9;i++){const s=a+(b-a)*(i+dice(i,k))/9,l=(dice(i,k+2)-.5)*20;den.vine(s,l,vaultTop(l)-.2,2.5+4*dice(i,k+3),i+k*9)}
     // Weeds between the rails.
     for(let i=0;i<60;i++){const s=a+(b-a)*dice(i,k+50),d=dice(i,51)<.35?-1:1,l=d*(6.6+3.9*dice(i,52)),g=azure.pen(azure.stand(s,l,-.75));for(let j=0;j<4;j++)g.put('cone',.3*cos(j*2),.3,.3*sin(j*2),.07,.6+.5*dice(i,j),.07,[0x6a9440,0x88a848][j&1],surface.leaf,0,.3*sin(j),.3*cos(j*3))}
     // The old train that never left.

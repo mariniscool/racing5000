@@ -302,9 +302,9 @@ def mesh(who,gesture,count=1500,step=.17,reach_=27):
     the back of it toward +z, triangles and the part of each. tools/sculpt.py puts it in sculptures.js."""
     from skimage.measure import marching_cubes
     from sculpt import thin
-    p,wear=POSES[gesture],PEOPLE[who];hand=Hand(p['fingers'],p['thumb'],(0,-1,0),p.get('cup',0),wear['glove']);thing=np.zeros(17)
+    p,wear=POSES[gesture],PEOPLE[who];hand=Hand(p['fingers'],p['thumb'],p.get('arm',(0,-1,0)),p.get('cup',0),wear['glove']);thing=np.zeros(17)
     a=(hand.cones,hand.arm,hand.side,hand.up,np.array([wear['sleeve'],wear.get('from',3.3),wear.get('cuff',0),wear.get('cord',0),wear.get('watch',0)],float),thing,float(reach_))
-    ends=np.concatenate([np.array(j) for j in hand.joints]+[np.array([[-6,-reach_,-6],[6,-reach_,6]])]);low,high=ends.min(0)-1.8,ends.max(0)+1.8;axes=[np.arange(low[i],high[i],step) for i in range(3)]
+    ends=np.concatenate([np.array(j) for j in hand.joints]+[hand.arm*reach_+6*np.array([-hand.side-hand.up,hand.side+hand.up])]);low,high=ends.min(0)-1.8,ends.max(0)+1.8;axes=[np.arange(low[i],high[i],step) for i in range(3)]
     grid=np.stack(np.meshgrid(*axes,indexing='ij'),-1).reshape(-1,3);d=ask(grid,*a)[0].reshape([len(x) for x in axes])
     v,f,_,_=marching_cubes(d,0,spacing=(step,)*3);v=(v+low).astype(np.float64);f=f.astype(np.int64);c=v[f].mean(1);n=np.cross(v[f[:,1]]-v[f[:,0]],v[f[:,2]]-v[f[:,0]])
     if (v[f[:,0]]*np.cross(v[f[:,1]],v[f[:,2]])).sum()<0:f=f[:,::-1];n=-n
@@ -396,6 +396,8 @@ POSES={
  'pinky':dict(fingers=[*CURL[:3],[14,10,14,10]],thumb=OVER,yaw=158,roll=6,pitch=0,zoom=26,shift=(.4,-4.4)),
  'bump':dict(fingers=CURL,thumb=OVER,yaw=-38,roll=62,pitch=0,zoom=26,shift=(1,-1)),
  'wheel':dict(fingers=[[-6,50,74,46],[-1,52,74,46],[4,54,74,46],[10,58,70,44]],thumb=[(-.7,.5,-.5),(-.3,.7,-.65),(.25,.72,-.65)],yaw=-14,roll=4,pitch=-26,zoom=24,shift=(0,-5.4),hold=lambda hand,R:(2,np.array([0,8.9-17,-3.0,0,0,1.,17,1.5,0,0,0,0,0,0,0,0,0]))),
+ # A giant's, palm up, with a road on it.
+ 'bear':dict(fingers=[[-7,6,58,52],[-2,4,62,54],[4,6,64,54],[11,12,60,56]],thumb=[(-.76,.02,-.65),(-.26,.26,-.93),(.12,.72,-.68)],arm=(0,-.3,.95),cup=.3),
  'flat':dict(fingers=[[-7,4,6,4],[-1,3,6,4],[6,4,6,4],[13,7,8,5]],thumb=[(-.8,.55,-.22),(-.62,.78,-.06),(-.5,.86,.04)],yaw=0,roll=0,zoom=12,shift=(0,9),pen=4.6),
 }
 STRIPES=[(8.6,10.2,STRIPE),(10.8,11.6,BAND)]
@@ -409,6 +411,7 @@ PEOPLE={
  'noor':dict(sleeve=2,**{'from':4.6},glove=3,cuff=6.2,belt=1,grip=1,stripes=[(8.2,9.4,STRIPE),(9.9,10.7,BAND)]),
  'riko':dict(sleeve=2,**{'from':4.6},glove=3,cuff=6.2,belt=1,knuckle=1,hem=1,stripes=[(8.4,9.0,STRIPE),(9.5,10.1,STRIPE)]),
  'yuna':dict(sleeve=3,**{'from':8.2},glove=0,cord=3.2,stripes=[]),
+ 'giant':dict(sleeve=3,**{'from':99},glove=0,cord=4.2,stripes=[]),
 }
 hexed=lambda h:np.array([int(h[i:i+2],16) for i in(0,2,4)],float)
 def colours():

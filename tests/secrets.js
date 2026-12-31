@@ -3,7 +3,7 @@
 // traffic is out of the way.
 function secretRide(p,{into=true,nitro=false,reaction=null,each=()=>{}}={}){
  const {tick}=traffic;reset();change('ready');clearInput();toggle();traffic.flow().length=0;traffic.tick=()=>null;
- run.s=p.from-420;run.speed=60;run.time=20;
+ run.s=max(0,p.from-420);run.speed=60;run.time=20;
  const {bumps,wrecks}=run;let steps=0,next=0,since=-1,target=0;
  try{
   while(mode==='drive'&&(detour||run.s<p.to+60)&&steps++<6000){
@@ -38,6 +38,7 @@ soraTest('a secret place joins the route where it leaves it, and steers gently',
  for(const p of openRoad){
   const a=[at(p.from,0),at(p.to,0)],b=along(p,()=>[at(p.from,0),at(p.to-.001,0)]);
   check(a.every((v,i)=>v.distanceTo(b[i])<.1),p.id+' ends beside the route');
+  check(p.to%64===32,p.id+' ends inside a section, and the world would show too late');
   check(at(p.door,p.side*p.x(p.door)).distanceTo(along(p,()=>at(p.sill,0)))<.6,p.id+': the door is '+at(p.door,p.side*p.x(p.door)).distanceTo(along(p,()=>at(p.sill,0))).toFixed(2)+' m off');
   let sharp=0;along(p,()=>{for(let s=p.from;s<p.to;s+=4)sharp=max(sharp,abs(turn(s)))});
   check(sharp<=.55,p.id+' turns '+sharp.toFixed(2));check(detour===null,'left on the side road')

@@ -145,8 +145,9 @@ const plainWorld={
  // take a third number, how much of it there is: 1 by default (of snow only how much powder
  // blows). As each fades in and out, let two that touch overlap by some 70 m.
  // A fourth number gives the distance over which rain or thunder builds from zero.
+ // wet: a road that shines without rain, in the damp of the clouds.
  // The mirror fades from wet asphalt (0) to water (1) on elevated roads.
- waterMirror:()=>0,streets:[],rain:[],snow:[],sand:[],mist:[],thunder:[],
+ waterMirror:()=>0,streets:[],rain:[],wet:[],snow:[],sand:[],mist:[],thunder:[],
  // Roads to secret places beside the route, from one place on it to another: secrets.js.
  secrets:[],
  // A coloured light besides the lamp at s, such as a neon sign, that shines on
@@ -156,6 +157,7 @@ const plainWorld={
  litter:[],           // where they lie on the road, stretches like those of rain, in up to five colours of tints.leaf
  surf:()=>0,          // s => how much sea there is to hear, 0 to 1
  wind:1,               // the waves of the sea: 1 has white horses, under .6 it lies calm
+ clouds:0,             // instead of water a sea of clouds: how high they stand, from y -8 up. No road lower than that
  // What else there is to hear, by the name of a recording in sounds.js. Along a stretch:
  // {play, from, to, level}. Louder toward a place: {play, at:[s,l], reach, level}, silent
  // `reach` metres away. Once, as the car comes within `lead` metres of a place: {play, at, lead, level}.
@@ -175,6 +177,7 @@ const plainWorld={
  round:null,          // the round of a cup this page drives (cups.js)
  stage:34,            // where the cars stand in the story once a ride is over (scenes.js), metres past the finish
  hidden:false,        // left out of the choice of maps, and of the leaderboard's tabs except on its own page
+ after:null,          // the step of the career that opens this road (story.js); until it is done the map shows locked
  // Instanced props like props.js, each with the `surface` it is made of
  // (materials.js), and palettes by kind (scenery.js).
  props:{},tints:{},
@@ -239,5 +242,6 @@ function addWorld(id,w){
 }
 // The world a page's query asks for. Sunset Pass without one, or with one that
 // doesn't exist: old links with ?kort or ?lang lead there too.
-// A round of a cup (cups.js) brings its own.
-const pickWorld=query=>story.pick(query)||cups.pick(query)||worlds[query.get('world')]||worlds.sunset;
+// A round of a cup (cups.js) brings its own, and so does a step of the career.
+const locked=w=>!!w.after&&!story.done(w.after),asked=w=>w&&!locked(w)?w:worlds.sunset;
+const pickWorld=query=>story.pick(query)||cups.pick(query)||asked(worlds[query.get('world')]);

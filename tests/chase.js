@@ -19,6 +19,8 @@ function chased({level=1,heat=1,nitro=false,each=()=>{}}={}){
  for(let i=0;i<40000&&mode==='drive';i++){chaseKeys({nitro});step(.01);each(i)}
  return {mode,time:run.time,s:run.s,wrecks:run.wrecks,downs:chase.downs}
 }
+// The first steps of one, through what bends there are, and then gas alone.
+const underway=n=>{soraDrift=0;for(let i=0;i<n;i++){chaseKeys();step(.01)}clearInput();keys.KeyW=true};
 // Runs fn in a chase and puts the time trial back.
 const inChase=fn=>keepStorage(['sora-garage','sora-car'],()=>{try{return fn()}finally{chase.choose(0);reset();change('ready');clearInput()}});
 const realRide=()=>!world.hidden;
@@ -74,7 +76,7 @@ soraTest('who stands still is busted, keeps the money and can go again',({check}
  inChase(()=>{
   chase.choose(3);reset();change('ready');draw();
   check($('chaseHud').hidden&&$('start').textContent.includes('CHASE'),'ready screen');
-  toggle();keys.KeyW=true;for(let i=0;i<900;i++)step(.01);draw();
+  toggle();underway(900);draw();
   check(!$('chaseHud').hidden&&!$('mirror').hidden,'no mirror');
   clearInput();let slowest=1e9;
   for(let i=0;i<6000&&mode==='drive';i++){run.speed=min(run.speed,3);step(.01);if(police.held)slowest=min(slowest,run.speed)}
@@ -88,7 +90,7 @@ soraTest('who stops in front of a roadblock is busted all the same',({check})=>{
  if(practice||!realRide())return;
  inChase(()=>{
   for(const n of [2,4]){
-   chase.choose(2);reset();change('ready');toggle();keys.KeyW=true;for(let i=0;i<700;i++)step(.01);clearInput();
+   chase.choose(2);reset();change('ready');toggle();underway(700);clearInput();
    const b=police.blocks[n];let i=0;
    for(;i<6000&&mode==='drive';i++){Object.assign(run,{s:b.s-9,speed:0,safe:0});step(.01)}
    check(police.held&&mode==='crash','9 m before the roadblock at '+Math.round(b.s)+' for '+i/100+' s: caught '+police.caught.toFixed(2))
@@ -99,14 +101,14 @@ soraTest('an arrest never runs over the line, and one tap of gas leaves its resu
  if(practice||total<3000)return;
  inChase(()=>{
   // Slow on the last metres with the police beside: that is still an escape.
-  chase.choose(3);reset();change('ready');toggle();keys.KeyW=true;for(let i=0;i<700;i++)step(.01);
+  chase.choose(3);reset();change('ready');toggle();underway(700);
   Object.assign(run,{s:total-120,offset:0,y:0,air:false,safe:0});
   police.units.forEach(u=>{if(u.d){u.d.s=run.s-12;u.state='hunt'}});
   for(let i=0;i<3000&&mode==='drive';i++){run.speed=min(run.speed,9);step(.01)}
   const text=$('notice').textContent,won=purse.lines.some(([what])=>what==='ESCAPED');
   check(won===text.startsWith('ESCAPED')&&won===(mode==='finish'),mode+', paid '+won+': '+text);
   // Caught halfway.
-  reset();change('ready');toggle();keys.KeyW=true;for(let i=0;i<900;i++)step(.01);clearInput();
+  reset();change('ready');toggle();underway(900);clearInput();
   for(let i=0;i<6000&&mode==='drive';i++){run.speed=min(run.speed,3);step(.01)}
   check(mode==='crash'&&chase.held,'not caught');
   dispatchEvent(new KeyboardEvent('keydown',{code:'KeyW'}));check(mode==='crash','one tap wiped the result')
@@ -118,7 +120,7 @@ soraTest('a police car beside the player attacks, one that stays there fills the
   // Straight on at full speed with one beside, from where the road is open.
   const start=police.spots.find(s=>s>500&&[0,60,120,180,240,300].every(q=>abs(turn(s+q))<.1))??police.spots[0];
   const meet=level=>{
-   chase.choose(level);reset();change('ready');toggle();keys.KeyW=true;for(let i=0;i<700;i++)step(.01);
+   chase.choose(level);reset();change('ready');toggle();underway(700);
    police.blocks.length=police.spikes.length=0;
    Object.assign(run,{s:start,offset:0,speed:65,y:0,air:false,safe:0,boost:0,pad:0,lateral:0,drifting:false});
    const u=police.units.find(u=>u.d);for(const o of police.units)if(o!==u){o.d=null;o.state='away'}
@@ -146,7 +148,7 @@ soraTest('who is boxed in at full speed is stopped, not over the line and not th
  inChase(()=>{
   let caught=0;
   for(const from of [total*.3,total*.5,total*.7,total-420,total-320])for(const level of [2,3]){
-   chase.choose(level);reset();change('ready');toggle();keys.KeyW=true;for(let i=0;i<700;i++)step(.01);
+   chase.choose(level);reset();change('ready');toggle();underway(700);
    Object.assign(run,{s:from,offset:0,y:0,air:false,safe:0,boost:0,pad:0,glued:true});police.spikes.length=0;
    police.units.forEach((u,i)=>{if(u.d){Object.assign(u.d,{s:run.s-2-6*i,offset:i%2?3:-3,speed:65,y:0,air:false});u.state='hunt'}});
    let at=0;
@@ -173,7 +175,7 @@ soraTest('on nitro a police car is thrown aside, comes back broken and is out in
    Object.assign(u.d,{s:start+3,offset:1.8,speed:62,y:0,air:false,lateral:0,contact:false});Object.assign(u,{state:'hunt',act:'tail',wait:9,daze:0,struck:0,touch:0})
   };
   for(const level of [1,2,3])for(const kind of [0,1]){
-   chase.choose(level);reset();change('ready');toggle();keys.KeyW=true;for(let i=0;i<700;i++)step(.01);police.blocks.length=police.spikes.length=0;
+   chase.choose(level);reset();change('ready');toggle();underway(700);police.blocks.length=police.spikes.length=0;
    const name=police.levels[level].name+(kind?', heavy':''),u=police.units.find(u=>u.d);for(const o of police.units)if(o!==u){o.d=null;o.state='away'}
    Object.assign(u,{kind,armour:1});let hits=0;
    while(u.d&&hits<9){
@@ -188,7 +190,7 @@ soraTest('on nitro a police car is thrown aside, comes back broken and is out in
    }
    check(hits>=(kind?3:2)&&hits<=(kind?6:3),name+' is out after '+hits+' hits')
   }
-  chase.choose(3);reset();change('ready');toggle();keys.KeyW=true;for(let i=0;i<700;i++)step(.01);
+  chase.choose(3);reset();change('ready');toggle();underway(700);
   police.blocks.length=police.spikes.length=0;const u=police.units.find(u=>u.d);if(!u)return;place(u,0);
   const downs=chase.downs;for(let i=0;i<40;i++)step(.01);
   check(chase.downs===downs&&run.speed>45&&!run.wrecks&&mode==='drive','without nitro: '+[chase.downs-downs,run.speed,run.wrecks,mode])
@@ -197,7 +199,7 @@ soraTest('on nitro a police car is thrown aside, comes back broken and is out in
 soraTest('a police car between the camera and the player never hides the road',({check})=>{
  if(practice)return;
  inChase(()=>{
-  chase.choose(3);reset();change('ready');toggle();keys.KeyW=true;for(let i=0;i<700;i++)step(.01);
+  chase.choose(3);reset();change('ready');toggle();underway(700);run.follow=run.offset;
   const u=police.units.find(u=>u.d);check(u,'nobody hunts');u.state='hunt';
   // How much of the cars is left out by where one is, for the camera and for the mirror, and
   // the size of their lamps.
@@ -216,7 +218,7 @@ soraTest('a police car between the camera and the player never hides the road',(
 soraTest('spikes make the car slower for a while and nothing more',({check})=>{
  if(practice||total<3000)return;
  inChase(()=>{
-  chase.choose(2);reset();change('ready');toggle();keys.KeyW=true;for(let i=0;i<500;i++)step(.01);
+  chase.choose(2);reset();change('ready');toggle();underway(500);
   const own=run.tune,top=own.top;
   police.spikes.push({s:run.s+20,offset:run.offset,half:2.3,age:2,used:false,from:{s:run.s,l:0,h:12}});
   for(let i=0;i<90;i++)step(.01);

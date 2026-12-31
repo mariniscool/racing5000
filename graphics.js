@@ -165,7 +165,7 @@ const graphics=(()=>{
    camera.updateMatrixWorld();
    // One target, two planes. Fade to the sky at the handoff so the old
    // reflection never jumps to the new plane on the approaches to a bridge.
-   const wet=world.rain.some(([a,b])=>seen.s>a-60&&seen.s<b+20);
+   const wet=wetRoad.some(([a,b])=>seen.s>a-60&&seen.s<b+20);
    const sea=wet?world.waterMirror(seen.s):1,road=sea<.5;
    u.mirrorFade.value=abs(2*sea-1)*(1-clamp(2*seen.inside));
    u.mirrored.value=level<2||seen.inside>.5?0:road?2:water.visible&&terrain.seesWater(camera)?1:0;

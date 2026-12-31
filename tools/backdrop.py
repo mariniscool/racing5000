@@ -1,4 +1,4 @@
-"""Makes backdrop.js, the clouds and mountains of sky.js: python3 tools/backdrop.py [clouds|day|dusk|peaks]
+"""Makes backdrop.js, the clouds and mountains of sky.js: python3 tools/backdrop.py [clouds|day|dusk|peaks|billows]
 
 Needs numpy, scipy, numba and Pillow with WebP, and three minutes; with a word behind it (or
 `crags`) only that part is made again. Nothing here is a photo. The clouds are heaps of vapour that light
@@ -7,6 +7,7 @@ cut into. Each picture is grey, four bands on top of each other:
   day, dusk  light from the sun (its root), light from the sky, how much it covers, thin ice clouds
   peaks      slope to the right and toward you, how light the ground is, how much it covers
   crags      a piece of mountainside that repeats: slope east and south, how open it is, where water runs
+  billows    the top of a sea of clouds that repeats: slope east and south, how open it is, how high
 What it covers fades with the distance, so the sky itself is the haze in front of it."""
 import io,re,sys
 from base64 import b64encode
@@ -203,6 +204,29 @@ def crags(n=512,size=1.6):
     print('relief',e.min().round(),e.max().round(),e.std().round(1))
     low=np.clip(np.round(blur(e,7)[::2,::2]+128),0,255).astype(np.uint8);water=np.log(blur(area.reshape(n,n),2)+1);water=(water-water.min())/(water.max()-water.min())
     return (gx/l*.5*-1+.5,gy/l*.5*-1+.5,np.clip(.5+sum((h-blur(h,s))*k for s,k in((8,.03),(25,.014),(70,.005))),0,1),water),b64encode(low.tobytes()).decode()
+@njit(parallel=True)
+def heads(g,X,Y,cells,wide):
+    """Round heads packed together: how high they stand at each spot, a dome on a random point in every cell. It repeats."""
+    n=X.shape[0];out=np.zeros((n,n))
+    for j in prange(n):
+        for i in range(n):
+            x=X[j,i]*cells;y=Y[j,i]*cells;a=int(np.floor(x));b=int(np.floor(y));s=0.
+            for m in range(25):
+                p=a+m%5-2;q=b+m//5-2;c=g[q%cells,p%cells];r=.55+.45*c[2];d=((x-p-c[0])**2+(y-q-c[1])**2)/(r*r*wide*wide)
+                if d<1:s+=((1-d)**.5*r)**6
+            out[j,i]=s**(1/6.)
+    return out
+def billows(n=768,size=1.2):
+    """The top of a sea of clouds, `size` km of it, that repeats: its slopes, how open to the sky each
+    spot is and how high it stands. Heads on heads, each smaller than the last, some heaped up and some flat."""
+    rng=np.random.default_rng(5);y,x=np.mgrid[0:n,0:n]/n;m=size*1000/n
+    def soft(c):
+        g=rng.random((c,c));u=x*c;v=y*c;i=u.astype(int);j=v.astype(int);u=u-i;v=v-j;u=u*u*(3-2*u);v=v*v*(3-2*v);t=lambda a,b:g[(j+b)%c,(i+a)%c];return (t(0,0)*(1-u)+t(1,0)*u)*(1-v)+(t(0,1)*(1-u)+t(1,1)*u)*v
+    X,Y=[q+.09*(sum(soft(c)*a for c,a in((4,.5),(9,.3),(19,.15)))-.47) for q in(x,y)];much=np.clip((soft(3)*.6+soft(7)*.4-.28)/.42,0,1);much=much*much*(3-2*much)
+    h=26*much+8*soft(5);last=1
+    for c,a in((7,34),(15,17),(33,8.),(71,3.2),(150,1.1)):d=heads(rng.random((c,c,3)),X,Y,c,.95);h=h+a*d*(.35+.65*much)*np.clip(.35+.9*last,0,1.1);last=d
+    blur=lambda s:gaussian_filter(h,s/m,mode='wrap');h=blur(1.6);gx=(np.roll(h,-1,1)-np.roll(h,1,1))/(2*m);gy=(np.roll(h,-1,0)-np.roll(h,1,0))/(2*m);l=np.sqrt(1+gx*gx+gy*gy);low,top=np.percentile(h,(.2,99.8))
+    print('relief',low.round(),top.round());return .5-gx/l*.5,.5-gy/l*.5,np.clip(.55+sum((h-blur(s))*k for s,k in((3,.10),(9,.045),(28,.018))),0,1),np.clip((h-low)/(top-low),0,1)
 @njit
 def bilinear(h,x,y):
     n=h.shape[0];x=min(n-1.001,max(0.,x));y=min(n-1.001,max(0.,y));i=int(x);j=int(y);u=x-i;v=y-j
@@ -240,5 +264,6 @@ if __name__=='__main__':
     for name in('day','dusk'):
         if not only or 'clouds' in only or name in only:made[name]=picture(clouds(name,4096,640),62)
     if not only or 'peaks' in only:made['peaks']=picture(peaks(4096,256),70)
+    if not only or 'billows' in only:made['billows']=picture(billows(),70)
     if not only or 'crags' in only:bands,made['heights']=crags();made['crags']=picture(bands,72)
     file.write_text("// The clouds and mountains of sky.js, made by tools/backdrop.py. Don't edit by hand.\nconst backdrop={\n"+',\n'.join(f"{k}:'{v}'" for k,v in made.items())+'\n};\n',encoding='utf-8')

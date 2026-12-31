@@ -30,7 +30,17 @@ const scenes=(()=>{
   his:[[6.4,-2.5,.6],[0,.5,.72],33,[-.12,.05,.02],[]],
   over:[[-7,1.7,1.5],[16,-.4,.7],27,[.1,-.02,0],[]],
   // All six before the sun comes up.
-  six:[[17,.9,3.3],[-7,.7,.9],43,[.5,0,.16]]
+  six:[[17,.9,3.3],[-7,.7,.9],43,[.5,0,.16]],
+  // The last ride: the gate over all of them, the five on either side of the road, the lamps of the gate,
+  // and two of the same car, one of them of light. At its end the ring with the sun, who came up for it with
+  // her hand before it, and all six.
+  gate:[[-17,5,2.7],[70,-1.6,10.5],46,[.7,0,.04]],
+  guard:[[43,2.3,1.5],[8,2.3,1.5],33,[-.4,0,.03]],
+  lamps:[[57,2.3,3.2],[104,10.5,10.6],50,[.5,0,.02]],
+  light:[[10.4,2.3,1.15],[0,-.2,.72],41,[-.25,0,.01]],
+  sun:[[-12.5,3.6,1.9],[60,2.4,8],44,[.5,0,.05]],
+  halo:[[-6.2,.05,1.12],[3,.1,1.58],12,[.05,0,0],[.5,.15,1.27,PI/2-1.3,.05]],
+  dawn:[[-33,4.2,4.9],[52,2.2,.4],36,[-.14,0,.07]]
  };
 
  // ---- What is drawn: a hand of hands.js in the colours of who it belongs to, and under its
@@ -61,6 +71,11 @@ const scenes=(()=>{
    '<path d="M73 32V19.500H75V22H85V19.500H87V32H85V24H75V32Z" fill="#170c26"/></svg>'
  };
  const things={
+  // Seven of them, and the sixth letter: for the player, with the cord of the team on it.
+  seven:()=>team([['riko',219,8],['noor',168],['yuna',116],['vega',65],['dash',14],['milo',322,8],['you',270,5]],'TEAM SORA'),
+  cord:()=>{const cord=(w,c,more='stroke-linecap="round"',ends=true)=>`<g fill="none" stroke="${c}" stroke-width="${w}" ${more}><ellipse cx="76" cy="47" rx="54" ry="31"/>${ends?'<path d="M77 78Q66 88 50 90M80 78Q92 90 108 93"/>':''}</g>`;
+   return paper(CARD,'#fff6e8')+'<path d="M141 7H165V37H141Z" fill="#f0609a"/><path d="M144 34V24A9 9 0 0 1 162 24V34Z" fill="#ffd070"/>'+words(75,60,36,'YOU','#28345e','text-anchor="middle"')+
+    cord(12,'#170c26')+cord(7.5,'#54e0d0')+cord(7.5,'#2a8f98','stroke-dasharray="2.4 5.6"',false)+'<circle cx="79" cy="78" r="8" fill="#170c26"/><circle cx="79" cy="78" r="5.600" fill="#54e0d0"/><path d="M75 76.500Q79 80.500 83 76.500" fill="none" stroke="#2a8f98" stroke-width="2"/>'},
   photo:()=>team([['riko',212],['noor',158,8],['vega',96],['dash',28],['milo',334,8],['yuna',268,5]],'TEAM SORA'),
   four:()=>team([['milo',334,8],['dash',28],['vega',96],['you',268,5]],'ROOM FOR MORE'),
   tracks,
@@ -93,11 +108,14 @@ const scenes=(()=>{
   const {userData:u}=arm,gesture=lines?.[at]?.[1],up=gesture!=='sink'&&views[shot]?.[4]?.length?1:0;
   u.up=reduceMotion?up:mix(u.up,up,min(1,dt*(up?6:1.5)));u.glad=mix(u.glad,+(gesture==='hail'),min(1,dt*(gesture==='hail'?9:2.4)))
  }
- const other=()=>guests?.[0].d||rivals.field[0]?.d;
+ // Who comes on foot stands at the car of the player.
+ const other=()=>chapter?.walks?run:guests?.[0].d||rivals.field[0]?.d;
  function drawArm(){
   const place=views[shot]?.[4],d=other();arm.visible=!!(d&&place?.length);if(!arm.visible)return;
   const [on,side,high,turned,lean]=place,{up,glad}=arm.userData,swing=reduceMotion?0:glad*sin(clockNow*13)*.34+(1-glad)*sin(clockNow*1.7)*.04;
-  arm.position.copy(at_(d.s+on,d.offset+side,high+(shot==='behind'?rise:0)-.75*(1-up)));arm.rotation.set(lean<0?-.12:0,turned-heading(d.s),swing+lean)
+  arm.position.copy(at_(d.s+on,d.offset+side,high+(shot==='behind'?rise:0)-.75*(1-up)));arm.rotation.set(lean<0?-.12:0,turned-heading(d.s),swing+lean);
+  // Against the sun it is dark.
+  arm.material.color.setScalar(shot==='halo'?.16:1)
  }
 
  // ---- Someone's car beside the player's, for a scene after a ride without it. How each of them comes: for t from 0
@@ -112,15 +130,15 @@ const scenes=(()=>{
  // list: who, metres on from the player's car and to the right, and how long after the rest they come, if they do
  // so for the shot of all `six`. comes: whether the first is seen to arrive. far: they stand across the road, turned round.
  function visit(list,comes,far){
-  guests=list.map(([who,on,right,wait])=>({who,wait,far,from:wait>=0?1e9:comes&&!reduceMotion?0:-1e9,on:far?26:on,color:story.people[who].color,pose:stance(),
+  guests=list.map(([who,on,right,wait,turn=0,manner=who])=>({who,wait,far,turn,manner,from:wait>=0?1e9:comes&&!reduceMotion?0:-1e9,on:far?26:on,color:story.people[who].color,pose:stance(),
    d:Object.assign(createDrive(rivals.duels[who].car),{offset:aside(run.s+on,run.offset+side_*(far?3.6:right))})}));
   cars=fleet(guests.map(g=>g.d.car),()=>guests);scene.add(cars.root);cars.reset();clearTyres();come(0);graphics.compile(cars.root)
  }
  function come(dt){
   for(const g of guests){
-   const [seconds,left,turned]=manners[g.who],{d,pose}=g,t=clamp((clockNow-g.from)/seconds),was=d.speed,s=run.s+g.on+(g.far?0:clockNow<g.from?-400:left(t));
+   const [seconds,left,turned]=manners[g.manner],{d,pose}=g,t=clamp((clockNow-g.from)/seconds),was=d.speed,s=run.s+g.on+(g.far?0:clockNow<g.from?-400:left(t));
    if(g.wait>=0&&shot==='six'&&g.from===1e9)g.from=reduceMotion?-1e9:clockNow+g.wait;
-   d.speed=dt&&abs(s-d.s)<9?max(0,s-d.s)/dt:0;d.accel=dt?(d.speed-was)/dt:0;d.s=s;pose.yaw=g.far?PI:turned(t);d.drifting=t<1&&abs(sin(pose.yaw/2))>.07;
+   d.speed=dt&&abs(s-d.s)<9?max(0,s-d.s)/dt:0;d.accel=dt?(d.speed-was)/dt:0;d.s=s;pose.yaw=g.far?PI:turned(t)+g.turn;d.drifting=t<1&&abs(sin(pose.yaw/2))>.07;
    g.braking=t>.4&&t<1;pose.wheel=clamp(-.9*sin(pose.yaw),-.55,.55);pose.pitch=mix(pose.pitch,clamp(d.accel*.0012,-.035,.035),min(1,9*dt));
    // Her lamps go on.
    g.dark=g.who==='noor'&&t<1&&(t<.5||t>.6&&t<.72)
@@ -134,13 +152,16 @@ const scenes=(()=>{
  const rest=[['milo',-5.4,2.3,.2],['dash',-6.6,6.9,1],['vega',-13,4.6,1.7],['noor',-7.6,-1.9,2.9]];
  // How far to the side a car can stand: there is a rail 7.5 m from the middle, or further where the road is wide.
  const aside=(s,l)=>clamp(l,-5.7-out(s,-1),5.7+out(s,1));
- // Plays a scene and calls done. who: whose car stands there too; from: the chapter it is in.
- function play(list,{who=null,indoors=false,from=null}={},done=()=>{}){
+ // All five at once: on either side of the road before the gate, and coming up to the sun one after the other.
+ const teams={gate:[['milo',12,7.9,,-.42],['dash',12,-3.3,,.42],['vega',19,7.9,,-.42],['noor',19,-3.3,,.42],['riko',26,7.9,,-.42]],
+  sun:[['milo',-5.4,2.3,.1],['dash',-6.6,6.9,.8],['vega',-13,4.6,1.5],['noor',-9.6,-2.1,2.2,0,'riko'],['riko',2.5,5,2.9]]};
+ // Plays a scene and calls done. who: whose car stands there too, or team: all of them; from: the chapter it is in.
+ function play(list,{who=null,team=null,indoors=false,from=null}={},done=()=>{}){
   if(!list?.length||practice){done();return}
   lines=list;at=-1;then=done;shot='';clockNow=0;inside=indoors;chapter=from;last=performance.now();
   const shows=name=>list.some(l=>l[3]===name);
-  if(inside)opening.enter();else if(who)visit([[who,2.5,5],...shows('six')?rest:[]],shows('arrive'),shows('far'));
-  if(!inside&&chapter&&['behind','window','screen'].some(shows))reach(chapter.id);
+  if(inside)opening.enter();else if(team)visit(teams[team],false,false);else if(who)visit([[who,2.5,5],...shows('six')?rest:[]],shows('arrive'),shows('far'));
+  if(!inside&&chapter&&list.some(l=>views[l[3]]?.[4]?.length))reach(chapter.id);
   // The arm comes over the roof or out of the window, wherever that is.
   const car=arm&&rivals.duels[chapter.id].car;rise=arm?crown(car)-crown('hatch'):0;
   views.window[4].splice(0,3,...elbows[car]||[0,0,0]);
@@ -171,7 +192,8 @@ const scenes=(()=>{
   beat=p?beats(who,text):[];spoken=rings?-.4:0;typed=beat.length&&!reduceMotion?0:1;reveal();
   hush();if(rings)buzz();if(gesture!=='message')speak(who,text,calls&&'phone',rings?.4:0);
   if(thing==='piece'&&was[4]!=='piece')jukebox.sting('piece');
-  if(more==='siren'&&was[5]!==more)wail()
+  if(more==='siren'&&was[5]!==more)wail();
+  if(more>0){world.gate?.cue(more);chime(more)}
  }
  // A siren a few streets away, that comes and goes.
  function wail(){
@@ -216,6 +238,12 @@ const scenes=(()=>{
    n.playbackRate.value=(loud?1.15:1)*(text.endsWith('?')?1+.2*clamp((i-text.length+9)/9):1)*(.97+.06*Math.random());n.connect(gain).connect(out);n.start(from+t);sounds.push(n)
   });
   line={out,sounds}
+ }
+ // A lamp of the gate comes on: each a step up the tune of YUNA, and with the sixth the gate opens.
+ function chime(n){
+  if(!audio||muted)return;
+  const t=audio.currentTime,key=[57,62,64,66,69,74][n-1];[[0,.07,2.4],[12,.035,1.6],[19,.016,.9]].forEach(([up,much,long])=>note(key+up,long,much,t,fxBus));
+  if(n===6)[50,57,62,66,69,74,78,81].forEach((key,i)=>note(key,3.4,.034,t+.7+.13*i,fxBus))
  }
  // Their phone hums twice before anybody speaks.
  function buzz(){

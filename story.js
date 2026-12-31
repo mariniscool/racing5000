@@ -16,7 +16,10 @@
 //  find, found      the secret place it asks for, and what is said there
 //  mirrored         the road turned over, as in the cups
 //  car              the only car that will do, where the story asks for it
-//  crowd, empty     people with their phones up along the drift zones, or nobody at all
+//  asks             what it takes in a few words, where that isn't clear from its kind
+//  teams            how all five stand there before and after it (`teams` in scenes.js)
+//  crowd, empty     people with their phones up along the drift zones, or nobody at all; a number
+//                   for `empty`: nobody from that metre on
 //  pays             once, on top of what the ride itself pays (money.js)
 //  before, after    scenes: a list of [who, gesture, words, shot, thing, 'siren']. who is null for
 //                   what nobody says, `you` for the hands of the player. A gesture is one of
@@ -24,7 +27,8 @@
 //                   the phone. A shot (scenes.js) stays until the next one. thing: what the hand
 //                   holds (`things` in scenes.js), or the picture of a message. A line of
 //                   nobody without words goes on by itself: somebody comes driving. With
-//                   'siren' the light of police behind the car falls on it
+//                   'siren' the light of police behind the car falls on it, with a number that
+//                   many lamps of the gate burn (`seal` in props-sky.js)
 //  radio            what is said on the way: [share of the road, words, words when the
 //                   player doesn't lead, who when it isn't the one of the chapter]
 //  lost             what is said at the start of the next try, such lines in turn
@@ -288,8 +292,48 @@ const story=(()=>{
      [null,'','They were all there before the sun was.','six']],
     lost:[['riko','stop','She was faster. Again.']],
     radio:[[.02,'…','Keep up.'],[.2,'Hm.','You brake like I did.'],[.42,'Is that all? No. It isn\'t.','I know this road better than my own hands.'],[.62,'You drive like you want to know.','You still have to WANT it.'],[.84,'Go on, then. GO!','The sun\'s coming. Hurry.']]}]}];
- chapters.forEach((c,i)=>{c.number=i+1;c.steps.forEach((s,n)=>Object.assign(s,{chapter:c,number:n+1}))});
- const steps=chapters.flatMap(c=>c.steps),find=id=>steps.find(s=>s.id===id);
+ // The last ride, once the map is whole. YUNA comes on foot (`walks`); `teams` in scenes.js says how the five stand.
+ const last={id:'yuna',title:'SKY ROAD',car:'COUPÉ',walks:true,steps:[
+   {id:'sky',kind:'duel',road:'sky',car:'coupe',heat:1,pays:50000,teams:['gate','sun'],empty:8700,title:'DON\'T BRAKE',asks:'CATCH THE LIGHT',about:'Over the clouds in Yuna\'s coupé, and into the sun before her light is there',
+    before:[
+     [null,'','','gate'],
+     ['milo','limp','It\'s SHUT? But we brought ALL the pieces!','guard'],
+     ['noor','','Read it again.','guard'],
+     ['riko','open','"When all five come together." She never meant the paper.','guard'],
+     ['milo','up','So… HERE! Milo! I\'m HERE!','lamps',null,1],
+     ['dash','salute','Dash. Present, officer.','lamps',null,2],
+     ['vega','peace','Vega, darling. Who else.','lamps',null,3],
+     ['noor','up','Noor.','lamps',null,4],
+     ['riko','calm','Riko. I\'m here.','lamps',null,5],
+     ['milo','point','There\'s still one lamp out!','lamps'],
+     ['riko','','That one\'s hers. Start her car.','lamps',null,6],
+     [null,'','','lamps'],
+     ['vega','','Is that… her?','light'],
+     ['noor','','Her last ride. The road remembers.','light'],
+     ['riko','open','Go with her. I should have.','both']],
+    after:[
+     [null,'','','sun'],
+     ['yuna','hail','You took your time.','halo'],
+     ['yuna','','I came up for one sunrise. Then I stayed for the next one.','both'],
+     [null,'','','six'],
+     ['milo','fist','YUNA! Two YEARS! You could\'ve WRITTEN!','six'],
+     ['yuna','thumb','I did. Five letters.','both'],
+     ['noor','','Short letters.','both'],
+     ['yuna','open','If I\'d come down, you\'d all have followed me again. I wanted you to find each other.','both'],
+     ['dash','watch','You said TEN MINUTES.','them'],
+     ['yuna','ring','I said AT LEAST ten.','them'],
+     ['riko','','I braked.','grid'],
+     ['yuna','open','I know. And you\'re here.','grid'],
+     ['vega','peace','Nobody filmed any of this. Best morning of my life.','them'],
+     ['yuna','','Keep the car. She likes the sunset road.','both'],
+     ['yuna','hold','','both','cord'],
+     ['yuna','hold','And this one\'s yours. Team Sora is seven now.','both','cord'],
+     ['yuna','hold','','both','seven'],
+     [null,'','Nobody braked.','dawn']],
+    lost:[['riko','calm','She waited a whole minute for me. She\'ll wait for you.'],['milo','fist','She does that! She ALWAYS does that! Again!']],
+    radio:[[.02,'We\'re ABOVE the CLOUDS!','','milo'],[.14,'It hums. Do you hear the bridge hum?','','noor'],[.33,'There\'s a whole HARBOUR up here!','','milo'],[.47,'No police for nine kilometres. I feel sick.','','dash'],[.55,'Are those… our HANDS?','','vega'],[.72,'Six mills. One each. Of course she did.','','vega'],[.86,'She\'s right there. Don\'t brake.','','riko']]}]};
+ chapters.forEach((c,i)=>{c.number=i+1});last.number=chapters.length+1;for(const c of [...chapters,last])c.steps.forEach((s,n)=>Object.assign(s,{chapter:c,number:n+1}));
+ const steps=[...chapters,last].flatMap(c=>c.steps),find=id=>steps.find(s=>s.id===id);
 
  // What is kept: the ids of the steps that are done, and of those whose first scene was seen.
  const KEY='sora-career';
@@ -311,11 +355,11 @@ const story=(()=>{
  // The world of the step in ?career=<id>, if the player has come that far.
  function pick(query){
   const step=find(query.get('career'));if(!step||query.get('practice')||!open(step))return null;
-  const {about,...look}=cups.looks[step.road][step.look]||{},road=worlds[step.road];
+  const {about,...look}=cups.looks[step.road]?.[step.look]||{},road=worlds[step.road];
   // At VEGA's shows there are people all along the road (crowd in drift.js), at her duel nobody.
-  const sounds=step.empty?road.sounds.filter(o=>!['crowd','fireworks'].includes(o.play)):step.crowd?[...road.sounds,{play:'crowd',from:-60,to:1e5,level:.4}]:road.sounds;
+  const sounds=step.empty?road.sounds.filter(o=>!['crowd','fireworks'].includes(o.play)||step.empty!==true&&(o.at?.[0]??o.from)<step.empty):step.crowd?[...road.sounds,{play:'crowd',from:-60,to:1e5,level:.4}]:road.sounds;
   return {...road,...look,sounds,mirrored:!!step.mirrored,episode:step}
  }
- return {people,note,chapters,steps,find,done,next,open,pick,win:id=>mark('done',id),see:id=>mark('seen',id),seen:id=>read().seen.includes(id),
+ return {people,note,chapters,last,steps,find,done,next,open,pick,win:id=>mark('done',id),see:id=>mark('seen',id),seen:id=>read().seen.includes(id),
   retry(){if(memory)write(read())},get saved(){return !memory}}
 })();
