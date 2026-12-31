@@ -16,6 +16,8 @@
 //  sky              the light in the hall, as one of `skies`
 //  sound            [name, level]: the recording to hear there (sounds.js)
 //  open             whether it leaves in the open air: then `beside` draws the land there
+//  short            whether the way in of such a place crosses the route or its land, so that
+//                   from outside no more than its first 23 m may show
 //  roofless         whether the sky shows in the hall
 //  lamps            [s, l, h, colour, power, reach] in the hall
 //  signal           the same, in metres of the route: what shines out to be found
@@ -151,7 +153,7 @@ const secrets=(()=>{
  // when the car gets near. Each piece is a group with a mesh per material.
  const queue=places.flatMap(p=>{
   // The rock round the end of a tunnel is the first thing to stand in the way.
-  const [,end=1e9]=tunnelRanges.find(([a,b])=>p.door>a&&p.door<b)||[];p.plug=min(p.start,max(p.deep+13,end-12+p.sill-p.door));
+  const [,end=p.short?0:1e9]=tunnelRanges.find(([a,b])=>p.door>a&&p.door<b)||[];p.plug=min(p.start,max(p.deep+13,end-12+p.sill-p.door));
   return [[p,true,'fence',...p.gap,fence,true],[p,true,'plug',p.plug,p.plug,plug],...p.mouth(p).map(m=>[p,true,...m]),...p.make(p).map(m=>[p,false,...m]),[p,false,'collection',p.start,p.end,badges]]
  });
  // What closes it in a contest.

@@ -63,8 +63,8 @@ function telescope(p,k){
 }
 const stars={id:'stars',tokens:['STAR',0xffe08a,[0,1.9,-.5]],name:'STAR HALL',hint:'An old star glows in the rock behind the observatory',
  sound:['wind',.4],
- from:104,to:754,side:-1,open:true,verge:42,half:6,hall:[215,478],
- bends:[[0,170,.22],[180,80,-.5],[262,210,.6],[472,90,-.32]],home:[480,640],level:[165,245,470,620,84],
+ from:104,to:736,side:-1,open:true,short:true,verge:42,half:6,hall:[215,478],
+ bends:[[0,170,.22],[180,80,-.5],[262,210,.6],[472,90,-.32]],home:[480,632],level:[165,245,470,620,84],
  sky:{...skies.night,exposure:1.12,light:[.4,1.1,0xffe0b0,.35],sky:[0x141a4e,0x10164a,0x080c28,0x10143c],glow:[0x4a3a9a,0,2],ambient:[0x8f9cf4,0x4a3a8a,.95],haze:[.0032,400],stars:0,moon:[-.3,.3,0],lamps:1,saturation:1.1,stripes:[0xffd98a,0x8a7cff,0x54e0d0]},
  dust:[0xffe6b0,.03,.05,1.1],
  site:summitCleft.site,beside:summitCleft.beside,
@@ -262,8 +262,8 @@ function koi(p,k){
 const petal=(p,k)=>{for(const d of [-1,1])p.face([0,0,-.11],[.085*d,.03,.01],[.055*d,.045,.11],[0,.012,.075],pinks[k%4],lit)};
 const garden={id:'garden',tokens:['PINWHEEL',0xff9ad0,[1.8,-1.2,.4]],name:'YUNA\'S GARDEN',hint:'Before the last mill, petals blow out of the rock',
  sound:['birds',.7],
- from:7728,to:8432,side:-1,open:true,roofless:true,verge:46,half:6.2,hall:[215,460],
- bends:[[0,170,.22],[185,75,-.6],[250,190,.72],[440,120,-.34]],home:[470,690],level:[165,245,452,640,150],
+ from:7728,to:8416,side:-1,open:true,short:true,roofless:true,verge:58,half:6.2,hall:[215,460],
+ bends:[[0,170,.22],[185,75,-.6],[250,190,.72],[440,120,-.34]],home:[470,688],level:[165,245,452,640,150],
  sky:{...skies.sunrise,exposure:1.06,light:[.4,1.02,0xffe2b4,2.5],sky:[0xffe0c0,0xbfe0ee,0x9ad0ee,0xc8b8a0],glow:[0xffd8a0,.2,2],ambient:[0xfff0dc,0x8a9a70,1.35],haze:[.0024,500],stars:0,moon:[-.3,.3,0],lamps:.35,saturation:1.08,stripes:[0xffb4dc,0xffd98a,0x6fe0c8]},
  dust:[0xffa8d4,.55,.085,1.6],
  site:ridgeCleft.site,beside:ridgeCleft.beside,

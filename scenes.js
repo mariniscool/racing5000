@@ -69,10 +69,11 @@ const scenes=(()=>{
    '<path d="M73 32V19.500H75V22H85V19.500H87V32H85V24H75V32Z" fill="#170c26"/></svg>'
  };
  const things={
-  // Seven of them, and the cord for the last one.
+  // Seven of them, and the sixth letter: for the player, with the cord of the team on it.
   seven:()=>team([['riko',219,8],['noor',168],['yuna',116],['vega',65],['dash',14],['milo',322,8],['you',270,5]],'TEAM SORA'),
-  cord:()=>{const ring=(w,c,more='')=>`<ellipse cx="86" cy="62" rx="47" ry="33" fill="none" stroke="${c}" stroke-width="${w}" ${more}/>`,ends=(w,c)=>`<path d="M88 95Q80 112 66 118M90 95Q102 110 104 124" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
-   return '<g class="rim" style="stroke:#fff6e8">'+ring(21,'#fff6e8')+ends(18,'#fff6e8')+'</g>'+ring(14,'#170c26')+ends(11,'#170c26')+ring(9,'#54e0d0')+ends(6.5,'#54e0d0')+ring(9,'#2a8f98','stroke-dasharray="3.4 6.2"')+'<circle cx="89" cy="95" r="9.500" fill="#170c26"/><circle cx="89" cy="95" r="6.800" fill="#54e0d0"/><path d="M84 93Q89 98 94 93" fill="none" stroke="#2a8f98" stroke-width="2.4"/>'},
+  cord:()=>{const cord=(w,c,more='stroke-linecap="round"',ends=true)=>`<g fill="none" stroke="${c}" stroke-width="${w}" ${more}><ellipse cx="76" cy="47" rx="54" ry="31"/>${ends?'<path d="M77 78Q66 88 50 90M80 78Q92 90 108 93"/>':''}</g>`;
+   return paper(CARD,'#fff6e8')+'<path d="M141 7H165V37H141Z" fill="#f0609a"/><path d="M144 34V24A9 9 0 0 1 162 24V34Z" fill="#ffd070"/>'+words(75,60,36,'YOU','#28345e','text-anchor="middle"')+
+    cord(12,'#170c26')+cord(7.5,'#54e0d0')+cord(7.5,'#2a8f98','stroke-dasharray="2.4 5.6"',false)+'<circle cx="79" cy="78" r="8" fill="#170c26"/><circle cx="79" cy="78" r="5.600" fill="#54e0d0"/><path d="M75 76.500Q79 80.500 83 76.500" fill="none" stroke="#2a8f98" stroke-width="2"/>'},
   photo:()=>team([['riko',212],['noor',158,8],['vega',96],['dash',28],['milo',334,8],['yuna',268,5]],'TEAM SORA'),
   four:()=>team([['milo',334,8],['dash',28],['vega',96],['you',268,5]],'ROOM FOR MORE'),
   tracks,

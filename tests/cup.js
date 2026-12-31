@@ -15,7 +15,8 @@ soraTest('cups count points and break ties',({check})=>{
  check(of(wins,0).points===11&&of(wins,1).points===12,'sums');
  for(const c of cups.list)check(c.rounds.length===cups.ROUNDS&&c.rounds.every(r=>worlds[r.road]&&cupPictures[r.picture])&&shop.paint.some(p=>p.id===c.paint&&p.cup===c.id)&&pay.cup[c.level]&&rivals.levels[c.level],c.id+' lacks something');
  for(const c of cups.list)for(const w of Object.values(worlds).filter(w=>!w.hidden)){
-  check(c.rounds.filter(r=>r.road===w.id).length===2,c.id+' misses '+w.id);
+  // A road that is still shut for who hasn't played the career is in no cup.
+  check(c.rounds.filter(r=>r.road===w.id).length===(w.after?0:2),c.id+' has '+w.id+' '+c.rounds.filter(r=>r.road===w.id).length+' times');
   check(pay.tour[c.level].length===6&&pay.tour[c.level].every((n,i,a)=>n>0&&(!i||n<a[i-1])),'tour prizes')
  }
  // A look may change the light and the weather, never the road or the race.

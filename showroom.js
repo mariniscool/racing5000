@@ -165,9 +165,9 @@ const showroom=(()=>{
   eye.lookAt(look);eye.updateMatrixWorld();eye.projectionMatrix.copy(camera.projectionMatrix);eye.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
   u.mirrorMatrix.value.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(eye.projectionMatrix).multiply(eye.matrixWorldInverse);
   const count=air.shadeInfo.value.x;air.shadeInfo.value.x=0;light(eye.position);
-  floor.visible=water.visible=false;u.mirror.value=null;
+  floor.visible=openSea.visible=false;u.mirror.value=null;
   renderer.setRenderTarget(mirror);renderer.render(hall,eye);renderer.setRenderTarget(null);
-  floor.visible=water.visible=true;u.mirror.value=mirror.texture;air.shadeInfo.value.x=count
+  floor.visible=openSea.visible=true;u.mirror.value=mirror.texture;air.shadeInfo.value.x=count
  }
  // The lamps as the shaders want them, from the eye that looks.
  let dim=1,neon=null;
@@ -362,7 +362,7 @@ const showroom=(()=>{
   crashFX.stop();
   if(!built)build();
   trophies();
-  hall.add(car,sky,water,sun,ambient);was={...graphics.tune};Object.assign(graphics.tune,{shafts:.1,flare:.35,haze:0});
+  hall.add(car,sky,openSea,sun,ambient);was={...graphics.tune};Object.assign(graphics.tune,{shafts:.1,flare:.35,haze:0});
   if(!env){light(V());graphics.indoors(evening);capture()}
  }
  function enter(){

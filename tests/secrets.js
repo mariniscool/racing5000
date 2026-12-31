@@ -38,6 +38,7 @@ soraTest('a secret place joins the route where it leaves it, and steers gently',
  for(const p of openRoad){
   const a=[at(p.from,0),at(p.to,0)],b=along(p,()=>[at(p.from,0),at(p.to-.001,0)]);
   check(a.every((v,i)=>v.distanceTo(b[i])<.1),p.id+' ends beside the route');
+  check(p.to%64===32,p.id+' ends inside a section, and the world would show too late');
   check(at(p.door,p.side*p.x(p.door)).distanceTo(along(p,()=>at(p.sill,0)))<.6,p.id+': the door is '+at(p.door,p.side*p.x(p.door)).distanceTo(along(p,()=>at(p.sill,0))).toFixed(2)+' m off');
   let sharp=0;along(p,()=>{for(let s=p.from;s<p.to;s+=4)sharp=max(sharp,abs(turn(s)))});
   check(sharp<=.55,p.id+' turns '+sharp.toFixed(2));check(detour===null,'left on the side road')
