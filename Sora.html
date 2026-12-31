@@ -7336,8 +7336,6 @@ const challenge=(()=>{
  const leave=()=>api.go(asked.ride&&asked.road!==world?'?career':'?world='+world.id);
  // Names go into the page as text, whatever is in them.
  const safe=s=>s.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
- // There nobody has the keys to drive with: the ride can only be watched. A phone with a pen passes for a mouse.
- const handheld=matchMedia('(hover:none) and (pointer:coarse)').matches||/Mobi/.test(navigator.userAgent);
  function state(m){
   const open=!practice&&!world.hidden&&!world.round&&!world.episode;
   $('friendsBtn').hidden=!open||$('switch').hidden;$('shareTime').hidden=!open;$('shareTime').textContent=line?'SEND BACK':'CHALLENGE';
@@ -7399,10 +7397,13 @@ const practice=Number.isInteger(practiceIndex)&&practiceIndex>=0&&practiceIndex<
 const practiceStart=practice?sectorStarts[practiceIndex]:0;
 const practiceEnd=(practice&&sectorStarts[practiceIndex+1])||total;
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+// A phone or a tablet, where nobody has the keys to drive with: it shows the ride of a friend (challenge.js).
+// One with a pen passes for a mouse.
+const handheld=matchMedia('(hover:none) and (pointer:coarse)').matches||/Mobi/.test(navigator.userAgent);
 // Camera motion was a setting once.
 try{localStorage.removeItem('sora-motion')}catch{}
-// Graphics quality: 0 LOW, 1 MEDIUM, 2 HIGH.
-let graphicsLevel=2;
+// Graphics quality: 0 LOW, 1 MEDIUM, 2 HIGH. A phone starts in the middle, and goes down by itself if it has to.
+let graphicsLevel=handheld?1:2;
 try{const savedQuality=localStorage.getItem('sora-quality');
  if(['0','1','2'].includes(savedQuality))graphicsLevel=+savedQuality;
 }catch{}
@@ -19362,8 +19363,8 @@ const podium=(()=>{
  };
  $('soundSetting').onclick=()=>$('mute').click();
  $('musicSetting').onclick=()=>$('music').click();
- // A page may sound from the first time it is touched.
- for(const e of ['pointerdown','keydown'])window.addEventListener(e,()=>{if(!muted){sound();volume()}},{once:true});
+ // A page may sound from the first time it is touched. A finger counts for that only once it lifts.
+ for(const e of ['pointerdown','click','keydown'])window.addEventListener(e,()=>{if(!muted){sound();volume()}},{once:true});
  // Clicking a HUD icon with the mouse should not steal the next drift input.
  for(const b of document.querySelectorAll('nav button')){
   b.addEventListener('click',e=>{if(e.detail!==0)b.blur()})

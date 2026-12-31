@@ -90,8 +90,8 @@
  };
  $('soundSetting').onclick=()=>$('mute').click();
  $('musicSetting').onclick=()=>$('music').click();
- // A page may sound from the first time it is touched.
- for(const e of ['pointerdown','keydown'])window.addEventListener(e,()=>{if(!muted){sound();volume()}},{once:true});
+ // A page may sound from the first time it is touched. A finger counts for that only once it lifts.
+ for(const e of ['pointerdown','click','keydown'])window.addEventListener(e,()=>{if(!muted){sound();volume()}},{once:true});
  // Clicking a HUD icon with the mouse should not steal the next drift input.
  for(const b of document.querySelectorAll('nav button')){
   b.addEventListener('click',e=>{if(e.detail!==0)b.blur()})

@@ -87,8 +87,6 @@ const challenge=(()=>{
  const leave=()=>api.go(asked.ride&&asked.road!==world?'?career':'?world='+world.id);
  // Names go into the page as text, whatever is in them.
  const safe=s=>s.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
- // There nobody has the keys to drive with: the ride can only be watched. A phone with a pen passes for a mouse.
- const handheld=matchMedia('(hover:none) and (pointer:coarse)').matches||/Mobi/.test(navigator.userAgent);
  function state(m){
   const open=!practice&&!world.hidden&&!world.round&&!world.episode;
   $('friendsBtn').hidden=!open||$('switch').hidden;$('shareTime').hidden=!open;$('shareTime').textContent=line?'SEND BACK':'CHALLENGE';

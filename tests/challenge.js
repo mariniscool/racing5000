@@ -99,7 +99,7 @@ soraTest('against a friend: their ghost, the gap, and who wins',({check})=>befri
   let off=0,seen=0,thin=1,clear=0;
   const same=lap(i=>{
    if(i%40===0&&run.time>1){ghost.draw();seen++;if(ghost.root.position.distanceTo(at(run.s,run.offset,.03+run.y))>2)off++}
-   if(i===700){const own=run.offset;draw();thin=ghost.sign.material.opacity;run.offset+=own>0?-2.6:2.6;draw();clear=ghost.sign.material.opacity;run.offset=own}
+   if(i===700){const own=run.offset,sign=()=>{draw();draw();return ghost.sign.material.opacity};thin=sign();run.offset+=own>0?-2.6:2.6;clear=sign();run.offset=own}
   });
   check(seen>10&&off<seen*.05,'the ghost of the same ride is elsewhere '+off+' of '+seen+' times');
   check(thin<.2&&clear>.9,'the ghost shows for '+thin+' in the car and '+clear+' beside it');

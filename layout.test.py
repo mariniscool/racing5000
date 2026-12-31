@@ -1,8 +1,9 @@
 """Run with python3 layout.test.py [chromium-based-browser].
 
 Checks the HUD layout at desktop sizes: no overlapping text or buttons, and
-nothing off screen. Each size is an iframe of the built game, so the viewport
-is exact. Build the game first with python3 build.py.
+nothing off screen. A phone only shows the ride of a friend, so that is what is
+checked there. Each size is an iframe of the built game, so the viewport is
+exact. Build the game first with python3 build.py.
 """
 from pathlib import Path
 import tempfile
@@ -19,6 +20,7 @@ if not browser:
     raise SystemExit('Pass the path to a Chromium-based browser.')
 page=(ROOT/'Sora.html').read_text(encoding='utf-8')
 SIZES=[(1280,720),(1024,768),(760,480)]
+PHONE=[(390,664),(750,340)]
 check = r"""
 <script>
 // The loading screen goes with the page's load event (play.js).
@@ -136,6 +138,23 @@ addEventListener('load',()=>{
   $('start').click();settle();cupItems('standings');$('cupGo').click();cupItems('prize-giving');$('cupGo').click();cupItems('cups');
   console.log('SORA_LAYOUT '+JSON.stringify({size:W+'x'+H,mode:finished,problems}));return
  }
+ const drive=()=>{
+  reset();toggle();let h=0;
+  for(let i=0;i<26000&&mode==='drive';i++){
+   const k=turn(run.s);keys.KeyD=k>.1;keys.KeyA=k<-.1;keys.KeyW=true;
+   // Past a walker on the left.
+   const gap=traffic.crossS()-run.s;if(traffic.crossS()!==null&&gap>0&&gap<130){keys.KeyA=run.offset>-3;keys.KeyD=false}
+   h=Math.abs(k)>.1?h+.01:0;keys.Space=h>0&&h<.75;step(.01)
+  }
+ };
+ // The page of a friend's link, with the longest name there is.
+ const dare=()=>challenge.link({tape:replay.tape,time:run.time},'WWWWWWWWWWWWWW'),meet=(link,state)=>{challenge.enter(link);reset();change('ready');draw();settle();items(state)};
+ if(handheld){
+  drive();const finished=mode,link=dare();
+  meet(link.slice(0,-9),'broken link');meet(link,'challenge');if(shown($('start')))problems.push('a phone has no keys to start with');
+  $('peek').click();reelItems('replay');
+  console.log('SORA_LAYOUT '+JSON.stringify({size:W+'x'+H,mode:finished,problems}));return
+ }
  reset();change('ready');draw();settle();items('ready');
  // The drift lesson before the first ride.
  const lesson=$('driftFirst');$('start').click();settle();
@@ -151,23 +170,14 @@ addEventListener('load',()=>{
  $('shoot').click();reelItems('photo mode');$('photoClose').click();
  let barred=false;
  crashing=true;change('crash');items('crash');crashing=false;
- const drive=()=>{
-  reset();toggle();let h=0;
-  for(let i=0;i<26000&&mode==='drive';i++){
-   const k=turn(run.s);keys.KeyD=k>.1;keys.KeyA=k<-.1;keys.KeyW=true;
-   // Past a walker on the left.
-   const gap=traffic.crossS()-run.s;if(traffic.crossS()!==null&&gap>0&&gap<130){keys.KeyA=run.offset>-3;keys.KeyD=false}
-   h=Math.abs(k)>.1?h+.01:0;keys.Space=h>0&&h<.75;step(.01)
-  }
- };
  drive();drive();draw();settle();items('finish');
  const finished=mode;
  $('watch').click();reelItems('replay');$('replayClose').click();
- // Against a friend, with the longest name there is, and a link that doesn't work.
- const way=[...$('switch').childNodes],dare=challenge.link({tape:replay.tape,time:run.time},'WWWWWWWWWWWWWW'),meet=(link,state)=>{challenge.enter(link);reset();change('ready');draw();settle();items(state)};
- meet(dare,'challenge');toggle();run.s=300;run.time=12;draw();settle();items('against a friend');
+ // Against a friend, and a link that doesn't work.
+ const way=[...$('switch').childNodes],link=dare();
+ meet(link,'challenge');toggle();run.s=300;run.time=12;draw();settle();items('against a friend');
  run.s=practiceEnd-1;run.speed=50;step(.05);draw();settle();items('challenge finish');
- meet(dare.slice(0,-9),'broken link');challenge.enter('');$('switch').replaceChildren(...way);
+ meet(link.slice(0,-9),'broken link');challenge.enter('');$('switch').replaceChildren(...way);
  race.choose(3);reset();change('ready');draw();settle();items('race ready');
  toggle();step(.01);draw();items('race countdown');
  for(let i=0;i<400;i++)step(.01);
@@ -199,7 +209,7 @@ CUP="if(location.search==='?cup=sora'){const {number}=cups.start('sora');for(let
 hook='const routeParams='
 assert page.count(hook)==1
 page=page.replace(hook,CUP+hook)
-def run(sizes,query):
+def run(sizes,query,*more):
     with tempfile.TemporaryDirectory() as work, Browsers() as pool:
         game=Path(work)/'game.html'
         game.write_text(page+check,encoding='utf-8')
@@ -213,7 +223,7 @@ def run(sizes,query):
               '--enable-logging=stderr','--user-data-dir='+work+'/profile',
               '--use-angle=swiftshader','--enable-unsafe-swiftshader',
               '--window-size=1300,900','--screenshot='+work+'/check.png']
-        result=pool.run(args+[host.as_uri()],300)
+        result=pool.run(args+[*more,host.as_uri()],300)
         reports={}
         for line in result.stderr.splitlines():
             if 'SORA_LAYOUT ' in line:
@@ -231,5 +241,5 @@ def run(sizes,query):
             for problem in data['problems']:
                 print('  '+problem);failed=True
         return failed
-if any([run(SIZES,query) for query in ('?kort','?world=tokyo','?cup=sora')]):
+if any([*[run(SIZES,query) for query in ('?kort','?world=tokyo','?cup=sora')],run(PHONE,'?kort','--user-agent=Mobile')]):
     raise SystemExit('Layout problems found')
