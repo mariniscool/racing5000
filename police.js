@@ -354,7 +354,7 @@ if(${is('blue')}){vColor.rgb=vec3(.02,.1,1.);look.w=.12+12.*siren.y;}`);
   compile(s);s.fragmentShader='flat varying float veil;\n'+s.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
 if(veil>fract(52.9829*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.00584)))))discard;`)
  };
- const veiled=(s,l)=>{const ds=s-run.s;return mode!=='drive'&&mode!=='pause'||police.held?0:smoothstep(-3,-4.6,ds)*smoothstep(-15,-12.5,ds)*(1-smoothstep(1.8,2.7,abs(l-mix(run.offset,run.follow,clamp(-ds/9)))))};
+ const veiled=(s,l)=>{const ds=s-run.s;return mode!=='drive'&&mode!=='pause'||police.held||replay.on?0:smoothstep(-3,-4.6,ds)*smoothstep(-15,-12.5,ds)*(1-smoothstep(1.8,2.7,abs(l-mix(run.offset,run.follow,clamp(-ds/9)))))};
  const kinds=['cruiser','heavy'].map(id=>{
   const data=policeCar[id],body=carShape(data.body),wheel=carShape(data.wheel);
   // Drawn from two lists: what the camera sees, and what the mirror sees.

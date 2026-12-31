@@ -426,22 +426,24 @@ let lastSection=null;
 // the fog has swallowed its lights. None start more than 500 m past the finish,
 // where the route's data ends.
 const further=()=>graphics.level>1?256:0;
+// Whether a landmark shows from s. What a driver has behind them a replay may look back at.
+const shows=(g,s)=>{const [a,b]=g.userData.seen;return s>=a&&s<b+(roaming()?900:0)};
 function stream(distance){
  // Keep only nearby geometry and release GPU buffers when a section leaves view.
- const cell=floor((distance+32)/64),more=further()/64,built=cell+more/1e3;
+ const cell=floor((distance+32)/64),more=further()/64,back=roaming()?6:1,built=cell+more/1e3+back/1e5;
  if(lastSection===built)return;
  lastSection=built;
  if(!standing){standing=true;world.landmarks()}
- for(const g of landmarks)g.visible=within([g.userData.seen],cell*64);
+ for(const g of landmarks)g.visible=shows(g,cell*64);
  for(let i=parts.length-1;i>=0;i--){
   const chunk=parts[i],start=chunk.userData.s;
-  if(start>=distance-152&&start<=distance+510+64*more)continue;
+  if(start>=distance-88-64*back&&start<=distance+510+64*more)continue;
   scene.remove(chunk);
   // Instanced detail shares its geometry: free only the instance buffers.
   chunk.traverse(o=>{if(o.isInstancedMesh)o.dispose();else if(o.isMesh)o.geometry.dispose();if(o.isSprite)o.material.dispose()});
   parts.splice(i,1)
  }
- for(let j=max(0,cell-1);j<=cell+6+more;j++){
+ for(let j=max(0,cell-back);j<=cell+6+more;j++){
   const start=j*64-32;
   if(start<=total+500&&!parts.some(g=>g.userData.s===start))along(null,()=>makeSection(start))
  }

@@ -31,7 +31,10 @@ function celebrate(record){
  ambience.cheer(record);
  if(!record||!jukebox.sting('win'))(record?[60,64,67,72,79]:[60,64,67]).forEach((key,i)=>note(key,.42,.065,audio.currentTime+i*.095,finishBus))
 }
+// What a pause does to the car: a drift lets go. A replay does it at the same moment.
+function ease(){run.drifting=run.ready=run.handDown=false;run.charge=run.hold=run.slide=run.feedbackTime=0}
 function change(m){
+ if(replay.on){replay.change(m);return}
  const finishing=m==='finish'&&mode!=='finish',ended=finishing&&contest().level?contest().finish():null;
  // Read now: another tab may have been faster since this page loaded.
  const best=finishing&&!practice&&!ended?soraBoard.best():0;
@@ -40,12 +43,10 @@ function change(m){
  $('notice').style.color=record?'#ffda78':'';
  if(finishing&&!ended){saveResult(run);bestLine.finish(run)}
  if(finishing)purse.finish([...ended?ended.rewards:soraBoard.rewards(run,record),...career.finish()],run);
- if(m==='pause'){
-  run.drifting=run.ready=run.handDown=false;run.charge=run.hold=run.slide=0;
-  run.feedbackTime=0;accumulator=0
- }
+ if(m==='pause'){ease();replay.paused();accumulator=0}
  // Keys still held through a pause or a restart drive on; a drift needs a fresh press.
  if(m==='drive')for(const k in held)if(held[k]&&k!=='Space')keys[k]=true;
+ if(m==='finish'||m==='crash')replay.ready(m);
  mode=m;frames=budget=0;graphics.settled();
  $('notice').hidden=m==='crash'&&crashing;
  document.body.dataset.state=m;
@@ -78,8 +79,13 @@ function payout(){
  const next=showroom.next,short=next&&shop.cars[next.id]-wallet.money;
  return '<div class="payout"><b>+'+dollars(purse.total)+'</b><span>'+purse.lines.map(([what,n])=>what+' '+dollars(n)).join(' · ')+(next?'<br>'+(short>0?next.name+' '+dollars(short)+' TO GO':'YOU CAN BUY THE '+next.name):'')+'</span></div>'
 }
-function reset(){
- secrets.reset();crashFX.stop();crashing=false;nitroPull=0;traffic.reset(practiceStart);resetSparks();run=createDrive(model.id,wallet.parts(model.id));run.s=practiceStart;soraBoard.reset();bestLine.reset();race.restart();chase.restart();driftRun.restart();purse.start(!practice&&!world.hidden,!driftRun.level);
+// Puts the car at the start. again: a tape, to drive that very ride again (replay.js): it takes no other
+// dice, counts as no new try, pays nothing and leaves the times alone.
+function reset(again){
+ secrets.reset();crashFX.stop();crashing=false;nitroPull=0;traffic.reset(practiceStart,again?.luck);resetSparks();
+ const {car,parts}=again||replay.load();run=createDrive(car,parts);run.s=practiceStart;
+ if(!again){soraBoard.reset();bestLine.reset()}
+ race.restart(again);chase.restart(again);driftRun.restart(again);purse.start(!again&&!practice&&!world.hidden,!driftRun.level);
  gear=shiftEnd=kick=0;headroom=retryDelay=0;graphics.restore();
  accumulator=0;outro=finishSpeed=0;clearInput();
  landedAt=-9;ambience.reset();
@@ -131,6 +137,8 @@ function sound(){
  audio.resume()
 }
 function note(key,length,amp,t,bus){
+   // The signs of the game are not part of a replay.
+   if(replay.on)return;
    const a=audio;
    const tone=a.createOscillator(),gain=a.createGain();
    tone.frequency.value=440*2**((key-69)/12);
@@ -148,8 +156,9 @@ function enginePitch(speed){
 }
 function volume(){
  if(!audio)return;
- const t=audio.currentTime,active=mode==='drive'&&!muted,d=run;
- fxBus.gain.setTargetAtTime(active?1:0,t,.017);
+ // A camera of a replay may hear the car from afar.
+ const t=audio.currentTime,active=mode==='drive'&&!muted&&!replay.still,d=run,{gain:far,pitch:shift}=replay.on?replay.ear:{gain:1,pitch:1};
+ fxBus.gain.setTargetAtTime(active?far:0,t,.017);
  tyreSound(d,t);boostSound(d,nitroPull,t);
  // Off the ground the wheels spin free and the engine flares under throttle.
  const pitch=enginePitch(d.speed),gas=pressed('KeyW')||pressed('ArrowUp'),[key,hz,colour]=model.voice,rpm=key*pitch.rpm*(1+nitroPull*.1+(d.air&&gas?.12:0));
@@ -160,16 +169,16 @@ function volume(){
  layers.forEach((layer,i)=>{
   const next=layers[rpm>layer.rpm?i+1:i-1],x=next?Math.log(rpm/layer.rpm)/Math.log(next.rpm/layer.rpm):0;
   layer.gain.gain.setTargetAtTime(cos(clamp(x)*PI/2),t,.04);
-  layer.source?.playbackRate.setTargetAtTime(rpm/layer.rpm,t,.03)
+  layer.source?.playbackRate.setTargetAtTime(rpm/layer.rpm*shift,t,.03)
  });
  filter.frequency.setTargetAtTime(gas||nitroPull>.1?9000:1500,t,.07);
- engine.gain.setTargetAtTime(active?(t<shiftEnd?.35:1)*(gas?.6:.45):0,t,.016);
+ engine.gain.setTargetAtTime(active?far*(t<shiftEnd?.35:1)*(gas?.6:.45):0,t,.016);
  const bus=traffic.bus(),near=bus?clamp(1-abs(bus.s-d.s)/90):0;
  busEngine.gain.setTargetAtTime(active?.5*near*near:0,t,.1);
  busLoop?.playbackRate.setTargetAtTime(.8+.2*(bus?bus.v:BUS)/BUS,t,.1);
  finishBus.gain.setTargetAtTime(mode==='finish'&&!muted?1:0,t,.01);
  wind.frequency.setTargetAtTime(480+d.speed*12+900*rushing(d)+abs(d.slip)*1850,t,.1);
- hiss.gain.setTargetAtTime(active?nitroPull*.084+d.speed*.00073+.055*rushing(d)+abs(d.slip)*.1+d.impact*.14:0,t,.09);
+ hiss.gain.setTargetAtTime(active?far*far*(nitroPull*.084+d.speed*.00073+.055*rushing(d)+abs(d.slip)*.1+d.impact*.14):0,t,.09);
  race.sound(t,active);chase.sound(t,active);passBy(d,active);
  echo.gain.setTargetAtTime(active&&tunnel(d.s)?.38*gloom(d.s):0,t,.14);
  ambience.frame(d,t);jukebox.frame(t)
@@ -396,6 +405,7 @@ function bonk(length=.2){
 // The surface under the car: the road, a ramp or the bus's roof.
 const ground=(s,o)=>onDetour(s)?0:max(stunt(s,o),traffic.roof(s,o));
 function step(dt){
+ replay.step();
  const rules=contest();
  if(rules.level){if(!rules.started(dt))return}
  else if(run.time===0&&!pressed('KeyW')&&!pressed('ArrowUp'))return;
@@ -442,7 +452,7 @@ function step(dt){
  else if(run.impact===1){burst(false);bonk(.12);ambience.scrape(Math.sign(run.offset))}
  else if(run.feedbackTime>feedback)bonk();
  tyres(dt,run);shower(run,dt);
- if(!rules.level){soraBoard.progress(run);bestLine.sample(run,s0,o0,y0,dt,boosts)}
+ if(!rules.level&&!replay.on){soraBoard.progress(run);bestLine.sample(run,s0,o0,y0,dt,boosts)}
  if(run.s>=practiceEnd){finishSpeed=run.speed;change('finish')}
 }
 // A bump into a car: a thump and sparks where the two met, and a jolt.
@@ -592,7 +602,7 @@ function draw(){
  const {speed,offset,time,follow,surge}=run;
  const endEase=.5-.5*cos(PI*outro);
  const s=run.s+finishSpeed*.73*(1-(1-outro)**3);
- stream(s);along(null,()=>traffic.draw(run,secrets.beyond));race.draw();chase.draw();driftRun.draw();bestLine.frame(run,mode==='drive'&&!contest().level);skyTime.value=time+scenes.clock+2.19*outro+(crashFX.wall?0:crashFX.age);ghost.draw();
+ stream(s);along(null,()=>traffic.draw(run,secrets.beyond));race.draw();chase.draw();driftRun.draw();bestLine.frame(run,mode==='drive'&&!contest().level&&!replay.on);skyTime.value=time+scenes.clock+2.19*outro+(crashFX.wall?0:crashFX.age);ghost.draw();
  // The car lies on the road: along its climb, and across it as it leans.
  const a=heading(s),pitch=Math.atan((at(s+2,offset).y-at(s-2,offset).y)/4),roll=lean(s);
  car.position.copy(at(s,offset,.027+run.y));car.rotation.set(pitch,-a,-roll,'YXZ');
@@ -632,7 +642,7 @@ function draw(){
  camera.lookAt(at(s+9+4*fast,offset*.76,.48-.44*rise+.09*fast+.55*pose.lift).add(secrets.jolt.look).lerp(at(s,offset,1.22),endEase));
  camera.fov=55+13*fast+6*nitroPull+19*clamp((1.3-camera.aspect)*1.6);
  if(mode==='crash'&&!chase.held||crashFX.wall)crashFX.animate(run);
- if(scenes.on)scenes.aim(s);
+ if(scenes.on)scenes.aim(s);else if(photo.on)photo.aim();else if(replay.on)replay.aim(s);
  camera.updateProjectionMatrix();sky.position.copy(camera.position);along(null,()=>terrain.frame(camera.position));forest.frame(camera.position);
  let inside=0;
  for(const t of tunnelRanges)
@@ -650,7 +660,7 @@ function draw(){
  let snow=0;for(let d=-30;d<=30;d+=10)snow+=snowy(s+d)&&!tunnel(s+d);
  showerFX.frame(s,run);
  flakes.material.uniforms.amount.value=snow/7;flakes.visible=snow>0&&graphics.level>0;
- for(let part of parts)part.visible=part.userData.s<s+sight&&part.userData.s>s-88;
+ for(let part of parts)part.visible=part.userData.s<s+sight&&part.userData.s>s-(roaming()?sight:88);
  secrets.draw(s);
  for(const part of parts)if(part.visible&&part.userData.lift)part.userData.lift.update(skyTime.value);
  hud('pedalHint','hidden',run.time>0);
@@ -680,8 +690,8 @@ function draw(){
  plume.material.uniforms.carAt.value.copy(car.position).y+=.8;
  upload(marks,['position','mark'],markSent,markIndex,markCount,6);markSent=markIndex;
  upload(smoke,['from','move','look'],puffSent,puffIndex,smokeCount,1);puffSent=puffIndex;
- heightPixels.value=renderer.domElement.height;volume();roadUniforms.rush.value=rushing(run);rushPass(driving?max(nitroPull,graphics.level?.42*rushing(run):0):0,s);
- if(driving&&chase.level)graphics.rear(chase.root,$('mirror'))
+ heightPixels.value=renderer.domElement.height;volume();roadUniforms.rush.value=rushing(run);rushPass(driving&&(!roaming()||replay.follows)?max(nitroPull,graphics.level?.42*rushing(run):0):0,s);
+ if(driving&&chase.level&&!replay.on)graphics.rear(chase.root,$('mirror'))
 }
 
 let frames=0,budget=0,refresh=1/30,maxRatio=renderer.getPixelRatio();
@@ -707,16 +717,13 @@ function adapt(raw){
   frames=budget=0
  }
 }
-function tick(now){
- let raw=max(0,(now-last)/1000);
- // A graphics level change compiles shaders in the frame after it; that
- // delay is neither a hitch to pause for nor a slow frame.
- if(!graphics.settled())raw=min(raw,1/30);
- let dt=min(.15,raw);last=now;
+// What goes on after a ride, in the ride and in its replay: a crash burns out, and the car rolls out
+// behind the line. False when nothing does any more.
+function after(dt){
  if(mode==='crash'&&crashing){
   crashing=crashFX.advance(dt);
   if(!crashing)change('crash');
-  draw()
+  return true
  }
  if(mode==='finish'&&outro<1){
   outro=reduceMotion?1:min(1,outro+dt/2.19);
@@ -728,11 +735,22 @@ function tick(now){
   for(let name of ['slip','steer','accel','offset','follow','surge'])run[name]*=exp(-dt*3.2);
   for(let t=dt;t>1e-6;t-=.01)settle(min(.01,t),run,0);
   for(let w of wheels)w.rotation.x-=run.speed*dt/model.shape.fit.radius;
-  draw()
+  return true
  }
  // Round a car that was caught the police stay, while the camera comes round it.
- if(mode==='crash'&&chase.held&&outro<1){outro=reduceMotion?1:min(1,outro+dt/3.4);chase.rollOut(dt,run.s,0);draw()}
- if(mode==='drive'){
+ if(mode==='crash'&&chase.held&&outro<1){outro=reduceMotion?1:min(1,outro+dt/3.4);chase.rollOut(dt,run.s,0);return true}
+ return false
+}
+function tick(now){
+ let raw=max(0,(now-last)/1000);
+ // A graphics level change compiles shaders in the frame after it; that
+ // delay is neither a hitch to pause for nor a slow frame.
+ if(!graphics.settled())raw=min(raw,1/30);
+ last=now;
+ if(photo.on)photo.frame(min(.15,raw));
+ else if(replay.on)replay.frame(min(.15,raw));
+ else if(after(min(.15,raw)))draw();
+ else if(mode==='drive'){
   // A 10 ms simulation keeps identical inputs comparable across frame rates.
   // Never simulate a gap the player could not see: pause during a run, and
   // just skip it while the car still waits at the start.

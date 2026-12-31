@@ -300,6 +300,7 @@ function effectSound(boost,pad=false){
  if(!audio||muted||mode!=='drive')return;
  const t=audio.currentTime;
  if(!boost){
+  if(replay.on)return;
   // Each with its octave and a high partial that dies first, as a struck bell.
   for(const [hz,at] of [[784,t],[1175,t+.09]])for(const [ratio,level,length] of [[1,.11,.5],[2,.05,.3],[5.4,.02,.09]]){
    const tone=audio.createOscillator(),gain=audio.createGain();

@@ -50,7 +50,7 @@ const jukebox=(()=>{
   plug();
   if(name&&(on?.name!==name||cue))start(name);cue=false;
   if(!name&&on){stop(on,.25);on=null}
-  const driving=mode==='drive',s=run.s,calm=on&&!tunes[on.name].more,deep=driving&&tunnel(s)?gloom(s):0,away=mode==='pause'||mode==='crash';
+  const driving=mode==='drive',s=run.s,calm=on&&!tunes[on.name].more,deep=driving&&tunnel(s)?gloom(s):0,away=mode==='pause'||mode==='crash'||replay.still;
   out.gain.setTargetAtTime(name?(calm?.6:away?.25:.44)*(t<held?.25:1):0,t,t<held?.05:.25);
   wall.frequency.setTargetAtTime(away?520:19000*(.05)**deep,t,.16);
   // Nitro brings all of it at once, a drift by the time it is held long; then it ebbs away.

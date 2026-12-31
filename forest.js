@@ -149,11 +149,11 @@ void main(){vec3 toEye;gl_Position=projectionMatrix*viewMatrix*vec4(planted(toEy
   woods.push({near,at,places,colors,size,wide,group})
  }
  // Every frame: the models of what is near. Behind the camera nothing is.
- const last=V(1e9,0,0),ahead=V();let level=-1;
+ const last=V(1e9,0,0),ahead=V(),faced=V();let level=-1;
  function frame(p){
   paint();
-  shared.eye.value.copy(p);if(level===graphics.level&&last.distanceToSquared(p)<6)return;
-  level=graphics.level;last.copy(p);shared.reach.value=[3.5,5,8][level];camera.getWorldDirection(ahead);
+  shared.eye.value.copy(p);camera.getWorldDirection(ahead);if(level===graphics.level&&last.distanceToSquared(p)<6&&faced.dot(ahead)>.9)return;
+  level=graphics.level;last.copy(p);shared.reach.value=[3.5,5,8][level];faced.copy(ahead);
   for(const {near,at,places,colors,size,wide,group} of woods){
    if(!group.visible)continue;let n=0;const far=(size*shared.reach.value)**2;
    for(let i=0;i<places.length;i++){

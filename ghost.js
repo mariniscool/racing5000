@@ -127,7 +127,7 @@ const ghost=(()=>{
   // It thins out near the player's car, more so near the lens: whoever drives through it
   // must see the road. Far off it goes where the road does.
   const near=place.distanceTo(car.position),shown=mix(other?.45:.16,1,smoothstep(2.4,9,near))*smoothstep(3.5,9,place.distanceTo(camera.position))*(1-smoothstep(.75*far,.97*far,s-run.s))*(g.gone?exp(-2.2*(run.time+2.19*outro-times.at(-1))):1)*(other?other.open:smoothstep(0,1.2,run.time));
-  root.visible=shown>.01&&s>run.s-(scenes.on?99:14);if(!root.visible)return;
+  root.visible=shown>.01&&s>run.s-(scenes.on||roaming()?99:14);if(!root.visible)return;
   uniforms.shown.value=shown;uniforms.day.value=1-night.value;
   root.position.copy(place);root.rotation.set(tip,-aim,-bank);
   frame.rotation.y=-yaw;fire.uniforms.power.value=g.power*shown;for(const o of jets)o.visible=g.power>.05;for(const o of embers)o.material.opacity=.6*shown;

@@ -14,9 +14,10 @@ const chase=(()=>{
   for(const b of $('chaseLevels').children)b.setAttribute('aria-pressed',String(+b.dataset.level===level));
   $('chaseTrial').hidden=!level
  }
- // After an escape or an arrest comes another chase, after a restart the same one again.
- function restart(){
-  if(over){heat++;over=false}
+ // After an escape or an arrest comes another chase, after a restart the same one again, and so in a
+ // replay.
+ function restart(again){
+  if(over&&!again){heat++;over=false}
   now=arrest=downs=passed=top=noteTime=0;note='';tapped=null;
   cars?.root.removeFromParent();
   if(!level)return;

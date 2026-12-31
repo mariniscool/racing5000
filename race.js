@@ -24,9 +24,9 @@ const race=(()=>{
   for(const b of $('raceLevels').children)b.setAttribute('aria-pressed',String(+b.dataset.level===level));
   $('timeTrial').hidden=!level
  }
- // After a finish comes another race, after a restart the same one again.
- function restart(){
-  if(over){heat++;over=false}
+ // After a finish comes another race, after a restart the same one again, and so in a replay.
+ function restart(again){
+  if(over&&!again){heat++;over=false}
   now=0;wait=COUNTDOWN;lamp=9;times=tapped=null;
   cars?.root.removeFromParent();
   if(!level)return;
