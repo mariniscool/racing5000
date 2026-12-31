@@ -313,7 +313,7 @@ const story=(()=>{
      ['riko','open','Go with her. I should have.','both']],
     after:[
      [null,'','','sun'],
-     ['yuna','hail','You took your time.','behind'],
+     ['yuna','hail','You took your time.','halo'],
      ['yuna','','I came up for one sunrise. Then I stayed for the next one.','both'],
      [null,'','','six'],
      ['milo','fist','YUNA! Two YEARS! You could\'ve WRITTEN!','six'],
