@@ -119,6 +119,12 @@ addEventListener('load',()=>{
   for(const [name,rects] of list)if(/^(section|h3|p|button)/.test(name))for(const e of rects)if(e.right>W-8)problems.push(state+': '+name+' is cut off');
   for(const e of document.querySelectorAll('#cup :is(.round,.cups section)'))if(e.scrollHeight>e.clientHeight+1||e.scrollWidth>e.clientWidth+1)problems.push(state+': '+e.textContent+' does not fit')
  }
+ // The bar of a replay or of photo mode: all of it on the screen, beside each other and to be clicked.
+ function reelItems(state){
+  settle();const root=document.querySelector('.reel:not([hidden])'),knobs=[...root.querySelectorAll('button,input')];
+  compare(state,[...knobs.map(e=>[e.id||e.textContent,box(e)]),...[...root.querySelectorAll('b,#photoHelp span')].map(e=>[e.id||e.textContent,textRects(e)])]);
+  for(const e of knobs){const r=e.getBoundingClientRect(),over=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);if(!e.contains(over))problems.push(state+': '+(over?.id||over?.localName)+' takes the click of '+(e.id||e.textContent))}
+ }
  // The boost streak on the dial loops forever. Only transitions have to settle.
  const settle=()=>document.getAnimations().forEach(a=>{if(Number.isFinite(a.effect.getComputedTiming().endTime))a.finish()});
  muted=true;
@@ -142,6 +148,7 @@ addEventListener('load',()=>{
  items('drift');
  run.feedbackTime=0;run.airTime=1.4;landedAt=run.time;draw();items('air');
  toggle();settle();items('pause');
+ $('shoot').click();reelItems('photo mode');$('photoClose').click();
  let barred=false;
  crashing=true;change('crash');items('crash');crashing=false;
  const drive=()=>{
@@ -155,6 +162,7 @@ addEventListener('load',()=>{
  };
  drive();drive();draw();settle();items('finish');
  const finished=mode;
+ $('watch').click();reelItems('replay');$('replayClose').click();
  race.choose(3);reset();change('ready');draw();settle();items('race ready');
  toggle();step(.01);draw();items('race countdown');
  for(let i=0;i<400;i++)step(.01);
