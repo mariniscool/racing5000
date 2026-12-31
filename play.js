@@ -156,9 +156,9 @@ function enginePitch(speed){
 }
 function volume(){
  if(!audio)return;
-  // A camera of a replay may hear the car from afar.
-  const t=audio.currentTime,active=mode==='drive'&&!muted&&!replay.still,d=run,{gain:far,pitch:shift}=replay.on?replay.ear:{gain:1,pitch:1};
-  fxBus.gain.setTargetAtTime(active?far:scenes.on&&!muted?1:0,t,.017);
+ // A camera of a replay may hear the car from afar.
+ const t=audio.currentTime,active=mode==='drive'&&!muted&&!replay.still,d=run,{gain:far,pitch:shift}=replay.on?replay.ear:{gain:1,pitch:1};
+ fxBus.gain.setTargetAtTime(active?far:scenes.on&&!muted?1:0,t,.017);
  tyreSound(d,t);boostSound(d,nitroPull,t);
  // Off the ground the wheels spin free and the engine flares under throttle.
  const pitch=enginePitch(d.speed),gas=pressed('KeyW')||pressed('ArrowUp'),[key,hz,colour]=model.voice,rpm=key*pitch.rpm*(1+nitroPull*.1+(d.air&&gas?.12:0));

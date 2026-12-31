@@ -140,7 +140,7 @@ const replay=(()=>{
  }
  // How the ride ended, where it began, and how fast the car went over the line.
  let how='',begin=0,pace=0;const ended_=()=>how,run0=()=>begin,run_=()=>pace;
- let shots=[],view='auto',shot=null;
+ let shots=[],view=reduceMotion?'chase':'auto',shot=null;
  function choose(v){view=v;shots=direct(v==='auto'?null:v);shot=null;bar.state()}
  function aim(s){
   const now=min(n,tape.steps)/TENTH,t=n*STEP-api.early+tail,k=shots.findLast(k=>k.from<=now),cut=k!==shot;
