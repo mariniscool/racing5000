@@ -121,7 +121,7 @@ soraTest('photo mode moves the camera and nothing else',({check})=>{
 });
 soraTest('photo mode goes back past the start of the road, and Enter saves',({check})=>{
  const key=(type,more)=>new KeyboardEvent(type,{bubbles:true,cancelable:true,...more});
- toggle();change('pause');photo.open();
+ toggle();change('pause');draw();photo.open();
  check(document.activeElement===$('photoSave'),'Enter presses '+document.activeElement.id);
  check(!$('photoSave').dispatchEvent(key('keydown',{code:'Enter',key:'Enter',repeat:true})),'a held Enter saves one photo after the other');
  photo.look(PI*innerHeight/(photo.view.fov*PI/180),0);

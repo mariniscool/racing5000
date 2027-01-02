@@ -131,9 +131,10 @@ soraTest('M silences also what is already playing',({check})=>{
  if(!window.AudioContext)return;
  const was=[audio,muted,music],own=[...document.scripts].filter(s=>!s.text.includes('soraTest(')).map(s=>s.text).join('\n');
  check((own.match(/\b(?:a|audio)\.destination\b/g)||[]).length===1,'something goes past the one gain that is shut');
- // Without music, and with the audio of this test gone after it: others bring one of their own.
+ // Without music and other cars, and with the audio of this test gone after it: others bring their own.
+ const modes=[race,chase],sounds=modes.map(m=>m.sound);for(const m of modes)m.sound=()=>{};
  muted=music=false;sound();const gain=speaker.gain,heard=[];gain.setTargetAtTime=v=>heard.push(v);
- try{$('mute').click();check(muted&&heard.at(-1)===0,'it sounds on');$('mute').click();check(!muted&&heard.at(-1)===1,'it stays silent')}finally{delete gain.setTargetAtTime;[audio,muted,music]=was}
+ try{$('mute').click();check(muted&&heard.at(-1)===0,'it sounds on');$('mute').click();check(!muted&&heard.at(-1)===1,'it stays silent')}finally{delete gain.setTargetAtTime;modes.forEach((m,i)=>m.sound=sounds[i]);[audio,muted,music]=was}
 });
 
 // The first place from s on with a straight road for `length` m, clear of pads and ramps.
