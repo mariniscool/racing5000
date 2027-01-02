@@ -311,7 +311,7 @@ function rivalCars(N=5,who=model,crew=()=>rivals.field){
   const dark=night.value,far=air.airState.value.y*.84,q=[lamps.attributes.position,lamps.attributes.hue,lamps.attributes.size];
   skin.envMap=teal.envMap;pool.opacity=.5*dark;pools.visible=dark>.02;
   crew().forEach(({d,pose,braking:stop,dark:off},i)=>{
-   const ahead=d.s-run.s,seen=ahead>(scenes.on?-99:-16)&&ahead<far,power=clamp(max(d.boost,d.pad)/.35);
+   const ahead=d.s-run.s,seen=ahead>(roaming()?-150:scenes.on?-99:-16)&&ahead<far,power=clamp(max(d.boost,d.pad)/.35);
    // -1: without lamps, as NOOR drives.
    braking.setX(i,off&&!stop?-1:+stop);
    if(!seen){

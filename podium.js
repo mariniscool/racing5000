@@ -225,7 +225,7 @@ const podium=(()=>{
  let bus=null;
  function cheer(won){
   if(muted)return;sound();if(!audio)return;
-  if(!bus){bus=audio.createGain();bus.connect(audio.destination)}
+  if(!bus){bus=audio.createGain();bus.connect(speaker)}
   const t=audio.currentTime+.15;bus.gain.cancelScheduledValues(0);bus.gain.setValueAtTime(1,t-.1);
   const tune=won?[[0,60,64,67],[.2,60,64,67],[.4,60,64,67],[.6,65,69,72],[1.05,64,67,72],[1.5,67,72,76,79]]:[[0,57,60,64],[.35,60,64,67],[.8,62,65,69,74]];
   for(const [at,...keys] of tune)for(const k of keys){note(k,at===tune.at(-1)[0]?2.2:.42,.055,t+at,bus);note(k-12,at===tune.at(-1)[0]?2.2:.42,.03,t+at,bus)}

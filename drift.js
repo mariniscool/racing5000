@@ -37,6 +37,8 @@ const judge=(()=>{
   }
  });
  zones.sort((a,b)=>a.from-b.from);
+ // The middle of a zone at s: where the road gets wider it keeps its distance to the edge.
+ const lane=(z,s)=>z.lane+z.side*(half(s)-half((z.from+z.to)/2));
  let score=0,pot=0,links=0,left=0,slid=0,way=0,last=null,inBend=0,wrecks=0,boosts=0,air=false,sliding=false,events=[],stats;
  const times=()=>min(MOST,1+links),tens=n=>10*round(n/10);
  function reset(d){
@@ -63,7 +65,7 @@ const judge=(()=>{
   // key all the way earns nothing more.
   if(!d.drifting||sliding&&way!==Math.sign(d.slip)){slid=0;way=Math.sign(d.slip)}
   if(sliding&&slid>LONGEST)sliding=false;
-  const z=zones.find(z=>s>=z.from&&s<z.to),within=sliding&&z&&abs(d.offset-z.lane)<wide;
+  const z=zones.find(z=>s>=z.from&&s<z.to),within=sliding&&z&&abs(d.offset-lane(z,s))<wide;
   let holds=within||d.air||d.boost>0;
   if(sliding){
    const c=corners.find(([a,b,side])=>s>=a&&s<b&&side===way);
@@ -80,7 +82,7 @@ const judge=(()=>{
   if(air&&!d.air&&pot&&d.airTime>.3){const points=tens(AIR*d.airTime);pot+=points;events.push({type:'air',points})}
   air=d.air
  }
- return {MOST,LINK,wide,zones,corners,reset,step,close:()=>end('bank',times()),take(){const e=events;events=[];return e},
+ return {MOST,LINK,wide,zones,corners,lane,reset,step,close:()=>end('bank',times()),take(){const e=events;events=[];return e},
   get score(){return score},get pot(){return tens(pot)},get times(){return times()},get left(){return left/LINK},get sliding(){return sliding},get slid(){return slid},get stats(){return stats}}
 })();
 // The mode: its zones on the road, the pot on screen, the colour of the smoke, the result
@@ -210,13 +212,13 @@ const driftRun=(()=>{
   for(const z of judge.zones){
    z.at=at_.length/3;const n=Math.ceil((z.to-z.from)/3),outer=Math.sign(z.lane)||1;
    for(let i=0;i<n;i++){
-    const a=mix(z.from,z.to,i/n),b=mix(z.from,z.to,(i+1)/n),shift=s=>z.side*(half(s)-half((z.from+z.to)/2));
+    const a=mix(z.from,z.to,i/n),b=mix(z.from,z.to,(i+1)/n);
     // A chevron needs its middle, so the floor is two strips.
     for(const [u,v] of [[-1,0],[0,1]]){
-     const q=(s,x)=>put(s,z.lane+shift(s)+x*judge.wide,.05,s-z.from,x,0,z.to-z.from);
+     const q=(s,x)=>put(s,judge.lane(z,s)+x*judge.wide,.05,s-z.from,x,0,z.to-z.from);
      q(a,u);q(a,v);q(b,v);q(a,u);q(b,v);q(b,u)
     }
-    const w=(s,y)=>put(s,z.lane+shift(s)+outer*judge.wide,.05+y*(.75+1.5*exp(-(s-z.from)/4)),s-z.from,y,1,z.to-z.from);
+    const w=(s,y)=>put(s,judge.lane(z,s)+outer*judge.wide,.05+y*(.75+1.5*exp(-(s-z.from)/4)),s-z.from,y,1,z.to-z.from);
     w(a,0);w(b,0);w(b,1);w(a,0);w(b,1);w(a,1)
    }
    z.count=at_.length/3-z.at
@@ -281,7 +283,7 @@ const driftRun=(()=>{
   // What the drift bar says while the car slides, wherever the nitro has nothing to say.
   get text(){return level&&judge.sliding?'DRIFT · '+Math.round(abs(run.slip)*57.3)+'° · '+Math.round(judge.slid)+' M':''},
   get angle(){return level&&judge.sliding?min(1,abs(run.slip)/.72):0},
-  get level(){return level},get medal(){return result?.medal||0},get root(){return mesh}}
+  get level(){return level},get clock(){return now},get medal(){return result?.medal||0},get root(){return mesh}}
 })();
 // What is on besides the time trial; without any, a race at level 0.
 const contest=()=>chase.level?chase:driftRun.level?driftRun:race;

@@ -19,7 +19,7 @@ const jukebox=(()=>{
  }
  function plug(){
   if(out)return;
-  out=audio.createGain();out.gain.value=0;wall=audio.createBiquadFilter();wall.type='lowpass';wall.frequency.value=19000;wall.Q.value=.3;wall.connect(out).connect(audio.destination)
+  out=audio.createGain();out.gain.value=0;wall=audio.createBiquadFilter();wall.type='lowpass';wall.frequency.value=19000;wall.Q.value=.3;wall.connect(out).connect(speaker)
  }
  function stop(tune,seconds){
   const t=audio.currentTime;tune.gain.gain.cancelScheduledValues(t);tune.gain.gain.setTargetAtTime(0,t,seconds/3);for(const s of tune.sources||[])s.stop(t+seconds*2);tune.over=true
@@ -41,7 +41,7 @@ const jukebox=(()=>{
  function sting(name){
   if(!audio||muted||!music)return false;
   plug();load(name).then(([buffer])=>{
-   const s=audio.createBufferSource(),g=audio.createGain();s.buffer=buffer;g.gain.value=.5;s.connect(g).connect(audio.destination);s.start();held=audio.currentTime+buffer.duration*.55
+   const s=audio.createBufferSource(),g=audio.createGain();s.buffer=buffer;g.gain.value=.5;s.connect(g).connect(speaker);s.start();held=audio.currentTime+buffer.duration*.55
   },()=>{});return true
  }
  let held=0;

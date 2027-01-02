@@ -205,9 +205,9 @@ let fxBus,fxNoise,tyreBus,squealBus,scrubBus,rocketBus,squeals,rocket,puff,shot,
 // of air, then the engine pulls harder under a rising whistle, over a soft low roar. tyreSound() and boostSound() steer them.
 // Where sound with a left and a right goes: turned over in a mirrored world, as the picture is.
 function ears(a){
- if(!world.mirrored)return a.destination;
+ if(!world.mirrored)return speaker;
  const both=a.createGain(),split=a.createChannelSplitter(2),turned=a.createChannelMerger(2);both.channelCount=2;both.channelCountMode='explicit';
- both.connect(split);split.connect(turned,0,1);split.connect(turned,1,0);turned.connect(a.destination);return both
+ both.connect(split);split.connect(turned,0,1);split.connect(turned,1,0);turned.connect(speaker);return both
 }
 function initFX(a,noise){
  fxBus=a.createGain();fxBus.gain.value=0;fxBus.connect(ears(a));

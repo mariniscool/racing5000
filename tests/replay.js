@@ -34,7 +34,8 @@ soraTest('a replay is the ride itself, to the last digit, and leaves everything 
  race.choose(2);race.heat=3;reset();watched(check,'a race',()=>soraKeys({nitro:true,dodge:null}));race.choose(0);
  chase.choose(1);chase.heat=2;reset();watched(check,'a chase',()=>chaseKeys({nitro:true}),{ends:['finish','crash']});
  chase.choose(3);reset();watched(check,'an arrest',()=>{chaseKeys();if(run.s>900)Object.assign(keys,{KeyW:false,KeyS:true})},{ends:['crash']});chase.choose(0);
- driftRun.choose(1);reset();watched(check,'a drift run',i=>soraKeys({nitro:true,dodge:null}));driftRun.choose(0)
+ // Who lets go of the gas rolls on, and who brakes brakes: that is on the tape too.
+ driftRun.choose(1);reset();watched(check,'a drift run',i=>{soraKeys({nitro:true,dodge:null});if(i%1500>1380)Object.assign(keys,{KeyW:false,KeyS:i%3000>1500})});driftRun.choose(0)
 }));
 soraTest('the replay of a crash, and of a ride through a secret place and on the bus',({check})=>inPlay(()=>{
  if(practice||world.round||world.hidden)return;
@@ -118,6 +119,29 @@ soraTest('photo mode moves the camera and nothing else',({check})=>{
  photo.look(1e5,1e5);photo.zoom(9);check(abs(photo.view.pitch)<=1.5&&photo.view.fov<=95,'it turns over');photo.zoom(.001);check(photo.view.fov>=8,'too close');
  tap('Escape');check(!photo.on&&mode==='pause'&&document.body.dataset.state==='pause'&&rideAs()===before,'the ride is another one');toggle();check(mode==='drive','no way on')
 });
+soraTest('photo mode goes back past the start of the road, and Enter saves',({check})=>{
+ const key=(type,more)=>new KeyboardEvent(type,{bubbles:true,cancelable:true,...more});
+ toggle();change('pause');photo.open();
+ check(document.activeElement===$('photoSave'),'Enter presses '+document.activeElement.id);
+ check(!$('photoSave').dispatchEvent(key('keydown',{code:'Enter',key:'Enter',repeat:true})),'a held Enter saves one photo after the other');
+ photo.look(PI*innerHeight/(photo.view.fov*PI/180),0);
+ for(const code of ['KeyW','KeyA','KeyD']){dispatchEvent(key('keydown',{code}));for(let i=0;i<120;i++)photo.steer(.05);photo.frame(0);dispatchEvent(key('keyup',{code}));
+  const e=photo.eye,s=toRoad(e,run.s,V()).x-run.s;check(e.toArray().every(Number.isFinite)&&e.distanceTo(car.position)<=70.5&&(code!=='KeyW'||s<-46),code+' leaves for '+e.toArray()+', '+s.toFixed(0)+' m on')}
+ photo.close();check(!photo.on&&mode==='pause','no way back')
+});
+// What a driver has behind them only the mirror sees: a free camera sees it all.
+soraTest('who follows far behind is there in a photo and in a replay',({check})=>inPlay(()=>{
+ if(practice||world.round||world.hidden)return;
+ const m=new T.Matrix4(),p=V(),cars=d=>{const list=[],spot=at(d.s,d.offset,d.y);scene.traverseVisible(o=>{const own=o.isInstancedMesh&&o.geometry.attributes;if(own?.braking)for(let i=0;i<o.count;i++){o.getMatrixAt(i,m);if(m.determinant()&&p.setFromMatrixPosition(m).distanceTo(spot)<2)list.push(own.siren?.getZ(i)||0)}});return list};
+ const look=(name,find)=>{
+  let d;toggle();for(let i=0;i<4000&&mode==='drive'&&!(run.s>300&&(d=find()));i++){soraKeys({dodge:null});step(.01)}
+  check(d,name+': nobody came');change('pause');
+  for(const back of [9,30,80]){d.s=run.s-back;draw();photo.open();const seen=cars(d);photo.close();check(seen.length===1&&!seen[0],name+' '+back+' m behind is drawn '+seen.length+' times, dissolved '+seen)}
+  d.s=run.s-80;draw();check(!cars(d).length,name+' is drawn for a driver who never sees it')
+ };
+ race.choose(1);reset();look('a rival',()=>rivals.field[0].d);race.choose(0);
+ chase.choose(2);reset();look('the police',()=>police.units.find(u=>u.state==='hunt'&&u.pose)?.d)
+}));
 soraTest('a photo is the picture alone, larger than the screen',async({check})=>{
  if(practice||world.hidden&&!sunset)return;
  const {createObjectURL}=URL,{click}=HTMLAnchorElement.prototype,ratio=renderer.getPixelRatio();let blob=null,name='';

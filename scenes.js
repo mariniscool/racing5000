@@ -227,8 +227,8 @@ const scenes=(()=>{
  function speak(who,text,far='',wait=0){
   hush();if(!story.people[who]?.voice||!text||!audio||muted)return;
   const out=audio.createGain(),from=audio.currentTime+.02+wait,sounds=[];out.gain.value=far==='radio'?.6:.37;
-  if(far){const low=audio.createBiquadFilter(),high=audio.createBiquadFilter();low.type='highpass';low.frequency.value=520;high.type='lowpass';high.frequency.value=2900;out.connect(low).connect(high).connect(far==='radio'?fxBus:audio.destination)}
-  else out.connect(audio.destination);
+  if(far){const low=audio.createBiquadFilter(),high=audio.createBiquadFilter();low.type='highpass';low.frequency.value=520;high.type='lowpass';high.frequency.value=2900;out.connect(low).connect(high).connect(far==='radio'?fxBus:speaker)}
+  else out.connect(speaker);
   voices[who]||=voice(who);let k=0,loud=false;
   beats(who,text).forEach((t,i)=>{
    if(!/[\p{L}\d]/u.test(text[i])){k=0;return}
@@ -250,7 +250,7 @@ const scenes=(()=>{
   if(!audio||muted)return;
   const t=audio.currentTime,o=audio.createOscillator(),low=audio.createBiquadFilter(),gain=audio.createGain();o.type='square';o.frequency.value=152;low.type='lowpass';low.frequency.value=620;gain.gain.value=0;
   for(const at of [0,.2]){gain.gain.setTargetAtTime(.075,t+at,.008);gain.gain.setTargetAtTime(0,t+at+.13,.012)}
-  o.connect(low).connect(gain).connect(audio.destination);o.start(t);o.stop(t+.45)
+  o.connect(low).connect(gain).connect(speaker);o.start(t);o.stop(t+.45)
  }
  // The words run in from the left as they are spoken.
  function reveal(){const t=$('sceneText'),all=t.textContent,k=Math.round(typed*all.length);if(typed>=1)t.replaceChildren(all);else{const rest=document.createElement('span');rest.textContent=all.slice(k);rest.className='unsaid';t.replaceChildren(all.slice(0,k),rest)}}
@@ -371,9 +371,9 @@ const scenes=(()=>{
   function hush(from,to,seconds,amp,type='bandpass'){
    if(!audio||muted)return null;
    const t=audio.currentTime,n=audio.createBufferSource(),f=audio.createBiquadFilter(),g=audio.createGain();n.buffer=fxNoise;n.loop=true;f.type=type;f.Q.value=.6;f.frequency.setValueAtTime(from,t);f.frequency.exponentialRampToValueAtTime(to,t+seconds);
-   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(amp,t+.1*seconds);g.gain.setValueAtTime(amp,t+.8*seconds);g.gain.linearRampToValueAtTime(0,t+seconds);n.connect(f).connect(g).connect(audio.destination);n.start(t);n.stop(t+seconds+.05);return g
+   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(amp,t+.1*seconds);g.gain.setValueAtTime(amp,t+.8*seconds);g.gain.linearRampToValueAtTime(0,t+seconds);n.connect(f).connect(g).connect(speaker);n.start(t);n.stop(t+seconds+.05);return g
   }
-  function rumble(){const g=hush(160,240,3.1,.5);if(!g)return;const t=audio.currentTime;for(let i=0;i<30;i++){const o=audio.createOscillator(),k=audio.createGain(),u=t+.1*i;o.type='square';o.frequency.value=74+6*(i%3);k.gain.setValueAtTime(.045,u);k.gain.exponentialRampToValueAtTime(.0001,u+.06);o.connect(k).connect(audio.destination);o.start(u);o.stop(u+.07)}}
+  function rumble(){const g=hush(160,240,3.1,.5);if(!g)return;const t=audio.currentTime;for(let i=0;i<30;i++){const o=audio.createOscillator(),k=audio.createGain(),u=t+.1*i;o.type='square';o.frequency.value=74+6*(i%3);k.gain.setValueAtTime(.045,u);k.gain.exponentialRampToValueAtTime(.0001,u+.06);o.connect(k).connect(speaker);o.start(u);o.stop(u+.07)}}
   const swish=()=>hush(700,2600,1.3,.22);
   return {enter,leave(){made.root.removeFromParent();showroom.borrow(false)},shot:shotTo,tick,draw}
  })();

@@ -9390,9 +9390,10 @@ function roadAt(s){
  return underCar
 }
 const turn=s=>angles[floor(s+24)]-angles[floor(s-7)];
-// Road coordinates of a world point near distance s, without allocating.
+// Road coordinates of a world point near distance s, without allocating. Where the road has no
+// more points, 45 m before the start, it counts straight on from the last one.
 function toRoad(p,s,to){
- for(let k=0;k<2;k++){const i=floor(s),c=centers[i],a=angles[i],dx=p.x-c.x,dz=p.z-c.z;s=i+dx*sin(a)-dz*cos(a);const l=dx*cos(a)+dz*sin(a);to.set(s,l,p.y-mix(c.y,centers[i+1].y,s-i)+drop(s,l))}
+ for(let k=0;k<2;k++){const i=clamp(floor(s),-45,total+659),c=centers[i],a=angles[i],dx=p.x-c.x,dz=p.z-c.z;s=i+dx*sin(a)-dz*cos(a);const l=dx*cos(a)+dz*sin(a);to.set(s,l,p.y-mix(c.y,centers[i+1].y,s-i)+drop(s,l))}
  return to
 }
 // Whether a point near distance s keeps r metres from every road point up to
@@ -11346,9 +11347,9 @@ let fxBus,fxNoise,tyreBus,squealBus,scrubBus,rocketBus,squeals,rocket,puff,shot,
 // of air, then the engine pulls harder under a rising whistle, over a soft low roar. tyreSound() and boostSound() steer them.
 // Where sound with a left and a right goes: turned over in a mirrored world, as the picture is.
 function ears(a){
- if(!world.mirrored)return a.destination;
+ if(!world.mirrored)return speaker;
  const both=a.createGain(),split=a.createChannelSplitter(2),turned=a.createChannelMerger(2);both.channelCount=2;both.channelCountMode='explicit';
- both.connect(split);split.connect(turned,0,1);split.connect(turned,1,0);turned.connect(a.destination);return both
+ both.connect(split);split.connect(turned,0,1);split.connect(turned,1,0);turned.connect(speaker);return both
 }
 function initFX(a,noise){
  fxBus=a.createGain();fxBus.gain.value=0;fxBus.connect(ears(a));
@@ -12748,7 +12749,7 @@ const crashFX=(()=>{
  function soundHit(){
   if(!audio||muted)return;
   const atTime=audio.currentTime;
-  bus=audio.createGain();bus.connect(audio.destination);
+  bus=audio.createGain();bus.connect(speaker);
   function sweep(from,to,delay,len,amp,noise){
    const t=atTime+delay,env=audio.createGain(),src=noise?audio.createBufferSource():audio.createOscillator();
    let tone=src;
@@ -12841,7 +12842,7 @@ const crashFX=(()=>{
   if(spot&&elapsed===2.62)stop();
   return elapsed<2.62
  }
- return {root,begin,stop,animate,advance,get age(){return elapsed},get wall(){return !!spot},mute(){if(bus)bus.gain.value=0}}
+ return {root,begin,stop,animate,advance,get age(){return elapsed},get wall(){return !!spot}}
 })();
 
 </script><script>
@@ -13177,7 +13178,7 @@ function rivalCars(N=5,who=model,crew=()=>rivals.field){
   const dark=night.value,far=air.airState.value.y*.84,q=[lamps.attributes.position,lamps.attributes.hue,lamps.attributes.size];
   skin.envMap=teal.envMap;pool.opacity=.5*dark;pools.visible=dark>.02;
   crew().forEach(({d,pose,braking:stop,dark:off},i)=>{
-   const ahead=d.s-run.s,seen=ahead>(scenes.on?-99:-16)&&ahead<far,power=clamp(max(d.boost,d.pad)/.35);
+   const ahead=d.s-run.s,seen=ahead>(roaming()?-150:scenes.on?-99:-16)&&ahead<far,power=clamp(max(d.boost,d.pad)/.35);
    // -1: without lamps, as NOOR drives.
    braking.setX(i,off&&!stop?-1:+stop);
    if(!seen){
@@ -13940,7 +13941,7 @@ look.x+=.3*bent;look.z*=1.-bent;`);
   s.fragmentShader='flat varying float veil;\n'+s.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
 if(veil>fract(52.9829*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.00584)))))discard;`)
  };
- const veiled=(s,l)=>{const ds=s-run.s;return mode!=='drive'&&mode!=='pause'||police.held||replay.on?0:smoothstep(-3,-4.6,ds)*smoothstep(-15,-12.5,ds)*(1-smoothstep(1.8,2.7,abs(l-mix(run.offset,run.follow,clamp(-ds/9)))))};
+ const veiled=(s,l)=>{const ds=s-run.s;return mode!=='drive'&&mode!=='pause'||police.held||roaming()?0:smoothstep(-3,-4.6,ds)*smoothstep(-15,-12.5,ds)*(1-smoothstep(1.8,2.7,abs(l-mix(run.offset,run.follow,clamp(-ds/9)))))};
  const kinds=['cruiser','heavy'].map(id=>{
   const data=policeCar[id],body=carShape(data.body),wheel=carShape(data.wheel);
   // Drawn from two lists: what the camera sees, and what the mirror sees.
@@ -14089,8 +14090,8 @@ if(veil>fract(52.9829*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.00584)))))di
   nGlow=nPool=nShade=nBlock=0;for(const k of kinds)for(const o of k.lists)o.n=o.wheeled=0;for(const l of lights)l.power=0;
   skin.envMap=teal.envMap;
   const close=[];
-  // The camera sees the cars from beside the player on, the mirror the nearest behind: up to
-  // three, fewer when there is a lot ahead.
+  // The camera sees the cars from beside the player on, and a free one them all. The mirror has the
+  // nearest behind: up to three, fewer when there is a lot ahead.
   const all=[];
   for(const u of police.units)if(u.d&&u.pose&&inSight(u.d.s)){
    const {d,pose}=u;
@@ -14101,7 +14102,7 @@ if(veil>fract(52.9829*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.00584)))))di
   all.sort((a,b)=>b[1].s-a[1].s);
   const most=clamp(6-all.filter(([,c])=>c.s>run.s-13).length,1,3);let behind=0;
   for(const [kind,c] of all){
-   const lists=[];if(c.s>run.s-13)lists.push(0);if(c.s<run.s+1&&behind++<most)lists.push(1);
+   const lists=[];if(roaming()||c.s>run.s-13)lists.push(0);if(c.s<run.s+1&&behind++<most)lists.push(1);
    const rb=lists.length&&put(kind,lists,c);if(rb&&c.siren)close.push([abs(c.s-run.s-3),c.s,c.offset,2,...rb])
   }
   let f=0,k=0;
@@ -14370,6 +14371,8 @@ const judge=(()=>{
   }
  });
  zones.sort((a,b)=>a.from-b.from);
+ // The middle of a zone at s: where the road gets wider it keeps its distance to the edge.
+ const lane=(z,s)=>z.lane+z.side*(half(s)-half((z.from+z.to)/2));
  let score=0,pot=0,links=0,left=0,slid=0,way=0,last=null,inBend=0,wrecks=0,boosts=0,air=false,sliding=false,events=[],stats;
  const times=()=>min(MOST,1+links),tens=n=>10*round(n/10);
  function reset(d){
@@ -14396,7 +14399,7 @@ const judge=(()=>{
   // key all the way earns nothing more.
   if(!d.drifting||sliding&&way!==Math.sign(d.slip)){slid=0;way=Math.sign(d.slip)}
   if(sliding&&slid>LONGEST)sliding=false;
-  const z=zones.find(z=>s>=z.from&&s<z.to),within=sliding&&z&&abs(d.offset-z.lane)<wide;
+  const z=zones.find(z=>s>=z.from&&s<z.to),within=sliding&&z&&abs(d.offset-lane(z,s))<wide;
   let holds=within||d.air||d.boost>0;
   if(sliding){
    const c=corners.find(([a,b,side])=>s>=a&&s<b&&side===way);
@@ -14413,7 +14416,7 @@ const judge=(()=>{
   if(air&&!d.air&&pot&&d.airTime>.3){const points=tens(AIR*d.airTime);pot+=points;events.push({type:'air',points})}
   air=d.air
  }
- return {MOST,LINK,wide,zones,corners,reset,step,close:()=>end('bank',times()),take(){const e=events;events=[];return e},
+ return {MOST,LINK,wide,zones,corners,lane,reset,step,close:()=>end('bank',times()),take(){const e=events;events=[];return e},
   get score(){return score},get pot(){return tens(pot)},get times(){return times()},get left(){return left/LINK},get sliding(){return sliding},get slid(){return slid},get stats(){return stats}}
 })();
 // The mode: its zones on the road, the pot on screen, the colour of the smoke, the result
@@ -14543,13 +14546,13 @@ const driftRun=(()=>{
   for(const z of judge.zones){
    z.at=at_.length/3;const n=Math.ceil((z.to-z.from)/3),outer=Math.sign(z.lane)||1;
    for(let i=0;i<n;i++){
-    const a=mix(z.from,z.to,i/n),b=mix(z.from,z.to,(i+1)/n),shift=s=>z.side*(half(s)-half((z.from+z.to)/2));
+    const a=mix(z.from,z.to,i/n),b=mix(z.from,z.to,(i+1)/n);
     // A chevron needs its middle, so the floor is two strips.
     for(const [u,v] of [[-1,0],[0,1]]){
-     const q=(s,x)=>put(s,z.lane+shift(s)+x*judge.wide,.05,s-z.from,x,0,z.to-z.from);
+     const q=(s,x)=>put(s,judge.lane(z,s)+x*judge.wide,.05,s-z.from,x,0,z.to-z.from);
      q(a,u);q(a,v);q(b,v);q(a,u);q(b,v);q(b,u)
     }
-    const w=(s,y)=>put(s,z.lane+shift(s)+outer*judge.wide,.05+y*(.75+1.5*exp(-(s-z.from)/4)),s-z.from,y,1,z.to-z.from);
+    const w=(s,y)=>put(s,judge.lane(z,s)+outer*judge.wide,.05+y*(.75+1.5*exp(-(s-z.from)/4)),s-z.from,y,1,z.to-z.from);
     w(a,0);w(b,0);w(b,1);w(a,0);w(b,1);w(a,1)
    }
    z.count=at_.length/3-z.at
@@ -14614,7 +14617,7 @@ const driftRun=(()=>{
   // What the drift bar says while the car slides, wherever the nitro has nothing to say.
   get text(){return level&&judge.sliding?'DRIFT · '+Math.round(abs(run.slip)*57.3)+'° · '+Math.round(judge.slid)+' M':''},
   get angle(){return level&&judge.sliding?min(1,abs(run.slip)/.72):0},
-  get level(){return level},get medal(){return result?.medal||0},get root(){return mesh}}
+  get level(){return level},get clock(){return now},get medal(){return result?.medal||0},get root(){return mesh}}
 })();
 // What is on besides the time trial; without any, a race at level 0.
 const contest=()=>chase.level?chase:driftRun.level?driftRun:race;
@@ -14790,8 +14793,11 @@ const career=(()=>{
  // What a step asks, in a few words.
  const asks=s=>s.asks||({ride:'REACH THE FINISH',race:places[s.goal],duel:'BEAT '+s.chapter.id.toUpperCase(),chase:s.goal?s.goal+' TAKEDOWNS AND ESCAPE':'ESCAPE',drift:medals[s.goal]+' OR BETTER',secret:'FIND THE PLACE IN THE PHOTO'})[s.kind];
  const crewOf=s=>s.crew?.map(id=>({name:story.people[id].name,color:story.people[id].color,car:rivals.duels[id]?.car}));
+ // Whatever was chosen before the step is off.
+ const clear=()=>{race.choose(0);chase.choose(0);driftRun.choose(0)};
  // The ride of this step, always the same one.
  function set(){
+  clear();
   if(step.kind==='duel')race.choose(1,{alone:step.chapter.id});
   if(step.kind==='race')race.choose(step.level,{crew:crewOf(step)});
   if(step.kind==='chase')chase.choose(step.level);
@@ -14861,7 +14867,7 @@ const career=(()=>{
   const s=step,go=()=>{const next=story.next();if(result.first&&next&&s.kind!=='duel')begin(next);else show(s.kind==='duel'&&result.first?s.chapter:null)};
   if(!s.after){go();return}
   // Both cars stand still behind the line.
-  race.choose(0);chase.choose(0);driftRun.choose(0);reset();const offset=world.mirrored?2.4:-2.4;Object.assign(run,{s:total+world.stage,offset,follow:offset});outro=1;
+  clear();reset();const offset=world.mirrored?2.4:-2.4;Object.assign(run,{s:total+world.stage,offset,follow:offset});outro=1;
   scenes.play(s.after,{who:there(s.after),team:s.teams?.[1],from:s.chapter},go)
  }
 
@@ -17055,7 +17061,7 @@ const jukebox=(()=>{
  }
  function plug(){
   if(out)return;
-  out=audio.createGain();out.gain.value=0;wall=audio.createBiquadFilter();wall.type='lowpass';wall.frequency.value=19000;wall.Q.value=.3;wall.connect(out).connect(audio.destination)
+  out=audio.createGain();out.gain.value=0;wall=audio.createBiquadFilter();wall.type='lowpass';wall.frequency.value=19000;wall.Q.value=.3;wall.connect(out).connect(speaker)
  }
  function stop(tune,seconds){
   const t=audio.currentTime;tune.gain.gain.cancelScheduledValues(t);tune.gain.gain.setTargetAtTime(0,t,seconds/3);for(const s of tune.sources||[])s.stop(t+seconds*2);tune.over=true
@@ -17077,7 +17083,7 @@ const jukebox=(()=>{
  function sting(name){
   if(!audio||muted||!music)return false;
   plug();load(name).then(([buffer])=>{
-   const s=audio.createBufferSource(),g=audio.createGain();s.buffer=buffer;g.gain.value=.5;s.connect(g).connect(audio.destination);s.start();held=audio.currentTime+buffer.duration*.55
+   const s=audio.createBufferSource(),g=audio.createGain();s.buffer=buffer;g.gain.value=.5;s.connect(g).connect(speaker);s.start();held=audio.currentTime+buffer.duration*.55
   },()=>{});return true
  }
  let held=0;
@@ -17329,8 +17335,8 @@ const scenes=(()=>{
  function speak(who,text,far='',wait=0){
   hush();if(!story.people[who]?.voice||!text||!audio||muted)return;
   const out=audio.createGain(),from=audio.currentTime+.02+wait,sounds=[];out.gain.value=far==='radio'?.6:.37;
-  if(far){const low=audio.createBiquadFilter(),high=audio.createBiquadFilter();low.type='highpass';low.frequency.value=520;high.type='lowpass';high.frequency.value=2900;out.connect(low).connect(high).connect(far==='radio'?fxBus:audio.destination)}
-  else out.connect(audio.destination);
+  if(far){const low=audio.createBiquadFilter(),high=audio.createBiquadFilter();low.type='highpass';low.frequency.value=520;high.type='lowpass';high.frequency.value=2900;out.connect(low).connect(high).connect(far==='radio'?fxBus:speaker)}
+  else out.connect(speaker);
   voices[who]||=voice(who);let k=0,loud=false;
   beats(who,text).forEach((t,i)=>{
    if(!/[\p{L}\d]/u.test(text[i])){k=0;return}
@@ -17352,7 +17358,7 @@ const scenes=(()=>{
   if(!audio||muted)return;
   const t=audio.currentTime,o=audio.createOscillator(),low=audio.createBiquadFilter(),gain=audio.createGain();o.type='square';o.frequency.value=152;low.type='lowpass';low.frequency.value=620;gain.gain.value=0;
   for(const at of [0,.2]){gain.gain.setTargetAtTime(.075,t+at,.008);gain.gain.setTargetAtTime(0,t+at+.13,.012)}
-  o.connect(low).connect(gain).connect(audio.destination);o.start(t);o.stop(t+.45)
+  o.connect(low).connect(gain).connect(speaker);o.start(t);o.stop(t+.45)
  }
  // The words run in from the left as they are spoken.
  function reveal(){const t=$('sceneText'),all=t.textContent,k=Math.round(typed*all.length);if(typed>=1)t.replaceChildren(all);else{const rest=document.createElement('span');rest.textContent=all.slice(k);rest.className='unsaid';t.replaceChildren(all.slice(0,k),rest)}}
@@ -17473,9 +17479,9 @@ const scenes=(()=>{
   function hush(from,to,seconds,amp,type='bandpass'){
    if(!audio||muted)return null;
    const t=audio.currentTime,n=audio.createBufferSource(),f=audio.createBiquadFilter(),g=audio.createGain();n.buffer=fxNoise;n.loop=true;f.type=type;f.Q.value=.6;f.frequency.setValueAtTime(from,t);f.frequency.exponentialRampToValueAtTime(to,t+seconds);
-   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(amp,t+.1*seconds);g.gain.setValueAtTime(amp,t+.8*seconds);g.gain.linearRampToValueAtTime(0,t+seconds);n.connect(f).connect(g).connect(audio.destination);n.start(t);n.stop(t+seconds+.05);return g
+   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(amp,t+.1*seconds);g.gain.setValueAtTime(amp,t+.8*seconds);g.gain.linearRampToValueAtTime(0,t+seconds);n.connect(f).connect(g).connect(speaker);n.start(t);n.stop(t+seconds+.05);return g
   }
-  function rumble(){const g=hush(160,240,3.1,.5);if(!g)return;const t=audio.currentTime;for(let i=0;i<30;i++){const o=audio.createOscillator(),k=audio.createGain(),u=t+.1*i;o.type='square';o.frequency.value=74+6*(i%3);k.gain.setValueAtTime(.045,u);k.gain.exponentialRampToValueAtTime(.0001,u+.06);o.connect(k).connect(audio.destination);o.start(u);o.stop(u+.07)}}
+  function rumble(){const g=hush(160,240,3.1,.5);if(!g)return;const t=audio.currentTime;for(let i=0;i<30;i++){const o=audio.createOscillator(),k=audio.createGain(),u=t+.1*i;o.type='square';o.frequency.value=74+6*(i%3);k.gain.setValueAtTime(.045,u);k.gain.exponentialRampToValueAtTime(.0001,u+.06);o.connect(k).connect(speaker);o.start(u);o.stop(u+.07)}}
   const swish=()=>hush(700,2600,1.3,.22);
   return {enter,leave(){made.root.removeFromParent();showroom.borrow(false)},shot:shotTo,tick,draw}
  })();
@@ -17746,7 +17752,7 @@ const photo=(()=>{
   from=document.body.dataset.state;document.body.dataset.state='photo';on=true;root.hidden=false;
   // The picture as it is, from where the lens is now.
   camera.getWorldDirection(dir);eye.copy(camera.position);yaw=Math.atan2(-dir.x,-dir.z);pitch=Math.asin(clamp(dir.y,-1,1));tilt=0;fov=camera.fov;
-  for(const k in down)delete down[k];$('photoClose').focus();draw()
+  for(const k in down)delete down[k];shot.focus();draw()
  }
  function close(){
   if(!on)return;
@@ -17776,7 +17782,7 @@ const photo=(()=>{
   }
   const c=car.position,d=eye.distanceTo(c);if(d>REACH)eye.sub(c).multiplyScalar(REACH/d).add(c);
   toRoad(eye,run.s,spot);toRoad(eye,spot.x,spot);
-  const {x:s,y:l}=spot,over=abs(l)<out(s,l)+8;
+  const {x:s,y:l}=spot,over=s>=-45&&abs(l)<out(s,l)+8;
   if(over)eye.y=max(eye.y,at(s,l,.25).y);
   if(!detour&&!tunnel(s))eye.y=max(eye.y,-7.5,over?-99:terrain.facet(eye.x,eye.z)+.4)
  }
@@ -17786,7 +17792,7 @@ const photo=(()=>{
   for(const [at,hz] of [[0,3400],[.075,2100]]){
    const t=audio.currentTime+at,n=audio.createBufferSource(),band=audio.createBiquadFilter(),gain=audio.createGain();
    n.buffer=fxNoise;band.type='bandpass';band.frequency.value=hz;gain.gain.setValueAtTime(.9,t);gain.gain.exponentialRampToValueAtTime(.001,t+.045);
-   n.connect(band).connect(gain).connect(audio.destination);n.start(t,Math.random());n.stop(t+.05)
+   n.connect(band).connect(gain).connect(speaker);n.start(t,Math.random());n.stop(t+.05)
   }
  }
  // One picture as large as the screen twice over, but no wider than 4K.
@@ -17816,6 +17822,8 @@ const photo=(()=>{
  addEventListener('keydown',e=>{
   if(!on||e.altKey||e.ctrlKey||e.metaKey||['KeyM','KeyN','Tab'].includes(e.code))return;
   e.stopImmediatePropagation();down[e.code]=true;
+  // A held Enter, also the one that opened this, would save photo after photo.
+  if(e.repeat&&e.key==='Enter'){e.preventDefault();return}
   if(['Enter','Space'].includes(e.code)&&e.target.closest?.('button'))return;
   e.preventDefault();if(e.key==='+'||e.key==='=')zoom(.93);else if(e.key==='-')zoom(1/.93);
   if(e.repeat)return;
@@ -17933,12 +17941,14 @@ function toggle(){
 function clearInput(){keys={}}
 // A recorded engine, wind and tyre wash; the music is in jukebox.js.
 let filter,timbre,finishBus,gear=0,shiftEnd=0,layers=[],busEngine,busLoop;
-let audio,engine,hiss,wind,echo;
+let audio,speaker,engine,hiss,wind,echo;
 function sound(){
  if(!window.AudioContext)return;
  if(!audio){
   const a=audio=new AudioContext();
-  const gain=()=>{let g=a.createGain();g.gain.value=0;g.connect(a.destination);return g};
+  // All sound goes through here, so that M silences also what is already playing.
+  speaker=a.createGain();speaker.connect(a.destination);
+  const gain=()=>{let g=a.createGain();g.gain.value=0;g.connect(speaker);return g};
   engine=gain();hiss=gain();finishBus=gain();
   // The engine is recorded: loops of a real straight six held at known rpm, which
   // volume() cross-fades and re-pitches to the car's rpm. A low-pass filter
@@ -17988,6 +17998,7 @@ function volume(){
  if(!audio)return;
  // A camera of a replay may hear the car from afar.
  const t=audio.currentTime,active=mode==='drive'&&!muted&&!replay.still,d=run,{gain:far,pitch:shift}=replay.on?replay.ear:{gain:1,pitch:1};
+ speaker.gain.setTargetAtTime(muted?0:1,t,.01);
  fxBus.gain.setTargetAtTime(active?far:scenes.on&&!muted?1:0,t,.017);
  tyreSound(d,t);boostSound(d,nitroPull,t);
  // Off the ground the wheels spin free and the engine flares under throttle.
@@ -18921,7 +18932,7 @@ const showroom=(()=>{
  for(const b of $('garageTabs').children)b.onclick=()=>turnTo(b.dataset.page);
  // Sounds of its own, since those of a ride are off here.
  let bus=null;
- function ready(){if(muted)return false;sound();if(!audio)return false;if(!bus){bus=audio.createGain();bus.connect(audio.destination)}return true}
+ function ready(){if(muted)return false;sound();if(!audio)return false;if(!bus){bus=audio.createGain();bus.connect(speaker)}return true}
  function chime(){if(ready())[64,71,76,83].forEach((key,i)=>note(key,.5,.07,audio.currentTime+.07*i,bus))}
  function rev(){
   if(!ready())return;
@@ -19234,7 +19245,7 @@ const podium=(()=>{
  let bus=null;
  function cheer(won){
   if(muted)return;sound();if(!audio)return;
-  if(!bus){bus=audio.createGain();bus.connect(audio.destination)}
+  if(!bus){bus=audio.createGain();bus.connect(speaker)}
   const t=audio.currentTime+.15;bus.gain.cancelScheduledValues(0);bus.gain.setValueAtTime(1,t-.1);
   const tune=won?[[0,60,64,67],[.2,60,64,67],[.4,60,64,67],[.6,65,69,72],[1.05,64,67,72],[1.5,67,72,76,79]]:[[0,57,60,64],[.35,60,64,67],[.8,62,65,69,74]];
   for(const [at,...keys] of tune)for(const k of keys){note(k,at===tune.at(-1)[0]?2.2:.42,.055,t+at,bus);note(k-12,at===tune.at(-1)[0]?2.2:.42,.03,t+at,bus)}
@@ -19353,7 +19364,7 @@ const podium=(()=>{
  showSound();
  $('mute').onclick=()=>{
   muted=!muted;
-  if(muted)crashFX.mute();else sound();
+  if(!muted)sound();
   showSound();volume()
  };
  $('music').onclick=()=>{
@@ -19377,8 +19388,8 @@ const podium=(()=>{
   if(['Enter','Space'].includes(e.code)&&e.target.closest?.('button,a,summary'))return;
   if(drivingKeys.includes(e.code)||e.code==='Enter')e.preventDefault();
   if(drivingKeys.includes(e.code))held[e.code]=true;
-  // A key still held through a restart only sends repeats.
-  if(mode==='drive'&&drivingKeys.includes(e.code))keys[e.code]=true;
+  // A key still held through a restart only sends repeats. A drift needs a fresh press.
+  if(mode==='drive'&&drivingKeys.includes(e.code)&&!(e.repeat&&e.code==='Space'))keys[e.code]=true;
   if(e.repeat)return;
   switch(e.code){
    case 'KeyM':$('mute').click();return;

@@ -73,9 +73,10 @@ function roadAt(s){
  return underCar
 }
 const turn=s=>angles[floor(s+24)]-angles[floor(s-7)];
-// Road coordinates of a world point near distance s, without allocating.
+// Road coordinates of a world point near distance s, without allocating. Where the road has no
+// more points, 45 m before the start, it counts straight on from the last one.
 function toRoad(p,s,to){
- for(let k=0;k<2;k++){const i=floor(s),c=centers[i],a=angles[i],dx=p.x-c.x,dz=p.z-c.z;s=i+dx*sin(a)-dz*cos(a);const l=dx*cos(a)+dz*sin(a);to.set(s,l,p.y-mix(c.y,centers[i+1].y,s-i)+drop(s,l))}
+ for(let k=0;k<2;k++){const i=clamp(floor(s),-45,total+659),c=centers[i],a=angles[i],dx=p.x-c.x,dz=p.z-c.z;s=i+dx*sin(a)-dz*cos(a);const l=dx*cos(a)+dz*sin(a);to.set(s,l,p.y-mix(c.y,centers[i+1].y,s-i)+drop(s,l))}
  return to
 }
 // Whether a point near distance s keeps r metres from every road point up to

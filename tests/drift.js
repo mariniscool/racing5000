@@ -6,7 +6,7 @@ function drifted({swing=false,nitro=false,each=()=>{}}={}){
   if(!swing)soraKeys({nitro,dodge:null});
   else{
    const s=run.s,v=run.speed,z=judge.zones.find(z=>z.to>s+4&&!z.done),c=judge.corners.find(([a,b])=>s>=a-.2*v&&s<b),wide=half(s)-2.9;
-   const near=z&&s>z.from-5,to=clamp(z&&z.from-s<.7*v?z.lane:c?c[2]*1.5:0,-wide,wide),off=to-run.offset-.25*run.lateral;
+   const near=z&&s>z.from-5,to=clamp(z&&z.from-s<.7*v?judge.lane(z,max(s,z.from)):c?c[2]*1.5:0,-wide,wide),off=to-run.offset-.25*run.lateral;
    let right=off>.12,left=off<-.12;if(!right&&!left&&near){right=run.steer>0;left=!right}
    Object.assign(keys,{KeyW:true,KeyS:false,Space:!!(c||z&&z.from-s<.5*v),KeyD:right,KeyA:left})
   }
@@ -51,10 +51,24 @@ soraTest('every zone lies on the road, clear of ramps, pads and crossings',({che
  zones.forEach((z,i)=>{
   const label='zone at '+z.from;
   check(z.to>z.from+20&&z.from>0&&z.to<total&&(!i||z.from>=zones[i-1].to),label+': its length or order');
-  for(let s=z.from;s<=z.to;s+=4)check(abs(z.lane)+wide<half(s)-.2,label+': over the edge');
+  for(let s=z.from;s<=z.to;s+=4)check(abs(judge.lane(z,s))+wide<half(s)-.2,label+': over the edge');
   if(judge.corners.some(([a,b])=>z.from>=a&&z.to<=b))return;
-  for(const [s,l] of [...ramps,...pads])check(!(s>z.from-10&&s<z.to+10&&abs(l*spread(s)-z.lane)<wide+1.4),label+': on a ramp or pad');
+  for(const [s,l] of [...ramps,...pads])check(!(s>z.from-10&&s<z.to+10&&abs(l*spread(s)-judge.lane(z,s))<wide+1.4),label+': on a ramp or pad');
   check(!crossings.some(s=>s>z.from-12&&s<z.to+12),label+': on a crossing')
+ })
+});
+soraTest('a zone counts where it is drawn, also where the road gets wider or narrower',({check})=>{
+ if(practice)return;
+ inDrift(()=>{
+  driftRun.choose(1);reset();const {position,look}=driftRun.root.geometry.attributes,p=V(),q=V(),car=createDrive();
+  for(const z of judge.zones)for(let i=z.at;i<z.at+z.count;i+=18){
+   // The middle of the arrows, where a piece of the zone begins.
+   const s=z.from+look.getX(i+1);toRoad(p.fromBufferAttribute(position,i+1),s,q);check(!look.getY(i+1)&&abs(q.x-s)<.1,'not its middle');
+   for(const [off,counts] of [[-1.8,true],[1.8,true],[-2,false],[2,false]]){
+    judge.reset(car);Object.assign(car,{s:s+.6,offset:q.y+off,speed:60,drifting:true,slip:.5});judge.step(car,.01,s);
+    if(s+.6<z.to)check(z.got>0===counts,'the zone at '+z.from+', '+off+' m off its middle at '+s.toFixed(0)+' m: '+z.got)
+   }
+  }
  })
 });
 // The judge alone, with a car that is told what to do.

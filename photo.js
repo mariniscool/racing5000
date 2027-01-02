@@ -10,7 +10,7 @@ const photo=(()=>{
   from=document.body.dataset.state;document.body.dataset.state='photo';on=true;root.hidden=false;
   // The picture as it is, from where the lens is now.
   camera.getWorldDirection(dir);eye.copy(camera.position);yaw=Math.atan2(-dir.x,-dir.z);pitch=Math.asin(clamp(dir.y,-1,1));tilt=0;fov=camera.fov;
-  for(const k in down)delete down[k];$('photoClose').focus();draw()
+  for(const k in down)delete down[k];shot.focus();draw()
  }
  function close(){
   if(!on)return;
@@ -40,7 +40,7 @@ const photo=(()=>{
   }
   const c=car.position,d=eye.distanceTo(c);if(d>REACH)eye.sub(c).multiplyScalar(REACH/d).add(c);
   toRoad(eye,run.s,spot);toRoad(eye,spot.x,spot);
-  const {x:s,y:l}=spot,over=abs(l)<out(s,l)+8;
+  const {x:s,y:l}=spot,over=s>=-45&&abs(l)<out(s,l)+8;
   if(over)eye.y=max(eye.y,at(s,l,.25).y);
   if(!detour&&!tunnel(s))eye.y=max(eye.y,-7.5,over?-99:terrain.facet(eye.x,eye.z)+.4)
  }
@@ -50,7 +50,7 @@ const photo=(()=>{
   for(const [at,hz] of [[0,3400],[.075,2100]]){
    const t=audio.currentTime+at,n=audio.createBufferSource(),band=audio.createBiquadFilter(),gain=audio.createGain();
    n.buffer=fxNoise;band.type='bandpass';band.frequency.value=hz;gain.gain.setValueAtTime(.9,t);gain.gain.exponentialRampToValueAtTime(.001,t+.045);
-   n.connect(band).connect(gain).connect(audio.destination);n.start(t,Math.random());n.stop(t+.05)
+   n.connect(band).connect(gain).connect(speaker);n.start(t,Math.random());n.stop(t+.05)
   }
  }
  // One picture as large as the screen twice over, but no wider than 4K.
@@ -80,6 +80,8 @@ const photo=(()=>{
  addEventListener('keydown',e=>{
   if(!on||e.altKey||e.ctrlKey||e.metaKey||['KeyM','KeyN','Tab'].includes(e.code))return;
   e.stopImmediatePropagation();down[e.code]=true;
+  // A held Enter, also the one that opened this, would save photo after photo.
+  if(e.repeat&&e.key==='Enter'){e.preventDefault();return}
   if(['Enter','Space'].includes(e.code)&&e.target.closest?.('button'))return;
   e.preventDefault();if(e.key==='+'||e.key==='=')zoom(.93);else if(e.key==='-')zoom(1/.93);
   if(e.repeat)return;

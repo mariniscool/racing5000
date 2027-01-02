@@ -395,7 +395,7 @@ look.x+=.3*bent;look.z*=1.-bent;`);
   s.fragmentShader='flat varying float veil;\n'+s.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
 if(veil>fract(52.9829*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.00584)))))discard;`)
  };
- const veiled=(s,l)=>{const ds=s-run.s;return mode!=='drive'&&mode!=='pause'||police.held||replay.on?0:smoothstep(-3,-4.6,ds)*smoothstep(-15,-12.5,ds)*(1-smoothstep(1.8,2.7,abs(l-mix(run.offset,run.follow,clamp(-ds/9)))))};
+ const veiled=(s,l)=>{const ds=s-run.s;return mode!=='drive'&&mode!=='pause'||police.held||roaming()?0:smoothstep(-3,-4.6,ds)*smoothstep(-15,-12.5,ds)*(1-smoothstep(1.8,2.7,abs(l-mix(run.offset,run.follow,clamp(-ds/9)))))};
  const kinds=['cruiser','heavy'].map(id=>{
   const data=policeCar[id],body=carShape(data.body),wheel=carShape(data.wheel);
   // Drawn from two lists: what the camera sees, and what the mirror sees.
@@ -544,8 +544,8 @@ if(veil>fract(52.9829*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.00584)))))di
   nGlow=nPool=nShade=nBlock=0;for(const k of kinds)for(const o of k.lists)o.n=o.wheeled=0;for(const l of lights)l.power=0;
   skin.envMap=teal.envMap;
   const close=[];
-  // The camera sees the cars from beside the player on, the mirror the nearest behind: up to
-  // three, fewer when there is a lot ahead.
+  // The camera sees the cars from beside the player on, and a free one them all. The mirror has the
+  // nearest behind: up to three, fewer when there is a lot ahead.
   const all=[];
   for(const u of police.units)if(u.d&&u.pose&&inSight(u.d.s)){
    const {d,pose}=u;
@@ -556,7 +556,7 @@ if(veil>fract(52.9829*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.00584)))))di
   all.sort((a,b)=>b[1].s-a[1].s);
   const most=clamp(6-all.filter(([,c])=>c.s>run.s-13).length,1,3);let behind=0;
   for(const [kind,c] of all){
-   const lists=[];if(c.s>run.s-13)lists.push(0);if(c.s<run.s+1&&behind++<most)lists.push(1);
+   const lists=[];if(roaming()||c.s>run.s-13)lists.push(0);if(c.s<run.s+1&&behind++<most)lists.push(1);
    const rb=lists.length&&put(kind,lists,c);if(rb&&c.siren)close.push([abs(c.s-run.s-3),c.s,c.offset,2,...rb])
   }
   let f=0,k=0;

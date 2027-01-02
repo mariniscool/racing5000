@@ -306,7 +306,7 @@ const showroom=(()=>{
  for(const b of $('garageTabs').children)b.onclick=()=>turnTo(b.dataset.page);
  // Sounds of its own, since those of a ride are off here.
  let bus=null;
- function ready(){if(muted)return false;sound();if(!audio)return false;if(!bus){bus=audio.createGain();bus.connect(audio.destination)}return true}
+ function ready(){if(muted)return false;sound();if(!audio)return false;if(!bus){bus=audio.createGain();bus.connect(speaker)}return true}
  function chime(){if(ready())[64,71,76,83].forEach((key,i)=>note(key,.5,.07,audio.currentTime+.07*i,bus))}
  function rev(){
   if(!ready())return;

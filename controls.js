@@ -80,7 +80,7 @@
  showSound();
  $('mute').onclick=()=>{
   muted=!muted;
-  if(muted)crashFX.mute();else sound();
+  if(!muted)sound();
   showSound();volume()
  };
  $('music').onclick=()=>{
@@ -104,8 +104,8 @@
   if(['Enter','Space'].includes(e.code)&&e.target.closest?.('button,a,summary'))return;
   if(drivingKeys.includes(e.code)||e.code==='Enter')e.preventDefault();
   if(drivingKeys.includes(e.code))held[e.code]=true;
-  // A key still held through a restart only sends repeats.
-  if(mode==='drive'&&drivingKeys.includes(e.code))keys[e.code]=true;
+  // A key still held through a restart only sends repeats. A drift needs a fresh press.
+  if(mode==='drive'&&drivingKeys.includes(e.code)&&!(e.repeat&&e.code==='Space'))keys[e.code]=true;
   if(e.repeat)return;
   switch(e.code){
    case 'KeyM':$('mute').click();return;

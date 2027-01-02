@@ -120,6 +120,21 @@ soraTest('input and HUD writes',({check})=>{
  check(!writes.length,'unchanged frame wrote '+writes.map(r=>(r.target.id||r.target.parentNode?.id)+':'+(r.attributeName||r.type)));
 });
 
+soraTest('a key held through a pause drives on, but a drift needs a fresh press',({check})=>{
+ const key=(type,code,repeat=false)=>dispatchEvent(new KeyboardEvent(type,{code,repeat}));
+ toggle();for(const code of ['KeyW','Space'])key('keydown',code);check(pressed('KeyW')&&pressed('Space'),'keys');
+ change('pause');toggle();for(const code of ['KeyW','Space'])key('keydown',code,true);
+ check(pressed('KeyW')&&!pressed('Space'),'the repeats of a held Space start a drift');
+ key('keyup','Space');key('keydown','Space');check(pressed('Space'),'a fresh press does nothing');for(const code of ['KeyW','Space'])key('keyup',code)
+});
+soraTest('M silences also what is already playing',({check})=>{
+ if(!window.AudioContext)return;
+ const was=muted,own=[...document.scripts].filter(s=>!s.text.includes('soraTest(')).map(s=>s.text).join('\n');
+ check((own.match(/\b(?:a|audio)\.destination\b/g)||[]).length===1,'something goes past the one gain that is shut');
+ muted=false;sound();const gain=speaker.gain,heard=[];gain.setTargetAtTime=v=>heard.push(v);
+ try{$('mute').click();check(muted&&heard.at(-1)===0,'it sounds on');$('mute').click();check(!muted&&heard.at(-1)===1,'it stays silent')}finally{delete gain.setTargetAtTime;muted=was;volume()}
+});
+
 // The first place from s on with a straight road for `length` m, clear of pads and ramps.
 const soraStraight=(s,length=260)=>{
  for(let k=s;k<s+length&&s<total;k+=5)if(abs(turn(k))>.05||[...pads,...ramps].some(([p])=>abs(p-k)<20)){s=k+5;k=s-5}

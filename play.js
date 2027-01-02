@@ -106,12 +106,14 @@ function toggle(){
 function clearInput(){keys={}}
 // A recorded engine, wind and tyre wash; the music is in jukebox.js.
 let filter,timbre,finishBus,gear=0,shiftEnd=0,layers=[],busEngine,busLoop;
-let audio,engine,hiss,wind,echo;
+let audio,speaker,engine,hiss,wind,echo;
 function sound(){
  if(!window.AudioContext)return;
  if(!audio){
   const a=audio=new AudioContext();
-  const gain=()=>{let g=a.createGain();g.gain.value=0;g.connect(a.destination);return g};
+  // All sound goes through here, so that M silences also what is already playing.
+  speaker=a.createGain();speaker.connect(a.destination);
+  const gain=()=>{let g=a.createGain();g.gain.value=0;g.connect(speaker);return g};
   engine=gain();hiss=gain();finishBus=gain();
   // The engine is recorded: loops of a real straight six held at known rpm, which
   // volume() cross-fades and re-pitches to the car's rpm. A low-pass filter
@@ -161,6 +163,7 @@ function volume(){
  if(!audio)return;
  // A camera of a replay may hear the car from afar.
  const t=audio.currentTime,active=mode==='drive'&&!muted&&!replay.still,d=run,{gain:far,pitch:shift}=replay.on?replay.ear:{gain:1,pitch:1};
+ speaker.gain.setTargetAtTime(muted?0:1,t,.01);
  fxBus.gain.setTargetAtTime(active?far:scenes.on&&!muted?1:0,t,.017);
  tyreSound(d,t);boostSound(d,nitroPull,t);
  // Off the ground the wheels spin free and the engine flares under throttle.

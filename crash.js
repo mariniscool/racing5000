@@ -68,7 +68,7 @@ const crashFX=(()=>{
  function soundHit(){
   if(!audio||muted)return;
   const atTime=audio.currentTime;
-  bus=audio.createGain();bus.connect(audio.destination);
+  bus=audio.createGain();bus.connect(speaker);
   function sweep(from,to,delay,len,amp,noise){
    const t=atTime+delay,env=audio.createGain(),src=noise?audio.createBufferSource():audio.createOscillator();
    let tone=src;
@@ -161,5 +161,5 @@ const crashFX=(()=>{
   if(spot&&elapsed===2.62)stop();
   return elapsed<2.62
  }
- return {root,begin,stop,animate,advance,get age(){return elapsed},get wall(){return !!spot},mute(){if(bus)bus.gain.value=0}}
+ return {root,begin,stop,animate,advance,get age(){return elapsed},get wall(){return !!spot}}
 })();

@@ -71,9 +71,9 @@ soraTest('career: whatever is said can be shown, and every step can be started',
 });
 soraTest('career: everybody talks with a voice of their own, one short sound for every other letter',({check})=>{
  if(!sunset||practice||world.round||world.episode)return;
- const own=audio,off=muted,sounds=[];
+ const own=[audio,speaker],off=muted,sounds=[];
  try{
-  muted=false;audio=new OfflineAudioContext(1,44100,44100);const make=audio.createBufferSource.bind(audio);
+  muted=false;audio=new OfflineAudioContext(1,44100,44100);speaker=audio.destination;const make=audio.createBufferSource.bind(audio);
   audio.createBufferSource=()=>{const n=make(),start=n.start.bind(n);n.start=t=>{sounds.push([t,n.buffer]);start(t)};return n};
   const pitch=d=>{let best=0,at=0;for(let lag=100;lag<700;lag++){let sum=0;for(let i=0;i+lag<d.length;i++)sum+=d[i]*d[i+lag];sum/=d.length-lag;if(sum>best*1.02){best=sum;at=lag}}return 44100/at};
   for(const id of ['milo','dash','vega','noor','riko','yuna']){
@@ -83,7 +83,7 @@ soraTest('career: everybody talks with a voice of their own, one short sound for
    check(sounds.length===10&&sounds.every(([t],i)=>!i||t>sounds[i-1][0]+.04&&t<sounds[i-1][0]+.6),id+': '+sounds.length+' sounds');check(d.length/44100<.12&&abs(d.length/44100-long)<.01,'too long')
   }
   sounds.length=0;scenes.speak(null,'Two years.');scenes.speak('you','Six hands.');check(!sounds.length,'what nobody says has a voice')
- }finally{audio=own;muted=off}
+ }finally{[audio,speaker]=own;muted=off}
 });
 soraTest('career: what is done stays done, whatever is stored',({check})=>{
  if(!sunset||practice||world.round||world.episode)return;
@@ -175,6 +175,11 @@ soraTest('career step: told, driven and won with what everybody starts with',({c
   // Again, for the fun of it: it pays as any ride does, and the story stays where it is.
   if($('career').open)$('careerClose').click()
  }finally{career.go=go;graphics.choose(was)}
+});
+soraTest('career step: is itself, whatever was chosen before it',({check})=>{
+ const s=world.episode;if(!s||s.look||s.mirrored||s.crowd||s.empty)return;
+ const on=()=>[race.level,race.duel,chase.level,driftRun.level].join(),own=on();
+ for(const game of [race,chase,driftRun]){world.episode=null;game.choose(1);career.begin(s);if(scenes.playing)scenes.skip();check(career.step===s&&on()===own,s.id+' is '+on()+' instead of '+own)}
 });
 // The people along the road and the cars of the story come on top of what a world shows.
 soraTest('career step: the road stays within what MEDIUM can draw',({check})=>{
