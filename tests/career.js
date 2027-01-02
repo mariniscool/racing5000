@@ -178,7 +178,7 @@ soraTest('career step: told, driven and won with what everybody starts with',({c
 });
 soraTest('career step: is itself, whatever was chosen before it',({check})=>{
  const s=world.episode;if(!s||s.look||s.mirrored||s.crowd||s.empty)return;
- const on=()=>[race.level,race.duel,chase.level,driftRun.level].join(),own=on();
+ const is=kind=>s.kind===kind,on=()=>[race.level,race.duel,chase.level,driftRun.level].join(),own=[is('race')?s.level:+is('duel'),is('duel')?s.chapter.id:null,is('chase')?s.level:0,+is('drift')].join();
  for(const game of [race,chase,driftRun]){world.episode=null;game.choose(1);career.begin(s);if(scenes.playing)scenes.skip();check(career.step===s&&on()===own,s.id+' is '+on()+' instead of '+own)}
 });
 // The people along the road and the cars of the story come on top of what a world shows.
